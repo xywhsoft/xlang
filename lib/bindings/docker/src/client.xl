@@ -68,7 +68,7 @@ export class Client
         end
     end
 
-    private func request(string verb, string path, int expected=200, string body="", bool unchanged=false) as Reply
+    private func request(string verb, string path, int expected=200, string body="", bool unchanged=false, LogReader? logsReader=null) as Reply
         auto engine = self.engine
         auto resolver = self.resolver
         if engine == null then throw RuntimeError "Docker client is closed" end
@@ -84,7 +84,9 @@ export class Client
         uint64 deadline = time.monotonic() + uint64(self.timeout)
         auto opts = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(33554432))
         auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(remaining(deadline))
-        auto limits = Http1Limits(65536, 8192, 8192, 100, 16777216, 8192, 16384, 8192, 32, 65536)
+        int bodyLimit = 16777216
+        if logsReader != null then bodyLimit = -1 end
+        auto limits = Http1Limits(65536, 8192, 8192, 100, bodyLimit, 8192, 16384, 8192, 32, 65536)
         auto tls = self.security
         if tls != null
             auto limitsTls = TlsStreamOptions().withAsyncLimits(uint64(17825792), 128)
@@ -97,6 +99,14 @@ export class Client
                 auto head = session.readResponseHead(verb, remaining(deadline))
                 if head == null then throw IOError "Missing Docker response" end
                 auto data = Buffer()
+                if logsReader != null
+                    auto reply = Reply(head, data, expected, unchanged)
+                    logsReader.start(reply.mime)
+                    while true
+                        auto status = session.readBodyInto(data, remaining(deadline))
+                        if not logsReader.consume(data, status) then return reply end
+                    end
+                end
                 session.readBodyAllInto(data, remaining(deadline))
                 return Reply(head, data, expected, unchanged)
             finally
@@ -110,6 +120,14 @@ export class Client
             auto head = session.readResponseHead(verb, remaining(deadline))
             if head == null then throw IOError "Missing Docker response" end
             auto data = Buffer()
+            if logsReader != null
+                auto reply = Reply(head, data, expected, unchanged)
+                logsReader.start(reply.mime)
+                while true
+                    auto status = session.readBodyInto(data, remaining(deadline))
+                    if not logsReader.consume(data, status) then return reply end
+                end
+            end
             session.readBodyAllInto(data, remaining(deadline))
             return Reply(head, data, expected, unchanged)
         finally
@@ -193,12 +211,17 @@ export class Client
     end
 
     func logs(string name, int tail=1000) as Logs
-        if tail < 0 or tail > 1000000 then throw ValueError "Invalid Docker log tail" end
-        string path = containerPath(name) + "/logs?stdout=1&stderr=1&tail=" + string(tail)
-        auto reply = self.request("GET", path)
-        if reply.mime == "application/vnd.docker.raw-stream" then return Logs(reply.body.toBytes(), true) end
-        if reply.mime != "application/vnd.docker.multiplexed-stream" then throw IOError "Invalid Docker log type" end
-        return Logs(reply.body.toBytes())
+        auto reply = self.request("GET", logPath(name, tail))
+        return Logs(reply.body.toBytes(), isTerminal(reply.mime))
+    end
+
+    // 回调返回 false 会立即断开，不改变容器的运行状态。
+    func streamLogs(string name, LogVisitor visitor, int tail=1000, bool follow=true, int maxFrameBytes=4194304) as bool
+        string path = logPath(name, tail)
+        if follow then path += "&follow=1" end
+        auto reader = LogReader(visitor, maxFrameBytes)
+        self.request("GET", path, logsReader=reader)
+        return not reader.stopped
     end
 
     // 不强制终止运行中的容器，不删除卷。

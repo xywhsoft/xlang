@@ -1,0 +1,74 @@
+// 非终端容器按帧交付；终端容器按收到的原始字节交付。
+export class LogChunk
+    string channel
+    bytes data
+    bool tty
+
+    create(string channel, bytes data, bool tty)
+        self.channel = channel
+        self.data = data
+        self.tty = tty
+    end
+end
+
+export typedef LogVisitor = func(LogChunk) as bool
+
+func logPath(string name, int tail) as string
+    if tail < 0 or tail > 1000000 then throw ValueError "Invalid Docker log tail" end
+    return containerPath(name) + "/logs?stdout=1&stderr=1&tail=" + string(tail)
+end
+
+class LogReader
+    bool stopped = false
+    private bool tty = false
+    private LogVisitor visitor
+    private NetBuffer pending
+    private int limit
+    private int need = 0
+    private string channel = ""
+
+    create(LogVisitor visitor, int limit)
+        if limit < 1 or limit > 16777216 then throw ValueError "Invalid Docker log frame limit" end
+        self.visitor = visitor
+        self.limit = limit
+        // 最多保留一个未完成的帧和传输层本次读到的字节。
+        self.pending = NetBuffer(limit + 65536 + 8)
+    end
+
+    func start(string mime)
+        self.tty = isTerminal(mime)
+    end
+
+    func consume(Buffer block, HttpBodyStatus status) as bool
+        if block.length > 0
+            self.pending.append(block)
+            block.clear()
+        end
+        while self.pending.length > 0
+            if self.tty
+                self.channel = "stdout"
+                self.need = self.pending.length
+                if self.need > self.limit then self.need = self.limit end
+            elseif self.need == 0
+                if self.pending.length < 8 then break end
+                bytes header = self.pending.read(8)
+                self.need = frameSize(header, 0)
+                if self.need > self.limit then throw IOError "Docker log frame exceeds limit" end
+                if self.need == 0 then continue end
+                self.channel = "stdout"
+                if header[0] == 2 then self.channel = "stderr" end
+            end
+            if self.pending.length < self.need then break end
+            auto chunk = LogChunk(self.channel, self.pending.read(self.need), self.tty)
+            self.need = 0
+            if not self.visitor(chunk)
+                self.stopped = true
+                return false
+            end
+        end
+        if status != HttpBodyStatus.done then return true end
+        if self.need > 0 then throw IOError "Truncated Docker log payload" end
+        if self.pending.length > 0 then throw IOError "Truncated Docker log header" end
+        return false
+    end
+end

@@ -1,0 +1,58 @@
+import docker
+
+func main(...) as int
+    auto engine = docker.Client("127.0.0.1", int(arg[1]))
+    try
+        auto out = Buffer()
+        auto err = Buffer()
+        array<string> channels = []
+        docker.LogVisitor collect = func(docker.LogChunk chunk) as bool
+            assert not chunk.tty and chunk.data.length > 0
+            channels.push(chunk.channel)
+            if chunk.channel == "stdout"
+                assert out.append(chunk.data)
+            else
+                assert chunk.channel == "stderr"
+                assert err.append(chunk.data)
+            end
+            return true
+        end
+        for size in [-1, 0, 16777217]
+            try
+                engine.streamLogs("invalid", collect, maxFrameBytes=size)
+                assert false, "invalid limit"
+            catch ValueError problem
+            end
+        end
+        assert engine.streamLogs("frames", collect, tail=7, maxFrameBytes=4)
+        assert channels.length == 3 and channels[0] == "stdout" and channels[1] == "stderr" and channels[2] == "stdout"
+        assert out.text() == "北站" and err.toBytes() == b"\0\xff"
+        for name in ["short", "body", "missing", "limit", "reserved", "unknown", "wrongtype", "redirect", "forbidden"]
+            try
+                engine.streamLogs(name, collect, maxFrameBytes=4)
+                assert false, "invalid Docker stream: " + name
+            catch IOError problem
+            end
+        end
+        assert channels.length == 3
+        try
+            engine.streamLogs("callback", func(docker.LogChunk chunk) as bool
+                if chunk.data.length > 0 then throw ValueError "visitor failed" end
+                return true
+            end)
+            assert false, "visitor exception"
+        catch ValueError problem
+            assert problem.message == "visitor failed"
+        end
+        auto raw = Buffer()
+        assert engine.streamLogs("terminal", func(docker.LogChunk chunk) as bool
+            assert chunk.tty and chunk.channel == "stdout" and chunk.data.length <= 3
+            return raw.append(chunk.data)
+        end, follow=false, maxFrameBytes=3)
+        assert raw.toBytes() == b"\x01\0\0\0\0\0\0\x01A"
+        assert engine.streamLogs("empty", collect, tail=0)
+    finally
+        engine.close()
+    end
+    return 0
+end

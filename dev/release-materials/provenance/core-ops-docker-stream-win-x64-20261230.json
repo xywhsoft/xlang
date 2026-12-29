@@ -1,0 +1,131 @@
+{
+  "name": "docker",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/ping.xl": "e692ed687d69fcd0d8190bd7e2f327bab8009395e871f420ce0cc32f77156ab7",
+    "examples/stream.xl": "06798198d54d3f96631dd4eb4d5775598c35c3d30bea5a9414ef82e47be8c12b",
+    "README.md": "6bfe7736ccde9259dcbf5918cab83aeb4a58045e44654e38172f1d1be3ac61c9",
+    "src/client.xl": "228ef854ed2b5ef2239a77b22154a3cd42f576c8e68ad14f95b6dc648d6df7b6",
+    "src/legacy.xl": "7dfb12149d278717a373c39a5402fe856745f20bcbf0c9e0ae5f3200ab2610e0",
+    "src/protocol.xl": "718a88b310a13ed95caa719b8f1575d07fffe124c2c0941fee5c4d2644687308",
+    "src/stream.xl": "d77a68a1ec54a45a2c9f690e3f8703a8d620dac719d62d810b27e560fba721b6",
+    "test/errors.xl": "cb81e911c0c062c89d73a32d0ccc15549217e41e66084bca366086960f829dae",
+    "test/responses.xl": "3d927a5002ef0b544f45eb910db7d7ecbd449af151d0486b7b2d5fd762633b17",
+    "test/service.xl": "6a33f50d2b22559755b2b1279f9cfd63c6455d9daf340c10c5514701d208c438",
+    "test/streaming.xl": "42a17d56b4c8680827b84839b2b7020a5b0eb2547adfc7e64811cac471e98861",
+    "xlang.package.json": "9a43a5e0827f1952310b413a0d5ca4ac9dde7ec53959dd65763baf31388f8f89"
+  },
+  "tests": [
+    {
+      "source": "extlib_docker.xl",
+      "sha256": "975a401653172d566f4fb034d64174aa61432f177fdab46043e59f519993564a"
+    },
+    {
+      "source": "ping.xl",
+      "sha256": "e692ed687d69fcd0d8190bd7e2f327bab8009395e871f420ce0cc32f77156ab7"
+    },
+    {
+      "source": "stream.xl",
+      "sha256": "06798198d54d3f96631dd4eb4d5775598c35c3d30bea5a9414ef82e47be8c12b"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "cb81e911c0c062c89d73a32d0ccc15549217e41e66084bca366086960f829dae"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "3d927a5002ef0b544f45eb910db7d7ecbd449af151d0486b7b2d5fd762633b17"
+    },
+    {
+      "source": "service.xl",
+      "sha256": "6a33f50d2b22559755b2b1279f9cfd63c6455d9daf340c10c5514701d208c438"
+    },
+    {
+      "source": "streaming.xl",
+      "sha256": "42a17d56b4c8680827b84839b2b7020a5b0eb2547adfc7e64811cac471e98861"
+    },
+    {
+      "source": "01_read_container_side_port.xl",
+      "sha256": "fcab28604a354478021c7013c0f01c03f216ae9c68494e249edef93109422122"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-docker-6fr7w6oe/docker-win_x64-7kcm8wk9/docker-win_x64.zip",
+  "archiveSha256": "47c84848ba09d76b63d8f4aa405ed7c771849217cfa2b222b3730086fa774669",
+  "reference": {
+    "version": "28.5.2",
+    "url": "https://download.docker.com/linux/static/stable/x86_64/docker-28.5.2.tgz",
+    "sha256": "ea90cfd12e1eeb12aa1c971741adb8bd4ed88e2a574eaac13f5029a1dbc6300d",
+    "guest": {
+      "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+      "iso": "CorePure64-16.2.iso",
+      "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+      "bootSha256": {
+        "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+        "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+      }
+    },
+    "api": "1.48",
+    "engineSha256": "f5662c71aa5fb15316a212c6888e0379661685f86e8a52aaadc116442e57b509",
+    "created": 6,
+    "checkedReports": 2,
+    "scriptedStreamsPerMode": [
+      "frames",
+      "short",
+      "body",
+      "missing",
+      "limit",
+      "reserved",
+      "unknown",
+      "wrongtype",
+      "redirect",
+      "forbidden",
+      "callback",
+      "terminal",
+      "empty"
+    ],
+    "activeContainerDisconnects": 2,
+    "gatewayRequests": 56,
+    "scriptedRequestsPerMode": [
+      "badjson",
+      "partial",
+      "wrongid",
+      "nostate",
+      "denied",
+      "redirect",
+      "mime",
+      "failure",
+      "lost",
+      "_ping"
+    ]
+  },
+  "builders": {
+    "check_docker_extlib.py": "3ff38719ff18496f2838e60a91a133b89f4a8ffbd1f30dba737302d93506734e",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "Engine API 1.48 via HTTPS loopback gateway and mTLS to RAM-only dockerd",
+    "local image, create, inspect, start, wait, list, stop, logs and remove",
+    "direct Python readback of exited jobs, stdout and stderr, TTY and multiplexed logs",
+    "stream live timer logs over TLS, stop on first frame and verify the same container is still running",
+    "chunked binary frame boundaries, channel order, truncated frames, limits and callback errors",
+    "already started/stopped, name conflict, missing container, malformed replies and lost ACK",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-docker-6fr7w6oe/docker-win_x64-repeat-mlqrw9wf/docker-win_x64.zip",
+    "archiveSha256": "47c84848ba09d76b63d8f4aa405ed7c771849217cfa2b222b3730086fa774669"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/47c84848ba09d76b63d8f4aa405ed7c771849217cfa2b222b3730086fa774669.zip"
+}

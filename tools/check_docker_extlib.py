@@ -18,7 +18,7 @@ import threading
 import time
 import urllib.request
 
-from check_ml_extlibs import PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity, sha, tree, verify
+from check_ml_extlibs import EXPECTED, PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity, sha, tree, verify
 from core_linux_guest import SETUP, initrd, prepare_guest, start
 
 
@@ -146,8 +146,38 @@ def daemon(port, context, verb, path, body=b""):
 # The current standard library can verify the server but cannot send a TLS client certificate.
 # Only this authenticated loopback fixture has access to the disposable guest's client identity.
 class Gateway(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def log_message(self, *args):
         pass
+
+    def follow_timer(self):
+        # The guest keeps running. Relay its first frame and wait for the visitor to disconnect.
+        remote = http.client.HTTPSConnection("127.0.0.1", self.server.port, timeout=60, context=self.server.context)
+        try:
+            remote.request("GET", self.path)
+            with remote.getresponse() as reply:
+                self.server.seen.append(("GET", self.path, reply.status))
+                expected = frame(1, b"ready\n")
+                if reply.status != 200 or reply.read(len(expected)) != expected:
+                    self.send_error(502)
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", reply.getheader("Content-Type"))
+                self.send_header("Transfer-Encoding", "chunked")
+                self.end_headers()
+                for block in (expected[:5], expected[5:]):
+                    self.wfile.write(f"{len(block):x}\r\n".encode() + block + b"\r\n")
+                self.connection.settimeout(25)
+                try:
+                    if not self.connection.recv(1):
+                        self.server.closed.append(self.path)
+                except (ConnectionError, ssl.SSLEOFError):
+                    self.server.closed.append(self.path)
+                except TimeoutError:
+                    self.close_connection = True
+        finally:
+            remote.close()
 
     def forward(self):
         if not secrets.compare_digest(self.headers.get("Authorization", ""), "Bearer " + self.server.token):
@@ -158,6 +188,8 @@ class Gateway(BaseHTTPRequestHandler):
             self.send_error(400)
             return
         body = self.rfile.read(size)
+        if self.command == "GET" and self.path.endswith("/logs?stdout=1&stderr=1&tail=1&follow=1"):
+            return self.follow_timer()
         status, mime, data = daemon(self.server.port, self.server.context, self.command, self.path, body)
         self.server.seen.append((self.command, self.path, status))
         self.send_response(status)
@@ -174,6 +206,8 @@ class Gateway(BaseHTTPRequestHandler):
 def serve(handler, frontend=None):
     with HTTPServer(("127.0.0.1", 0), handler) as peer:
         peer.seen = []
+        peer.streams = []
+        peer.closed = []
         if frontend is not None:
             peer.socket = frontend.wrap_socket(peer.socket, server_side=True)
         worker = threading.Thread(target=peer.serve_forever, args=(0.05,))
@@ -214,14 +248,57 @@ def server(folder, qemu, boot, openssl, tools):
 
 
 FAULTS = ["badjson", "partial", "wrongid", "nostate", "denied", "redirect", "mime", "failure", "lost", "_ping"]
+STREAMS = ["frames", "short", "body", "missing", "limit", "reserved", "unknown", "wrongtype", "redirect",
+           "forbidden", "callback", "terminal", "empty"]
+
+
+def frame(channel, payload):
+    return bytes([channel, 0, 0, 0]) + len(payload).to_bytes(4, "big") + payload
+
+
+def stream_blocks(name):
+    text = "北站".encode()
+    first = frame(1, text[:2])
+    if name == "frames":
+        return [first[:1], first[1:5], first[5:9],
+                first[9:] + frame(2, b"\0\xff") + frame(1, b"") + frame(1, text[2:])]
+    bad = {"short": first[:7], "body": first[:-1], "missing": first[:8],
+           "limit": frame(2, b"12345")[:8], "reserved": b"\1\1" + first[2:], "unknown": frame(3, b"x"),
+           "terminal": frame(1, b"A")}
+    return [] if name == "empty" else [bad.get(name, first)]
 
 
 class BadResponse(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def log_message(self, *args):
         pass
 
+    def stream(self, name):
+        tail = {"frames": 7, "empty": 0}.get(name, 1000)
+        suffix = "" if name == "terminal" else "&follow=1"
+        if name not in STREAMS or self.path != f"/v1.48/containers/{name}/logs?stdout=1&stderr=1&tail={tail}{suffix}":
+            self.send_error(400)
+            return
+        self.server.streams.append(name)
+        self.send_response({"forbidden": 403, "redirect": 307}.get(name, 200))
+        if name == "redirect":
+            self.send_header("Location", "/_ping")
+        mime = "application/vnd.docker." + ("raw-stream" if name == "terminal" else "multiplexed-stream")
+        self.send_header("Content-Type", "application/json" if name == "wrongtype" else mime)
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+        try:
+            for block in stream_blocks(name):
+                self.wfile.write(f"{len(block):x}\r\n".encode() + block + b"\r\n")
+            self.wfile.write(b"0\r\n\r\n")
+        except ConnectionError:
+            self.close_connection = True
+
     def do_GET(self):
         name = "_ping" if self.path == "/_ping" else self.path.split("/")[3]
+        if "/logs?" in self.path:
+            return self.stream(name)
         self.server.seen.append(name)
         record = {"Id": "1" * 64, "State": {"Status": "running"}}
         if name == "wrongid":
@@ -254,14 +331,17 @@ def exercise(work, package, args):
     qemu, guest = prepare_guest(work, args.vm.resolve(), args.seven.resolve())
     tools = executables(work.parent / "downloads" / FILENAME, args.fetch)
     modes = []
+    EXPECTED["docker"]["examples/stream.xl"] = "stdout 5 stderr 8\n"
 
     def prepare(case, source):
-        if source.name == "responses.xl":
+        if source.name in ("responses.xl", "streaming.xl"):
             return [str(peer.server_address[1])]
-        if source.name in ("ping.xl", "service.xl"):
+        if source.name in ("ping.xl", "service.xl", "stream.xl"):
             argv = [str(gateway.server_address[1]), str(key), str(work / "root.der")]
             if source.name == "ping.xl":
                 return argv
+            if source.name == "stream.xl":
+                return argv + ["xl-log-example"]
 
             def arguments(mode):
                 modes.append(mode)
@@ -276,7 +356,20 @@ def exercise(work, package, args):
         return data
 
     with server(work, qemu, work, args.openssl.resolve(), tools) as (gateway, key), serve(BadResponse) as peer:
+        def example(verb, path, expected, body=b""):
+            status, _, data = daemon(gateway.port, gateway.context, verb, "/v1.48/containers/" + path, body)
+            if status != expected:
+                raise ValueError(f"Unexpected log fixture status {status}")
+            return data
+
+        spec = {"Image": "xl-busybox:local", "HostConfig": {"NetworkMode": "none"},
+                "Cmd": ["/bin/sh", "-c", "echo info; echo warning >&2"]}
+        example("POST", "create?name=xl-log-example", 201, json.dumps(spec).encode())
+        example("POST", "xl-log-example/start", 204)
+        if json.loads(example("POST", "xl-log-example/wait", 200))["StatusCode"] != 0:
+            raise ValueError("Log fixture did not exit successfully")
         tests = verify(package, None, work, prepare=prepare)
+        example("DELETE", "xl-log-example", 204)
         remaining = json.loads(get("json?all=1"))
         if len(remaining) != 2 or any(c["State"] != "exited" for c in remaining):
             raise ValueError("Expected only the two exited report jobs after removing timers and terminals")
@@ -293,11 +386,14 @@ def exercise(work, package, args):
     codes = [s for _, _, s in gateway.seen]
     if modes != ["jit", "aot"] or peer.seen != FAULTS * 2:
         raise RuntimeError("Missing requests or automatic retry")
+    if peer.streams != STREAMS * 2 or len(set(gateway.closed)) != 2:
+        raise RuntimeError("Unexpected stream requests or missing early disconnects")
     if codes.count(201) != 6 or codes.count(409) != 2 or codes.count(404) != 2 or codes.count(304) != 4:
         raise ValueError(f"Incomplete container lifecycle, HTTP status counts {[(s, codes.count(s)) for s in sorted(set(codes))]}")
     return tests, {"version": VERSION, "url": URL, "sha256": DIGEST, "guest": guest,
                    "api": "1.48", "engineSha256": hashlib.sha256(tools["dockerd"]).hexdigest(),
                    "created": codes.count(201), "checkedReports": len(remaining),
+                   "scriptedStreamsPerMode": STREAMS, "activeContainerDisconnects": len(gateway.closed),
                    "gatewayRequests": len(codes), "scriptedRequestsPerMode": FAULTS}
 
 
@@ -332,6 +428,8 @@ def main():
         "checks": ["check", "JIT", "AOT", "Engine API 1.48 via HTTPS loopback gateway and mTLS to RAM-only dockerd",
                    "local image, create, inspect, start, wait, list, stop, logs and remove",
                    "direct Python readback of exited jobs, stdout and stderr, TTY and multiplexed logs",
+                   "stream live timer logs over TLS, stop on first frame and verify the same container is still running",
+                   "chunked binary frame boundaries, channel order, truncated frames, limits and callback errors",
                    "already started/stopped, name conflict, missing container, malformed replies and lost ACK"],
     }
     if args.verify_rebuild:

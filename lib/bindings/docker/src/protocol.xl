@@ -60,6 +60,24 @@ class Reply
 end
 
 // 非终端模式由 8 字节帧头区分 stdout/stderr。按字节合并，保留跨帧字符和二进制内容。
+func frameSize(bytes data, int pos) as int
+    if data.length - pos < 8 then throw IOError "Truncated Docker log header" end
+    int channel = int(data[pos])
+    if channel != 1 and channel != 2 then throw IOError "Unknown Docker log stream" end
+    if data[pos+1] != 0 or data[pos+2] != 0 or data[pos+3] != 0 then throw IOError "Invalid Docker log header" end
+    int size = 0
+    for i in range(4)
+        size = (size << 8) | int(data[pos+4+i])
+    end
+    return size
+end
+
+func isTerminal(string mime) as bool
+    if mime == "application/vnd.docker.raw-stream" then return true end
+    if mime == "application/vnd.docker.multiplexed-stream" then return false end
+    throw IOError "Invalid Docker log type"
+end
+
 export class Logs
     bytes stdout
     bytes stderr
@@ -77,14 +95,8 @@ export class Logs
         auto errors = Buffer()
         int pos = 0
         while pos < data.length
-            if data.length - pos < 8 then throw IOError "Truncated Docker log header" end
+            int size = frameSize(data, pos)
             int channel = int(data[pos])
-            if channel != 1 and channel != 2 then throw IOError "Unknown Docker log stream" end
-            if data[pos+1] != 0 or data[pos+2] != 0 or data[pos+3] != 0 then throw IOError "Invalid Docker log header" end
-            int size = 0
-            for i in range(4)
-                size = (size << 8) | int(data[pos+4+i])
-            end
             pos += 8
             if size > data.length - pos then throw IOError "Truncated Docker log payload" end
             if size == 0 then continue end

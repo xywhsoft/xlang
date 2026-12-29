@@ -511,6 +511,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 
 [7 个入口](../dev/release-materials/provenance/core-ops-kubernetes-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。验证分页快照、过期版本与错误 UID 返回 409、越权访问返回 403、删除后读取和异常应答。Python 独立核对 2 个 ConfigMap 的内容和 2 个 Deployment 的期望副本数及代次。两次归档一致。环境没有调度器和 kubelet，未验证实际副本运行。其他平台、watch 和更多资源的实测待推进。
 
+[docker 2.1.0](../lib/bindings/docker/examples/stream.xl) 新增 `Client.streamLogs`，逐帧接收非终端容器的标准输出和错误输出，终端容器按原始字节交付。可限制帧长并主动停止跟随。[Windows x64 验证](../dev/release-materials/provenance/core-ops-docker-stream-win-x64-20261230.json)使用隔离的 Docker Engine 28.5.2，8 个入口通过检查、JIT 和独立程序测试。两轮都在容器运行时经 HTTPS 代理取得第一帧日志，回调断开后确认容器仍在运行。另核对终端输出和两条通道的累计字节数，每轮 13 个本地日志请求覆盖跨块帧头、跨帧中文、损坏帧及回调异常。未验证其他客户端平台和直连双向 TLS。
+
 [docker 2.0.0](../lib/bindings/docker/README.md) 支持 Engine API v1.48，涵盖本地镜像列表、容器创建、启停、检查、等待、日志和移除。运行 `python -B tools/check_docker_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。使用 QEMU 内存 Linux、自建 BusyBox 镜像和临时 HTTPS 代理。代理与 Docker 28.5.2 之间使用双向 TLS。
 
 [6 个入口](../dev/release-materials/provenance/core-ops-docker-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。共创建 6 个真实容器，验证重名、重复启停、删除后查询、终端和分通道日志。Python 直连引擎复查 2 个退出码及各自的标准输出和错误流。另测无效帧、跨帧中文、重定向及失去回执后不重试。两次归档一致。其他平台、命名管道、Unix 套接字、客户端直连双向 TLS 和持续日志流待验证或开发。

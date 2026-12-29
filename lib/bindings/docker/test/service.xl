@@ -33,11 +33,18 @@ func main(...) as int
         assert Buffer(output.stderr).text() == "warning\n"
         assert not engine.stop(id, 0)
 
-        string timer = engine.createContainer(prefix + "-timer", image, ["/bin/busybox", "sleep", "180"])
+        string timer = engine.createContainer(prefix + "-timer", image, ["/bin/sh", "-c", "echo ready; exec /bin/busybox sleep 180"])
         assert engine.start(timer)
         assert not engine.start(timer)
         var live = engine.listContainers()
         assert live.length == 1 and string(live[0]["Id"]) == timer
+        auto startup = Buffer()
+        bool finished = engine.streamLogs(timer, func(docker.LogChunk chunk) as bool
+            assert not chunk.tty and chunk.channel == "stdout"
+            assert startup.append(chunk.data)
+            return false
+        end, tail=1)
+        assert not finished and startup.text() == "ready\n"
         assert bool(engine.inspect(timer)["State"]["Running"])
         assert engine.stop(timer, 1)
         assert not bool(engine.inspect(timer)["State"]["Running"])
@@ -53,6 +60,13 @@ func main(...) as int
         assert engine.wait(terminal) == 0
         auto raw = engine.logs(terminal)
         assert raw.tty and string.trim(Buffer(raw.stdout).text()) == "ok" and raw.stderr.length == 0
+        auto text = Buffer()
+        assert engine.streamLogs(terminal, func(docker.LogChunk chunk) as bool
+            assert chunk.tty and chunk.channel == "stdout"
+            assert text.append(chunk.data)
+            return true
+        end, follow=false, maxFrameBytes=1)
+        assert text.toBytes() == raw.stdout
         engine.remove(terminal)
         bool found = false
         for item in engine.listContainers(true)

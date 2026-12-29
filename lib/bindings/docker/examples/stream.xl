@@ -1,0 +1,25 @@
+import docker
+
+// 读取指定容器的最近 1000 行，按通道累计字节数，不打印实际日志。
+func main(...) as int
+    int port = int(arg[1])
+    string token = file.readText(string(arg[2]))
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto engine = docker.Client("127.0.0.1", port, tls, token, 90000)
+    try
+        array<int> counts = [0, 0]
+        bool done = engine.streamLogs(string(arg[4]), func(docker.LogChunk chunk) as bool
+            int index = 0
+            if chunk.channel == "stderr" then index = 1 end
+            counts[index] += chunk.data.length
+            return true
+        end, follow=false)
+        assert done
+        println("stdout " + string(counts[0]) + " stderr " + string(counts[1]))
+    finally
+        engine.close()
+    end
+    return 0
+end
