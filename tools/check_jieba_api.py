@@ -245,6 +245,16 @@ def symbols(path):
     return set(re.findall(r'\b(xl_jieba_\w+)\s*$', data, re.M))
 
 
+def standalone(cli, root, case, timeout):
+    # Import checks need the executable only until its symbols have been read.
+    with tempfile.TemporaryDirectory(prefix='jieba-program-') as folder:
+        program = Path(folder) / ('sample.exe' if os.name == 'nt' else 'sample')
+        env = dict(os.environ, XLANG_PACKAGE_PATH=str(root), TEMP=folder, TMP=folder, TMPDIR=folder)
+        subprocess.run([cli, 'build', root / 'jieba' / case, '-o', program], cwd=cli.parent,
+                       env=env, timeout=timeout, check=True, stdout=subprocess.DEVNULL)
+        return {'programSha256': digest(program), 'imports': sorted(symbols(program))}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('cli', 'package-root', 'headers', 'limonp', 'receipt'):
@@ -332,12 +342,8 @@ def main():
         checks, constants, probe = check_surface(
             sources, [sdk, limonp], work, ranges=ranges, diagnostics=diagnostics, custom='test/custom_tags.xl' in cases,
             views=views)
-        for index, case in enumerate(cases):
-            program = work / (str(index) + ('.exe' if os.name == 'nt' else ''))
-            subprocess.run([cli, 'build', pkg / case, '-o', program], cwd=cli.parent,
-                           env={**os.environ, 'XLANG_PACKAGE_PATH': str(root)}, timeout=args.timeout,
-                           check=True, stdout=subprocess.DEVNULL)
-            imports[case] = {'programSha256': digest(program), 'imports': sorted(symbols(program))}
+    for case in cases:
+        imports[case] = standalone(cli, root, case, args.timeout)
     used = set().union(*(set(info['imports']) for info in imports.values()))
     if names != used:
         raise ValueError(f'Jieba standalone imports differ: {sorted(names ^ used)}')
