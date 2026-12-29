@@ -9,12 +9,11 @@
 $ErrorActionPreference = 'Stop'
 if (!$Root) { $Root = Split-Path -Parent $PSScriptRoot }
 $Root = (Resolve-Path -LiteralPath $Root).Path
-if (!$RuntimeDirectory) { $RuntimeDirectory = Join-Path $Root 'release' }
+if (!$RuntimeDirectory) { $RuntimeDirectory = Join-Path $Root 'release/win_x64' }
 $RuntimeDirectory = (Resolve-Path -LiteralPath $RuntimeDirectory).Path
 . (Join-Path $PSScriptRoot 'extlib_smoke_process.ps1')
 $Package = @($Package | Select-Object -Unique)
-$work = Join-Path $Root ('build/test/native_globals_' + [Guid]::NewGuid().ToString('N'))
-[IO.Directory]::CreateDirectory($work) | Out-Null
+. (Join-Path $PSScriptRoot 'extlib_codec_workspace.ps1')
 $utf8 = [Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = $utf8
 $xl = Join-Path $RuntimeDirectory 'xl.exe'
@@ -32,7 +31,7 @@ function InputPaths {
     }
     foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h',
         'tools/check_extlib_native_globals.ps1','tools/check_extlib_native_globals.sh',
-        'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) { Join-Path $Root $path }
+        'tools/extlib_codec_workspace.ps1','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) { Join-Path $Root $path }
     foreach ($name in @('xl.exe','xl.dll','xlc.dll')) { Join-Path $RuntimeDirectory $name }
     Get-ChildItem (Join-Path $RuntimeDirectory 'include') -Recurse -File | ForEach-Object FullName
 }
@@ -50,7 +49,10 @@ $outcome = 'failed'
 $failure = ''
 $changed = @()
 $inputSnapshotComplete = $false
+$owned = New-CodecWorkspace -Root $Root -Package native-globals
 try {
+    $work = $owned.FullName
+    $environment.TEMP = $environment.TMP = $environment.TMPDIR = $work
     foreach ($path in @(InputPaths | Sort-Object -Unique)) {
         $hashes[$path] = (Get-FileHash -LiteralPath $path).Hash
     }
@@ -83,23 +85,26 @@ try {
     $failure = $_.Exception.Message
     throw
 } finally {
-    # 失败也检查输入，并保留全部 EXE、原始诊断和真实退出码。
-    # 基线未收齐时保留首因，不能把其余未采集项误报为运行期间新增。
-    if ($inputSnapshotComplete) {
-        foreach ($path in $hashes.Keys) {
-            if (!(Test-Path -LiteralPath $path) -or (Get-FileHash -LiteralPath $path).Hash -cne $hashes[$path]) {
-                $changed += $path
+    try {
+        # 无论成功与否都检查输入，并在报告中保留诊断和退出码。
+        # 基线未收齐时保留首因，不能把其余未采集项误报为运行期间新增。
+        if ($inputSnapshotComplete) {
+            foreach ($path in $hashes.Keys) {
+                if (!(Test-Path -LiteralPath $path) -or (Get-FileHash -LiteralPath $path).Hash -cne $hashes[$path]) {
+                    $changed += $path
+                }
             }
+            $changed += @(InputPaths | Where-Object { !$hashes.Contains($_) })
         }
-        $changed += @(InputPaths | Where-Object { !$hashes.Contains($_) })
+        if ($changed.Count) { $outcome = 'invalid-input-change' }
+        $report = [ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;
+            scope='Native-backed class global creation, validity and natural retirement; not algorithm recertification';
+            aotSkipped=[bool]$SkipAot;packages=$Package;runtimeDirectory=$RuntimeDirectory;
+            environment=$environment;inputSnapshotComplete=$inputSnapshotComplete;
+            inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}
+        Write-CodecReport -Work $work -Report $report
+        if ($changed.Count) { throw 'Inputs changed during native global lifetime checks' }
+    } finally {
+        Remove-CodecWorkspace $owned
     }
-    if ($changed.Count) { $outcome = 'invalid-input-change' }
-    $report = [ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;
-        scope='Native-backed class global creation, validity and natural retirement; not algorithm recertification';
-        aotSkipped=[bool]$SkipAot;packages=$Package;runtimeDirectory=$RuntimeDirectory;
-        environment=$environment;inputSnapshotComplete=$inputSnapshotComplete;
-        inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}
-    [IO.File]::WriteAllText((Join-Path $work 'results.json'),($report | ConvertTo-Json -Depth 8),$utf8)
-    Write-Host "[native-globals] report: $work"
-    if ($changed.Count) { throw 'Inputs changed during native global lifetime checks' }
 }

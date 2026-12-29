@@ -9,8 +9,7 @@ $RuntimeDirectory = (Resolve-Path -LiteralPath $RuntimeDirectory).Path
 $xl = Join-Path $RuntimeDirectory 'xl.exe'
 $environment = @{XLANG_PACKAGE_PATH = Join-Path $Root 'release/win_x64/extlibs'}
 $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
-$work = if (!$WorkDirectory) { Join-Path $Root ('build/test/brotli_guard/run_' + [Guid]::NewGuid().ToString('N')) } elseif ([IO.Path]::IsPathRooted($WorkDirectory)) { [IO.Path]::GetFullPath($WorkDirectory) } else { [IO.Path]::GetFullPath((Join-Path $Root $WorkDirectory)) }
-[IO.Directory]::CreateDirectory($work) | Out-Null
+. (Join-Path $PSScriptRoot 'extlib_codec_workspace.ps1')
 $utf8 = [Text.UTF8Encoding]::new($false)
 $checks = [Collections.Generic.List[object]]::new()
 $hashes = [ordered]@{}
@@ -18,7 +17,8 @@ $manifest = Get-Content (Join-Path $Root 'release/win_x64/extlibs/brotli/xlang.p
 $sources = @($manifest.artifact.cSources | ForEach-Object { "release/win_x64/extlibs/brotli/$_" })
 $paths = @('lib/xrt/xrt.h','lib/xruntime/xruntime.h',
     'release/win_x64/include/xrt_decl.h','release/win_x64/include/xruntime_decl.h',
-    'test/support/extlib_codec_runtime.c','test/support/extlib_codec_file_rollback.h',
+    'test/support/extlib_codec_runtime.c','test/support/extlib_codec_file_rollback.h','test/support/extlib_codec_rollback_cleanup.h',
+    'tools/extlib_codec_workspace.ps1',
     'test/support/extlib_codec_reader_budget.h',
     'test/cases/extlib_codec_file_allocation.c','tools/check_extlib_brotli.ps1',
     'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','tools/run_extlib_c.ps1',
@@ -57,10 +57,13 @@ $flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror',
 $packageFlags = $flags + @($manifest.artifact.xrtModules | ForEach-Object { "-D$_" })
 $objects = @()
 $coreObjects = @()
-$runtime = Join-Path $work 'runtime.o'
 $outcome = 'failed'
 $failure = ''
+$owned = New-CodecWorkspace -Root $Root -Package brotli -WorkDirectory $WorkDirectory
 try {
+    $work = $owned.FullName
+    $environment.TEMP = $environment.TMP = $environment.TMPDIR = $work
+    $runtime = Join-Path $work 'runtime.o'
     foreach ($order in @('ALONE','CORE_FIRST','NATIVE_FIRST','XRT_FIRST')) {
         $null = Check "native-header-$order" $gcc ($flags + @("-DBROTLI_$order",'-fsyntax-only',
             'release/win_x64/extlibs/brotli/test/native_header.c'))
@@ -224,10 +227,14 @@ try {
     $failure = $_.Exception.Message
     throw
 } finally {
-    $changed = @($hashes.Keys | Where-Object { !(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -ne $hashes[$_] })
-    $changed += @(Get-ChildItem (Join-Path $Root 'release/win_x64/extlibs/brotli') -Recurse -File | Where-Object { !$hashes.Contains($_.FullName) } | ForEach-Object FullName)
-    if ($changed.Count) { $outcome = 'invalid-input-change' }
-    $report = [ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;scope='Windows C interop, allocation failures, xlang/C JIT/AOT, callbacks and transactional files, generated prototypes, tutorials and paired golden output';cRuntimeOverride=$XrtInclude;runtimeDirectory=$RuntimeDirectory;environment=$environment;runtimeNote='XrtInclude overrides independent GCC C only. XL JIT/AOT use RuntimeDirectory and its embedded runtime.';inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}
-    [IO.File]::WriteAllText((Join-Path $work 'results.json'),($report | ConvertTo-Json -Depth 8),$utf8)
-    if ($changed.Count) { throw 'Inputs changed during brotli gate' }
+    try {
+        $changed = @($hashes.Keys | Where-Object { !(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -ne $hashes[$_] })
+        $changed += @(Get-ChildItem (Join-Path $Root 'release/win_x64/extlibs/brotli') -Recurse -File | Where-Object { !$hashes.Contains($_.FullName) } | ForEach-Object FullName)
+        if ($changed.Count) { $outcome = 'invalid-input-change' }
+        $report = [ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;scope='Windows C interop, allocation failures, xlang/C JIT/AOT, callbacks and transactional files, generated prototypes, tutorials and paired golden output';cRuntimeOverride=$XrtInclude;runtimeDirectory=$RuntimeDirectory;environment=$environment;runtimeNote='XrtInclude overrides independent GCC C only. XL JIT/AOT use RuntimeDirectory and its embedded runtime.';inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}
+        Write-CodecReport -Work $work -Report $report
+        if ($changed.Count) { throw 'Inputs changed during brotli gate' }
+    } finally {
+        Remove-CodecWorkspace $owned
+    }
 }

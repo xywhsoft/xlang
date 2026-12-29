@@ -11,8 +11,7 @@ $xl = Join-Path $RuntimeDirectory 'xl.exe'
 $environment = @{XLANG_PACKAGE_PATH = Join-Path $Root 'release/win_x64/extlibs';PYTHONDONTWRITEBYTECODE='1'}
 $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $python = (Get-Command python -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
-$work = if (!$WorkDirectory) { Join-Path $Root ('build/test/gzip_guard/run_'+[Guid]::NewGuid().ToString('N')) } elseif ([IO.Path]::IsPathRooted($WorkDirectory)) { [IO.Path]::GetFullPath($WorkDirectory) } else { [IO.Path]::GetFullPath((Join-Path $Root $WorkDirectory)) }
-[IO.Directory]::CreateDirectory($work) | Out-Null
+. (Join-Path $PSScriptRoot 'extlib_codec_workspace.ps1')
 $utf8 = [Text.UTF8Encoding]::new($false)
 $checks = [Collections.Generic.List[object]]::new()
 $hashes = [ordered]@{}
@@ -21,7 +20,8 @@ $sources = @($manifest.artifact.cSources | ForEach-Object { "release/win_x64/ext
 $paths = @('lib/xrt/xrt.h','lib/xruntime/xruntime.h',
     'release/win_x64/include/xrt_decl.h','release/win_x64/include/xruntime_decl.h',
     'test/support/extlib_codec_runtime.c','test/support/extlib_codec_io_errors.h',
-    'test/support/extlib_native_codec_file_rollback.h','test/support/extlib_codec_reader_metadata.h',
+    'test/support/extlib_native_codec_file_rollback.h','test/support/extlib_codec_rollback_cleanup.h',
+    'tools/extlib_codec_workspace.ps1','test/support/extlib_codec_reader_metadata.h',
     'test/cases/extlib_codec_file_allocation.c','tools/check_extlib_gzip.ps1','tools/check_extlib_gzip_interop.py',
     'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','tools/run_extlib_c.ps1',
     'tools/check_extlib_native_globals.ps1','tools/check_extlib_native_globals.sh',
@@ -60,10 +60,13 @@ function Check([string]$Name, [string]$Program, [string[]]$Arguments, [int]$Seco
 $flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-DXRT_MODULE_DIR_TEMP') + $includes
 $packageFlags = $flags + @($manifest.artifact.xrtModules | ForEach-Object { "-D$_" })
 $objects = @()
-$runtime = Join-Path $work 'runtime.o'
 $outcome = 'failed'
 $failure = ''
+$owned = New-CodecWorkspace -Root $Root -Package gzip -WorkDirectory $WorkDirectory
 try {
+    $work = $owned.FullName
+    $environment.TEMP = $environment.TMP = $environment.TMPDIR = $work
+    $runtime = Join-Path $work 'runtime.o'
     $null = Check 'compiler-version' $gcc @('--version')
     $cc1 = Check 'compiler-cc1' $gcc @('-print-prog-name=cc1')
     $hashes[$cc1]=(Get-FileHash -LiteralPath $cc1).Hash
@@ -233,10 +236,14 @@ try {
     $failure = $_.Exception.Message
     throw
 } finally {
-    $changed = @($hashes.Keys | Where-Object { !(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -ne $hashes[$_] })
-    $changed += @(Get-ChildItem (Join-Path $Root 'release/win_x64/extlibs/gzip') -Recurse -File | Where-Object { $_.Extension -in @('.c','.h','.xl','.json') -and !$hashes.Contains($_.FullName) } | ForEach-Object FullName)
-    if ($changed.Count) { $outcome = 'invalid-input-change' }
-    $report = [ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;scope='Windows C/zlib interop, allocation failures, xlang/C JIT/AOT, callbacks and transactional files, generated prototype coverage, tutorials and paired golden output';cRuntimeOverride=$XrtInclude;runtimeDirectory=$RuntimeDirectory;environment=$environment;runtimeNote='XrtInclude overrides independent GCC C only. XL JIT/AOT use RuntimeDirectory and its embedded runtime.';inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}
-    [IO.File]::WriteAllText((Join-Path $work 'results.json'),($report | ConvertTo-Json -Depth 8),$utf8)
-    if ($changed.Count) { throw 'Inputs changed during gzip gate' }
+    try {
+        $changed = @($hashes.Keys | Where-Object { !(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -ne $hashes[$_] })
+        $changed += @(Get-ChildItem (Join-Path $Root 'release/win_x64/extlibs/gzip') -Recurse -File | Where-Object { $_.Extension -in @('.c','.h','.xl','.json') -and !$hashes.Contains($_.FullName) } | ForEach-Object FullName)
+        if ($changed.Count) { $outcome = 'invalid-input-change' }
+        $report = [ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;scope='Windows C/zlib interop, allocation failures, xlang/C JIT/AOT, callbacks and transactional files, generated prototype coverage, tutorials and paired golden output';cRuntimeOverride=$XrtInclude;runtimeDirectory=$RuntimeDirectory;environment=$environment;runtimeNote='XrtInclude overrides independent GCC C only. XL JIT/AOT use RuntimeDirectory and its embedded runtime.';inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}
+        Write-CodecReport -Work $work -Report $report
+        if ($changed.Count) { throw 'Inputs changed during gzip gate' }
+    } finally {
+        Remove-CodecWorkspace $owned
+    }
 }

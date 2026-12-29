@@ -4,8 +4,7 @@ set -Eeuo pipefail
 # 复用固定快照；包层、XRT 编解码器和原生绑定均接受 Sanitizer 检查。
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
-work=${GZIP_TEST_WORK:-$(mktemp -d "${TMPDIR:-/tmp}/xlang-gzip-XXXXXX")}
-mkdir -p "$work"
+source "$root/tools/extlib_codec_workspace.sh"
 cc=${CC:-gcc}
 cc_path=$(command -v "$cc")
 cc1_path=$(timeout 30s "$cc" -print-prog-name=cc1)
@@ -14,7 +13,7 @@ pkg=release/linux_x64/extlibs/gzip
 input_paths() {
     find "$pkg" -type f -print0
     printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h test/support/extlib_codec_runtime.c \
-        test/support/extlib_codec_io_errors.h test/support/extlib_native_codec_file_rollback.h \
+        test/support/extlib_codec_io_errors.h test/support/extlib_native_codec_file_rollback.h test/support/extlib_codec_rollback_cleanup.h tools/extlib_codec_workspace.sh \
         test/support/extlib_codec_reader_metadata.h \
         test/cases/extlib_codec_file_allocation.c tools/check_extlib_gzip.sh \
         tools/check_extlib_gzip_interop.py release/linux_x64/xl \
@@ -29,7 +28,6 @@ input_paths() {
     printf '%s\0' "$cc_path" "$cc1_path" "$python_path"
     if [[ -n ${XRT_INCLUDE:-} ]]; then printf '%s\0' "$XRT_INCLUDE/xrt.h" "$XRT_INCLUDE/xruntime.h"; fi
 }
-mapfile -d '' inputs < <(input_paths | sort -zu)
 includes=(-Ilib/xrt -Ilib/xruntime)
 if [[ -n ${XRT_INCLUDE:-} ]]; then includes=("-I$XRT_INCLUDE"); fi
 flags=(-std=c11 -D_GNU_SOURCE -DXRT_MODULE_DIR_TEMP -O1 -g -Wall -Wextra -Werror "${includes[@]}"
@@ -40,25 +38,7 @@ golden_output() {
 }
 export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
 export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
-sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
-completed=0
-finish_gate() {
-    result=$?
-    trap - EXIT
-    set +e
-    mapfile -d '' after < <(input_paths | sort -zu)
-    sha256sum "${after[@]}" > "$work/inputs.after.sha256"
-    if ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
-    if ((result == 0 && completed == 0)); then result=125; fi
-    printf '%s\n' "$result" > "$work/exit-code.txt"
-    if [[ $result == 0 ]]; then printf 'Gzip Linux C ASan/UBSan and XLang gate: PASS\n'
-    else printf '[gzip] FAIL exit=%s artifacts=%s\n' "$result" "$work" >&2; fi
-    exit "$result"
-}
-trap finish_gate EXIT
-trap 'exit 129' HUP
-trap 'exit 130' INT
-trap 'exit 143' TERM
+codec_gate_begin gzip "${GZIP_TEST_WORK:-}" 'Gzip Linux C ASan/UBSan and XLang gate: PASS'
 trap 'printf "exit=%s line=%s command=%s\n" "$?" "$LINENO" "$BASH_COMMAND" > "$work/failure.txt"' ERR
 compile() { timeout 180s "$cc" "${flags[@]}" "$@"; }
 for kind in compressor decompressor; do

@@ -11,38 +11,20 @@ for package in "${packages[@]}"; do
         *) printf 'unsupported native global fixture: %s\n' "$package" >&2; exit 2 ;;
     esac
 done
-work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-native-globals-XXXXXX")
-export XLANG_PACKAGE_PATH="$root/release/win_x64/extlibs"
+source "$root/tools/extlib_codec_workspace.sh"
+export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
 
 input_paths() {
     for package in "${packages[@]}"; do
-        find "release/win_x64/extlibs/$package" -type f -print0
-        if [[ $package == bz2 ]]; then find release/win_x64/extlibs/_bzip2 -type f -print0; fi
+        find "release/linux_x64/extlibs/$package" -type f -print0
+        if [[ $package == bz2 ]]; then find release/linux_x64/extlibs/_bzip2 -type f -print0; fi
     done
-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so \
-        release/libxlc.so tools/check_extlib_native_globals.ps1 tools/check_extlib_native_globals.sh
-    find release/include -type f -print0
+    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so \
+        release/linux_x64/libxlc.so tools/check_extlib_native_globals.ps1 tools/check_extlib_native_globals.sh tools/extlib_codec_workspace.sh
+    find release/linux_x64/include -type f -print0
 }
 
-finish_gate() {
-    local result=$?
-    trap - EXIT
-    set +e
-    mapfile -d '' after < <(input_paths | sort -zu)
-    sha256sum "${after[@]}" > "$work/inputs.after.sha256"
-    if ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
-    printf '%s\n' "$result" > "$work/exit-code.txt"
-    if ((result == 0)); then
-        printf 'Native global lifetime JIT/AOT checks: PASS\n'
-        rm -rf -- "$work"
-    else
-        printf '[native-globals] FAIL exit=%s artifacts=%s\n' "$result" "$work" >&2
-    fi
-    exit "$result"
-}
-trap finish_gate EXIT
-mapfile -d '' inputs < <(input_paths | sort -zu)
-sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+codec_gate_begin native-globals "" 'Native global lifetime JIT/AOT checks: PASS'
 printf '%s\n' "XLANG_PACKAGE_PATH=$XLANG_PACKAGE_PATH" > "$work/environment.txt"
 printf 'phase\texit\n' > "$work/results.tsv"
 
@@ -65,15 +47,16 @@ for package in "${packages[@]}"; do
     fixtures=(top_level)
     case "$package" in progress|roaring|trie) fixtures+=(local_top_level_control) ;; esac
     for fixture in "${fixtures[@]}"; do
-        source="release/win_x64/extlibs/$package/test/$fixture.xl"
+        source="release/linux_x64/extlibs/$package/test/$fixture.xl"
         label=$package
         if [[ $fixture != top_level ]]; then label="$package-local"; fi
-        run "$label-jit" 90 ./release/xl run "$source"
+        run "$label-jit" 90 ./release/linux_x64/xl run "$source"
         if ((last_status != 0)) || ! cmp -s "$work/$package.expected" "$work/$label-jit.stdout"; then failed=1; fi
-        run "$label-build" 180 ./release/xl build "$source" -o "$work/$label"
+        run "$label-build" 180 ./release/linux_x64/xl build "$source" -o "$work/$label"
         if ((last_status != 0)); then failed=1; continue; fi
         run "$label-aot" 90 "$work/$label"
         if ((last_status != 0)) || ! cmp -s "$work/$package.expected" "$work/$label-aot.stdout"; then failed=1; fi
     done
 done
+completed=1
 exit "$failed"

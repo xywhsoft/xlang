@@ -10,8 +10,7 @@ $xl = Join-Path $RuntimeDirectory 'xl.exe'
 $environment = @{XLANG_PACKAGE_PATH = Join-Path $Root 'release/win_x64/extlibs'}
 $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $python = (Get-Command python -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
-$work = if (!$WorkDirectory) { Join-Path $Root 'build/test/bz2_guard' } elseif ([IO.Path]::IsPathRooted($WorkDirectory)) { [IO.Path]::GetFullPath($WorkDirectory) } else { [IO.Path]::GetFullPath((Join-Path $Root $WorkDirectory)) }
-[IO.Directory]::CreateDirectory($work) | Out-Null
+. (Join-Path $PSScriptRoot 'extlib_codec_workspace.ps1')
 $utf8 = [Text.UTF8Encoding]::new($false)
 $checks = [Collections.Generic.List[object]]::new()
 $hashes = [ordered]@{}
@@ -31,7 +30,8 @@ function InputPaths {
     }
     foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h',
         'release/win_x64/include/xrt_decl.h','release/win_x64/include/xruntime_decl.h','release/win_x64/include/xl_extlib_abi.h',
-        'test/support/extlib_codec_runtime.c','test/support/extlib_codec_file_rollback.h',
+        'test/support/extlib_codec_runtime.c','test/support/extlib_codec_file_rollback.h','test/support/extlib_codec_rollback_cleanup.h',
+        'tools/extlib_codec_workspace.ps1',
         'test/support/extlib_codec_reader_budget.h',
         'tools/check_extlib_bz2.ps1','tools/check_extlib_bz2.sh',
         'tools/check_extlib_native_globals.ps1','tools/check_extlib_native_globals.sh',
@@ -60,7 +60,10 @@ $objects = @()
 $outcome = 'failed'
 $failure = ''
 $changed = @()
+$owned = New-CodecWorkspace -Root $Root -Package bz2 -WorkDirectory $WorkDirectory
 try {
+    $work = $owned.FullName
+    $environment.TEMP = $environment.TMP = $environment.TMPDIR = $work
     foreach ($kind in @('compressor','decompressor')) {
         $name = "private_${kind}_negative"
         $args = @('check',"release/win_x64/extlibs/bz2/test/$name.xl")
@@ -210,12 +213,16 @@ try {
     $failure = $_.Exception.Message
     throw
 } finally {
-    $changed = @($hashes.Keys | Where-Object { !(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -ne $hashes[$_] })
-    $changed += @(InputPaths | Where-Object { !$hashes.Contains($_) })
-    if ($changed.Count) { $outcome = 'invalid-input-change' }
-    $scope = 'Windows strict C, independent Python bz2 interop, allocation, IO/reentry, transactions, generated ABI, XL/C JIT and paired examples'
-    if ($SkipAot) { $scope += '; AOT skipped' } else { $scope += ', AOT' }
-    $report = [ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;scope=$scope;cRuntimeOverride=$XrtInclude;runtimeDirectory=$RuntimeDirectory;environment=$environment;runtimeNote='XrtInclude overrides independent GCC C only. XL JIT/AOT use RuntimeDirectory and its embedded runtime.';inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}
-    [IO.File]::WriteAllText((Join-Path $work 'results.json'),($report | ConvertTo-Json -Depth 8),$utf8)
-    if ($changed.Count) { throw 'Inputs changed during bz2 gate' }
+    try {
+        $changed = @($hashes.Keys | Where-Object { !(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -ne $hashes[$_] })
+        $changed += @(InputPaths | Where-Object { !$hashes.Contains($_) })
+        if ($changed.Count) { $outcome = 'invalid-input-change' }
+        $scope = 'Windows strict C, independent Python bz2 interop, allocation, IO/reentry, transactions, generated ABI, XL/C JIT and paired examples'
+        if ($SkipAot) { $scope += '; AOT skipped' } else { $scope += ', AOT' }
+        $report = [ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;scope=$scope;cRuntimeOverride=$XrtInclude;runtimeDirectory=$RuntimeDirectory;environment=$environment;runtimeNote='XrtInclude overrides independent GCC C only. XL JIT/AOT use RuntimeDirectory and its embedded runtime.';inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}
+        Write-CodecReport -Work $work -Report $report
+        if ($changed.Count) { throw 'Inputs changed during bz2 gate' }
+    } finally {
+        Remove-CodecWorkspace $owned
+    }
 }

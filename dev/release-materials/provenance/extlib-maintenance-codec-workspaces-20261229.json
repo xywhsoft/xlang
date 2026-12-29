@@ -1,0 +1,301 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "logs": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/compression/logs",
+  "scripts": {
+    "tools/extlib_codec_workspace.ps1": "5d8308b1d73dcc76eb645f1cc6e6a133bf84796622f5bf2695f246b5a38fd5e4",
+    "tools/extlib_codec_workspace.sh": "dcc51cff7a04ea3e98eb50c667bd4afa4bb0e006238c33ed397ae985ff5878c7",
+    "tools/check_extlib_native_globals.ps1": "a8937b0259eeff5817545809598b565c3eecea5cc220e6840ab95a918ab5f288",
+    "tools/check_extlib_native_globals.sh": "17fb55f021946ecefe0cfaf8c659b2d42fc5092b8318d1d3e9c588f374f1a058",
+    "tools/check_extlib_brotli.ps1": "e0cd8c1c15a4d7824d463712f712ce1eb9b0a458f7c18728ce89a888ec6a54cb",
+    "tools/check_extlib_bz2.ps1": "003dc8422475adb5c97ebece93f8a9ef839d37b118612a874e606704812bff0f",
+    "tools/check_extlib_lz4.ps1": "c8e37124a543e5f2bf5ec3b576982c3dcb0747d0c90c30954d746331474a61eb",
+    "tools/check_extlib_gzip.ps1": "7a722a07ad2663ed3a7d31b017a781b913ca48e7313e2743fb953f8d21f868ef",
+    "tools/check_extlib_brotli.sh": "8d6d187e5b1a521a4f3af587b9906a256fb51eb44a41e1919f51c97a1b0256de",
+    "tools/check_extlib_bz2.sh": "475ee4ed003f833c51d5b7b998ab0f7aa6f4a1f8708b1792132acf43ada354a1",
+    "tools/check_extlib_lz4.sh": "727a0fb45333e898781feb7775d2f1862a62b4bc7492bae96685d876587b925d",
+    "tools/check_extlib_gzip.sh": "2c0d1d2fc4471b5ff97204a08d310a4bf8fd10b05a3439a289669fb46e44199b"
+  },
+  "windowsCases": {
+    "brotli_progress": {
+      "source": "f5bba82c85a98a5bc78af64b4f077aebb7906850f10375c6acb0401f23e528a4",
+      "package": "e72473b36b0b4a1627cc8d5311153c9ad1d9ad1f22119321caccd2224981a808",
+      "success": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "injected": [
+        1,
+        0,
+        1
+      ]
+    },
+    "bz2_progress": {
+      "source": "4a246df9a0de739f7f02b0df72e1fd5c78408e483eb818fd59225d367f26149c",
+      "package": "d207461ca2c7fe72fdb789d5fb91b3527adfcfe0014a56bb4ec4c4ce7d8aaf07",
+      "success": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "injected": [
+        1,
+        0,
+        1
+      ]
+    },
+    "lz4_progress": {
+      "source": "c280076e89de5f16c3d65af191041340f84e63e47aee8fd81376452bae521569",
+      "package": "512dd6b1292d2ed19af4798c5fac8e552f3aef3b898444eaf4607508f67a57dd",
+      "success": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "injected": [
+        1,
+        0,
+        1
+      ]
+    },
+    "gzip_progress": {
+      "source": "154396bbfc9b7d4ff579571d9b77ae74f5bd3019238202d840282f4b656b71ae",
+      "package": "11258f640ac7402e2c96646a6867196eab31bbb36dcb7ba65a12dfc8215c5bea",
+      "success": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "injected": [
+        1,
+        0,
+        1
+      ]
+    },
+    "lz4": {
+      "source": "4215c9e178f9a8fdf469c7a12ae1779eaa22a422f3ae8251eff278d6909954d1",
+      "package": "512dd6b1292d2ed19af4798c5fac8e552f3aef3b898444eaf4607508f67a57dd",
+      "success": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "injected": [
+        1,
+        0,
+        1
+      ]
+    },
+    "brotli": {
+      "source": "52a4b8ef4033b5c2ab24f36b3f6b903faa3a422143a971d1914d1f276ecc6b36",
+      "package": "e72473b36b0b4a1627cc8d5311153c9ad1d9ad1f22119321caccd2224981a808",
+      "success": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "injected": [
+        1,
+        0,
+        1
+      ]
+    }
+  },
+  "caseOrder": [
+    "check",
+    "jit",
+    "build",
+    "exe"
+  ],
+  "failureOrder": [
+    "jit",
+    "build",
+    "exe"
+  ],
+  "isolatedFault": "Injected an assertion after writing source in a private copy. Checked unchanged sentinel files and empty temp directories on success and failure. All six ran again from the repository.",
+  "compileOnlyPrivateUpdate": {
+    "brotli": {
+      "compressor": [
+        "5d53db92fa2ae959a848430cbb9eb3d30621f1bfd8b4119812c6cca776d99377",
+        "97a982284a9973e29107a56d14325d1f4df40757dd26c2b0e9e315a7fa8a94f4"
+      ],
+      "decompressor": [
+        "9a907b8f9f9e66e7b7256631baddfb6484b0f1eff44fc88e7dcb5782be27b4ce",
+        "b6e785414bb6a8bd79b8307b5c2a814cc02d61acbac365a547d09f8f72dda02e"
+      ]
+    },
+    "bz2": {
+      "compressor": [
+        "0525dc9c5daf34d8d158cc58fbd327c3c58a242f48ac32eda976ee814e35df58",
+        "8704227e8160fb93214655832718af94e4f3bb4e5da86758169b65803a1c75fd"
+      ],
+      "decompressor": [
+        "9c4b70e3bb7340cf6d12fa36587c01bb4dbaa7d38a8c95a281b770d9e9a0afd9",
+        "596ba3be315876364bf9cdebb182e84f5fd196887be273e03c67c90a5147a747"
+      ]
+    },
+    "lz4": {
+      "compressor": [
+        "d9c2bf00d2191892bee027ec9b59362dbf8d70942ba9c55bd1a56786c8b2f498",
+        "f997c994167117c6bf3ed2804461496949f1c1fb528abd130d85c926832e88fa"
+      ],
+      "decompressor": [
+        "e470cd43bb3dcccf936f9698588758fdb52fd7b177f5a44a0a6ad15606713b20",
+        "8fe408332435ccf4690122965735bf7767a541461a08b49ed15932627ce6475a"
+      ]
+    },
+    "gzip": {
+      "compressor": [
+        "d3dcb1e2bf7e5bc0e5dc36da04ebb89a965ca22011c98d52b46ee8133ce8babc",
+        "dcf9cd18397c299730b94c131c8a085fc82dc8b718c56e465414fcfae07f672c"
+      ],
+      "decompressor": [
+        "02867b22605db6cf1240e3c74c01e4a4358416fea328a87fda60a33ae8baee9d",
+        "55805485ee6ac40fdb25ded414c115b99f162484e473f948baa378ac07241a4f"
+      ]
+    }
+  },
+  "privateUpdateEvidence": "Input and compiler diagnostic SHA-256. All eight failed check with updateNative and access. No negative fixture was executed.",
+  "tests": {
+    "dev/extlibs/qualification/test_codec_workspaces.py": "963e9a57085edcfa473c0670d23f33ee7bc529653314b1b9d8cf0c1c9b4f2bef"
+  },
+  "unit": {
+    "seconds": 100.687,
+    "exit": 0,
+    "log": "5fc0614c978027882e027647f4c09e77c08f6bde169e0f6b7577d45ad0c01ddb"
+  },
+  "shell": {
+    "pwsh": {
+      "seconds": 10.125,
+      "exit": 0,
+      "log": "f6ae5b9f86acf9a98065c20e58559e06f9e9ce0ef108ecc53a6c3692950b18e7"
+    },
+    "powershell": {
+      "seconds": 11.344,
+      "exit": 0,
+      "log": "f3ff4094d65823015460bf473f83fc175561809f1a0ddfa490c02887dcd0181f"
+    },
+    "syntax": {
+      "seconds": 15.796,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "auto": {
+      "seconds": 13.407,
+      "exit": 0,
+      "log": "af12df3664aa4b9ef885e51172a0743e0579b850680a13c6ee8f9f7284c03d89"
+    },
+    "custom": {
+      "seconds": 15.968,
+      "exit": 0,
+      "log": "2e2b1716a200ce81e2903ce54f4cb180c4402ee38761d81cb35d5fe7849bbe72"
+    },
+    "dir": {
+      "seconds": 6.266,
+      "exit": 1,
+      "log": "5737b8f9745eca514406230260456e37ac019dccc772d94431f47b34b6975c15"
+    },
+    "report": {
+      "seconds": 7.984,
+      "exit": 2,
+      "log": "5197af72168dd4f0f6a4c8c92cfdd6baee7046996c6c2d831423d96be2ed2c24"
+    },
+    "absent": {
+      "seconds": 6.047,
+      "exit": 1,
+      "log": "fe5dfe28d72b6d7dc4fbc59afd192691decb3b4ac4ac2e4a8ffa908af1f96386"
+    },
+    "missing": {
+      "seconds": 9.062,
+      "exit": 123,
+      "log": "5bd98180526f325d5d785afc071d0b204a3ed7d96d0dfa4c16d29a16560111af"
+    },
+    "drift": {
+      "seconds": 11.954,
+      "exit": 125,
+      "log": "79f0bcfe9bf67d34a89cac6969193c7503ec96c8918e42398af7f57236706cde"
+    },
+    "late": {
+      "seconds": 13.015,
+      "exit": 125,
+      "log": "dd1aafdc8da65a40b10fbc416c6d0ee0cb789c000c28652f63fd02e4e917dcf4"
+    },
+    "incomplete": {
+      "seconds": 12.687,
+      "exit": 125,
+      "log": "2477d88c1bf00fd1a553c0463cb8247a2339ed7848bce9544a1654389cb0764a"
+    },
+    "fail": {
+      "seconds": 12.219,
+      "exit": 43,
+      "log": "87e2e16c29caa250f71a84553ea1aa7be90db3dd4737789383775e1e4b0edd73"
+    },
+    "interrupt": {
+      "seconds": 10.953,
+      "exit": 143,
+      "log": "041cae12022c5b2f1612fc2646717c2318417fb6f86ffac19b657f23b84c6f17"
+    }
+  },
+  "shellEntries": {
+    "brotli": {
+      "status": {
+        "seconds": 22.953,
+        "exit": 1,
+        "log": "fa73162b91cbec78939356171df66f325be5b0dc7d937ce2788680bf36be3001"
+      },
+      "script": "8d6d187e5b1a521a4f3af587b9906a256fb51eb44a41e1919f51c97a1b0256de",
+      "summary": "exit=1\nchanged-inputs=0\n"
+    },
+    "bz2": {
+      "status": {
+        "seconds": 16.656,
+        "exit": 1,
+        "log": "99e7f24d59cd24823cb1fbc5d52f51a9b0c0659153d3340a91126c19e1840609"
+      },
+      "script": "475ee4ed003f833c51d5b7b998ab0f7aa6f4a1f8708b1792132acf43ada354a1",
+      "summary": "exit=1\nchanged-inputs=0\n"
+    },
+    "lz4": {
+      "status": {
+        "seconds": 14.563,
+        "exit": 1,
+        "log": "1c0abab1bf3619a21bad36493fd8ec140dc7491ebf7ae9bb6d1bd5b80f44b165"
+      },
+      "script": "727a0fb45333e898781feb7775d2f1862a62b4bc7492bae96685d876587b925d",
+      "summary": "exit=1\nchanged-inputs=0\n"
+    },
+    "gzip": {
+      "status": {
+        "seconds": 25.234,
+        "exit": 1,
+        "log": "fcef3eda5864ed428cf0b8080ecadee4f52f93a2a18ede76853f54de16668abf"
+      },
+      "script": "2c0d1d2fc4471b5ff97204a08d310a4bf8fd10b05a3439a289669fb46e44199b",
+      "summary": "exit=1\nchanged-inputs=0\n"
+    },
+    "globals": {
+      "status": {
+        "seconds": 26.688,
+        "exit": 1,
+        "log": "dfc352b6cfb93c943bd22059a1d0a25984c955bf6d0e362f23c025f03feb38a7"
+      },
+      "script": "17fb55f021946ecefe0cfaf8c659b2d42fc5092b8318d1d3e9c588f374f1a058",
+      "summary": "exit=1\nchanged-inputs=0\nphase\texit\nlz4-jit\t0\nlz4-build\t43\n"
+    }
+  },
+  "limits": "Bash integration uses dummy compiler inputs and intentional errors under Git Bash, without Linux package execution. Windows package gates tracked separately."
+}

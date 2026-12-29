@@ -5,8 +5,7 @@ if (!$Root) { $Root = Split-Path -Parent $PSScriptRoot }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 . (Join-Path $PSScriptRoot 'extlib_smoke_process.ps1')
 $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
-$work = if (!$WorkDirectory) { Join-Path $Root 'build/test/lz4_guard' } else { [IO.Path]::GetFullPath((Join-Path $Root $WorkDirectory)) }
-[IO.Directory]::CreateDirectory($work) | Out-Null
+. (Join-Path $PSScriptRoot 'extlib_codec_workspace.ps1')
 $utf8 = [Text.UTF8Encoding]::new($false)
 $xl = Join-Path $Root 'release/win_x64/xl.exe'
 $environment = @{XLANG_PACKAGE_PATH=(Join-Path $Root 'release/win_x64/extlibs')}
@@ -20,7 +19,8 @@ function InputPaths {
         Get-ChildItem (Join-Path $Root "release/win_x64/extlibs/$pkg") -Recurse -File | ForEach-Object FullName
     }
     foreach ($p in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','test/support/extlib_codec_runtime.c',
-        'test/support/extlib_codec_file_rollback.h','test/support/extlib_codec_reader_budget.h',
+        'test/support/extlib_codec_file_rollback.h','test/support/extlib_codec_rollback_cleanup.h',
+        'tools/extlib_codec_workspace.ps1','test/support/extlib_codec_reader_budget.h',
         'tools/check_extlib_lz4.ps1','tools/check_extlib_lz4.sh','tools/check_extlib_lz4_interop.py',
         'tools/check_extlib_native_globals.ps1','tools/check_extlib_native_globals.sh',
         'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','tools/run_extlib_c.ps1',
@@ -48,7 +48,10 @@ $flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Ilib/xrunt
 $objects = @()
 $outcome = 'failed'
 $failure = ''
+$owned = New-CodecWorkspace -Root $Root -Package lz4 -WorkDirectory $WorkDirectory
 try {
+    $work = $owned.FullName
+    $environment.TEMP = $environment.TMP = $environment.TMPDIR = $work
     foreach ($kind in @('compressor','decompressor')) {
         $name = "private_${kind}_negative"
         $args = @('check',"release/win_x64/extlibs/lz4/test/$name.xl")
@@ -192,13 +195,17 @@ try {
     $failure = $_.Exception.Message
     throw
 } finally {
-    $changed = @($inputs.Keys | Where-Object { !(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -ne $inputs[$_] })
-    $changed += @(InputPaths | Where-Object { !$inputs.Contains($_) })
-    if ($changed.Count) { $outcome = 'invalid-input-change' }
-    $report = [ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;
-        scope='Windows strict C, allocation, IO/reentry, threads, file transactions, generated ABI, XL/C JIT/AOT and paired examples';
-        independentInterop=[bool]$Interop;
-        inputs=$inputs;changedInputs=$changed;checks=$checks.ToArray()}
-    [IO.File]::WriteAllText((Join-Path $work 'results.json'), ($report | ConvertTo-Json -Depth 8), $utf8)
-    if ($changed.Count) { throw 'Inputs changed during lz4 gate' }
+    try {
+        $changed = @($inputs.Keys | Where-Object { !(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -ne $inputs[$_] })
+        $changed += @(InputPaths | Where-Object { !$inputs.Contains($_) })
+        if ($changed.Count) { $outcome = 'invalid-input-change' }
+        $report = [ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;
+            scope='Windows strict C, allocation, IO/reentry, threads, file transactions, generated ABI, XL/C JIT/AOT and paired examples';
+            independentInterop=[bool]$Interop;
+            inputs=$inputs;changedInputs=$changed;checks=$checks.ToArray()}
+        Write-CodecReport -Work $work -Report $report
+        if ($changed.Count) { throw 'Inputs changed during lz4 gate' }
+    } finally {
+        Remove-CodecWorkspace $owned
+    }
 }

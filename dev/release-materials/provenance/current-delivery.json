@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localCodecWorkspaces": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-codec-workspaces-20261229.json",
+    "provenanceSha256": "840bcf52f069cfb0a95cfc9df0417d3d3e066809004e9b58c2433f6ffb3aaad4",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localLinuxBilingual": {
     "date": "2026-12-29",
     "platform": "linux_x64",

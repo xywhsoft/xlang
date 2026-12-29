@@ -5,8 +5,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
 export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
-work=${BZ2_TEST_WORK:-"$root/build/test/bz2_linux_guard"}
-mkdir -p "$work"
+source "$root/tools/extlib_codec_workspace.sh"
 cc=${CC:-gcc}
 pkg=release/linux_x64/extlibs/bz2
 vendor=release/linux_x64/extlibs/_bzip2/third_party/bzip2
@@ -16,7 +15,7 @@ input_paths() {
     printf '%s\0' tools/check_extlib_native_globals.ps1 tools/check_extlib_native_globals.sh
     find "$pkg" release/linux_x64/extlibs/_bzip2 -type f -print0
     printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h test/support/extlib_codec_runtime.c \
-        test/support/extlib_codec_file_rollback.h test/support/extlib_codec_reader_budget.h \
+        test/support/extlib_codec_file_rollback.h test/support/extlib_codec_rollback_cleanup.h tools/extlib_codec_workspace.sh test/support/extlib_codec_reader_budget.h \
         tools/check_extlib_bz2.sh tools/check_extlib_bz2_interop.py release/linux_x64/xl \
         release/linux_x64/libxl.so release/linux_x64/libxlc.so release/linux_x64/include/xrt_decl.h \
         release/linux_x64/include/xruntime_decl.h release/linux_x64/include/xl_extlib_abi.h \
@@ -26,7 +25,6 @@ input_paths() {
         release/linux_x64/examples/extlibs/compression/bz2_basic.expected.txt release/linux_x64/examples/extlibs/compression/bz2_files.expected.txt
     if [[ -n ${XRT_INCLUDE:-} ]]; then printf '%s\0' "$XRT_INCLUDE/xrt.h" "$XRT_INCLUDE/xruntime.h"; fi
 }
-mapfile -d '' inputs < <(input_paths | sort -zu)
 sanitize=(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -pthread)
 flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror "${includes[@]}" "${sanitize[@]}")
 export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
@@ -36,20 +34,7 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
 golden_output() {
     diff -u <(sed 's/\r$//' "$1") "$2"
 }
-sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
-# 失败也记录退出码和输入漂移，不能复用上一次通过留下的验收结论。
-finish_gate() {
-    result=$?
-    trap - EXIT
-    set +e
-    mapfile -d '' after < <(input_paths | sort -zu)
-    sha256sum "${after[@]}" > "$work/inputs.after.sha256"
-    if ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
-    printf '%s\n' "$result" > "$work/exit-code.txt"
-    if [[ $result == 0 ]]; then printf 'BZ2 Linux C ASan/UBSan, XLang JIT/AOT and parity gate: PASS\n'; fi
-    exit "$result"
-}
-trap finish_gate EXIT
+codec_gate_begin bz2 "${BZ2_TEST_WORK:-}" 'BZ2 Linux C ASan/UBSan, XLang JIT/AOT and parity gate: PASS'
 for kind in compressor decompressor; do
     case="private_${kind}_negative"
     if timeout 90s ./release/linux_x64/xl check "$pkg/test/$case.xl" > "$work/$case.txt" 2>&1; then
@@ -165,3 +150,4 @@ status=0
 printf 'top-level\t%d\n' "$status" >> "$work/boundaries.tsv"
 if ((status != 0)); then cat "$work/top-level.stderr" >&2; fi
 if ((commit_status != 0 || status != 0)); then exit 1; fi
+completed=1
