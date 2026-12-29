@@ -1,0 +1,94 @@
+import zeromq
+
+auto ctx = zeromq.Context()
+auto left = ctx.socket("PAIR")
+auto right = ctx.socket("PAIR")
+left.bind("inproc://pair-poll")
+right.connect("inproc://pair-poll")
+int rd = zeromq.POLLIN
+int wr = zeromq.POLLOUT
+assert left.writable(2000) and right.writable(2000)
+auto idle = zeromq.Socket.poll([left, right], [rd, rd], 5)
+assert idle.length == 2 and idle[0] == 0 and idle[1] == 0
+auto write = zeromq.Socket.poll([right, left], [wr, rd])
+assert write[0] == wr and write[1] == 0
+assert left.send(b"\0")
+auto incoming = zeromq.Socket.poll([left, right], [rd, rd], 2000)
+assert incoming[0] == 0 and incoming[1] == rd
+assert right.send(b"")
+assert left.readable(2000) and right.writable(2000)
+auto both = zeromq.Socket.poll([right, left], [rd | wr, rd])
+assert both[0] == (rd | wr) and both[1] == rd
+auto a = left.receive()
+auto b = right.receive()
+if a == null or b == null then throw RuntimeError "Poll consumed a message" end
+assert a == b"" and b == b"\0"
+auto drained = zeromq.Socket.poll([left, right], [rd, rd])
+assert drained[0] == 0 and drained[1] == 0
+
+array<zeromq.Socket> sockets = []
+array<int> masks = []
+try
+    zeromq.Socket.poll(sockets, masks)
+    assert false
+catch ValueError caught
+end
+try
+    zeromq.Socket.poll([left, right], [rd])
+    assert false
+catch ValueError caught
+end
+try
+    zeromq.Socket.poll([left, left], [rd, wr])
+    assert false
+catch ValueError caught
+end
+for bad in [-1, 0, 4, 4294967297]
+    try
+        zeromq.Socket.poll([left, right], [rd, bad])
+        assert false
+    catch ValueError caught
+    end
+end
+for bad in [-1, 2147483648]
+    try
+        zeromq.Socket.poll([left], [rd], bad)
+        assert false
+    catch ValueError caught
+    end
+end
+right.close()
+try
+    zeromq.Socket.poll([left, right], [rd, wr])
+    assert false
+catch RuntimeError caught
+end
+left.close()
+
+// Exercise the last valid slot and the first out-of-range request.
+for i in range(64)
+    sockets.push(ctx.socket("PAIR"))
+    masks.push(rd | wr)
+end
+auto full = zeromq.Socket.poll(sockets, masks)
+assert full.length == 64
+for mask in full
+    assert mask == 0
+end
+sockets.push(ctx.socket("PAIR"))
+masks.push(rd)
+try
+    zeromq.Socket.poll(sockets, masks)
+    assert false
+catch ValueError caught
+end
+ctx.shutdown()
+try
+    zeromq.Socket.poll([sockets[0]], [rd])
+    assert false
+catch RuntimeError caught
+end
+for item in sockets
+    item.close()
+end
+ctx.close()

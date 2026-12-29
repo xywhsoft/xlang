@@ -1,4 +1,4 @@
-# zeromq 2.0.1
+# zeromq 2.1.0
 
 通过 libzmq 4.3.5 在 xlang 中收发二进制单帧和多帧消息。运行包内的 `xl run examples/echo.xl` 可直接试用进程内的请求回复，包含空帧和内嵌零字节。
 
@@ -33,12 +33,30 @@ ctx.close()
 - DEALER 可在连接前通过 `setRoutingId(bytes)` 指定 1 至 255 字节且首字节非零的标识。ROUTER 开启强制路由，向不存在的对端发送会报错。接收时首帧为对端标识，回复时保留该帧。
 - `maxBytes` 约束整条消息的字节总数，`maxParts` 约束帧数。发送前检查，接收超限会读到消息边界再抛出 ValueError。这两个参数限制包装层持有的数据，无法限制底层传输缓冲区。非法状态、端点或原生错误会抛出 RuntimeError。多帧操作中途失败时，套接字会失效，需关闭并重建。
 
+## 同时等待多个套接字
+
+[双队列范例](examples/queues.xl)让两个队列共用一次等待。只有普通队列收到任务时，程序可直接处理它。下面的写法同时监听输入和输出。
+
+```xl
+auto ready = zeromq.Socket.poll([input, output], [zeromq.POLLIN, zeromq.POLLOUT], 1000)
+if (ready[0] & zeromq.POLLIN) != 0 then
+    auto data = input.receive()
+end
+if (ready[1] & zeromq.POLLOUT) != 0 then
+    output.send(b"ok")
+end
+```
+
+- `Socket.poll(sockets, interests, timeoutMs=0)` 调用一次 `zmq_poll`，所有套接字共用一个毫秒超时，0 表示立即返回。返回列表与输入一一对应，超时全为 0。检查不会读取消息或发送数据。
+- `POLLIN` 为 1，`POLLOUT` 为 2，按位或可同时等待可读和可写。只返回请求的方向。就绪状态随时可能改变，收发仍需处理超时。
+- 传入 1 到 64 个不同的套接字，每个对应一个掩码。列表长度不符、无效掩码、超限、重复或超时超出 0 到 2147483647 会抛出 `ValueError`。已关闭的套接字或底层调用失败会抛出 `RuntimeError`。等待期间不要从其他线程操作或关闭这些套接字。
+
 ## 兼容与构建
 
 `frameLen`、`frameBody` 和 `hasMore` 对无效十六进制输入抛出 `ValueError`，包括缺少半个字节的输入。空正文需提供完整帧头。
 
 保留 1.0 的 12 个辅助入口。文本帧函数 `frame`、`multipart`、`frameBody`、`frameLen`、`hasMore` 支持 ZMTP 数据帧的短长度和八字节长长度，中文按 UTF-8 字节计数。后面三项仅检查并解析首帧。传输时直接传入 bytes 即可。名称、端点和模式函数保留原映射，名称表不表示所有传输都已启用。
 
-在仓库根目录使用 CPython 3.12 x64、CMake、GCC/G++ 和 make 运行 `python -B tools/check_message_extlibs.py zeromq --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild`。脚本校验[上游源码](https://github.com/zeromq/libzmq/tree/v4.3.5)和独立 PyZMQ 对端的摘要，在外部目录编译、归档、解包后复查 JIT 与 AOT。重复构建复用同一份上游静态库。候选包保留 LICENSE 和 AUTHORS，不自动安装。
+在仓库根目录使用 CPython 3.12 x64、CMake、GCC/G++ 和 make 运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check zeromq --fetch`。脚本校验[上游源码](https://github.com/zeromq/libzmq/tree/v4.3.5)和独立 PyZMQ 对端的摘要，在外部目录编译、归档、解包后复查 JIT 与 AOT。重复构建复用同一份上游静态库。验证结束自动清理临时目录，仅保留一份成品 ZIP 和记录。候选包保留 LICENSE 和 AUTHORS，不自动安装。
 
 本轮面向 Windows x64 的 inproc 和 TCP 回环通信。MinGW 构建关闭 IPC，未启用 CURVE、WebSocket 和草案协议。示例仅适合可信环境。Linux、跨机负载和完整的代理模式尚待验证。

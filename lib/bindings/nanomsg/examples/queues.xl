@@ -1,0 +1,17 @@
+import nanomsg
+
+auto urgent = nanomsg.Socket("PULL")
+auto normal = nanomsg.Socket("PULL")
+auto producer = nanomsg.Socket("PUSH")
+urgent.bind("inproc://urgent")
+normal.bind("inproc://normal")
+producer.connect("inproc://normal")
+assert producer.send(b"task")
+auto ready = nanomsg.Socket.poll([urgent, normal], [nanomsg.POLLIN, nanomsg.POLLIN], 2000)
+assert ready.length == 2 and ready[0] == 0 and ready[1] == nanomsg.POLLIN
+auto message = normal.receive()
+if message == null then throw RuntimeError "Missing task" end
+assert message == b"task"
+producer.close()
+normal.close()
+urgent.close()

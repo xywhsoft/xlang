@@ -92,7 +92,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 ### 本轮进度
 
-2026-12-29 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索、传感器汇总、文章检索和音频处理四个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows 和 Linux x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。CoAP 已在本地与 aiocoap 双向验证 Block1 上传。pdfium 已验证中文、英文和跨行匹配位置。FTP 已验证断点下载和失败保留。vectordb 1.4.0 分组检索已在 Linux x64 复验。独立预览已复查分块收发和 CSV 汇总。opus 已验证压缩帧重组和定长填充。libsndfile 已验证内存读写及输出限额。已在组合预览中复验四个跨库范例。Linux x64 的 embeddings 已搭配 vectordb 1.4.0 复验。SoX 已校验混音矩阵和五种渐变曲线。PortAudio 已验证回调输出队列。TagLib 已验证内存标签编辑。已验证四个音频库协作。下一批完善多套接字事件等待。
+2026-12-29 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索、传感器汇总、文章检索和音频处理四个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows 和 Linux x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。CoAP 已在本地与 aiocoap 双向验证 Block1 上传。pdfium 已验证中文、英文和跨行匹配位置。FTP 已验证断点下载和失败保留。vectordb 1.4.0 分组检索已在 Linux x64 复验。独立预览已复查分块收发和 CSV 汇总。opus 已验证压缩帧重组和定长填充。libsndfile 已验证内存读写及输出限额。已在组合预览中复验四个跨库范例。Linux x64 的 embeddings 已搭配 vectordb 1.4.0 复验。SoX 已校验混音矩阵和五种渐变曲线。PortAudio 已验证回调输出队列。TagLib 已验证内存标签编辑。已验证四个音频库协作。ZeroMQ 和 nanomsg 已验证多套接字读写等待。下一批完善 NSQ 消费。
 
 ### 原生机器学习包设计
 
@@ -348,11 +348,13 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 ### 消息通信候选
 
-[nanomsg 2.0.1](../lib/bindings/nanomsg/README.md) 绑定 nanomsg 1.2.1，支持二进制消息、端点管理、订阅过滤、轮询、超时、重发与重连设置。保留 10 个辅助入口并兼容旧的问卷协议编号。运行 `python -B tools/check_message_extlibs.py nanomsg --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+[zeromq 2.1.0](../lib/bindings/zeromq/examples/queues.xl) 和 [nanomsg 2.1.0](../lib/bindings/nanomsg/examples/queues.xl) 增加 `Socket.poll`，多个队列共用一次超时，按原顺序返回每个套接字的读写状态。Windows x64 各 10 个入口通过检查、JIT 和独立程序验证。[ZeroMQ 对照](../dev/release-materials/provenance/core-messages-zeromq-poll-win-x64-20261229.json)使用 PyZMQ 的 ROUTER 回复多帧消息。[nanomsg 对照](../dev/release-materials/provenance/core-messages-nanomsg-poll-win-x64-20261229.json)由独立 TCP 对端断开再重连，两者都检查首个队列空闲、第二个队列就绪。另测双向就绪、无消息、关闭、重复、容量边界和非法掩码。ZeroMQ 最多 64 个套接字，nanomsg 最多 64 个方向。两包各复用固定静态库重复构建，ZIP 字节一致。
+
+[nanomsg 2.0.1](../lib/bindings/nanomsg/README.md) 绑定 nanomsg 1.2.1，支持二进制消息、端点管理、订阅过滤、轮询、超时、重发与重连设置。保留 10 个辅助入口并兼容旧的问卷协议编号。运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check nanomsg --fetch` 可复查。
 
 [8 个入口](../dev/release-materials/provenance/core-message-nanomsg-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。进程内验证请求回复、管道、订阅和问卷收发。独立 Python TCP 对端检查 PAIR 握手、空消息、128 KiB 二进制正文和掉线后自动重连。另测超限消息及状态错误。复用同一份上游静态库的两次归档相同。后续验证 Linux、IPC、WebSocket 和 BUS 多节点通信。
 
-[zeromq 2.0.1](../lib/bindings/zeromq/README.md) 绑定 libzmq 4.3.5，支持上下文、二进制单帧与多帧、路由标识、订阅、端点和超时管理。保留 12 个辅助接口，按 UTF-8 字节长度处理 ZMTP 数据帧。运行 `python -B tools/check_message_extlibs.py zeromq --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+[zeromq 2.0.1](../lib/bindings/zeromq/README.md) 绑定 libzmq 4.3.5，支持上下文、二进制单帧与多帧、路由标识、订阅、端点和超时管理。保留 12 个辅助接口，按 UTF-8 字节长度处理 ZMTP 数据帧。运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check zeromq --fetch` 可复查。
 
 [8 个入口](../dev/release-materials/provenance/core-message-zeromq-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。与 PyZMQ 26.4.0 在回环 TCP 上交换带路由标识的多帧消息，包含空帧、中文、内嵌零字节与 128 KiB 二进制数据。另测请求回复、XPUB 订阅事件、管道断开重连、超时、超限后读取下一条及资源释放。复用同一份上游静态库的两次归档相同。Windows MinGW 未启用 IPC，后续验证 Linux、跨机负载和代理场景。
 

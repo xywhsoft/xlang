@@ -92,7 +92,7 @@ def build(work, spec, sdk, cxx):
     command([cxx, *flags, binding / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
     path = "native/" + lib.name
     manifest = {
-        "name": name, "version": "2.0.1", "format": "xlang-package-1",
+        "name": name, "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": [f"src/{name}.xl"], "includeDirs": ["include"]},
         "links": [path], "loadlibs": [path], "dependencies": [],
@@ -250,7 +250,8 @@ def main():
         "tools": {name: command([name, "--version"], work).splitlines()[0] for name in (args.cc, args.cxx, "cmake")},
         "builders": {name: sha(ROOT / "tools" / name)
                      for name in ("build_message_extlibs.py", "check_message_extlibs.py", "check_ml_extlibs.py")},
-        "checks": ["check", "JIT", "AOT", "TCP peer exchange", "timeouts and invalid socket state"],
+        "checks": ["check", "JIT", "AOT", "TCP peer exchange", "timeouts and invalid socket state",
+                   "multi-socket read/write polling, timeouts, duplicate inputs and capacity"],
     }
     if args.verify_rebuild:
         other = Path(tempfile.mkdtemp(prefix=f"{args.name}-{PLATFORM}-repeat-", dir=base))

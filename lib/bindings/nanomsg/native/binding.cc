@@ -15,7 +15,7 @@ struct xl_nn_socket {
 };
 
 namespace {
-constexpr int timeout = -1, over_limit = -2;
+constexpr int timeout = -1, over_limit = -2, duplicate_socket = -3, too_many_events = -4;
 
 int result(int rc) {
     if (rc >= 0) return 0;
@@ -34,6 +34,8 @@ void release(int fd) {
 }
 
 const char *xl_nn_error(int code) {
+    if (code == duplicate_socket) return "Duplicate socket in poll";
+    if (code == too_many_events) return "Expected at most 64 poll directions";
     return code == over_limit ? "nanomsg message exceeds socket size limit" : nn_strerror(code);
 }
 
@@ -97,6 +99,48 @@ int xl_nn_poll(xl_nn_socket *s, int write, int ms) {
     nn_pollfd item = {s->fd, events, 0};
     if (nn_poll(&item, 1, ms) < 0) return nn_errno();
     return item.revents & events ? 0 : timeout;
+}
+
+// One call owns this set. The xlang socket array keeps all borrowed sockets alive.
+struct xl_nn_pollset {
+    nn_pollfd items[64]{};
+    int count = 0;
+    int directions = 0;
+};
+
+xl_nn_pollset *xl_nn_pollset_new(void) {
+    return new (std::nothrow) xl_nn_pollset{};
+}
+
+void xl_nn_pollset_free(xl_nn_pollset *set) {
+    delete set;
+}
+
+int xl_nn_pollset_add(xl_nn_pollset *set, xl_nn_socket *s, int events) {
+    if (!set || !s || events < 1 || events > 3 || set->count >= 64) return EINVAL;
+    // nn_poll uses a separate descriptor for each direction on Windows.
+    const int directions = events == 3 ? 2 : 1;
+    if (set->directions + directions > 64) return too_many_events;
+    for (int i = 0; i < set->count; ++i) {
+        if (set->items[i].fd == s->fd) return duplicate_socket;
+    }
+    set->directions += directions;
+    auto &item = set->items[set->count++];
+    item.fd = s->fd;
+    item.events = ((events & 1) ? NN_POLLIN : 0) | ((events & 2) ? NN_POLLOUT : 0);
+    return 0;
+}
+
+int xl_nn_pollset_wait(xl_nn_pollset *set, int ms) {
+    if (!set || !set->count || ms < 0) return EINVAL;
+    return nn_poll(set->items, set->count, ms) < 0 ? nn_errno() : 0;
+}
+
+int xl_nn_pollset_events(xl_nn_pollset *set, int index) {
+    if (!set || index < 0 || index >= set->count) return 0;
+    const auto &item = set->items[index];
+    const int ready = item.revents & item.events;
+    return ((ready & NN_POLLIN) ? 1 : 0) | ((ready & NN_POLLOUT) ? 2 : 0);
 }
 
 int xl_nn_send(xl_nn_socket *s, const char *data, size_t length) {

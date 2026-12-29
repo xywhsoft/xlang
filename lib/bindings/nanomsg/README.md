@@ -1,4 +1,4 @@
-# nanomsg 2.0.1
+# nanomsg 2.1.0
 
 通过 nanomsg 1.2.1 的标准模式套接字收发二进制消息。先运行包内 `xl run examples/request.xl`，在同一个进程的 REQ 和 REP 间发送请求、接收包含零字节的回复。
 
@@ -34,8 +34,26 @@ jobs.close()
 
 本轮验收范围是 Windows x64 的 inproc 和回环 TCP。未验收 IPC、WebSocket、BUS 多节点、多平台或长期负载。默认传输没有加密或身份验证，请只用于可信环境。
 
+## 同时等待多个套接字
+
+[双队列范例](examples/queues.xl)让两个队列共用一次等待。只有普通队列收到任务时，程序可直接处理它。下面的写法同时监听输入和输出。
+
+```xl
+auto ready = nanomsg.Socket.poll([input, output], [nanomsg.POLLIN, nanomsg.POLLOUT], 1000)
+if (ready[0] & nanomsg.POLLIN) != 0 then
+    auto data = input.receive()
+end
+if (ready[1] & nanomsg.POLLOUT) != 0 then
+    output.send(b"ok")
+end
+```
+
+- `Socket.poll(sockets, interests, timeoutMs=0)` 调用一次 `nn_poll`，所有套接字共用一个毫秒超时，0 表示立即返回。返回列表与输入一一对应，超时全为 0。检查不会读取消息或发送数据。
+- `POLLIN` 为 1，`POLLOUT` 为 2，按位或可同时等待可读和可写。只返回请求的方向。只选择协议支持的方向，例如 PULL 只读、PUSH 只写。就绪状态随时可能改变，收发仍需处理超时。
+- 传入 1 到 64 个不同的套接字，每个对应一个掩码。Windows 的 nn_poll 为每个方向使用一个描述符，本包各平台统一限制为共 64 个方向，双向监听占两个。列表长度不符、无效掩码、超限、重复或超时超出 0 到 2147483647 会抛出 `ValueError`。已关闭的套接字或底层调用失败会抛出 `RuntimeError`。等待期间不要从其他线程操作或关闭这些套接字。
+
 ## 构建与复核
 
-在仓库根目录使用 Python 3.12、CMake、GCC/G++ 和 make，运行 `python -B tools/check_message_extlibs.py nanomsg --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild`。脚本固定[上游源码](https://github.com/nanomsg/nanomsg/tree/1.2.1)的摘要，在 Windows 外部构建副本中把 worker_win.h 的接收回调形参改为与两个实现相同的 `void *`，再将静态库链接到包内动态库。包内保留 COPYING 和 AUTHORS。
+在仓库根目录使用 Python 3.12、CMake、GCC/G++ 和 make，运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check nanomsg --fetch`。脚本固定[上游源码](https://github.com/nanomsg/nanomsg/tree/1.2.1)的摘要，在 Windows 外部构建副本中把 worker_win.h 的接收回调形参改为与两个实现相同的 `void *`，再将静态库链接到包内动态库。包内保留 COPYING 和 AUTHORS。
 
-工具在仓库外解包验收，分别用 JIT、AOT 连接 Python 标准库实现的 TCP 对端，核对握手、空消息、128 KiB 二进制消息和强制断开后的重连。重复构建复用同一份上游静态库。工具不会安装或覆盖运行目录。
+工具在仓库外解包验收，分别用 JIT、AOT 连接 Python 标准库实现的 TCP 对端，核对握手、空消息、128 KiB 二进制消息和强制断开后的重连。重复构建复用同一份上游静态库。验证结束自动清理临时目录，仅保留一份成品 ZIP 和记录。工具不会安装或覆盖运行目录。

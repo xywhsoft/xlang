@@ -6,6 +6,16 @@ extern "xl_zmq_socket*" class _Socket @header("xl_zeromq.h") @lifetime("caller")
     native point handle
 end
 
+extern "xl_zmq_pollset*" class _PollSet @header("xl_zeromq.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_zmq_pollset_new" @header("xl_zeromq.h") @no_raise func _newSet() as _PollSet?
+extern "xl_zmq_pollset_free" @header("xl_zeromq.h") @no_raise func _freeSet(_PollSet group)
+extern "xl_zmq_pollset_add" @header("xl_zeromq.h") @no_raise func _watch(_PollSet group, _Socket handle, c_int events) as c_int
+extern "xl_zmq_pollset_wait" @header("xl_zeromq.h") @no_raise func _wait(_PollSet group, c_int ms) as c_int
+extern "xl_zmq_pollset_events" @header("xl_zeromq.h") @no_raise func _events(_PollSet group, c_int index) as c_int
+
 extern "xl_zmq_error" @header("xl_zeromq.h") @no_raise func _error(c_int code) as string
 extern "xl_zmq_new" @header("xl_zeromq.h") @no_raise @c_outputs(-1,1) func _new(c_int threads) as (c_int,_Context?)
 extern "xl_zmq_release" @header("xl_zeromq.h") @no_raise func _release(_Context? ctx)
@@ -28,7 +38,7 @@ func checkedInt(int n, int low=0) as c_int
 end
 
 func checkStatus(c_int code)
-    if int(code) == -2 then throw ValueError _error(code) end
+    if int(code) <= -2 then throw ValueError _error(code) end
     if int(code) != 0 then throw RuntimeError _error(code) + " (" + string(int(code)) + ")" end
 end
 
@@ -51,6 +61,9 @@ func socketType(string kind) as c_int
     end
     throw ValueError "Unknown ZeroMQ socket type"
 end
+
+export const int POLLIN = 1
+export const int POLLOUT = 2
 
 export class Socket
     private _Socket? handle
@@ -110,6 +123,32 @@ export class Socket
 
     func setLinger(int ms)
         checkStatus(_linger(self.checked(), checkedInt(ms)))
+    end
+
+    // Return one readiness mask per input socket after a single native poll.
+    static func poll(array<Socket> sockets, array<int> interests, int timeoutMs=0) as array<int>
+        int count = sockets.length
+        if count < 1 or count > 64 or interests.length != count then
+            throw ValueError "Expected 1 to 64 sockets and a mask for each socket"
+        end
+        auto ms = checkedInt(timeoutMs)
+        auto group = _newSet()
+        if group == null then throw RuntimeError "Cannot allocate poll set" end
+        try
+            for i in range(count)
+                int mask = interests[i]
+                if mask < 1 or mask > 3 then throw ValueError "Invalid poll mask" end
+                checkStatus(_watch(group, sockets[i].checked(), c_int(mask)))
+            end
+            checkStatus(_wait(group, ms))
+            array<int> result = []
+            for i in range(count)
+                result.push(int(_events(group, c_int(i))))
+            end
+            return result
+        finally
+            _freeSet(group)
+        end
     end
 
     func readable(int timeoutMs=0) as bool

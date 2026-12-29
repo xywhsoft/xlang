@@ -1,0 +1,19 @@
+import zeromq
+
+auto ctx = zeromq.Context()
+auto urgent = ctx.socket("PULL")
+auto normal = ctx.socket("PULL")
+auto producer = ctx.socket("PUSH")
+urgent.bind("inproc://urgent")
+normal.bind("inproc://normal")
+producer.connect("inproc://normal")
+assert producer.send(b"task")
+auto ready = zeromq.Socket.poll([urgent, normal], [zeromq.POLLIN, zeromq.POLLIN], 2000)
+assert ready.length == 2 and ready[0] == 0 and ready[1] == zeromq.POLLIN
+auto message = normal.receive()
+if message == null then throw RuntimeError "Missing task" end
+assert message == b"task"
+producer.close()
+normal.close()
+urgent.close()
+ctx.close()

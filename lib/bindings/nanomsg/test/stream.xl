@@ -19,6 +19,10 @@ func main(...) as int
     assert first == block
     assert peer.send(b"received")
     // The peer closes the connection, accepts a reconnect and initiates a new exchange.
+    auto idle = nanomsg.Socket("PULL")
+    auto ready = nanomsg.Socket.poll([idle, peer], [nanomsg.POLLIN, nanomsg.POLLIN], 10000)
+    assert ready[0] == 0 and ready[1] == nanomsg.POLLIN
+    idle.close()
     auto second = peer.receive()
     if second == null then throw RuntimeError "Reconnect timed out" end
     assert second == b"\0\xffnew"

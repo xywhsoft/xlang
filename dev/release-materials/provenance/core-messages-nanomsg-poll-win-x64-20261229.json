@@ -1,0 +1,110 @@
+{
+  "name": "nanomsg",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/queues.xl": "f85c9256fcb5d56e0ef351f13fea3648d9e5026068a6a8c75300ed110f78c723",
+    "examples/request.xl": "c486b055ad7710b227aad186abf9d04c3564ca542558a19b65e22864bb7ed52b",
+    "include/xl_nanomsg.h": "563bacaf7123b43f590e553090fd2bd73363bd457eb0098281f4878493dcd26e",
+    "native/binding.cc": "5c0fa991a287ae65be457cf9db548ab98094e932a79a6b3f9aaba293aa12e0fd",
+    "README.md": "b3794db468746e8b65ccde2234dfdee4ca78a0081b38175bcaae8ae015d3b978",
+    "src/nanomsg.xl": "17e75673da4fd4e46839dee6fa95ae8de18a1f3406dbe710c1649d9999601c06",
+    "test/errors.xl": "5568587860d0f1fb39b91d61db84d14df142e7299b8ab6bb8a844eccaafa15b6",
+    "test/legacy.xl": "527951f8056d78a1890e5c4b5abbf467de1717d299c3f49aa2faaa1d8f050d74",
+    "test/poll.xl": "1a85d95476881cb458f253b7811cd4d99890ec79fbf33385966bd3ef6137060d",
+    "test/sockets.xl": "afb047d8c1e722373fa9813b016e4c576a0c39b2c0a2c8f7b1789a76aabed4a9",
+    "test/stream.xl": "59ffd46b6a2f4c573f6a96618c7510bee7a47c59b83bfc2f4afa7d557b905c26"
+  },
+  "upstreamVersion": "1.2.1",
+  "upstreamSha256": "2e6c20dbfcd4882e133c819ac77501e9b323cb17ae5b3376702c4446261fbc23",
+  "upstreamUrl": "https://codeload.github.com/nanomsg/nanomsg/tar.gz/refs/tags/1.2.1",
+  "coreSha256": "d1f62dd84610b34b467272bb4feda327da08cb8c2a3a3029fad860544488de8f",
+  "tests": [
+    {
+      "source": "extlib_nanomsg.xl",
+      "sha256": "33b10b1f87154fcb8598a4abc4fa1c33750b299419c569f805b7d0020fae01ce"
+    },
+    {
+      "source": "queues.xl",
+      "sha256": "f85c9256fcb5d56e0ef351f13fea3648d9e5026068a6a8c75300ed110f78c723"
+    },
+    {
+      "source": "request.xl",
+      "sha256": "c486b055ad7710b227aad186abf9d04c3564ca542558a19b65e22864bb7ed52b"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "5568587860d0f1fb39b91d61db84d14df142e7299b8ab6bb8a844eccaafa15b6"
+    },
+    {
+      "source": "legacy.xl",
+      "sha256": "527951f8056d78a1890e5c4b5abbf467de1717d299c3f49aa2faaa1d8f050d74"
+    },
+    {
+      "source": "poll.xl",
+      "sha256": "1a85d95476881cb458f253b7811cd4d99890ec79fbf33385966bd3ef6137060d"
+    },
+    {
+      "source": "sockets.xl",
+      "sha256": "afb047d8c1e722373fa9813b016e4c576a0c39b2c0a2c8f7b1789a76aabed4a9"
+    },
+    {
+      "source": "stream.xl",
+      "sha256": "59ffd46b6a2f4c573f6a96618c7510bee7a47c59b83bfc2f4afa7d557b905c26"
+    },
+    {
+      "source": "01_read_request_and_reply_fields.xl",
+      "sha256": "64468de399480b30b3c0632a5b7183c13d8cb465a5d989615003803daee18adf"
+    },
+    {
+      "source": "02_compare_transport_addresses.xl",
+      "sha256": "6999cae89be6ed2afb4ed936cbc2ede06a72ef219456b45646c32731ade1c7ca"
+    }
+  ],
+  "reference": {
+    "peer": "Python socket",
+    "transport": "SP PAIR TCP loopback",
+    "handshake": "0053500000100000",
+    "payloadBytes": 131072,
+    "connectionsPerMode": 2,
+    "modes": [
+      "jit",
+      "aot"
+    ]
+  },
+  "installed": false,
+  "native": {
+    "xlang_nanomsg.dll": "ec82a012daa416c60e7c231c18363d49c49d44d4a5c0db969c456e8e527a310f"
+  },
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-nanomsg-g0yvgi8e/nanomsg-win_x64-ib9s63ni/nanomsg-win_x64.zip",
+  "archiveSha256": "2a2349f3d4327d331a75830432a47e40acdfe0a3ab4b7ebc2e3acde7a4f1d71a",
+  "tools": {
+    "gcc": "gcc (GCC) 15.2.0",
+    "g++": "g++ (GCC) 15.2.0",
+    "cmake": "cmake version 3.31.6"
+  },
+  "builders": {
+    "build_message_extlibs.py": "8199356abb16d10d80e2bbee8a78bf72de075fa2366f863ad30fadcec2d476fe",
+    "check_message_extlibs.py": "407d9ecdcfd3313cc01a85d02cb083ee0770bb96a5dbe399e4d160a087630937",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "TCP peer exchange",
+    "timeouts and invalid socket state",
+    "multi-socket read/write polling, timeouts, duplicate inputs and capacity",
+    "byte-identical package rebuild reusing the same upstream static library",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-nanomsg-g0yvgi8e/nanomsg-win_x64-repeat-_lldn259/nanomsg-win_x64.zip",
+    "archiveSha256": "2a2349f3d4327d331a75830432a47e40acdfe0a3ab4b7ebc2e3acde7a4f1d71a"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/2a2349f3d4327d331a75830432a47e40acdfe0a3ab4b7ebc2e3acde7a4f1d71a.zip"
+}

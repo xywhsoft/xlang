@@ -13,6 +13,10 @@ func main(...) as int
     end
     bytes data = string.bytes(block)
     assert client.sendMultipart([b"", string.bytes("消息"), b"\0\xff", data])
+    auto idle = context.socket("PULL")
+    auto ready = zeromq.Socket.poll([idle, client], [zeromq.POLLIN, zeromq.POLLIN], 10000)
+    assert ready[0] == 0 and ready[1] == zeromq.POLLIN
+    idle.close()
     auto reply = client.receiveMultipart()
     if reply == null then throw RuntimeError "Missing PyZMQ reply" end
     assert reply.length == 4

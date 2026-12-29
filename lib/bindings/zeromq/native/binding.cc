@@ -3,10 +3,11 @@
 #include <cstring>
 #include <deque>
 #include <memory>
+#include <new>
 #include "xl_zeromq.h"
 
 namespace {
-constexpr int timeout = -1, over_limit = -2;
+constexpr int timeout = -1, over_limit = -2, duplicate_socket = -3;
 
 struct Context {
     void *raw = nullptr;
@@ -45,6 +46,7 @@ struct xl_zmq_socket {
 };
 
 const char *xl_zmq_error(int code) {
+    if (code == duplicate_socket) return "Duplicate socket in poll";
     if (code == over_limit) return "ZeroMQ message exceeds socket limits";
     return zmq_strerror(code);
 }
@@ -139,6 +141,44 @@ int xl_zmq_poll(xl_zmq_socket *s, int write, int ms) {
     zmq_pollitem_t item = {s->raw, 0, events, 0};
     if (zmq_poll(&item, 1, ms) < 0) return zmq_errno();
     return item.revents & events ? 0 : timeout;
+}
+
+// One call owns this set. The xlang socket array keeps all borrowed sockets alive.
+struct xl_zmq_pollset {
+    zmq_pollitem_t items[64]{};
+    int count = 0;
+};
+
+xl_zmq_pollset *xl_zmq_pollset_new(void) {
+    return new (std::nothrow) xl_zmq_pollset{};
+}
+
+void xl_zmq_pollset_free(xl_zmq_pollset *set) {
+    delete set;
+}
+
+int xl_zmq_pollset_add(xl_zmq_pollset *set, xl_zmq_socket *s, int events) {
+    if (!set || !s || events < 1 || events > 3 || set->count >= 64) return EINVAL;
+    if (!s->raw) return ENOTSOCK;
+    for (int i = 0; i < set->count; ++i) {
+        if (set->items[i].socket == s->raw) return duplicate_socket;
+    }
+    auto &item = set->items[set->count++];
+    item.socket = s->raw;
+    item.events = ((events & 1) ? ZMQ_POLLIN : 0) | ((events & 2) ? ZMQ_POLLOUT : 0);
+    return 0;
+}
+
+int xl_zmq_pollset_wait(xl_zmq_pollset *set, int ms) {
+    if (!set || !set->count || ms < 0) return EINVAL;
+    return zmq_poll(set->items, set->count, ms) < 0 ? zmq_errno() : 0;
+}
+
+int xl_zmq_pollset_events(xl_zmq_pollset *set, int index) {
+    if (!set || index < 0 || index >= set->count) return 0;
+    const auto &item = set->items[index];
+    const int ready = item.revents & item.events;
+    return ((ready & ZMQ_POLLIN) ? 1 : 0) | ((ready & ZMQ_POLLOUT) ? 2 : 0);
 }
 
 int xl_zmq_send(xl_zmq_socket *s, const XlZmqPart *parts, int count) {

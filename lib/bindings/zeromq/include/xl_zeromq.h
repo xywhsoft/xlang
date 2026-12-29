@@ -6,6 +6,7 @@ extern "C" {
 #endif
 
 typedef struct xl_zmq_context xl_zmq_context;
+typedef struct xl_zmq_pollset xl_zmq_pollset;
 typedef struct xl_zmq_socket xl_zmq_socket;
 typedef struct XlZmqPart {
     const char *data;
@@ -23,6 +24,11 @@ const char *xl_zmq_last(xl_zmq_socket *s);
 int xl_zmq_filter(xl_zmq_socket *s, int option, const char *data, size_t length);
 int xl_zmq_linger(xl_zmq_socket *s, int ms);
 int xl_zmq_poll(xl_zmq_socket *s, int write, int ms);
+xl_zmq_pollset *xl_zmq_pollset_new(void);
+void xl_zmq_pollset_free(xl_zmq_pollset *set);
+int xl_zmq_pollset_add(xl_zmq_pollset *set, xl_zmq_socket *s, int events);
+int xl_zmq_pollset_wait(xl_zmq_pollset *set, int ms);
+int xl_zmq_pollset_events(xl_zmq_pollset *set, int index);
 int xl_zmq_send(xl_zmq_socket *s, const XlZmqPart *parts, int count);
 int xl_zmq_receive(xl_zmq_socket *s, int *count);
 xbytesview xl_zmq_part(xl_zmq_socket *s, int index);

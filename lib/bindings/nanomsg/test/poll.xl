@@ -1,0 +1,86 @@
+import nanomsg
+
+auto left = nanomsg.Socket("PAIR")
+auto right = nanomsg.Socket("PAIR")
+left.bind("inproc://pair-poll")
+right.connect("inproc://pair-poll")
+int rd = nanomsg.POLLIN
+int wr = nanomsg.POLLOUT
+assert left.writable(2000) and right.writable(2000)
+auto idle = nanomsg.Socket.poll([left, right], [rd, rd], 5)
+assert idle.length == 2 and idle[0] == 0 and idle[1] == 0
+auto write = nanomsg.Socket.poll([right, left], [wr, rd])
+assert write[0] == wr and write[1] == 0
+assert left.send(b"\0")
+auto incoming = nanomsg.Socket.poll([left, right], [rd, rd], 2000)
+assert incoming[0] == 0 and incoming[1] == rd
+assert right.send(b"")
+assert left.readable(2000) and right.writable(2000)
+auto both = nanomsg.Socket.poll([right, left], [rd | wr, rd])
+assert both[0] == (rd | wr) and both[1] == rd
+auto a = left.receive()
+auto b = right.receive()
+if a == null or b == null then throw RuntimeError "Poll consumed a message" end
+assert a == b"" and b == b"\0"
+auto drained = nanomsg.Socket.poll([left, right], [rd, rd])
+assert drained[0] == 0 and drained[1] == 0
+
+array<nanomsg.Socket> sockets = []
+array<int> masks = []
+try
+    nanomsg.Socket.poll(sockets, masks)
+    assert false
+catch ValueError caught
+end
+try
+    nanomsg.Socket.poll([left, right], [rd])
+    assert false
+catch ValueError caught
+end
+try
+    nanomsg.Socket.poll([left, left], [rd, wr])
+    assert false
+catch ValueError caught
+end
+for bad in [-1, 0, 4, 4294967297]
+    try
+        nanomsg.Socket.poll([left, right], [rd, bad])
+        assert false
+    catch ValueError caught
+    end
+end
+for bad in [-1, 2147483648]
+    try
+        nanomsg.Socket.poll([left], [rd], bad)
+        assert false
+    catch ValueError caught
+    end
+end
+right.close()
+try
+    nanomsg.Socket.poll([left, right], [rd, wr])
+    assert false
+catch RuntimeError caught
+end
+left.close()
+
+// Exercise the last valid slot and the first out-of-range request.
+for i in range(32)
+    sockets.push(nanomsg.Socket("PAIR"))
+    masks.push(rd | wr)
+end
+auto full = nanomsg.Socket.poll(sockets, masks)
+assert full.length == 32
+for mask in full
+    assert mask == 0
+end
+sockets.push(nanomsg.Socket("PAIR"))
+masks.push(rd)
+try
+    nanomsg.Socket.poll(sockets, masks)
+    assert false
+catch ValueError caught
+end
+for item in sockets
+    item.close()
+end
