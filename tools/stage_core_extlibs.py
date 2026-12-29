@@ -248,7 +248,9 @@ def verify_preview(work, store):
     audio = run_workflow(work, env, packages, dependencies, AUDIO,
                         ("libsndfile", "opus", "sox", "taglib"), "校准片段 5760 1024\n")
     queues = run_workflow(work, env, packages, dependencies, QUEUES,
-                          ("dataframe", "flatbuffers", "nanomsg", "zeromq"), "接单 3 隔离 1\n林 数量变化 3\n",
+                          ("dataframe", "flatbuffers", "nanomsg", "zeromq"),
+                          "接单 4 隔离 1\n林 数量变化 3\n"
+                          "田 单笔最多 2 件，共 1 笔\n林 单笔最多 10 件，共 2 笔\n",
                           runtime=("csv",))
     diagnostics = run_workflow(work, env, packages, dependencies, DIAGNOSTICS,
                                ("ncnn", "hnswlib", "pkg.math", "pptx"), "平稳 0\n整体偏高 4\n单点突增 16\n",

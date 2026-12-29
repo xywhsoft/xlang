@@ -65,6 +65,10 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 验证目录和成品归档
 
+[订单排名与分流组合验证](../dev/release-materials/provenance/core-stored-packages-order-ranks-win-x64-20261229.json)在 Windows x64 核对 59 个候选包、540 个既有测试入口的记录和 7 个 SDK 依赖。使用 dataframe 1.8.0 重跑六个跨库范例的检查、JIT 和独立程序，完成后回收验证目录。
+
+[订单范例](../tools/fixtures/core_queues.xl)从 ZeroMQ 接收订单，经 FlatBuffers 校验、nanomsg 分流后，分块回读 4 笔有效订单，另隔离 1 条损坏消息。按客户计算相邻订单数量变化并排名，核对田的最大单是 2 件，林的两笔 10 件订单并列第一。
+
 [采样偏差与演示文稿组合验证](../dev/release-materials/provenance/core-stored-packages-diagnostics-win-x64-20261229.json)在 Windows x64 核对了 59 个候选包归档、537 个既有测试入口的记录和 7 个 SDK 依赖，重新运行了六个跨库范例的检查、JIT 和独立程序。验证目录已回收。
 
 [采样偏差范例](../tools/fixtures/core_diagnostics.xl)用 ncnn 同时输入观测值和基线，读取残差和平方值，再由 hnswlib 查找最相近的参考图样，pkg.math 计算均方偏差，pptx 生成可编辑表格。验证器分别读回两份演示文稿中的数据，确认平稳、整体偏高、单点突增三行的均方偏差为 0、4、16。示例图样只用于测试。

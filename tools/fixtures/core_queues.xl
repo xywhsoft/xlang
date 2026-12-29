@@ -8,6 +8,7 @@ string definition = `table Order { customer:string (required); count:uint; } roo
 auto schema = flatbuffers.Schema(definition, sizePrefixed=true)
 array<bytes> records = [schema.encode(`{"customer":"林","count":7}`),
                         schema.encode(`{"customer":"田","count":2}`),
+                        schema.encode(`{"customer":"林","count":10}`),
                         schema.encode(`{"customer":"林","count":10}`)]
 bytes broken = b"\xff\xff\xff\xffORDR\0"
 auto ctx = zeromq.Context()
@@ -101,9 +102,20 @@ while offset < archive.length
 end
 reader.finish()
 reader.close()
-assert orders.count() == 3 and orders.value(1, "customer") == "田"
+assert orders.count() == 4 and orders.value(1, "customer") == "田"
 auto changes = orders.window("count", "diff", "change", partitionBy=["customer"])
 assert changes.isMissing(0, "change") and changes.isMissing(1, "change")
 assert changes.value(2, "customer") == "林" and changes.value(2, "change") == "3"
 println("接单 " + string(accepted) + " 隔离 " + string(refused))
 println(changes.value(2, "customer") + " 数量变化 " + changes.value(2, "change"))
+
+// 按客户从大到小排列购买数量，保留并列最大单，统计出现次数。
+auto ranked = changes.rankBy([dataframe.SortKey("count",numeric=true,descending=true)],
+                             "place",partitionBy=["customer"])
+assert ranked.value(0,"place") == "3" and ranked.value(3,"change") == "0"
+auto largest = ranked.filterEqual("place","1").groupBy("customer","count")
+assert largest.length == 2
+for group in largest
+    assert group.minimum == group.maximum
+    println(group.key + " 单笔最多 " + string(int(group.maximum)) + " 件，共 " + string(group.count) + " 笔")
+end
