@@ -1,4 +1,5 @@
 import xui
+import "./bench.xl" as bench
 import "./panel.xl" as view
 import "./bridge.xl" as sim
 
@@ -100,6 +101,17 @@ func scope(xui.Context ui, view.Panel p)
 		assert not p.state.running
 	end
 	assert sim.tick() == 42 and string.len(p.state.channels[0].values) == 32
+	tap(ui,p,1000,609)
+	assert p.state.measuring
+	auto data = bench.measure(p.state.channels[0].values)
+	assert data.high+data.low+data.unknown+data.floating == 32
+	auto mixed = bench.measure("01X0Z110")
+	assert mixed.high == 3 and mixed.low == 3 and mixed.unknown == 1 and mixed.floating == 1
+	assert mixed.rising == 1 and mixed.falling == 1
+	assert bench.measure("1Z0X1").rising == 0 and bench.measure("1Z0X1").falling == 0
+	tap(ui,p,1000,609)
+	assert not p.state.measuring and sim.tick() == 42
+	println("measure OK")
 	assert sim.signal(36) == "0" and sim.signal(20) == "1"
 end
 

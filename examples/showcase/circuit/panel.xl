@@ -319,6 +319,15 @@ export class Panel
 		string bit = string.slice(values,count-1)
 		self.text(bench.cellName(channel.cell),238,y-18,58,36,ink)
 		self.text(bit,296,y-18,34,36,tint(bit),0,1)
+		if self.state.measuring
+			auto data = bench.measure(values)
+			auto s = self.state
+			self.text(s.tr("High ","高 ")+string(data.high)+"    "+s.tr("Low ","低 ")+string(data.low),350,y-18,220,36,ink)
+			self.text(s.tr("Rise ","上升沿 ")+string(data.rising)+"    "+s.tr("Fall ","下降沿 ")+string(data.falling),580,y-18,290,36,ink)
+			self.text("X  "+string(data.unknown)+"    Z  "+string(data.floating),890,y-18,180,36,amber)
+			self.text(s.tr("Total ","共 ")+string(count),1080,y-18,140,36,subtle,0,2)
+			return
+		end
 		self.line(344,y,1239,y,0x263A47FF,1)
 		int last = y
 		for i in range(count)
@@ -344,8 +353,11 @@ export class Panel
 		auto s = self.state
 		self.board.drawRectFill(rect(224,583,1034,195),paper)
 		self.text(s.tr("PROBES","探针波形"),238,591,175,38,ink)
-		self.text(s.tr("32 samples    /    4 ticks per second","最近 32 次采样    /    每秒 4 拍"),421,591,400,38,subtle,-1)
-		self.text(s.tr("X unknown   Z floating","X 未知   Z 悬空"),856,591,243,38,amber,-1,2)
+		self.text(s.tr("32 samples    /    4 ticks per second","最近 32 次采样    /    每秒 4 拍"),410,591,300,38,subtle,-1)
+		string mode = s.tr("Measure","采样统计")
+		if s.measuring then mode = s.tr("Waveform","显示波形") end
+		self.key(mode,"measure",950,588,151,40)
+		self.text(s.tr("X unknown   Z floating","X 未知   Z 悬空"),715,591,222,38,amber,-1,2)
 		self.key("‹","trace",1121,588,52,40,-3,0,s.watched>0)
 		self.key("›","trace",1185,588,52,40,3,0,s.watched+3<s.channels.length)
 		if s.channels.length == 0
