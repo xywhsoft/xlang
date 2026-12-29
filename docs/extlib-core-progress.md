@@ -433,6 +433,8 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 [embeddings 1.5.0](../lib/bindings/embeddings/README.md) 搭配 vectordb 1.4.0 重新在 Linux x64 运行了 [11 个入口](../dev/release-materials/provenance/core-data-embeddings-vectordb14-linux-x64-20261229.json)。覆盖默认静态词表、流式和二进制读入、加权向量、向量检索及错误处理。Windows 上交叉编译，Tiny Core 虚拟机内逐个检查退出状态和输出。未覆盖 Linux JIT 或 ONNX 后端。
 
+[vectordb 1.5.0 的 Linux x64 验证](../dev/release-materials/provenance/core-data-vectordb-recommend-linux-x64-20261229.json)在隔离的 QEMU 客户机内运行 14 个 ELF 程序，包含正负例推荐、按 ID 检索、非法输入和极端数值、标签索引、快照与已有的精确排序对照。逐一检查退出状态和标准输出。已回收编译目录及临时客户机文件。
+
 [vectordb 1.5.0](../lib/bindings/vectordb/examples/recommend.xl) 支持 `searchById` 与 `recommend`。按已有 ID 找近邻，也可给出多条正负样本，按调整后的中心查询。打分前排除所有示例，沿用标签索引、阈值与同分次序。[Windows x64 验证](../dev/release-materials/provenance/core-data-vectordb-recommend-win-x64-20261229.json)包含 17 个入口。四种度量分别在 4,097 行的 JIT 和独立程序、25,000 行的独立程序中与 Python 全排序对照，每轮新增 12 次查询、240 项结果。两次 ZIP 一致，临时编译目录已回收。
 
 [vectordb 1.4.0](../lib/bindings/vectordb/README.md) 的 [12 个 Linux x64 入口](../dev/release-materials/provenance/core-data-vectordb-groups-linux-x64-20261228.json)由 Windows 交叉编译，在无网络的 Tiny Core 虚拟机逐一运行。覆盖按文档分组检索、同分顺序、空标签、筛选和修改标签，对照已索引与未索引的结果，复查快照及基础排序。25,000 条记录的负载测试只在 Windows x64 运行，Linux 本机 JIT 尚未复验。
