@@ -3,7 +3,7 @@
 import "xpop3" as pop
 import "xmail" as mail
 
-func readMailbox(pop.Client client)
+func readMailbox(pop.Client client, thread worker)
     // 只在本机回环教学服务中显式允许明文。
     assert client.security == mail.XMAIL_SECURITY_PLAIN
     auto options = pop.authConfigInit()
@@ -19,6 +19,10 @@ func readMailbox(pop.Client client)
         client.reset()
         client.noop()
         auto item = client.list(uint64(1))
+        // 收到回复后，等教学服务器确认发送完成再断开。
+        assert worker.waitTimeout(15000)
+        assert worker.wait()
+        assert worker.exitCode() == 0
         // 放弃这次事务，直接断开，不请求提交。
         client.abort()
         assert client.state == pop.XPOP3_CLIENT_CLOSED
@@ -81,11 +85,10 @@ func main(...) as int
         cfg.Port = c_ushort(listener.localAddress().port)
         auto client = pop.Client.open(engine, resolver, "127.0.0.1", cfg)
         try
-            readMailbox(client)
+            readMailbox(client, worker)
         finally
             client.release()
         end
-        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
     finally
         listener.close()
         resolver.close()

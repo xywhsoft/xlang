@@ -9870,3 +9870,11 @@ python tools/check_xhttp_fragments.py --package xhttp-client --xl path/to/xl.exe
 ```
 
 省略 `--package` 仍测试服务端范例。已复核 27 份服务端测试输入与上批哈希一致。
+
+## 2026-12-29 POP3 与 SMTP 主动中止连接
+
+[撤销邮件删除](../lib/bindings/xpop3/examples/reset_local_mailbox.xl) · [取消 SMTP 认证](../lib/bindings/xsmtp/examples/cancel_local_auth.xl) · [复验记录](../dev/release-materials/provenance/xrt-mail-abort-20261229.json)
+
+教学服务器发完最后一条回复，还要确认发送队列已排空。现在两个范例都在 `client.abort()` 前等待服务线程结束，分别检查超时、等待结果和退出码。撤销删除的范例仍然直接中止事务，并在断开后读取之前保存的回复。
+
+Windows 测试副本将最后一次发送完成检查推迟 400 毫秒。两个旧范例各执行 4 次，均在打印正确结果后断言失败。修改后各 8 次均通过。正式源码没有延时，分别通过检查、JIT 和独立运行，之后各连续运行 12 次。另选 3 个使用 `close()` 的邮件范例做对照，原顺序在相同延时下均通过 4 次，保留其原有代码。

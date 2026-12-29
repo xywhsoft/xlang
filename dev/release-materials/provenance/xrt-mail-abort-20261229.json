@@ -1,0 +1,88 @@
+{
+  "package": [
+    "xpop3",
+    "xsmtp"
+  ],
+  "platform": "Windows x64",
+  "delayMilliseconds": 400,
+  "abortExamples": [
+    "xpop3/reset_local_mailbox",
+    "xsmtp/cancel_local_auth"
+  ],
+  "observed": {
+    "xpop3/reset_local_mailbox": {
+      "previous": {
+        "passed": 0,
+        "runs": 4,
+        "binary": "81c4f8b4dfafd2ef296374af0b807172dd69c28ee628bedba39b3f49cacc40a8"
+      },
+      "delayed": {
+        "passed": 8,
+        "runs": 8,
+        "binary": "263ef11ac2f5c897a046dfa1c0afc52ee985f3129b6e3855b544c3a4f5fd5dac"
+      },
+      "ordinary": {
+        "passed": 12,
+        "runs": 12,
+        "binary": "1dd6ad060ae142c768f242136fe41400eec55fd8ade72c5ccb77b6912de859a9"
+      }
+    },
+    "xsmtp/cancel_local_auth": {
+      "previous": {
+        "passed": 0,
+        "runs": 4,
+        "binary": "f6805f0a15a7b1501b10e23c65adf852dd37f825b1450f29c222dfeacb2cfc14"
+      },
+      "delayed": {
+        "passed": 8,
+        "runs": 8,
+        "binary": "e01286602811dcb744a33d221ee6215a42fc2da0a80720ebd60dc51961394d51"
+      },
+      "ordinary": {
+        "passed": 12,
+        "runs": 12,
+        "binary": "20c1bc91a847c669a49cc124d17a15f3b12267eb752c0683d0099f066eed16d0"
+      }
+    }
+  },
+  "unchangedCloseControls": {
+    "xpop3/cancel_local_auth": {
+      "passed": 4,
+      "runs": 4,
+      "binary": "1315aeb72ae79fa91d81f3c7b659ee2cf588b43e337c49df95167b29752f9229"
+    },
+    "xsmtp/check_local_policy": {
+      "passed": 4,
+      "runs": 4,
+      "binary": "1c781e2e26a4475431244f0b2d4cb116ce809edbffc4e12b5f6497e688a39084"
+    },
+    "ximap/compress_local_session": {
+      "passed": 4,
+      "runs": 4,
+      "binary": "9b45862d7a2dc0c6f46f6759bde2cb9324ed4143e6887d52c1dc87ef9a844a64"
+    }
+  },
+  "stage": "update781/stage/report.json",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "mail860/cases.json": "1810affd0b2f7f5a7bfef5661951a640ccd0c67526006611f8b775d6699a9fdd",
+    "mail860/check.py": "c2f10f1b2297694cd0233718bf9ab906d49490ad69c63c08df73e4c1020ec56d",
+    "mail860/run1.log": "35ba231ddbdee910cc3a481d12f3a1404f5bcc4f8a7ad74a5e734fcf36b2750c",
+    "mail860/run1/report.json": "ff7e31e1cc245dc9ccc0403c667ed1dd2c1c81c195a369e9652747a7ebc719e9",
+    "mail860/run1/xpop3-reset_local_mailbox-previous.json": "444313bd35c4211f82e5919d47ba4d99b5d161d60c373a409a8701068a191c23",
+    "mail860/run1/xpop3-reset_local_mailbox-delayed.json": "523aa3b93679cdc23763ea25c398740ddb8770a4bce5d398cc690edcb41638c2",
+    "mail860/run1/xpop3-reset_local_mailbox-ordinary.json": "75f29bb27e6434fe6426838927bcef82c361bc6fb6d77a3fbdc9779e92f0a072",
+    "mail860/run1/xsmtp-cancel_local_auth-previous.json": "0fc3a1fe0f732957112d604b00ef235a3b667c3b72020ac4d9b3072b3ca389ad",
+    "mail860/run1/xsmtp-cancel_local_auth-delayed.json": "04d132297326714f21940423b0e7568434300bd5d47530d080f4956a9b8fb822",
+    "mail860/run1/xsmtp-cancel_local_auth-ordinary.json": "0f18aa57dcbd423f988063677e5f155801f66f2c60a7adbf970abff3f1f5c151",
+    "mail860/run1/xpop3-cancel_local_auth-previous.json": "2dd3fb8903b4143e412224f317f20c84bc8558fa1636a7512091bfdb8fe3dab9",
+    "mail860/run1/xsmtp-check_local_policy-previous.json": "6bfa01c5cbb38d03a37bd55246a2e6ad14c98b942266cc0494b5de174cb1e615",
+    "mail860/run1/ximap-compress_local_session-previous.json": "3cb3912edab67422ea5aefcb5f1b3a4efd00682f5142352a2fce94a0cebe2b20",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467"
+  },
+  "sourceSha256": {
+    "lib/bindings/xpop3/examples/reset_local_mailbox.xl": "ff12bf9dd8befe37321dd8d5a9d1ad8792f4d282a91983351343854c813c5fbd",
+    "lib/bindings/xsmtp/examples/cancel_local_auth.xl": "a41d84304a68ad50ba67af82d7703e6b17e0e6846a9c709ca574cb99b052ec55",
+    "dev/extlibs/portable.lock.json": "8992dd7ee2ed66f996ad5887b18eea37d93420cfab049ef94fe0764f0a59e219"
+  }
+}

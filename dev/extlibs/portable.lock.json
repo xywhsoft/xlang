@@ -795,7 +795,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "e3b93c52a981d23cdf71de3a9589664e4fbbcd124495179b19311448aa3f973c",
+      "sha256": "23008d6a7d0e1a16ae16792038ca64be7c493b197d76492a2d1f4a9ac00b4ac4",
       "version": "1.0.0"
     },
     "xredis": {
@@ -846,7 +846,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "528400d21c27e94dd156cb06d1e151fa295c54f555aec68cf73574f9651c6b74",
+      "sha256": "762068b477ead006da65df5c8fd49bf0f0f78e87b47179791a5a2cddf6562337",
       "version": "1.0.0"
     },
     "xssh": {

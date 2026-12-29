@@ -3,7 +3,7 @@
 import "xsmtp" as smtp
 import "xmail" as mail
 
-func submit(smtp.Client client)
+func submit(smtp.Client client, thread worker)
     auto prompt = client.command("AUTH", "PLAIN")
     try
         assert prompt.code == 334
@@ -19,6 +19,10 @@ func submit(smtp.Client client)
     finally
         prompt.release()
     end
+    // 收到回复后，等教学服务器确认发送完成再断开。
+    assert worker.waitTimeout(15000)
+    assert worker.wait()
+    assert worker.exitCode() == 0
     // 此处无需再发送邮件，直接中止连接。
     client.abort()
     assert client.state == smtp.XSMTP_CLIENT_CLOSED
@@ -73,11 +77,10 @@ func main(...) as int
         cfg.Port = c_ushort(listener.localAddress().port)
         auto client = smtp.Client.open(engine, resolver, "127.0.0.1", cfg)
         try
-            submit(client)
+            submit(client, worker)
         finally
             client.release()
         end
-        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
     finally
         listener.close()
         resolver.close()
