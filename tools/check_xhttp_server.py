@@ -46,6 +46,7 @@ EXAMPLES = {
     "route_parameters": "matched 7",
     "route_pattern": "lee a%2Fb/c", "route_index": "GET /books/latest 11",
     "route_budget": "limit 2\nlatest 10",
+    "choose_response_storage": "ref take body",
     "route_methods": "GET\nHEAD\nPOST",
     "serve_over_loopback": "200 hello", "serve_https_over_loopback": "200 secure",
     "route_over_loopback": "200 blue", "route_https_over_loopback": "200 blue",

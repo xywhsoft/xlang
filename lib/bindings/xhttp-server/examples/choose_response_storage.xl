@@ -1,0 +1,77 @@
+// 比较同一份二进制 HTTP 响应的三种提交方式。
+import xhttp
+import "xhttp-server" as server
+
+func packet() as bytes
+    // 原始报文要包含状态行和完整响应头。正文中间的零字节也计入长度。
+    return b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\na\x00b"
+end
+
+func serve(server.HttpServerControl service, server.HttpConnection connection, server.HttpRequestView request)
+    auto path = request.target()
+    if path == b"/ref" then
+        // 已准备好的不可变字节可以交给发送队列保留。
+        assert connection.respondRawRef(packet()) == server.XNET_RESULT_OK
+    elseif path == b"/take" then
+        // 成功后存储移交给发送队列，缓冲区的别名也能看到它已清空。
+        auto data = Buffer(packet())
+        auto alias = data
+        assert connection.respondRawTake(data) == server.XNET_RESULT_OK
+        assert alias.length == 0 and alias.capacity() == 0
+        assert alias.append(b"next")
+    else
+        assert path == b"/body"
+        // 已有 HttpBody 时可以直接提交。这里用 copy 构造一份完整报文。
+        auto body = xhttp.HttpBody.copy(packet())
+        try
+            assert connection.respondRawBody(body) == server.XNET_RESULT_OK
+        finally
+            body.close()
+        end
+    end
+end
+
+func exchange(NetEngine engine, int port, bytes path)
+    auto client = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        assert client.send(b"GET " + path + b" HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+        auto expected = packet()
+        auto received = Buffer()
+        while received.length < expected.length
+            auto part = client.recv(128, 5000)
+            assert part.length > 0 and received.append(part)
+        end
+        assert received.toBytes() == expected
+    finally
+        client.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), serve)
+        try
+            int port = int(service.localPort())
+            exchange(engine, port, b"/ref")
+            exchange(engine, port, b"/take")
+            exchange(engine, port, b"/body")
+            println("ref take body")
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(10000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

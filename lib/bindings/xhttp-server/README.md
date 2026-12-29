@@ -6,7 +6,7 @@
 
 ## 先离线学习路由
 
-下面六个程序直接使用 XRT 的路径匹配器和路由索引，无需监听端口。
+下面的程序直接使用 XRT 的路径匹配器和路由索引，无需监听端口。
 
 ```sh
 ./xl run extlibs/xhttp-server/examples/route_pattern.xl
@@ -20,12 +20,11 @@
 
 1. [单个模板](examples/route_pattern.xl) 输出 `lee a%2Fb/c`。`HttpRoute.validate` 返回捕获数。试着把末尾的 `{path...}` 改成 `{path}`，再观察为何没有输出。单段参数只匹配一个非空段，重复斜杠和尾斜杠都有意义。
 2. [路由索引](examples/route_index.xl) 输出 `GET /books/latest 11`。`HttpRouter.open` 按值保存配置，`add` 复制方法名和模板。默认上限为 4096 条路由、16384 个节点、4 MiB 文本。`freeze` 成功后可重复查询，继续注册会报错。把请求方法改成 POST，可以观察方法不允许的状态。
-
-   [路由容量](examples/route_budget.xl) 将 `MaxRoutes` 设为 2。第三次注册被拒绝后，检查路由数量、节点数量和已用文本字节数保持不变。冻结后查询原有的静态路径，依次输出 `limit 2` 和 `latest 10`。试着把上限改成 3，同时调整断言，观察新路由会占用哪些资源。
-3. [允许的方法](examples/route_methods.xl) 依次输出 `GET`、`HEAD`、`POST`。试着去掉 GET 注册，再观察 HEAD 是否还在。
-4. [按名字读取路由参数](examples/route_parameters.xl) 输出 `matched 7`。只比较值时用 `params.matches(name, value)`，名称区分大小写，值按路径原始字节比较，保留百分号转义。找不到名称时返回 `false`。
-5. [把页面对象关联到路由](examples/route_values.xl) 输出 `latest` 和 `book 1`。静态路径 `/books/latest` 优先于 `/books/{id}`。注册时将业务对象传给 `HttpRouteTable::<Page>` 的 `add`，冻结后按方法和路径取得原对象。
-6. [检查外部路径](examples/route_input.xl) 输出 `invalid`、`miss`、`match a%2Fb` 和 `HEAD true`。格式错误、合法路径未命中、原始参数以及允许的方法分别处理。把 `%ZZ` 改为合法转义时，先检查容量不足的状态。
+3. [路由容量](examples/route_budget.xl) 将 `MaxRoutes` 设为 2。第三次注册被拒绝后，检查路由数量、节点数量和已用文本字节数保持不变。冻结后查询原有的静态路径，依次输出 `limit 2` 和 `latest 10`。试着把上限改成 3，同时调整断言，观察新路由会占用哪些资源。
+4. [允许的方法](examples/route_methods.xl) 依次输出 `GET`、`HEAD`、`POST`。试着去掉 GET 注册，再观察 HEAD 是否还在。
+5. [按名字读取路由参数](examples/route_parameters.xl) 输出 `matched 7`。只比较值时用 `params.matches(name, value)`，名称区分大小写，值按路径原始字节比较，保留百分号转义。找不到名称时返回 `false`。
+6. [把页面对象关联到路由](examples/route_values.xl) 输出 `latest` 和 `book 1`。静态路径 `/books/latest` 优先于 `/books/{id}`。注册时将业务对象传给 `HttpRouteTable::<Page>` 的 `add`，冻结后按方法和路径取得原对象。
+7. [检查外部路径](examples/route_input.xl) 输出 `invalid`、`miss`、`match a%2Fb` 和 `HEAD true`。格式错误、合法路径未命中、原始参数以及允许的方法分别处理。把 `%ZZ` 改为合法转义时，先检查容量不足的状态。
 
 `HttpRoute.tryLookup` 和 `routes.tryMethods` 在输入格式错误时返回 `XHTTP_ROUTE_ERROR` 或 `XHTTP_ROUTER_ERROR`，第二个结果为零。传入路径的原始字节时使用 `tryLookupBytes` 或 `tryMethodsBytes`。路径以斜杠开始，不带查询串或片段，保留百分号编码。模板仍使用字符串。未冻结路由、分配失败和访问函数抛错仍会引发异常。`lookup` 和 `methods` 仍通过异常报告非法输入。
 
@@ -107,6 +106,7 @@ end
 ./xl run extlibs/xhttp-server/examples/route_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/check_units_in_middleware.xl
 ./xl run extlibs/xhttp-server/examples/send_early_hints.xl
+./xl run extlibs/xhttp-server/examples/choose_response_storage.xl
 ./xl run extlibs/xhttp-server/examples/serve_https_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/route_https_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/stream_upload_over_loopback.xl
@@ -242,6 +242,8 @@ end
 - 两个区间方法均不复制正文。提交前检查范围，提交失败后可复用原值。成功时发送队列保留原始字节对象直至发送结束或连接关闭。若源对象很大，即使只发送很短的一段，整块存储也会保留。
 - `respondRawTake` 仅在成功时移交 `Buffer` 的存储。所有别名同时看到已清空的缓冲区，可再次写入。失败时原字节和容量不变。
 - `respondRawBody` 的 `HttpBody` 包含完整报文。`replyBody` 只需要正文，状态码和内容类型另传。`inform` 接收临时的 `HttpReply`，例如先发 103，再发送最终响应。这些对象在创建线程用 `finally` 关闭。Worker 在本次分发返回后处理延迟释放，停止时还会检查剩余的清理工作。
+
+[选择响应存储方式](examples/choose_response_storage.xl) 分别用不可变字节、可移交的 `Buffer` 和 `HttpBody` 返回同一条报文。客户端逐字节核对包含零字节的正文，成功时输出 `ref take body`。移交成功后，范例通过别名在缓冲区中写入 `next`，已排队的报文仍保留原始内容。
 - [预加载提示](examples/send_early_hints.xl) 在最终回复之前，用 103 和 `Link` 提示客户端预加载样式表。客户端在同一个缓冲区中验证两份响应的顺序，输出 `103 /app.css` 和 `200 ready`。范例只检查提示，没有下载样式表。
 - [连接契约](test/wire_contract.xl) 覆盖作用域失效、重复捕获、保留引用、发送失败回滚和两阶段响应。`connection.respond(reply)` 可提交最终的 `HttpReply`，提交后仍由调用方关闭对象。
 
