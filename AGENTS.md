@@ -12,3 +12,8 @@
 # Local commits
 
 - As each coherent feature or fix is ready, verify it and automatically create a focused local Git commit with its relevant tests and documentation. Check the staged diff before committing and keep unrelated work separate. Push only when explicitly requested.
+- Prefer working directly on the main development branch. If an extra branch is necessary, bring its verified changes back to the main line promptly so cleanup cannot strand work in a temporary checkout.
+
+# Build and validation cleanup
+
+- Remove directories created for compilation and verification (including `build`, `out`, `validation` and equivalent scratch directories) immediately when verification ends, including on failure or cancellation. Prefer a dedicated temporary directory per run with automatic cleanup. Keep only required deliverables and small verification records outside the temporary tree. Check the resolved path and ownership before cleanup. Preserve source changes, active or unrelated work, shared dependencies, and the runtime and historical materials above.
