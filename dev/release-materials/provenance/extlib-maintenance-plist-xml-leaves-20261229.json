@@ -1,0 +1,298 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "before": "4676d1d471d99894fe6669059d16461cd3c74e04207bae0e8e70252218eff52e",
+  "after": "abf61f17349eef550c5b69a4b6cba92c1aa7be1defc4504e012efa2444dbd8a7",
+  "portable": {
+    "before": "e893fe0dec2a35fe48b9df0f57a743d13d916d219fa698613dd41aabd61c4315",
+    "after": "98518dd6489d7dc27920c25678aedb43378f9b44462ff5812bcc730ea26d92ca",
+    "windowsVerifierBefore": "81094b7128e6353bc853ac0a9b32b6e77993a4a349a973f6e87ae9725155a809"
+  },
+  "changed": {
+    "extlibs/plist/xrt_plist_xml.c": [
+      "0a1baa3da013be6107afdc05722886701f701cbac4fc63619265b4b88e8e9ee0",
+      "f3983d217f1f2d0d8f63720ef4e359d2f0df4d02de3454ceafff041b7e038283"
+    ],
+    "extlibs/plist/test/test_plist.c": [
+      "c4f0aad9f33b1631f7734bb072d81895bae17090f5e59b451241f65d8f940d4d",
+      "71c87232640a097f38c9745b7e30142437592b1eb1295b13604f1fd6030278e7"
+    ],
+    "extlibs/plist/test/boundaries.xl": [
+      "af75f65a758e92164c13d91d5c5a0d0f17553eda68bea3272d18636d33976e5d",
+      "6d3043817217d78bd45e3d114cbf60e1f37196c2a52c1e17bb251bbbaf3a536e"
+    ],
+    "extlibs/plist/test/check.ps1": [
+      "ee2d7c49144b1021a6ef0c85f8bf028eff63f65ba89925d51e81fa35b914039a",
+      "91c52800fc88315521cb1390af8839fd1be99b2e732890a11d90313f730e9553"
+    ],
+    "extlibs/plist/test/check.sh": [
+      "fdcf30fa9d925615ead40ab9d9b523d2fdf25878b4638f744cd7d4e649273daf",
+      "024193cc959e2924bf96061953f80e5fefa7e4eba36bd69e7969928ccd021684"
+    ],
+    "extlibs/plist/README.md": [
+      "27c613df4b6ec2141b7ce152b1f7a20e800edf8eef7c151c3d3cc13b9b7bf0c6",
+      "1931076fe9521ccdc874f5550db63c529d150f1b6c27a153c81708d3fc640b32"
+    ]
+  },
+  "patches": {
+    "dev/extlibs/plist-xml-leaves/package.patch": "81bf0fbd88030284c5573de7927a1340609ac8b146aa4cfa6f26cff0128035bb"
+  },
+  "scope": "plist",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/plist",
+  "inputs": {
+    "release/win_x64/extlibs/xml.dom": "8fe3b80f65e88596bf5a3b587fbc8175b63d1e35526aadd143284d556b25c93d",
+    "release/win_x64/extlibs/xml.sax": "c17be71033883e895e81d5f89bf60e57240c57d4856c04f372101d7f6a317a21",
+    "release/win_x64/extlibs/_expat": "a5302e9141d98ca983885bb63a7dd381c644cff7cce8c56ba37c092a7c69ac56",
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "release/win_x64/extlibs/_common/xl_value_read_wire.h": "00105239b9a8c1abc536c4d201a4e67413b825430c38160e5abcbbb375072b1c",
+    "tools/run_extlib_c.ps1": "f4ed366d6577ab436ec82e24feb15a078b787d12e39fc2f97e6b88075c348818",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "test/cases/extlib_plist.xl": "ee050e35631824d8b66cda1224a6e6fc09283acf067bedfee398061ded71f6b9",
+    "release/win_x64/examples/extlibs/data_format/plist.xl": "a84feb0a77992b993dbac67e8f52e33c7cebf3b28fb3e5d96b31531ba7267341",
+    "release/win_x64/examples/extlibs/data_format/plist_c.c": "13c09d591fa7a033072ec735313fd76f4c156f6d6aacd40bfd2af8890311f2db",
+    "examples/learn/extlibs/plist/01_read_xml_config.xl": "d79fc5a267c360573bcf75a797f1326d94a11b2854d30eb86fcd08478d8fb915",
+    "examples/learn/extlibs/plist/02_read_binary_uid.xl": "97400dd52b2c455f42707da1648c0f67243865a4454f27ff65096c236e647e94"
+  },
+  "catalog": {
+    "catalog": "e2e89d3dbad145aa02cfe1c1706b1cb9c50483eef74e1db2d419d1027f458341",
+    "index": "29bc9a8b4c0329f8bc7771b476455a692f9fc7c509fda432c5b41e5790c0613c",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/plist/README.md"
+    ]
+  },
+  "lessons": {
+    "examples/learn/extlibs/plist/01_read_xml_config.xl": {
+      "expected": "tea\n3\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "4a8744b7f21e26845ca168d2e3acb7a73d3222c29428c68f314a5ab3bb480f2e",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "4a8744b7f21e26845ca168d2e3acb7a73d3222c29428c68f314a5ab3bb480f2e"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "4a8744b7f21e26845ca168d2e3acb7a73d3222c29428c68f314a5ab3bb480f2e",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "4a8744b7f21e26845ca168d2e3acb7a73d3222c29428c68f314a5ab3bb480f2e"
+      }
+    },
+    "examples/learn/extlibs/plist/02_read_binary_uid.xl": {
+      "expected": "true\n42\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "c11ffcf15ed97c6f30b9c1c7c40acdac675d4461773ffc9c85a84c18dadbb011",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "c11ffcf15ed97c6f30b9c1c7c40acdac675d4461773ffc9c85a84c18dadbb011"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "c11ffcf15ed97c6f30b9c1c7c40acdac675d4461773ffc9c85a84c18dadbb011",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "c11ffcf15ed97c6f30b9c1c7c40acdac675d4461773ffc9c85a84c18dadbb011"
+      }
+    }
+  },
+  "windows": {
+    "source": {
+      "report": "0af14a3c4ed08e1f153a15b37bd207f8afde6805138fa4294fa3d41952e8769d",
+      "phases": 587,
+      "result": {
+        "seconds": 2429.765,
+        "exit": 0,
+        "log": "af8b7d909b3cd5e6d5c99be916e4abe30bee59f58ef853c3eb3f7053f1336588"
+      },
+      "coldStarts": {
+        "C cold ": 356,
+        "XLang cold JIT/": 87,
+        "XLang cold AOT/": 87
+      },
+      "otherChecks": [
+        "GCC version",
+        "GCC cc1 path",
+        "Python version",
+        "C runtime compile",
+        "C cold_state compile",
+        "C binary_boundaries compile",
+        "C thread state isolation",
+        "C binary OOM/limits",
+        "Python binary fixture values",
+        "C TCC test_cold_state.c",
+        "C AOT build test_cold_state.c",
+        "C AOT test_cold_state.c",
+        "C AOT threads",
+        "C TCC test_binary_boundaries.c",
+        "C AOT build test_binary_boundaries.c",
+        "C AOT test_binary_boundaries.c",
+        "C TCC threads",
+        "XLang cold AOT build",
+        "GCC portable example build",
+        "GCC portable golden",
+        "portable JIT portable_state.xl",
+        "portable AOT build portable_state.xl",
+        "portable AOT portable_state.xl",
+        "portable JIT portable_state_c.c",
+        "portable AOT build portable_state_c.c",
+        "portable AOT portable_state_c.c",
+        "strict native C syntax",
+        "release/win_x64/extlibs/plist/test/test_plist.c",
+        "release/win_x64/extlibs/plist/test/test_native.c",
+        "test/cases/extlib_plist.xl",
+        "release/win_x64/extlibs/plist/test/boundaries.xl",
+        "release/win_x64/extlibs/plist/test/allocations.xl",
+        "release/win_x64/extlibs/plist/test/owned_results.xl",
+        "release/win_x64/extlibs/plist/test/binary_errors.xl",
+        "whole-return ownership cgen",
+        "private native document check",
+        "XLang example",
+        "C example",
+        "C/XLang plistlib interop",
+        "import AOT build",
+        "import AOT",
+        "central AOT build",
+        "central AOT",
+        "boundaries AOT build",
+        "boundaries AOT",
+        "allocations AOT build",
+        "allocations AOT",
+        "owned_results AOT build",
+        "owned_results AOT",
+        "binary_errors AOT build",
+        "binary_errors AOT",
+        "XLang example AOT build",
+        "XLang example AOT",
+        "XLang AOT plistlib interop",
+        "C example AOT build",
+        "C example AOT",
+        "C AOT plistlib interop"
+      ]
+    },
+    "installed": "Both lessons and portable Clang executable passed. Full installed guard runs separately."
+  },
+  "clang": {
+    "pre-win_x64": {
+      "target": "win_x64",
+      "plan": "eee0e5cc74113f91e855cb2ca74240ace93da7cf819071ee13418b59f259a95e",
+      "input": "6d3043817217d78bd45e3d114cbf60e1f37196c2a52c1e17bb251bbbaf3a536e",
+      "packages": {
+        "plist": "1d19cebbd27e4ac198d0e7525dc0cc351c059c5ad70e839313893ba84f2dc549",
+        "xml.dom": "8fe3b80f65e88596bf5a3b587fbc8175b63d1e35526aadd143284d556b25c93d",
+        "xml.sax": "c17be71033883e895e81d5f89bf60e57240c57d4856c04f372101d7f6a317a21",
+        "_expat": "b2771321f5ba2b3d940ebd725bbb08c1c9dc38e0840bbea1a8629f44216d5bbc"
+      },
+      "binary": "6acb20932b78770ab9ac1ab09f7faee6e1cb23a31b34455fc785a0d05ccd379b",
+      "compile": {
+        "seconds": 290.828,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "run": {
+        "seconds": 1.25,
+        "exit": 1,
+        "log": "a1dea8ce50e90112667fbb617fd5aa103d6a5b5e21a04b60d1846da6a3f2a8c4"
+      }
+    },
+    "portable-win_x64": {
+      "target": "win_x64",
+      "plan": "e78c179a797808a240a1309811fda445c5dbcc4cd9a13bef596fd8e69911f64d",
+      "input": "6d3043817217d78bd45e3d114cbf60e1f37196c2a52c1e17bb251bbbaf3a536e",
+      "packages": {
+        "plist": "abf61f17349eef550c5b69a4b6cba92c1aa7be1defc4504e012efa2444dbd8a7",
+        "xml.dom": "8fe3b80f65e88596bf5a3b587fbc8175b63d1e35526aadd143284d556b25c93d",
+        "xml.sax": "c17be71033883e895e81d5f89bf60e57240c57d4856c04f372101d7f6a317a21",
+        "_expat": "b2771321f5ba2b3d940ebd725bbb08c1c9dc38e0840bbea1a8629f44216d5bbc"
+      },
+      "binary": "c78c63a871b8728aa057d9fae19c4cda21ebfeaf42babdb31d0a9d595782d426",
+      "compile": {
+        "seconds": 190.813,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "run": {
+        "seconds": 0.953,
+        "exit": 0,
+        "log": "4cdc8bed6cde1fa52abdb43fbd9704ca0c7133946457a4ae1e8960257aeac8ed"
+      }
+    },
+    "portable-linux_x64": {
+      "target": "linux_x64",
+      "plan": "2500506082f62b364df97576eaf66009e335a1213cc2c37ac3d12fcd0d09e18d",
+      "input": "6d3043817217d78bd45e3d114cbf60e1f37196c2a52c1e17bb251bbbaf3a536e",
+      "packages": {
+        "plist": "abf61f17349eef550c5b69a4b6cba92c1aa7be1defc4504e012efa2444dbd8a7",
+        "xml.dom": "8fe3b80f65e88596bf5a3b587fbc8175b63d1e35526aadd143284d556b25c93d",
+        "xml.sax": "c17be71033883e895e81d5f89bf60e57240c57d4856c04f372101d7f6a317a21",
+        "_expat": "b2771321f5ba2b3d940ebd725bbb08c1c9dc38e0840bbea1a8629f44216d5bbc"
+      },
+      "binary": "fa537cb970ca8176f10f643c6e2445b55168f03a05c84cb8b5216f423d3106fa",
+      "compile": {
+        "seconds": 238.907,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "portable-android_arm64": {
+      "target": "android_arm64",
+      "plan": "ecd8877ac21c765ce1e9813f28aeeb8d09b8592dcd233629eeacca01494138f7",
+      "input": "6d3043817217d78bd45e3d114cbf60e1f37196c2a52c1e17bb251bbbaf3a536e",
+      "packages": {
+        "plist": "abf61f17349eef550c5b69a4b6cba92c1aa7be1defc4504e012efa2444dbd8a7",
+        "xml.dom": "8fe3b80f65e88596bf5a3b587fbc8175b63d1e35526aadd143284d556b25c93d",
+        "xml.sax": "c17be71033883e895e81d5f89bf60e57240c57d4856c04f372101d7f6a317a21",
+        "_expat": "b2771321f5ba2b3d940ebd725bbb08c1c9dc38e0840bbea1a8629f44216d5bbc"
+      },
+      "binary": "fe284bd2b9bb6e48d50ce0fa0397581278a46885fa536e9cdc3dde9949ad83e7",
+      "compile": {
+        "seconds": 228.921,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "patchVerification": "Replayed against isolated Windows package and portable package after normalizing the missing BOM on portable test/check.ps1. Verified both lock assemblies and dependency hashes with the portable Expat config.",
+  "treeDigest": "SHA256 over sorted UTF-8 rows with lowercase SHA256, two spaces, package-relative slash path and LF.",
+  "regression": {
+    "before-xl": {
+      "seconds": 11.422,
+      "exit": 1,
+      "log": "95504e435b68ffc45dd94638814bbc0aeb1474adc6b064cb9df6e0d67d5968ab"
+    },
+    "fixed-xl": {
+      "seconds": 7.64,
+      "exit": 0,
+      "log": "4cdc8bed6cde1fa52abdb43fbd9704ca0c7133946457a4ae1e8960257aeac8ed"
+    },
+    "failure": {
+      "seconds": 10.469,
+      "exit": 1,
+      "log": "c99fd4ef38a300ce0a9b4cf439c5a0d78bcaf06c5330557714f772268e5eb630"
+    }
+  },
+  "linux": {
+    "manifest": "8b7cdaacbb13d3db8410f1a13133de3f2294cc1be0d38feaa4c54b3d3151b35f",
+    "verifier": "372fb78c80df89cf2399d28ef4c2c99a79257b0ec581a8485bac15fb2d576932",
+    "inputs": 785,
+    "status": "Linux x64 verifier failure cleanup passed. Full gate pending."
+  },
+  "limits": "Windows Clang executable verified. Linux and Android cross-linked only. No changes to binary plist representation."
+}

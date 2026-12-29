@@ -360,7 +360,7 @@
         }
       ],
       "notices": [],
-      "sha256": "e893fe0dec2a35fe48b9df0f57a743d13d916d219fa698613dd41aabd61c4315",
+      "sha256": "98518dd6489d7dc27920c25678aedb43378f9b44462ff5812bcc730ea26d92ca",
       "version": "1.0.0"
     },
     "prometheus": {

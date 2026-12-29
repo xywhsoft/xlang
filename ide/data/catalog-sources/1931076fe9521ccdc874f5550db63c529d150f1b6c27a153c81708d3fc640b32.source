@@ -91,7 +91,7 @@ XLang 声明将文本和错误消息均标为 `@owned string?`，通过调用临
 `test/private_native_document_negative.xl` 将此作为编译负例纳入 Windows/Linux 门禁，
 防止绕过公开的解析、写出与资源限额接口。
 
-`loads` 自动识别 `bplist00`；二进制内容应传 `Buffer`，不要经文本编码转换。XML 支持布尔、整数、实数、字符串、数据、日期、数组、字典；`null` 和 UID 只支持二进制。二进制字符串与字典键可包含 NUL，XML 不允许 NUL 码点。`Buffer`、数组和字典在转换后由调用方正常持有，不借用已销毁的文档节点。
+`loads` 自动识别 `bplist00`；二进制内容应传 `Buffer`，不要经文本编码转换。XML 支持布尔、整数、实数、字符串、数据、日期、数组、字典；`null` 和 UID 只支持二进制。二进制字符串与字典键可包含 NUL，XML 不允许 NUL 码点。XML 字典键和标量值不接受嵌套元素。字符串可以包含文本、实体引用和 CDATA。`Buffer`、数组和字典在转换后由调用方正常持有，不借用已销毁的文档节点。
 `loads(string)` 将字符串及显式 UTF-8 字节长度直接传给同步原生入口，不额外创建一份 XLang `Buffer`；`loads(Buffer)` 仍按二进制缓冲传入。解析器在调用期间读取输入并独立构造结果，返回值不借用调用方的字符串或 Buffer。
 XML 写出器将字符串和字典键中的 CR 写成 `&#xD;`，避免解析器把字面 CR 规范化为 LF；C 与 XLang 均验证键和值往返。XML 文本中的 LF/Tab 保持原值，不改变二进制 plist 的编码。
 XML `<real>` 使用区域无关的点号十进制；即使进程设置了逗号小数点，写出仍为 `1.5`，读取也只接受标准点号写法，不接受 `1,5`。
@@ -124,7 +124,7 @@ XLang 的 `dumps`/`dump` 在构造原生文档时即检查节点总数、每个�
 - Linux：`sh release/win_x64/extlibs/plist/test/check.sh`，以 ASan/UBSan 检查 C 本体与桥接层，另用内嵌 TCC 执行同一份 C 日期测试、运行包内 XLang 边界/分配测试，核对双语范例输出，并由 Python 标准库读取四份范例产物。
 
 两平台默认还运行中央及新预算用例的独立 EXE，测试按产品模块构建，
-独占目录在成功时清理，失败时保留命令、输入指纹与产物。
+验证结束后删除独占编译目录，保留测试摘要。
 
 桥接层的 C `uint64_t`（XRT `uint64`）在 XLang extern 中统一声明为 `uint64`，包括输入/输出限额、数据长度及 UID；不使用在 Linux LP64 下不同类型的 `c_ulonglong`。Linux 包级脚本同时运行 XLang 主用例，防止声明再次漂移。
 

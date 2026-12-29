@@ -544,6 +544,12 @@ Linux 复验在编译测试用 XRT 时耗尽 1,536 MiB 虚拟机的内存。原�
 
 两组分别核对 704 和 687 个输入，验证前后哈希一致。虚拟机使用软件模拟，放宽了进程超时，未改动库的源代码。结果适用于记录中的 SDK 和扩展包。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-fix-terraform-linux-20261229.json)
 
+### Plist 的 XML 键和标量
+
+原解析器拼接节点文本时，可能把非法嵌套的标签当成普通文本接受。现在先检查子元素，再读取字典键、字符串、数字、数据和日期。CDATA 和字符引用仍然有效。旧便携包也复现了错误。[补丁](../../dev/extlibs/plist-xml-leaves/package.patch)同步更新验证脚本，失败时也清理工作目录。
+
+Windows 重建版通过 587 项检查，包含 356 次 C 冷启动、即时和独立程序各 87 次冷启动，以及与 Python plistlib 的双向读写检查。两套编译器都通过 2 个教程。便携包用 Clang 构建，Windows 实际运行通过，Linux x64 与 Android ARM64 完成链接。安装版全量复验和 Linux 运行结果另记。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-plist-xml-leaves-20261229.json)
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -662,7 +668,7 @@ Linux 复验在编译测试用 XRT 时耗尽 1,536 MiB 虚拟机的内存。原�
 | `op` | Windows 自动化插件 | 仅覆盖插件公开调用层，设备和驱动兼容性需另验。 | 待复验 |
 | `opencv` | OpenCV 图像处理 | Windows 插件的读图、缩放和 ABI 路径有实测。 | 修复仓库根目录的 DLL 和夹具定位，Windows 两版工具、两课和文件输入范例通过。活动桌面截图待验，Linux 仅验证编译与加载失败路径。 |
 | `pinyin` | 汉字拼音转换 | 按公开范围有包级通过记录，升级后需复验。 | Windows 42 项通过，已验 完整返回值及直接接管，Linux 待验 |
-| `plist` | 属性列表解析和生成 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `plist` | 属性列表解析和生成 | 按公开范围有包级通过记录，升级后需复验。 | XML 键和标量拒绝子元素。Windows 重建版 587 项、两版 2 个教程和便携包实跑通过。安装版全量和 Linux 待核。 |
 | `procps` | 进程信息与资源占用 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `qr` | 二维码编码 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验编码边界与 C / xlang 输出对照，Linux 待验 |
 | `rss` | RSS 与 Atom 数据 | 按公开范围有包级通过记录，升级后需复验。 | Windows 85 项通过，含 Atom 关系、对象投影和示例，Linux 待验 |

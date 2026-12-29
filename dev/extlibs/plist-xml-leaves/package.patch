@@ -1,0 +1,209 @@
+diff --git a/extlibs/plist/README.md b/extlibs/plist/README.md
+--- a/extlibs/plist/README.md
++++ b/extlibs/plist/README.md
+@@ -91,7 +91,7 @@
+ `test/private_native_document_negative.xl` 将此作为编译负例纳入 Windows/Linux 门禁，
+ 防止绕过公开的解析、写出与资源限额接口。
+ 
+-`loads` 自动识别 `bplist00`；二进制内容应传 `Buffer`，不要经文本编码转换。XML 支持布尔、整数、实数、字符串、数据、日期、数组、字典；`null` 和 UID 只支持二进制。二进制字符串与字典键可包含 NUL，XML 不允许 NUL 码点。`Buffer`、数组和字典在转换后由调用方正常持有，不借用已销毁的文档节点。
++`loads` 自动识别 `bplist00`；二进制内容应传 `Buffer`，不要经文本编码转换。XML 支持布尔、整数、实数、字符串、数据、日期、数组、字典；`null` 和 UID 只支持二进制。二进制字符串与字典键可包含 NUL，XML 不允许 NUL 码点。XML 字典键和标量值不接受嵌套元素。字符串可以包含文本、实体引用和 CDATA。`Buffer`、数组和字典在转换后由调用方正常持有，不借用已销毁的文档节点。
+ `loads(string)` 将字符串及显式 UTF-8 字节长度直接传给同步原生入口，不额外创建一份 XLang `Buffer`；`loads(Buffer)` 仍按二进制缓冲传入。解析器在调用期间读取输入并独立构造结果，返回值不借用调用方的字符串或 Buffer。
+ XML 写出器将字符串和字典键中的 CR 写成 `&#xD;`，避免解析器把字面 CR 规范化为 LF；C 与 XLang 均验证键和值往返。XML 文本中的 LF/Tab 保持原值，不改变二进制 plist 的编码。
+ XML `<real>` 使用区域无关的点号十进制；即使进程设置了逗号小数点，写出仍为 `1.5`，读取也只接受标准点号写法，不接受 `1,5`。
+@@ -124,7 +124,7 @@
+ - Linux：`sh release/win_x64/extlibs/plist/test/check.sh`，以 ASan/UBSan 检查 C 本体与桥接层，另用内嵌 TCC 执行同一份 C 日期测试、运行包内 XLang 边界/分配测试，核对双语范例输出，并由 Python 标准库读取四份范例产物。
+ 
+ 两平台默认还运行中央及新预算用例的独立 EXE，测试按产品模块构建，
+-独占目录在成功时清理，失败时保留命令、输入指纹与产物。
++验证结束后删除独占编译目录，保留测试摘要。
+ 
+ 桥接层的 C `uint64_t`（XRT `uint64`）在 XLang extern 中统一声明为 `uint64`，包括输入/输出限额、数据长度及 UID；不使用在 Linux LP64 下不同类型的 `c_ulonglong`。Linux 包级脚本同时运行 XLang 主用例，防止声明再次漂移。
+ 
+diff --git a/extlibs/plist/test/boundaries.xl b/extlibs/plist/test/boundaries.xl
+--- a/extlibs/plist/test/boundaries.xl
++++ b/extlibs/plist/test/boundaries.xl
+@@ -1,6 +1,21 @@
+ import plist
+ 
++func rejectNestedXml(string xml)
++    bool invalid = false
++    try
++        plist.loads("<plist version=\"1.0\">" + xml + "</plist>")
++    catch PlistError error
++        invalid = true
++    end
++    assert invalid, "unexpected nested element in scalar or key"
++end
++
+ func main(...) as int
++    rejectNestedXml("<integer>1<string>2</string></integer>")
++    rejectNestedXml("<string>first<true/>last</string>")
++    rejectNestedXml("<dict><key>a<false/>b</key><string>c</string></dict>")
++    assert plist.loads("<plist><string>a<![CDATA[<b>]]>&amp;c</string></plist>") == "a<b>&c", "XML text after rejection"
++
+     plist.UID identifier = plist.uid(42)
+     Buffer payload = Buffer()
+     payload.appendByte(0)
+diff --git a/extlibs/plist/test/check.ps1 b/extlibs/plist/test/check.ps1
+--- a/extlibs/plist/test/check.ps1
++++ b/extlibs/plist/test/check.ps1
+@@ -1,11 +1,12 @@
+-﻿param([switch]$SkipAot)
++﻿param([switch]$SkipAot, [string]$WorkRoot = '')
+ 
+ $ErrorActionPreference = 'Stop'
+ [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+ $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+ $xl = Join-Path $root 'release/win_x64/xl.exe'
+ $runner = Join-Path $root 'tools/run_extlib_c.ps1'
+-$testRoot = [IO.Path]::GetFullPath((Join-Path $root 'build/test'))
++if (!$WorkRoot) { $WorkRoot = Join-Path $root 'build/test' }
++$testRoot = [IO.Path]::GetFullPath($WorkRoot)
+ $work = Join-Path $testRoot ('plist_guard_' + [guid]::NewGuid().ToString('N'))
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+ $python = (Get-Command python -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+@@ -34,7 +35,8 @@
+         $arguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$program) + $arguments
+         $program = $shell
+     }
+-    $result = Invoke-ExtlibSmokeProcess $program $arguments (Get-Location).Path 180
++    $seconds = if ($name -eq 'C runtime compile') { 600 } else { 180 }
++    $result = Invoke-ExtlibSmokeProcess $program $arguments (Get-Location).Path $seconds @{TMP=$work;TEMP=$work}
+     $checks.Add([ordered]@{name=$name;program=$program;arguments=$arguments;
+         directory=(Get-Location).Path;expectedExit=$expected;result=$result})
+     [IO.File]::AppendAllText((Join-Path $work 'commands.log'),
+@@ -211,19 +213,23 @@
+         Write-Output 'plist Windows C/XLang/AOT gate: PASS'
+     }
+ } catch {
+-    [IO.File]::WriteAllText((Join-Path $work 'failure.txt'),$_.Exception.Message,[Text.UTF8Encoding]::new($false))
++    [IO.File]::WriteAllText(($work + '.failure.txt'),$_.Exception.Message,[Text.UTF8Encoding]::new($false))
+     throw
+ } finally {
+     Pop-Location
+     if (Test-Path -LiteralPath $work) {
+         $checked = [IO.Path]::GetFullPath($work)
+-        if (-not $checked.StartsWith($testRoot + [IO.Path]::DirectorySeparatorChar,
+-            [StringComparison]::OrdinalIgnoreCase)) { throw 'unsafe plist test cleanup path' }
+-        [ordered]@{passed=$passed;inputs=$hashes;checks=$checks} | ConvertTo-Json -Depth 10 |
+-            Set-Content ($work + '.report.json') -Encoding UTF8
+-        if ($passed) { Remove-Item -LiteralPath $checked -Recurse -Force }
+-        else {
+-            Write-Warning "plist failure artifacts retained: $checked"
++        $prefix = $testRoot.TrimEnd([char[]]'\/') + [IO.Path]::DirectorySeparatorChar
++        if (!$checked.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase) -or
++            !([IO.Path]::GetFileName($checked)).StartsWith('plist_guard_') -or
++            ((Get-Item -LiteralPath $checked).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
++            throw 'unsafe plist test cleanup path'
++        }
++        try {
++            [ordered]@{passed=$passed;inputs=$hashes;checks=$checks} | ConvertTo-Json -Depth 10 |
++                Set-Content ($work + '.report.json') -Encoding UTF8
++        } finally {
++            Remove-Item -LiteralPath $checked -Recurse -Force
+         }
+     }
+ }
+diff --git a/extlibs/plist/test/check.sh b/extlibs/plist/test/check.sh
+--- a/extlibs/plist/test/check.sh
++++ b/extlibs/plist/test/check.sh
+@@ -6,12 +6,23 @@
+ cleanup() {
+     result=$?
+     trap - EXIT
+-    if [ "$result" -eq 0 ]; then
+-        rm -rf -- "$work" || result=$?
+-    else
+-        printf '[plist] FAIL exit=%s artifacts=%s\n' "$result" "$work" >&2
+-        if [ -f "$work/last-command.txt" ]; then cat "$work/last-command.txt" >&2; fi
++    set +e
++    if [ "$result" -ne 0 ]; then
++        printf '[plist] FAIL exit=%s\n' "$result" >&2
++        if [ -f "$work/last-command.txt" ]; then
++            cat "$work/last-command.txt" >&2
++            cp "$work/last-command.txt" "$work.failure.txt"
++        fi
+     fi
++    case "$work" in
++        "${TMPDIR:-/tmp}"/xlang-plist-??????)
++            if [ -d "$work" ] && [ ! -L "$work" ]; then
++                rm -rf -- "$work" || result=$?
++            else
++                result=1
++            fi ;;
++        *) result=1 ;;
++    esac
+     exit "$result"
+ }
+ trap cleanup EXIT
+diff --git a/extlibs/plist/test/test_plist.c b/extlibs/plist/test/test_plist.c
+--- a/extlibs/plist/test/test_plist.c
++++ b/extlibs/plist/test/test_plist.c
+@@ -216,7 +216,14 @@
+ 			"<dict><key>n</key><integer>2</integer></dict></array></dict></plist>", 1 },
+ 		{ "<plist><array><string>a</string>bad</array></plist>", 0 },
+ 		{ "<plist><string>a</string><string>b</string></plist>", 0 },
+-		{ "<plist><dict><string>not a key</string><integer>1</integer></dict></plist>", 0 }
++		{ "<plist><dict><string>not a key</string><integer>1</integer></dict></plist>", 0 },
++		{ "<plist><dict><key>a<true/>b</key><false/></dict></plist>", 0 },
++		{ "<plist><string>x<array/>y</string></plist>", 0 },
++		{ "<plist><integer>1<integer>2</integer></integer></plist>", 0 },
++		{ "<plist><real>2.<false/>5</real></plist>", 0 },
++		{ "<plist><data>YW<true/>Jj</data></plist>", 0 },
++		{ "<plist><date>2026-02-03T04:05:<true/>06Z</date></plist>", 0 },
++		{ "<plist><string>a<![CDATA[<b>]]>&amp;c</string></plist>", 1 }
+ 	};
+ 	xmemdebugsnapshot tBefore;
+ 	xmemdebugsnapshot tAfter;
+diff --git a/extlibs/plist/xrt_plist_xml.c b/extlibs/plist/xrt_plist_xml.c
+--- a/extlibs/plist/xrt_plist_xml.c
++++ b/extlibs/plist/xrt_plist_xml.c
+@@ -102,6 +102,30 @@
+ {
+ 	if ( sText == NULL || pValue == NULL ) { return false; }
+ 	return xrtTimeParseRFC3339(xrtStrView(sText), pValue);
++}
++
++/* 读取标量或键的文本前排除子元素，避免将后代文本拼成另一个值。 */
++static bool __xrtPlistXmlTextOnly(xrtxmldomnode* pElement, xrtplisterror* pError)
++{
++	uint32 i;
++	uint32 iCount = xrtXmlDomNodeChildCount(pElement);
++	for ( i = 0u; i < iCount; i++ ) {
++		xrtxmldomnode* pChild = xrtXmlDomNodeChild(pElement, i);
++		int iType;
++		if ( pChild == NULL ) {
++			__xrtPlistSetError(pError, XRT_PLIST_ERROR_MEMORY,
++				0u, 0u, 0u, "could not read plist XML child");
++			return false;
++		}
++		iType = xrtXmlDomNodeType(pChild);
++		xrtXmlDomNodeRelease(pChild);
++		if ( iType == XRT_XML_DOM_ELEMENT_NODE ) {
++			__xrtPlistSetError(pError, XRT_PLIST_ERROR_FORMAT,
++				0u, 0u, 0u, "plist scalar or key contains an element");
++			return false;
++		}
++	}
++	return true;
+ }
+ 
+ static xrtplistnode* __xrtPlistXmlValue(xrtplistdocument* pDocument,
+@@ -152,6 +176,9 @@
+ 				if ( strcmp((const char*)xrtXmlDomNodeName(pChildren[i]), "key") != 0 ) {
+ 					__xrtPlistSetError(pContext->Error, XRT_PLIST_ERROR_FORMAT,
+ 						0u, 0u, 0u, "plist dict value is missing a key");
++					pResult = NULL; break;
++				}
++				if ( !__xrtPlistXmlTextOnly(pChildren[i], pContext->Error) ) {
+ 					pResult = NULL; break;
+ 				}
+ 				sKey = xrtXmlDomTextContent(pChildren[i]);
+@@ -176,6 +203,7 @@
+ 		xrtFree(pChildren);
+ 		return pResult;
+ 	}
++	if ( !__xrtPlistXmlTextOnly(pElement, pContext->Error) ) { return NULL; }
+ 	sContent = xrtXmlDomTextContent(pElement);
+ 	if ( sContent == NULL ) {
+ 		__xrtPlistSetError(pContext->Error, XRT_PLIST_ERROR_MEMORY,
