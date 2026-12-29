@@ -1,10 +1,31 @@
 import "./orders.xl" as orders
 import "./workbook.xl" as workbook
 
+export class Reason
+    derive value
+    string message = ""
+    array<int> lines = []
+end
+
 export class Batch
     derive value
     int accepted = 0
     int held = 0
+    array<Reason> reasons = []
+
+    func hold(string reason, int line)
+        self.held += 1
+        for item in self.reasons
+            if item.message == reason then
+                item.lines.push(line)
+                return
+            end
+        end
+        auto item = Reason()
+        item.message = reason
+        item.lines.push(line)
+        self.reasons.push(item)
+    end
     string issue = ""
     array<orders.Order> rows = []
 end
@@ -35,10 +56,21 @@ th{color:#42605d;background:#e4ede9}td:first-child{color:#68817d}
     top += "<span><strong>" + string(batch.accepted) + "</strong> 已登记</span>"
     top += "<span><strong>" + string(batch.held) + "</strong> 待复核</span></div>"
     if batch.held > 0 then top += "<p><a href='review.xlsx' download>下载待复核清单（Excel）</a> · 修正前三列后可单独重新核对，请将文件放在凭证所在目录。</p>" end
+    if batch.held > 0 then
+        top += "<h2>按原因复核</h2><ul>"
+        for item in batch.reasons
+            top += "<li>" + escape(item.message) + " · " + string(item.lines.length) + " 条　"
+            for line in item.lines
+                top += "<a href='#row-" + string(line) + "'>第 " + string(line) + " 行</a>　"
+            end
+            top += "</li>"
+        end
+        top += "</ul>"
+    end
     if batch.issue != "" then top += "<p class='hold'>" + escape(batch.issue) + "</p>" end
     top += "<section><table><thead><tr><th>行</th><th>单号</th><th>应收</th><th>凭证</th><th>读取方式</th><th>凭证原文</th><th>回执或复核原因</th></tr></thead><tbody>"
     for row in batch.rows
-        top += "<tr><td>" + string(row.row) + "</td>"
+        top += "<tr id='row-" + string(row.row) + "'><td>" + string(row.row) + "</td>"
         for value in [row.code,row.units,row.proof,row.source,row.observed]
             top += "<td>" + escape(value) + "</td>"
         end
@@ -59,7 +91,7 @@ export func publish(array<orders.Order> rows, string folder, string issue) as Ba
     for row in rows
         if row.receipt == "" then
             if row.reason == "" then row.reason = "未获得本机表单回执" end
-            batch.held += 1
+            batch.hold(row.reason,row.row)
         else
             batch.accepted += 1
         end

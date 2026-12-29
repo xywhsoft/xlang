@@ -53,6 +53,23 @@ func verify(reports.Batch result, string folder)
     assert again.length == 7 and again[0].code == "BOX-18" and again[5].code == "0012"
     assert again[6].code == "F1" and again[6].units == ""
     assert string.contains(file.readText(path.join(folder,"report.html")),"review.xlsx")
+    auto grouped = reports.Batch()
+    grouped.hold("缺件",2)
+    grouped.hold("数量",3)
+    grouped.hold("缺件",7)
+    assert grouped.held == 3 and grouped.reasons.length == 2 and grouped.reasons[0].lines[1] == 7
+    string page = file.readText(path.join(folder,"report.html"))
+    int count = 0
+    for reason in result.reasons
+        for line in reason.lines
+            assert result.rows[line-2].reason == reason.message
+            assert string.contains(page,"href='#row-"+string(line)+"'")
+            assert string.contains(page,"id='row-"+string(line)+"'")
+            count += 1
+        end
+    end
+    assert count == result.held
+    println("review reasons OK")
     println("review workbook OK")
     println("office OK")
 end
