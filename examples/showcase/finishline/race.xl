@@ -1,0 +1,121 @@
+// FL | 版本 1 | 轮次 u8 | 号码 u16 | 毫秒 u32。多字节整数均为大端序。
+func validate(int bib, int roundNo, int ms)
+    if bib<1 or bib>9999 or roundNo<1 or roundNo>3 or ms<1 or ms>86400000 then throw ValueError "invalid finish" end
+end
+
+export func encode(int bib, int roundNo, int ms) as bytes
+    validate(bib,roundNo,ms)
+    auto data = Buffer()
+    assert data.appendByte(70) and data.appendByte(76) and data.appendByte(1)
+    assert data.appendByte(roundNo) and data.appendByte(int(bib/256)) and data.appendByte(bib%256)
+    for divisor in [16777216,65536,256,1]
+        assert data.appendByte(int(ms/divisor)%256)
+    end
+    return data.toBytes()
+end
+
+class Runner
+    int bib
+    int best
+    int attempts = 1
+
+    create(int bib, int ms)
+        self.bib = bib
+        self.best = ms
+    end
+end
+
+export class Race
+    private string filename
+    private var attempts = []
+
+    create(string filename)
+        self.filename = filename
+        if not file.exists(filename) then return end
+        if file.size(filename)>uint64(65536) then throw ValueError "oversized race" end
+        var data = json.parse(file.readText(filename))
+        if not (data is dict) or data["format"]!="finish-1" or not (data["times"] is array) or data["times"].length>192 then throw ValueError "invalid race" end
+        for row in data["times"]
+            if not (row is dict) or not (row["bib"] is int) or not (row["round"] is int) or not (row["ms"] is int) then throw ValueError "bad attempt" end
+            int bib = int(row["bib"])
+            int attempt = int(row["round"])
+            int ms = int(row["ms"])
+            validate(bib,attempt,ms)
+            if self.lookup(bib,attempt)!=0 then throw ValueError "duplicate attempt" end
+            self.attempts.append({"bib":bib,"round":attempt,"ms":ms})
+        end
+    end
+
+    // 一个号码的同一轮只允许登记一次。重复送达和时间冲突必须区分。
+    private func lookup(int bib, int roundNo) as int
+        array<int> seen = []
+        for row in self.attempts
+            int number = int(row["bib"])
+            if number==bib and row["round"]==roundNo then return int(row["ms"]) end
+            if not (number in seen) then seen.push(number) end
+        end
+        if seen.length>=64 and not (bib in seen) then throw ValueError "race full" end
+        return 0
+    end
+
+    func record(bytes packet) as var
+        if packet.length!=10 or packet[0]!=70 or packet[1]!=76 or packet[2]!=1 then throw ValueError "expected FL/1" end
+        int attempt = int(packet[3])
+        int bib = int(packet[4])*256+int(packet[5])
+        int ms = 0
+        for i in range(4)
+            ms = ms*256+int(packet[6+i])
+        end
+        validate(bib,attempt,ms)
+        int old = self.lookup(bib,attempt)
+        string state = "stored"
+        if old==0 then
+            var updated = []
+            for row in self.attempts
+                updated.append(row)
+            end
+            updated.append({"bib":bib,"round":attempt,"ms":ms})
+            if not file.writeTextAtomic(self.filename,json.stringify({"format":"finish-1","times":updated})) then throw FileError "cannot save time" end
+            self.attempts = updated
+        elseif old==ms then
+            state = "duplicate"
+        else
+            state = "conflict"
+        end
+        return {"bib":bib,"round":attempt,"ms":ms,"status":state}
+    end
+
+    // 成绩相同时按号码排序并共享名次。下一个名次按其实际位置计算。
+    func standings() as var
+        array<Runner> runners = []
+        for row in self.attempts
+            int bib = int(row["bib"])
+            int ms = int(row["ms"])
+            bool found = false
+            for runner in runners
+                if runner.bib!=bib then continue end
+                found = true
+                runner.attempts += 1
+                if ms<runner.best then runner.best = ms end
+                break
+            end
+            if not found then runners.push(Runner(bib,ms)) end
+        end
+        var result = []
+        for i in range(runners.length)
+            int best = i
+            for j in range(runners.length-i)
+                auto other = runners[i+j]
+                auto first = runners[best]
+                if other.best<first.best or (other.best==first.best and other.bib<first.bib) then best = i+j end
+            end
+            auto selected = runners[best]
+            runners[best] = runners[i]
+            runners[i] = selected
+            int rank = i+1
+            if i>0 and runners[i-1].best==selected.best then rank = int(result[i-1]["rank"]) end
+            result.append({"bib":selected.bib,"ms":selected.best,"attempts":selected.attempts,"rank":rank})
+        end
+        return {"count":self.attempts.length,"results":result}
+    end
+end

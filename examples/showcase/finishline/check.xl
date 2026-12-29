@@ -1,0 +1,34 @@
+import "./race.xl" as race
+
+func main(...) as int
+    string folder = dir.temp(prefix="finishline-model-")
+    try
+        string filename = path.join(folder,"times.json")
+        auto board = race.Race(filename)
+        auto first = race.encode(257,2,65537)
+        assert string.lower(codec.hexEncode(first))=="464c0102010100010001"
+        assert board.record(first)["status"]=="stored"
+        assert board.record(first)["status"]=="duplicate"
+        assert board.record(race.encode(257,2,8))["status"]=="conflict"
+        board.record(race.encode(257,1,33001))
+        board.record(race.encode(88,3,33001))
+        board.record(race.encode(9,1,86400000))
+        var result = race.Race(filename).standings()
+        var rows = result["results"]
+        assert result["count"]==4 and rows.length==3
+        assert rows[0]["bib"]==88 and rows[1]["rank"]==1 and rows[1]["attempts"]==2
+        assert rows[2]["rank"]==3 and rows[2]["ms"]==86400000
+        auto bad = race.Race(path.join(folder,"missing","times"))
+        bool rejected = false
+        try
+            bad.record(first)
+        catch failure
+            rejected = true
+        end
+        assert rejected and bad.standings()["count"]==0
+        println("finishline model OK")
+    finally
+        assert dir.delete(folder)
+    end
+    return 0
+end

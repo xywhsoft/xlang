@@ -1,0 +1,109 @@
+import "./race.xl" as race
+import "./web.xl" as web
+import "../local_http.xl" as http
+
+func display(TcpStream peer, string host, race.Race board)
+    auto req = http.Request(peer,host,0)
+    if req.method=="GET" and req.route=="/" then
+        http.page(peer,web.page())
+    elseif req.method=="GET" and req.route=="/standings" then
+        http.reply(peer,200,board.standings())
+    else
+        http.reply(peer,404,{"error":"unknown resource"})
+    end
+end
+
+func serve(NetEngine engine, int port, string filename)
+    auto board = race.Race(filename)
+    auto server = TcpServer(engine,TcpServerOptions(TcpListenOptions(NetAddress.loopback(4,port))).withAcceptQueueLimit(16))
+    try
+        int actual = server.localAddress().port
+        auto timer = udp.bind(engine,NetAddress.loopback(4,actual))
+        try
+            assert timer.wait(UdpWait.open,5000)==NetStatus.ok
+            string host = "127.0.0.1:"+string(actual)
+            println("http://"+host)
+            while true
+                // 一个循环管理两种传输，每轮至多处理一份成绩和一次页面查询。
+                if timer.wait(UdpWait.receive,10)==NetStatus.ok then
+                    auto packet = timer.recv(1000)
+                    string reply = ""
+                    try
+                        if packet.truncated then throw ValueError "truncated" end
+                        reply = json.stringify(board.record(packet.bytes()))
+                    catch ValueError invalid
+                        reply = json.stringify({"error":"invalid timing packet"})
+                    catch failure
+                        reply = json.stringify({"error":"storage unavailable"})
+                    end
+                    if timer.sendTo(packet.remote,reply)!=NetStatus.ok then println("reply not queued") end
+                end
+                auto peer = server.tryAccept()
+                if peer==null then continue end
+                try
+                    display(peer,host,board)
+                catch failure
+                    println("display disconnected",failure.message)
+                finally
+                    peer.close()
+                end
+            end
+        finally
+            timer.close()
+        end
+    finally
+        server.close()
+    end
+end
+
+func submit(NetEngine engine, int port, int bib, int attempt, int ms) as int
+    auto packet = race.encode(bib,attempt,ms)
+    auto timer = udp.connect(engine,NetAddress.loopback(4,port))
+    try
+        assert timer.wait(UdpWait.open,5000)==NetStatus.ok
+        for retry in range(3)
+            if timer.send(packet)!=NetStatus.ok then continue end
+            try
+                auto reply = timer.recv(2000)
+                if reply.truncated then continue end
+                string text = encoding.decodeUtf8(reply.bytes())
+                var ack = json.parse(text)
+                if "error" in ack then
+                    println(text)
+                    return 1
+                end
+                if ack["bib"]!=bib or ack["round"]!=attempt or ack["ms"]!=ms then continue end
+                println(text)
+                if ack["status"]=="stored" or ack["status"]=="duplicate" then return 0 end
+                return 3
+            catch TimeoutError timeout
+                continue
+            end
+        end
+        throw RuntimeError "没有回执，请按原轮次、号码和时间重发"
+    finally
+        timer.close()
+    end
+end
+
+func main(...) as int
+    if arg.length!=4 and arg.length!=6 then
+        println("finishline serve PORT FILE | finish PORT BIB ROUND MS")
+        return 2
+    end
+    int port = http.decimal(string(arg[2]),65535)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        if arg[1]=="serve" and arg.length==4 then
+            serve(engine,port,path.abs(string(arg[3])))
+            return 0
+        elseif arg[1]=="finish" and arg.length==6 then
+            return submit(engine,port,int.parse(string(arg[3])),int.parse(string(arg[4])),int.parse(string(arg[5])))
+        end
+        return 2
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+end

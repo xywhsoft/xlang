@@ -1,0 +1,31 @@
+{
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "冲线",
+		"files": [
+			{
+				"id": "finishline-main",
+				"path": "main.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "finishline-check",
+				"path": "check.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "finishline-race",
+				"path": "race.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "finishline-web",
+				"path": "web.xl",
+				"kind": "xlang"
+			}
+		]
+	}
+}

@@ -1,0 +1,60 @@
+export func page() as string
+    return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>冲线 · 现场成绩</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#14192a;color:#eef2fc;font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:880px;margin:auto;padding:5vh 5vw}header,.controls,.summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:16px;border-bottom:1px solid #42485b}.flag{display:inline-block;background:repeating-conic-gradient(#e6fd79 0 25%,transparent 0 50%) 0/14px 14px;width:42px;height:28px;transform:skewX(-14deg);vertical-align:middle;margin-right:16px}
+h1{font-size:24px;letter-spacing:.1em;margin:0}#link,small,footer{color:#a7b4cf;font-size:14px}
+.summary{margin:34px 0;padding:20px 24px;background:#e6fd79;color:#151b2c;border-radius:4px 22px 4px 4px}
+.summary strong{display:block;line-height:1.15;font-size:clamp(30px,7vw,62px);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.summary span{font-weight:600}h2{font-size:21px;margin:0}button{background:#272f46;border:1px solid #616b86;border-radius:20px;color:inherit;padding:9px 16px;cursor:pointer}
+table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums;margin-top:16px}
+td,th{padding:14px 6px;border-bottom:1px solid #374059}th{font-size:14px;color:#a7b4cf;font-weight:500}
+td:first-child,th:first-child{text-align:left}td:last-child{font-weight:700;font-size:21px}
+tr.leader{color:#e6fd79}footer{padding-top:28px}#empty{padding:40px 0;text-align:center}
+</style>
+<main><header><h1><i class="flag"></i>冲线</h1><span id="link" role="status">正在连接计时台</span></header>
+<div class="summary"><div>全场最快 · 秒<strong id="fast">—</strong></div><span id="total">等待计时</span></div>
+<div class="controls"><h2>现场排名</h2><button id="pause" aria-pressed="false">暂停刷新</button></div>
+<table><thead><tr><th>名次</th><th>号码</th><th>已跑轮次</th><th>最好成绩 / 秒</th></tr></thead><tbody></tbody></table>
+<p id="empty">等待首位选手冲线</p><footer>最多三轮，取个人最快成绩。相同用时并列，号码小的排在前面。<br>每秒更新，暂停只影响当前屏幕。</footer></main>
+<script>
+const $=id=>document.getElementById(id),body=document.querySelector('tbody')
+let paused=false,loading=false
+const seconds=n=>(n/1000).toFixed(3)
+async function refresh(){
+ if(paused||loading)return
+ loading=true
+ try{
+   const res=await fetch('/standings',{cache:'no-store',signal:AbortSignal.timeout(4500)})
+   if(!res.ok)throw Error()
+   const {results,count}=await res.json()
+   if(paused)return
+   const fragment=document.createDocumentFragment()
+   for(const row of results){
+     const tr=document.createElement('tr')
+     if(row.rank===1)tr.className='leader'
+     for(const value of [row.rank,'#'+row.bib,row.attempts,seconds(row.ms)]){
+       const td=document.createElement('td');td.textContent=value;tr.append(td)
+     }
+     fragment.append(tr)
+   }
+   body.replaceChildren(fragment)
+   $('empty').hidden=!!count
+   $('fast').textContent=count?seconds(results[0].ms):'—'
+   $('total').textContent=results.length+' 人 · '+count+' 次完赛'
+   $('link').textContent='已更新　'+new Date().toLocaleTimeString('zh-CN')
+ }catch(e){if(!paused)$('link').textContent='连接中断 · 自动重试'}
+ finally{loading=false}
+}
+$('pause').onclick=()=>{
+ paused=!paused
+ $('pause').textContent=paused?'继续刷新':'暂停刷新'
+ $('pause').setAttribute('aria-pressed',String(paused))
+ $('link').textContent=paused?'已暂停':'正在更新'
+ if(!paused)refresh()
+}
+refresh();setInterval(refresh,1000)
+</script></html>`
+end
