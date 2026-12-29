@@ -13,6 +13,19 @@
 
 另外，[墨页的流式模型夹具](assistant/check_stream.xl)会先只发一个字，等客户端观察到增量，再发送其余部分。可用它练习 SSE 读取、中途取消和工具确认。它只在助手测试期间启动，不需要模型账号。
 
+## 从基础课跟读一次请求
+
+下面的编号沿用网络课程。基础课示范一种收发方式，标杆项目继续追踪同一份数据直到写入、回复或拒绝。课程运行命令使用 SDK 目录，本页实验使用仓库根目录。
+
+| 已学课程 | 在标杆工程中跟读 | 可验证的结果 |
+| --- | --- | --- |
+| [N02 帧边界](../network/transport.xl) | 接力的 Connection.step 先找换行，再由 execute 解码。对照长度前缀帧，想一想中文字符读到一半时哪层应该等待 | [分包测试](dispatch/check_network.py)把「山」拆在两个 TCP 写入中，另一连接在后半段发出前仍取不到任务 |
+| [N03 数据报](../network/transport.xl) | 雨尺从 packet.remote 取回包地址，Hub.handle 用 station 归档。比较客户端换端口和传感器换站名的区别 | [双发送端测试](weatherhub/check_network.py)按相反顺序接收回执，重启后从新端口重发仍能识别重复 |
+| [H04 读取 JSON](../network/web.xl) 和 [W04–W05 任务服务](../network/tasks.xl) | 留席从 change 进入 Calendar.update，沿 BEGIN IMMEDIATE、reserve、COMMIT 查看同一单号和同一座位分别在哪一步检查 | [争用测试](seat/check_browser.cjs)同时发两个不同单号，只有一方得到 201，取消后重放原单得到 410 |
+| [H06 按区间读取](../network/tasks.xl) | 纸舟和拾影的 Site.handle 用 ETag 判断当前副本是否可复用。对照课程中的 Range 读取，区分已有完整副本和只需要一段内容的请求 | [缓存测试](preview_check.cjs)检查命中标签时返回 304。预览服务不实现 Range |
+| [H07 WebSocket](../network/http.xl) | 同页从 Inbox.accept 到 Room.receive，再到 Board.change，分别处理消息组装、会话和卡片版本 | [协作测试](board/check_browser.cjs)检查领取后的两个窗口以及旧版本编辑 |
+| [W08 博客](../network/blog.xl) | 沿岸读 /api/articles/{id} 时传入 publicOnly，跟踪同一篇文章的公开版与新草稿 | [访客测试](journal/check_browser.cjs)核对公开版内容，并确认下架后同一地址返回 404 |
+
 ## 第一个实验只需两个终端
 
 使用仓库中的完整 Windows x64 SDK，从仓库根目录打开两个 PowerShell 窗口。雨尺和接力都直接使用网络标准库。演示使用新文件，退出后保留数据，按 Ctrl+C 停止服务。
