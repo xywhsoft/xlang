@@ -1,0 +1,357 @@
+{
+  "date": "2026-12-29",
+  "platform": "linux_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "linux": {
+    "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/guards/linux",
+    "manifest": "453c477e84ba0220b96a1d188be9a14596517ef9b0b74d65b793abf02b9f587c",
+    "verifier": "ffc883b0355f7adb53f8ea1756a4a293f0bcfccb6d17465270b8dcfa5ecd00a7",
+    "inputs": 1212,
+    "initrd": "96af781033f24d52d46f8d92e4808895c39f334d4cabded34aaf24123a1c8fd3",
+    "log": "068b4dae67577661efbe4d694c391b60d7c32e53b34e6f5b1e941fce54266e05",
+    "start": "2026-12-29 13:20:54.129931",
+    "end": "2026-12-29 16:51:39.603571",
+    "guestExit": 0,
+    "launcher": "87a3261f7d48be5090b19b1d363576a8e412d9c076bc649a9665034cf6593ec6",
+    "finalPinned": 1212,
+    "binaries": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "checker": "dev/extlibs/qualification/check_linux_public_examples.py",
+    "checkerSha256": "c266471422e2c4d863d29c5c0e3822e8ba53a99a4fe8acc99938ecb2b6e92175",
+    "reportSha256": "adaf90f14f0c35faf962dc9247326300e1b9e719ea245465eb14f07e0a85b3fa",
+    "executed": {
+      "jit": 40,
+      "build": 40,
+      "aot": 40
+    },
+    "emulation": "QEMU TCG linux_x64, no external network",
+    "examplePairs": {
+      "argon2": [
+        {
+          "lang": "xl",
+          "src": "phc_policy.xl",
+          "sha256": "9d23354dc6a50222b1239b511c73f7e09281652190cb0ae2857e17b7f38c1843",
+          "jit": "272af1d2cc1f9ba9d208d90a286b8e2d0e21347ee29129e34e2946080229c821",
+          "aot": "272af1d2cc1f9ba9d208d90a286b8e2d0e21347ee29129e34e2946080229c821"
+        },
+        {
+          "lang": "c",
+          "src": "phc_policy_c.c",
+          "sha256": "864d6b60105d19d84671f6e35d4cbd41f3bed5c3b1e542ecb8ef5b8edc0e087b",
+          "jit": "272af1d2cc1f9ba9d208d90a286b8e2d0e21347ee29129e34e2946080229c821",
+          "aot": "272af1d2cc1f9ba9d208d90a286b8e2d0e21347ee29129e34e2946080229c821"
+        }
+      ],
+      "barcode": [
+        {
+          "lang": "xl",
+          "src": "examples/extlibs/graphics/barcode.xl",
+          "sha256": "20ca34af34ae19641a46fc683144623560e1ff730bf0930c22e3e1ef12792c0e",
+          "jit": "4da10a6f7870973a7a9290eb364133696bdeb44d7f3dab5539aa690ac936c4e6",
+          "aot": "4da10a6f7870973a7a9290eb364133696bdeb44d7f3dab5539aa690ac936c4e6"
+        },
+        {
+          "lang": "c",
+          "src": "barcode.c",
+          "sha256": "c97b42600ef65bafc17c81778ed10bd8664e86c56fb3865b896807cab8d3837e",
+          "jit": "4da10a6f7870973a7a9290eb364133696bdeb44d7f3dab5539aa690ac936c4e6",
+          "aot": "4da10a6f7870973a7a9290eb364133696bdeb44d7f3dab5539aa690ac936c4e6"
+        }
+      ],
+      "color": [
+        {
+          "lang": "xl",
+          "src": "theme.xl",
+          "sha256": "7c59db0f32036777b8a9859c5f57af12140768269c60ba568c7f7a8ebe92dc78",
+          "jit": "cfd7d292e05b83bbb46b0921e245b275efe3cad303aedc687e2044cc96799f26",
+          "aot": "cfd7d292e05b83bbb46b0921e245b275efe3cad303aedc687e2044cc96799f26"
+        },
+        {
+          "lang": "c",
+          "src": "theme_c.c",
+          "sha256": "d0a9bdd92ccb44a2f4720ef4e4cd1be77b7f1a6e1c35dac63137568375b0db42",
+          "jit": "cfd7d292e05b83bbb46b0921e245b275efe3cad303aedc687e2044cc96799f26",
+          "aot": "cfd7d292e05b83bbb46b0921e245b275efe3cad303aedc687e2044cc96799f26"
+        }
+      ],
+      "css": [
+        {
+          "lang": "xl",
+          "src": "audit.xl",
+          "sha256": "9753f8858d4c0fde3c913486a58f36760ea93b001248285b9e501c44a082a547",
+          "jit": "24c554e11eff55ffae0dd8ae44a1a82965a92dd01c637592931464790e1e0850",
+          "aot": "24c554e11eff55ffae0dd8ae44a1a82965a92dd01c637592931464790e1e0850"
+        },
+        {
+          "lang": "c",
+          "src": "audit_c.c",
+          "sha256": "c5c418408039c908bc8dff8ffd66751bc71e41a1cbe704f538a302478ddca857",
+          "jit": "24c554e11eff55ffae0dd8ae44a1a82965a92dd01c637592931464790e1e0850",
+          "aot": "24c554e11eff55ffae0dd8ae44a1a82965a92dd01c637592931464790e1e0850"
+        }
+      ],
+      "gettext": [
+        {
+          "lang": "xl",
+          "src": "layout.xl",
+          "sha256": "3f766050b603c9c78bee337a5274637c3c04655deaae8882f9c4fa6b19d7e707",
+          "jit": "dabf2d03320542766c92b73bfa7bd503cac34f6073d581bce176589293648283",
+          "aot": "dabf2d03320542766c92b73bfa7bd503cac34f6073d581bce176589293648283"
+        },
+        {
+          "lang": "c",
+          "src": "layout_c.c",
+          "sha256": "6302bb9fff51d33288d94a819c67192610ee6bd1322a23233ec83d0b450824b7",
+          "jit": "dabf2d03320542766c92b73bfa7bd503cac34f6073d581bce176589293648283",
+          "aot": "dabf2d03320542766c92b73bfa7bd503cac34f6073d581bce176589293648283"
+        }
+      ],
+      "md4c": [
+        {
+          "lang": "xl",
+          "src": "article.xl",
+          "sha256": "76c5cb2a2ef1d84ac062a53d1c678b0b833e79826d397bf46891b6ce3901aa25",
+          "jit": "1c7349b0805dc8e0127b0a476a3aa742b32950ade7ef18477ff29918d389b079",
+          "aot": "1c7349b0805dc8e0127b0a476a3aa742b32950ade7ef18477ff29918d389b079"
+        },
+        {
+          "lang": "c",
+          "src": "article_c.c",
+          "sha256": "dd292a619b633afb3bf18fd047fda27067929c5b534fb88fa4132bd451129f52",
+          "jit": "1c7349b0805dc8e0127b0a476a3aa742b32950ade7ef18477ff29918d389b079",
+          "aot": "1c7349b0805dc8e0127b0a476a3aa742b32950ade7ef18477ff29918d389b079"
+        }
+      ],
+      "semver": [
+        {
+          "lang": "xl",
+          "src": "ranges.xl",
+          "sha256": "982f2c30568d9f81a5ac6e8b56585dfbc4d0e742c05c6377df86785874feb39d",
+          "jit": "4f3295cc86e4fc549b82326779e159b93fa1b65d10c81ff1a5a5ca7918813ca5",
+          "aot": "4f3295cc86e4fc549b82326779e159b93fa1b65d10c81ff1a5a5ca7918813ca5"
+        },
+        {
+          "lang": "c",
+          "src": "ranges_c.c",
+          "sha256": "0789674e0f307232eb8f2206a13bcfc0bcbed0e50c6e7efe7c666c09cce62177",
+          "jit": "4f3295cc86e4fc549b82326779e159b93fa1b65d10c81ff1a5a5ca7918813ca5",
+          "aot": "4f3295cc86e4fc549b82326779e159b93fa1b65d10c81ff1a5a5ca7918813ca5"
+        }
+      ],
+      "sysinfo": [
+        {
+          "lang": "xl",
+          "src": "metrics.xl",
+          "sha256": "a7e1b09aa7449c0344f8083e9a97298aaa5f87e1a35b6e8cd3b791c4140a1e80",
+          "jit": "5182b4588bc5c72214c335c3c2b716fb3530ce9031452d66fe5aa5e4452c26f8",
+          "aot": "f97ddf4e35527bd6b7a5d870a064e5c4d87cdc4af75fea940e3f86b3f855aa96"
+        },
+        {
+          "lang": "c",
+          "src": "metrics_c.c",
+          "sha256": "ba30b075412d6b785a771f218152fc6be2bc3242abaa4f3bd930c117430923bc",
+          "jit": "243af94342b02b26ba41793453a6a9cb0b186716a3c87854b4676149b7ffdc81",
+          "aot": "99549aa4aad459e318caa52ecc71bdfeebdc3ad49458f47834c2187f82376bde"
+        }
+      ],
+      "procps": [
+        {
+          "lang": "xl",
+          "src": "examples/extlibs/system/procps.xl",
+          "sha256": "4b8fddc4c5443b9b71b0274d20d542d17ad138472b7bfe18c282c003b5cb54e4",
+          "jit": "f84be7340bf67e7b64fbd6e5e4445d076929735db952157e09352abe0c42df45",
+          "aot": "f84be7340bf67e7b64fbd6e5e4445d076929735db952157e09352abe0c42df45"
+        },
+        {
+          "lang": "c",
+          "src": "procps_c.c",
+          "sha256": "9cbea0379308b0ab503fe940c4aead29dce6d9e87b9d5f2550614c96deab688d",
+          "jit": "f84be7340bf67e7b64fbd6e5e4445d076929735db952157e09352abe0c42df45",
+          "aot": "f84be7340bf67e7b64fbd6e5e4445d076929735db952157e09352abe0c42df45"
+        }
+      ],
+      "crontab": [
+        {
+          "lang": "xl",
+          "src": "examples/extlibs/system/crontab.xl",
+          "sha256": "7ee8dfe719d1b96a3732257e99ca555d24879e382db9602a7d8c37e1dc0f601f",
+          "jit": "749e78d062b6b30b2c8c83942615353845ee06d05b2c49cee99498e526ed4006",
+          "aot": "749e78d062b6b30b2c8c83942615353845ee06d05b2c49cee99498e526ed4006"
+        },
+        {
+          "lang": "c",
+          "src": "crontab.c",
+          "sha256": "2ab2eefa17fd2feb22fbfa00edf592c29a4c2985242b3086b707ec96e661fe08",
+          "jit": "749e78d062b6b30b2c8c83942615353845ee06d05b2c49cee99498e526ed4006",
+          "aot": "749e78d062b6b30b2c8c83942615353845ee06d05b2c49cee99498e526ed4006"
+        }
+      ],
+      "floatEnv": [
+        {
+          "lang": "xl",
+          "src": "examples/extlibs/system/floatEnv.xl",
+          "sha256": "2ca7054e3b7c467078b80c5086cffa00b361512c404c578d2f3c20e65f225458",
+          "jit": "6d597bded427e519a41f95ed1a6add1f7db0041726feadd38f379f928e0f590b",
+          "aot": "6d597bded427e519a41f95ed1a6add1f7db0041726feadd38f379f928e0f590b"
+        },
+        {
+          "lang": "c",
+          "src": "float_env_c.c",
+          "sha256": "2e76a8280f896f4406a0058cc8517cf5bc2a15f17562a56a18e6133d7e88fb54",
+          "jit": "6d597bded427e519a41f95ed1a6add1f7db0041726feadd38f379f928e0f590b",
+          "aot": "6d597bded427e519a41f95ed1a6add1f7db0041726feadd38f379f928e0f590b"
+        }
+      ],
+      "fuzzy": [
+        {
+          "lang": "xl",
+          "src": "examples/extlibs/data_format/fuzzy.xl",
+          "sha256": "cdafc137989089859331350257ee0aed062545192e3c505d9154f315ecd7cf17",
+          "jit": "d0529f208762b520015d734735c2b64249643660c14dccb723cdcb27e91f3ce7",
+          "aot": "d0529f208762b520015d734735c2b64249643660c14dccb723cdcb27e91f3ce7"
+        },
+        {
+          "lang": "c",
+          "src": "fuzzy_c.c",
+          "sha256": "b51d3f6fbca2fb3dd0dacf460681bb1e32e2abb9e8d353f8c0f8af4a6ebdce18",
+          "jit": "d0529f208762b520015d734735c2b64249643660c14dccb723cdcb27e91f3ce7",
+          "aot": "d0529f208762b520015d734735c2b64249643660c14dccb723cdcb27e91f3ce7"
+        }
+      ],
+      "geohash": [
+        {
+          "lang": "xl",
+          "src": "dateline.xl",
+          "sha256": "c3b4b784767b6e11596d03c2e5afc677ac0c5f551b6c0734f060c9910da64ca0",
+          "jit": "d66c2a8cefedcf410dcd3c1d572209c51161f1a36b48bda4841ddf30770f0399",
+          "aot": "d66c2a8cefedcf410dcd3c1d572209c51161f1a36b48bda4841ddf30770f0399"
+        },
+        {
+          "lang": "c",
+          "src": "dateline_c.c",
+          "sha256": "125889823baf1a7e8b1b5e2942c4c6e62780431bc2ad8f2e1c96610502fd24ac",
+          "jit": "d66c2a8cefedcf410dcd3c1d572209c51161f1a36b48bda4841ddf30770f0399",
+          "aot": "d66c2a8cefedcf410dcd3c1d572209c51161f1a36b48bda4841ddf30770f0399"
+        }
+      ],
+      "langdetect": [
+        {
+          "lang": "xl",
+          "src": "review_queue.xl",
+          "sha256": "1c472e7d4f4b23ec1b467581f755c5bd36e208451581af30a3b6e37d000276a8",
+          "jit": "f7897d849d43f9ed69490a59a3eaa966b06a8456f94272514d8f7a8410c53f9f",
+          "aot": "f7897d849d43f9ed69490a59a3eaa966b06a8456f94272514d8f7a8410c53f9f"
+        },
+        {
+          "lang": "c",
+          "src": "review_queue_c.c",
+          "sha256": "8b2ee90b603f873c80f277325ff3ab209247dabf41e95f31ab23f58634ff98cb",
+          "jit": "f7897d849d43f9ed69490a59a3eaa966b06a8456f94272514d8f7a8410c53f9f",
+          "aot": "f7897d849d43f9ed69490a59a3eaa966b06a8456f94272514d8f7a8410c53f9f"
+        }
+      ],
+      "pinyin": [
+        {
+          "lang": "xl",
+          "src": "search_keys.xl",
+          "sha256": "d7c2364826d3cf1ac4bf68f40e6e2ca2fd8cd2bb0461e30e3875a728142d7827",
+          "jit": "e29a9af12df27935c22dd60f70b984ba3d368c8cee689d8403bb3f0a7cfd8f80",
+          "aot": "e29a9af12df27935c22dd60f70b984ba3d368c8cee689d8403bb3f0a7cfd8f80"
+        },
+        {
+          "lang": "c",
+          "src": "search_keys_c.c",
+          "sha256": "b6f9ba4cca88ab98caf9dfd403081d2162ba8548fc9ebddd3ad7f3a82ecdea40",
+          "jit": "e29a9af12df27935c22dd60f70b984ba3d368c8cee689d8403bb3f0a7cfd8f80",
+          "aot": "e29a9af12df27935c22dd60f70b984ba3d368c8cee689d8403bb3f0a7cfd8f80"
+        }
+      ],
+      "plist": [
+        {
+          "lang": "xl",
+          "src": "portable_state.xl",
+          "sha256": "89ddb4afa8df32b0e50d784d6f225fde0bc2de3f5e429bb84718675f3806eab5",
+          "jit": "9d7e0b5466322f365b10c04125529a99f8189d28f81c9c1ed11e14d8faacad73",
+          "aot": "9d7e0b5466322f365b10c04125529a99f8189d28f81c9c1ed11e14d8faacad73"
+        },
+        {
+          "lang": "c",
+          "src": "portable_state_c.c",
+          "sha256": "dad1c86bf9dd133dc15102c6be40a521e179cf063ba6e9e3801b63e717902870",
+          "jit": "9d7e0b5466322f365b10c04125529a99f8189d28f81c9c1ed11e14d8faacad73",
+          "aot": "9d7e0b5466322f365b10c04125529a99f8189d28f81c9c1ed11e14d8faacad73"
+        }
+      ],
+      "qr": [
+        {
+          "lang": "xl",
+          "src": "examples/extlibs/graphics/qr.xl",
+          "sha256": "a9a9fd5fec38e910f23dc032df406aace67ea35a86010a333aeef3bda6e8f486",
+          "jit": "d21370ed117b63fa6540b13e7a3b3617a652a18229ca024075fa57f5406cc03a",
+          "aot": "d21370ed117b63fa6540b13e7a3b3617a652a18229ca024075fa57f5406cc03a"
+        },
+        {
+          "lang": "c",
+          "src": "examples/extlibs/graphics/qr_c.c",
+          "sha256": "be47a7bc1841820edf5b9cbcb003a0f623b9eaa2996bf839afc909317e4bff11",
+          "jit": "d21370ed117b63fa6540b13e7a3b3617a652a18229ca024075fa57f5406cc03a",
+          "aot": "d21370ed117b63fa6540b13e7a3b3617a652a18229ca024075fa57f5406cc03a"
+        }
+      ],
+      "slugify": [
+        {
+          "lang": "xl",
+          "src": "examples/extlibs/data_format/slugify.xl",
+          "sha256": "a0bb2c263fcd98a25deb2eec02ff87b80942406b7467170ac52c80bc697f99ff",
+          "jit": "b0f65796f20f1b311e7e60c85736ea7cf96b9cbd0f231a4c23527a5b9022f28e",
+          "aot": "b0f65796f20f1b311e7e60c85736ea7cf96b9cbd0f231a4c23527a5b9022f28e"
+        },
+        {
+          "lang": "c",
+          "src": "slugify_c.c",
+          "sha256": "df489d72718f9924dda9a1eb1f3f59d224b0b81ea1e659be07975ba273be4791",
+          "jit": "b0f65796f20f1b311e7e60c85736ea7cf96b9cbd0f231a4c23527a5b9022f28e",
+          "aot": "b0f65796f20f1b311e7e60c85736ea7cf96b9cbd0f231a4c23527a5b9022f28e"
+        }
+      ],
+      "totp": [
+        {
+          "lang": "xl",
+          "src": "examples/extlibs/crypto/totp.xl",
+          "sha256": "84dde9f16ecba2eb21c00cb576d4fd821d85f4a9bd75db98d8f39759ab91de58",
+          "jit": "98592d68e8f056a811856e6772e88559f9050e6848274394143d8a82d7c5112b",
+          "aot": "98592d68e8f056a811856e6772e88559f9050e6848274394143d8a82d7c5112b"
+        },
+        {
+          "lang": "c",
+          "src": "totp_c.c",
+          "sha256": "cb84f1f5a30b71455c64f833474661ff53d971409561469c81898c2627a0ce2a",
+          "jit": "98592d68e8f056a811856e6772e88559f9050e6848274394143d8a82d7c5112b",
+          "aot": "98592d68e8f056a811856e6772e88559f9050e6848274394143d8a82d7c5112b"
+        }
+      ],
+      "units": [
+        {
+          "lang": "xl",
+          "src": "examples/extlibs/data_format/units.xl",
+          "sha256": "c1450256cda7113e7ce94d31a5d46d4a0dfd26b3b9a90d1f975bbd4bd2663d9a",
+          "jit": "8a3d62ffbbe57921e5c3585953fe455737e41a41ec3a74310444483dfe05bbeb",
+          "aot": "8a3d62ffbbe57921e5c3585953fe455737e41a41ec3a74310444483dfe05bbeb"
+        },
+        {
+          "lang": "c",
+          "src": "units_c.c",
+          "sha256": "539964b7984edcd9f79c98522a1209e4859f5ae092c88634258671ba943762e9",
+          "jit": "8a3d62ffbbe57921e5c3585953fe455737e41a41ec3a74310444483dfe05bbeb",
+          "aot": "8a3d62ffbbe57921e5c3585953fe455737e41a41ec3a74310444483dfe05bbeb"
+        }
+      ]
+    },
+    "emptyWorkRoot": true,
+    "notes": "Matched example sources and all other pinned extension inputs. All 120 processes exited 0 with no stderr. sysinfo varies between samples and uses the existing metrics validation. These results cover examples, not every package path."
+  }
+}

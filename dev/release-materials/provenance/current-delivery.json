@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localLinuxBilingual": {
+    "date": "2026-12-29",
+    "platform": "linux_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-linux-bilingual-20261229.json",
+    "provenanceSha256": "c6354b431c343ddf451d3e6833940b82513221ceccde48891f954ba18df53bc5",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localCodecRollback": {
     "date": "2026-12-29",
     "platform": "win_x64",

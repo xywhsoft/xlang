@@ -1129,6 +1129,7 @@
 !/dev/release-materials/provenance/mqtt-redis-retirement-20261226.json
 !/dev/release-materials/provenance/extlib-maintenance-com-memcached-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-text-20261227.json
+!/dev/release-materials/provenance/extlib-maintenance-linux-bilingual-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-codec-rollback-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-csv-rollback-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-netrc-toml-cleanup-20261229.json
