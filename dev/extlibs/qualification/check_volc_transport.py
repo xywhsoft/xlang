@@ -223,7 +223,7 @@ def run(cli, packages, openssl, root, repeats):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cli", type=Path, default=suite.RUNTIME / "xl.exe")
+    parser.add_argument("--cli", type=Path, default=suite.CLI)
     parser.add_argument("--packages", type=Path, default=suite.RUNTIME / "extlibs")
     parser.add_argument("--openssl", default="openssl")
     parser.add_argument("--repeats", type=int, default=1)
@@ -231,9 +231,7 @@ def main():
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("at least one standalone run is required")
-    work = ROOT / "build/test"
-    work.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="volc-tls-", dir=work) as temp:
+    with tempfile.TemporaryDirectory(prefix="volc-tls-") as temp:
         result = run(args.cli.resolve(), args.packages.resolve(), args.openssl, Path(temp), args.repeats)
     if args.report:
         args.report.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

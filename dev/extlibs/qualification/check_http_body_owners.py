@@ -160,17 +160,15 @@ def verify_trace(stdout, expected):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cli", type=Path, default=suite.RUNTIME / "xl.exe")
+    parser.add_argument("--cli", type=Path, default=suite.CLI)
     parser.add_argument("--packages", type=Path, default=suite.RUNTIME / "extlibs")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     cli, packages = args.cli.resolve(), args.packages.resolve()
     names = [*TARGETS, "xhttp.body_file"]
     inputs = suite.inputs(cli, packages, names)
-    work = suite.ROOT / "build/test"
-    work.mkdir(parents=True, exist_ok=True)
     results = []
-    with tempfile.TemporaryDirectory(prefix="http-owners-", dir=work) as temp:
+    with tempfile.TemporaryDirectory(prefix="http-owners-") as temp:
         root = Path(temp)
         staged = root / "extlibs"
         instrument(packages, staged, inputs["trees"])

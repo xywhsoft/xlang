@@ -36,7 +36,7 @@ EXAMPLES = {
 def inputs(cli, packages):
     """Include the exact source and native dependency closure, including optional fixtures."""
     result = {"cli": suite.sha256(cli), "trees": {}}
-    for dll in ("xl.dll", "xlc.dll"):
+    for dll in suite.LIBRARIES:
         path = cli.with_name(dll)
         if path.is_file():
             result[dll] = suite.sha256(path)
@@ -73,7 +73,7 @@ def cases():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cli", type=Path, default=suite.RUNTIME / "xl.exe")
+    parser.add_argument("--cli", type=Path, default=suite.CLI)
     parser.add_argument("--packages", type=Path, default=suite.RUNTIME / "extlibs")
     parser.add_argument("--jobs", type=int, choices=(1, 2, 3, 4), default=2)
     parser.add_argument("--report", type=Path)
@@ -81,9 +81,7 @@ def main():
     cli, packages = args.cli.resolve(), args.packages.resolve()
     before = inputs(cli, packages)
     tests = list(cases())
-    work = ROOT / "build/test"
-    work.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="volc-examples-", dir=work) as temp:
+    with tempfile.TemporaryDirectory(prefix="volc-examples-") as temp:
         def run(item):
             result = suite.run_case(item, cli, packages, Path(temp),
                                     validate_output=lambda text, expected: text == expected)

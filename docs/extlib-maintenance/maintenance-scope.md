@@ -628,6 +628,12 @@ Windows 下，EPUB 的 81 种换行组合生成相同的 43,334 字节文件，�
 
 Linux 双语脚本按范例逐个释放程序和中间文件，只保留指定的 JSON 报告。5 个工作目录回归测试通过。20 个包的 Linux 实际运行另行记录。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-example-workspaces-20261229.json)
 
+### HTTP 兼容包和火山引擎示例的临时文件清理
+
+五个验证入口改用临时目录。各用例分别存放编译文件、即时运行和独立程序的测试数据，用例结束即清理。并行同名、提前返回、中断、超时和平台默认路径这 5 项回归通过。Windows x64 上还复验了 10 个兼容包的 25 个用例、5 个资源释放用例及 11 个火山引擎用例。41 项的检查、即时运行、构建与独立程序全部通过。
+
+本地 HTTPS 回环在即时模式运行一次，独立程序连续运行五次，每次核对 12 次交互。临时目录在所有入口退出时均已清空。未连接真实服务，也未进行持续负载测试。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-http-workspaces-20261229.json)
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。

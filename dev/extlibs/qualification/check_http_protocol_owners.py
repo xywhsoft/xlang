@@ -45,15 +45,13 @@ def verify_trace(stdout, marker):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cli", type=Path, default=suite.RUNTIME / "xl.exe")
+    parser.add_argument("--cli", type=Path, default=suite.CLI)
     parser.add_argument("--packages", type=Path, default=suite.RUNTIME / "extlibs")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     cli, packages = args.cli.resolve(), args.packages.resolve()
     inputs = suite.inputs(cli, packages, [NAME])
-    work = suite.ROOT / "build/test"
-    work.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="protocol-owners-", dir=work) as temp:
+    with tempfile.TemporaryDirectory(prefix="protocol-owners-") as temp:
         root = Path(temp)
         staged = root / "extlibs"
         for name in inputs["trees"]:

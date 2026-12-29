@@ -1,0 +1,221 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/compat/logs",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+    "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+    "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+    "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+    "xhttp.body_stream": "482368ab7c28358e855168309b03a425b894edcd20ceb5795c1b5176e42ca053",
+    "xhttp.body_async": "15a869f3844b4ad419ebbd80b1e5917bf416a54353139a0ed37f2e027768f259",
+    "xhttp.body_file": "28d1659179324400e2f6ffc059af88558ef61f1111de8ec57446f7c988e2328b",
+    "xhttp.body_decode": "79a4e8636451559485f865929db36f752bb1314f43bce86a1430f5cbda127d79",
+    "xhttp.body_codec": "cb8dcab4d4e8c6b0542d1860e7073d678041ebd3f79e6d4535a8e856773c2940",
+    "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14",
+    "xhttp.client": "e08aebfd18e427f26390c4fe54adec8fb7b7efe6058f04a77e013e1d31c6c32d",
+    "volc.sts": "49a21917404bef8e543ed4d8272a510fd8f7e4d0da3356a2380c447477c66e3c",
+    "volc.core": "cbbae35221905e55fd0a9a1f03ee1ec899d4baccba17fed7dc868e6a88fedd63",
+    "volc.phone": "3537a23f0ce0d124b95d5c7ac5d341a55bcbdcc99fad2dba95518ea52fb9d415"
+  },
+  "scripts": {
+    "dev/extlibs/qualification/check_http_compat.py": "8fcf2d945ee91c172339fb7249a316ef659f862f269479702c011f374909ef11",
+    "dev/extlibs/qualification/check_http_body_owners.py": "59f690810ff89639d6170763547479ea9336f9c5cb866f9661957a31c40c0e69",
+    "dev/extlibs/qualification/check_http_protocol_owners.py": "361c36ef560ca012c2c134da04142cada0e9ee7edb6672c5e2fb62407b5d3b43",
+    "dev/extlibs/qualification/check_volc.py": "f05aacaadb1a834115e6e6450f15a43719c52e4d441500c76c6f8b4562e79293",
+    "dev/extlibs/qualification/test_http_workspaces.py": "9089c4a062464f551aa3908871d69bd7b66873b43a316b2832e3efe4a78fb3b6",
+    "dev/extlibs/qualification/check_volc_transport.py": "417130f1b4e71d17ae85e79fef4452a3320dffad3c2c3394f8438abb5e6cf69a"
+  },
+  "unitTests": 5,
+  "unit": {
+    "seconds": 1.437,
+    "exit": 0,
+    "log": "3634dd79242d16a92129e6dcfca8b9c03ac643cbfd8ab69ab443f2fca0c0d852"
+  },
+  "checks": "check, JIT, build and standalone. No unexpected stderr and all expected outputs matched. Each run used a fresh empty temp parent, verified empty on exit.",
+  "cases": {
+    "compat": {
+      "http_joint/http_joint": "7d44b95ab7f1f7553d02c686595eb42a749b210a5fab06b47c4276bd2aeddb1f",
+      "xhttp.body/owners": "e461af582c9f9f7c9685dca39ae55d20e1e4f9be0d9e0f341fcc73a048569347",
+      "xhttp.body/xhttp_body_test": "e8f5488bfbb3dba3378b36839994b9af620562a6174d260b823009ef8eaf8d9a",
+      "xhttp.body_async/xhttp_body_async_test": "73cbbd8f4e13b006fb26e24ed9b8cfca61c0ac466fa624ac70a9ce1966e1ad58",
+      "xhttp.body_codec/xhttp_body_codec_test": "4d70a8c9713ca608098f1ae4c59734caa333a287bca560ba24f47c15e6db2e09",
+      "xhttp.body_decode/xhttp_body_decode_test": "4c859a9e083898c9bc855ff411792d0ed47d9baf2630013b2e6b1c751156731b",
+      "xhttp.body_file/boundaries": "3bafbdd0812fe54ab50ba333eff10a58b73b06945387d86a6264f322564bab75",
+      "xhttp.body_file/xhttp_body_file_test": "6d237d1623d438e31fa3602de94683511e4ddc08ba1f6282eaf7cd95d227587f",
+      "xhttp.body_file/read_range": "7c7e813639d1e86bba0fc06457b6d7fdbc93adbbee0739513a36816d62dd4d3e",
+      "xhttp.body_stream/owners": "1f9cfcd77c618aa6d1a2d481382d59bf8636a0a154a49cae4a62398946bf2486",
+      "xhttp.body_stream/xhttp_body_stream_test": "12e0561488e5bcf439452ae474316ca7a7dee35f459b3ae36b263f3009248054",
+      "xhttp.client/xhttp_client_request_test": "2cf87d54f1a6f79afd1e01dec05f2b2da18317922fd490489ec6187168136122",
+      "xhttp.client/xhttp_client_exchange_test": "faa4dd0674d2a038bba3a9c3a500609cad0c01906aeeb43c6675d4dc575249f0",
+      "xhttp.client/xhttp_client_transport_test": "5706d14083dc6cfc76ffdac1814821ac5732cf454e27ed37a6780099a6692a47",
+      "xhttp.client/loopback": "b723b30990ffb3557199e94d8761935115b1d9c1b75f95eff4d2a738c62b3637",
+      "xhttp.form_data/boundaries": "65030a0360ed23cf189869482e9842f09ad2d51e19f412fb8f5adb9c6cf3374f",
+      "xhttp.form_data/xhttp_form_data_test": "dfec5106b8983aee4989c0f8c1e4de9463fba245fe836da13fbb7ff909cf561e",
+      "xhttp.multipart/boundaries": "08bbfac2b73961dad55e451896c9065b63d79e846cd4ea97840a14a45916ca50",
+      "xhttp.multipart/xhttp_multipart_test": "8207952cb1dbb28cc3e842599f9bf0964fa62df77f73d61db72a51dfc431f89c",
+      "xhttp.protocol/boundaries": "cd303b66297d5878ce5263735ba5a1b2312631c72971bf25577d4dbeeb9cf84d",
+      "xhttp.protocol/owners": "b59d60af8ffa2f2962262c412ddee6294aac1484542c2d2413cb4b99f5f7db59",
+      "xhttp.protocol/xhttp_protocol_cookie_test": "f22fa4e7b5ac3630ddfab90e369eb39eb692a3ab85729ce5be2014cf6cf5e3cf",
+      "xhttp.protocol/xhttp_protocol_headers_test": "7f48cd4518de5e3fd83a004eb11752567f3d8afdf2adcbfd4fdd034263f70e36",
+      "xhttp.protocol/xhttp_protocol_mime_test": "26141d8c11af3a824b8f1c39e61cb01c689354cda743e392b08f12d6a0876029",
+      "xhttp.protocol/http_protocol_globals": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285"
+    },
+    "body": {
+      "owners/global": "575c98a50b608c9be8b035215e8182b1d10aa5991408880aa166c1a6c8581dee",
+      "owners/early": "a301df86c709a8aab863de90ea70df31448c99e3a38244b87e085d2a80959c1a",
+      "owners/files": "cf472ce9c4367405bb53908b02e511da5134f2e4e2bd45275388b5d033f067e2"
+    },
+    "protocol": {
+      "xhttp.protocol/owners": "b59d60af8ffa2f2962262c412ddee6294aac1484542c2d2413cb4b99f5f7db59",
+      "xhttp.protocol/http_protocol_globals": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285"
+    },
+    "examples": {
+      "volc.core/extlib_volc_core": "97a65bb3f02528518af116acf257e91e6506cd4a7257715b6557047c19a323e5",
+      "volc.core/volc_boundaries": "3b6e21e4b43e4d15a71b9c7bcecad53659c053771b46bee5d5a770fbec61bf34",
+      "volc.core/01_sort_and_encode_the_canonical_query": "5c23acb4bf4b79a2d3e4997112c4c18554be9be4e3a3febc843356846a1000fe",
+      "volc.core/02_inspect_a_signature_previews_body_digest": "19b16781865855fb284e51074664aef0a5f97c55cf4add8701162eba835cbe96",
+      "volc.core/03_handle_an_invalid_signing_date": "5fe33196ec2d6527329cbf70b82392874d63f2371d9e489e4d7c2403954d8a39",
+      "volc.phone/01_build_a_request_body_for_a_named_instance": "77d4937639a2982e95fa5b8fd9af21b65d06a80320b1fa0fa30048a0a33782b5",
+      "volc.phone/02_distinguish_success_and_service_error_responses": "93e4d2b03f8389c5e3e980cdc6b5db0e4a556ef74ae4109ee58e8d96247fe0c6",
+      "volc.phone/03_compare_running_and_finished_task_states": "cb36f922ed657758635f0d79b0eabfe97b75e4eb66db7b6bd52f7a52001d5ed9",
+      "volc.sts/01_read_the_duration_from_an_assume_role_preview": "8a9537e7ec8a932d05ca6951a9771b9e2ce57585ffa56511d871aae5de157163",
+      "volc.sts/02_read_expiry_from_a_fixture_response": "73973a33a1976b1aef2de6d8658dec663ac8aba13569e8a0e9099496b08f5c6f",
+      "volc.sts/03_reject_a_missing_session_token": "3d1c7ff12993517ff2244939710f2a3939cc8eefde50b05d958df24a472a3c46"
+    }
+  },
+  "windows": {
+    "compat": {
+      "seconds": 440.125,
+      "exit": 0,
+      "log": "4a4d58aec3d8a8b8266eec64ec03a023bb0ceb340b1c74ee70e4d30dc465d1ac",
+      "reportSha256": "d47218dcc1d6d58725d27f6a61bab16873c8ec8a549d09e2a1b682c5446d4a54"
+    },
+    "body": {
+      "seconds": 32.797,
+      "exit": 0,
+      "log": "72ccd39648b89f8ad71d25c56e88998e6fdce1e22eab71740b6a36583759013c",
+      "reportSha256": "c74e88d98cdf69cae7573e1a55ef7f05e516ba0e006ef0e347dbb7ff641a7660",
+      "traceTrees": {
+        "xhttp.body_file": "28d1659179324400e2f6ffc059af88558ef61f1111de8ec57446f7c988e2328b",
+        "xhttp.body_async": "15a869f3844b4ad419ebbd80b1e5917bf416a54353139a0ed37f2e027768f259",
+        "xhttp.body": "c9875976e33b4b1a7a3dafdd119599342fa4b720f2de7c44f5474e3c2a8a9444",
+        "xhttp.body_stream": "40c93a8f139dbf4f91762e48883ed6c5ffdc468b7a23c97f118b7ede92b84f82"
+      }
+    },
+    "protocol": {
+      "seconds": 26.125,
+      "exit": 0,
+      "log": "9e9b772a955345fc7901604b5c015158d4ef2b3cea7de8b0c1eacf66d8166eeb",
+      "reportSha256": "a28627a61defead2103682e6b4ed17b55487f42d253d9340e3eba803c34546f0",
+      "traceTrees": {
+        "xhttp.protocol": "caa295960e3c55f0093cd516665afcc0d21fcb3477bd0b1f0e6c15206045aaf2"
+      }
+    },
+    "examples": {
+      "seconds": 484.844,
+      "exit": 0,
+      "log": "4d4c0d52ba40b70e679d19e4e7618058f7db7738e1db014aa419f9255140d6b9",
+      "reportSha256": "dec91802794ae1c43754ba9ddadfd129c9781ffc8a80cec8d12d31de289ffece"
+    },
+    "tls": {
+      "seconds": 170.453,
+      "exit": 0,
+      "log": "1777f785cccd64684dd4f12b6d6ed6e196bea9e84344c6e001bbad740cff85f6",
+      "reportSha256": "93b00744963ffc73a04e35a17a6e18268725f97a7fb0cc1248e6f4dafe486b92",
+      "fixture": {
+        "volc.sts": "49a21917404bef8e543ed4d8272a510fd8f7e4d0da3356a2380c447477c66e3c",
+        "volc.core": "64833bea1fbfd2d5aa923739e5d645d4180ee9ab30bd549e027890c72b93d949",
+        "xhttp.client": "e08aebfd18e427f26390c4fe54adec8fb7b7efe6058f04a77e013e1d31c6c32d",
+        "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+        "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+        "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+        "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+        "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14",
+        "volc.phone": "3537a23f0ce0d124b95d5c7ac5d341a55bcbdcc99fad2dba95518ea52fb9d415"
+      },
+      "program": "370f32192a94b6ba0c719038b650843c0ed054409ebdf2ff6454648235047e0d",
+      "verifier": "b531bf13fbc5065d3b6faa51c108c817bdfffb2d4af9db17ec40772b71a9c401",
+      "jit": 1,
+      "standalone": 5,
+      "eventsPerRun": [
+        {
+          "action": "ListPod",
+          "status": 200,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "DetailPod",
+          "status": 400,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "AssumeRole",
+          "status": 200,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "ListHost",
+          "status": 200,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "AssumeRole",
+          "status": 403,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "GetTaskInfo",
+          "status": 200,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "GetTaskInfo",
+          "status": 200,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "GetTaskInfo",
+          "status": 200,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "GetTaskInfo",
+          "status": 200,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "Binary",
+          "status": 200,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "Slow",
+          "status": null,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "ListPod",
+          "status": 200,
+          "tls": "TLSv1.3"
+        }
+      ],
+      "openssl": "21c43808ddc48b9b2133ed4fe9f4f90d77305568ef3bb8291dd05d271e29a54b"
+    }
+  },
+  "scope": "10 legacy HTTP packages plus volc.core, volc.phone and volc.sts. xhttp is a read-only joint import dependency. Instrumentation and TLS fixtures used temporary package copies only.",
+  "limits": "Local loopback and synthetic inputs only. No remote endpoints, customer credentials, load testing or Linux claims.",
+  "linux": {
+    "manifest": "2ed509bc9d761dc6a56382401155b64183e656b6c243971b24cc8956d7d25a89",
+    "verifier": "3ffd76f2a07731abab435cbd2f760179a776de722983875f2cdc8653ff8f4201",
+    "inputs": 1093,
+    "status": "Offline guest run scheduled. Result tracked separately."
+  }
+}

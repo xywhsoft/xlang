@@ -12,7 +12,9 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-RUNTIME = ROOT / "release/win_x64"
+RUNTIME = ROOT / ("release/win_x64" if os.name == "nt" else "release/linux_x64")
+CLI = RUNTIME / ("xl.exe" if os.name == "nt" else "xl")
+LIBRARIES = ("xl.dll", "xlc.dll") if os.name == "nt" else ("libxl.so", "libxlc.so")
 CASES = {
     "xhttp.body": {
         "owners": "HTTP body owners ok",
@@ -61,7 +63,7 @@ def sha256(path):
 
 def inputs(cli, packages, names, joint=False):
     result = {"cli": sha256(cli), "trees": {}}
-    for dll in ("xl.dll", "xlc.dll"):
+    for dll in LIBRARIES:
         path = cli.parent / dll
         if path.is_file():
             result[dll] = sha256(path)
@@ -110,10 +112,14 @@ def cases(packages, names, joint=False):
 
 
 def run_case(item, cli, packages, base, *, validate_output=None):
+    # Each build and both runs finish before their files are released, even on early return.
+    with tempfile.TemporaryDirectory(prefix="http-case-", dir=base) as work:
+        return run_in_directory(item, cli, packages, Path(work), validate_output)
+
+
+def run_in_directory(item, cli, packages, directory, validate_output):
     name, source, expected = item
     key = name + "/" + source.stem
-    directory = base / key
-    directory.mkdir(parents=True)
     exe = directory / ("test.exe" if os.name == "nt" else "test")
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(packages), TMP=str(directory),
                TEMP=str(directory), TMPDIR=str(directory),
@@ -156,7 +162,7 @@ def run_case(item, cli, packages, base, *, validate_output=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cli", type=Path, default=RUNTIME / "xl.exe")
+    parser.add_argument("--cli", type=Path, default=CLI)
     parser.add_argument("--packages", type=Path, default=RUNTIME / "extlibs")
     target = parser.add_mutually_exclusive_group()
     target.add_argument("--package", choices=CASES, action="append")
@@ -168,9 +174,7 @@ def main():
     names = [] if args.joint else list(dict.fromkeys(args.package or CASES))
     joint = not args.package
     before = inputs(cli, packages, names, joint)
-    work = ROOT / "build/test"
-    work.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="compat-http-", dir=work) as temp:
+    with tempfile.TemporaryDirectory(prefix="compat-http-") as temp:
         def exercise(item):
             result = run_case(item, cli, packages, Path(temp))
             print("PASS" if result["passed"] else "FAIL", result["case"], flush=True)
