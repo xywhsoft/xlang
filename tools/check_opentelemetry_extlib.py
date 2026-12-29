@@ -16,6 +16,7 @@ import threading
 import time
 
 from check_ml_extlibs import PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity, download, sha, tree, verify
+from check_minio_extlib import identity as local_identity
 
 
 BINDING = ROOT / "lib/bindings/opentelemetry"
@@ -46,23 +47,37 @@ def reference(work, fetch):
     return binary
 
 
-
 @contextmanager
-def collector(binary, root):
-    with socket.socket() as reservation:
-        reservation.bind(("127.0.0.1", 0))
-        port = reservation.getsockname()[1]
-    signals = ("traces", "logs", "metrics")
-    outputs = {signal: root / f"{signal}.jsonl" for signal in signals}
+def collector(binary, root, secure):
+    local_identity(secure)
     config = {
-        "receivers": {"otlp": {"protocols": {"http": {"endpoint": f"127.0.0.1:{port}"}}}},
-        "exporters": {"file/" + key: {"path": path.as_posix(), "format": "json", "flush_interval": "100ms"}
-                      for key, path in outputs.items()},
+        "receivers": {},
+        "exporters": {},
         "service": {
             "telemetry": {"metrics": {"level": "none", "readers": []}},
-            "pipelines": {key: {"receivers": ["otlp"], "exporters": ["file/" + key]} for key in signals},
+            "pipelines": {},
         },
     }
+    endpoints = {}
+    with ExitStack() as sockets:
+        for name, directory in (("plain", root), ("secure", secure)):
+            reservation = sockets.enter_context(socket.socket())
+            reservation.bind(("127.0.0.1", 0))
+            port = reservation.getsockname()[1]
+            receiver = "otlp/" + name
+            http_config = {"endpoint": f"127.0.0.1:{port}"}
+            if name == "secure":
+                http_config["tls"] = {"cert_file": "secure/public.crt", "key_file": "secure/private.key"}
+            config["receivers"][receiver] = {"protocols": {"http": http_config}}
+            outputs = {}
+            for signal in ("traces", "logs", "metrics"):
+                outputs[signal] = directory / (signal + ".jsonl")
+                exporter = f"file/{name}_{signal}"
+                config["exporters"][exporter] = {
+                    "path": outputs[signal].as_posix(), "format": "json", "flush_interval": "100ms"}
+                config["service"]["pipelines"][f"{signal}/{name}"] = {
+                    "receivers": [receiver], "exporters": [exporter]}
+            endpoints[name] = port, outputs
     (root / "collector.yaml").write_text(json.dumps(config, indent=2), encoding="utf-8")
     log = root / "collector.log"
     with log.open("wb") as out:
@@ -73,7 +88,7 @@ def collector(binary, root):
             until = time.monotonic() + 3600
             while time.monotonic() < until and proc.poll() is None:
                 if "Everything is ready" in log.read_text(encoding="utf-8", errors="replace"):
-                    yield port, outputs
+                    yield endpoints
                     return
                 time.sleep(0.1)
             raise RuntimeError(f"Collector exited or timed out ({proc.poll()}), see {log}")
@@ -101,6 +116,8 @@ def scripted_peer(mode):
         ("traces", 200, []),
         ("traces", 200, {"partialSuccess": {"rejectedSpans": "3"}}),
         ("traces", 200, {"partialSuccess": {"rejectedSpans": -1}}),
+        ("traces", 200, b'{"partialSuccess":{"rejectedSpans":1,"rejectedSpans":0}}'),
+        ("traces", 200, b'{}\x00invalid'),
         ("traces", 200, {}),
     ]
 
@@ -131,7 +148,7 @@ def scripted_peer(mode):
                 self.send_header("Connection", "close")
                 if index == 0:
                     self.send_header("Retry-After", "2")
-                if index == 9:
+                if index == len(replies) - 1:
                     self.send_header("Transfer-Encoding", "chunked")
                     self.end_headers()
                     self.wfile.write(b"1\r\n{\r\n1\r\n}\r\n0\r\n\r\n")
@@ -170,8 +187,9 @@ def expect(actual, expected):
         raise ValueError(f"Expected {expected!r}, received {actual!r}")
 
 
-def received(outputs):
-    expected = {"traces": ("Spans", "spans", 4), "metrics": ("Metrics", "metrics", 2), "logs": ("Logs", "logRecords", 2)}
+def received(outputs, *, tls=False):
+    expected = {"traces": ("Spans", "spans", 2 if tls else 4), "metrics": ("Metrics", "metrics", 2),
+                "logs": ("Logs", "logRecords", 4 if tls else 2)}
     result = {}
     for signal, (envelope, records, count) in expected.items():
         services = {}
@@ -182,7 +200,8 @@ def received(outputs):
                 if name in services:
                     raise ValueError(f"Duplicate {signal} batch from {name}")
                 scope, = resource["scope" + envelope]
-                expect(scope["scope"]["name"], "checkout" if name.startswith("shop-") else "inventory")
+                expected_scope = "checkout" if name.startswith("shop-") else "inventory"
+                expect(scope["scope"]["name"], "meters" if tls else expected_scope)
                 if name.startswith("shop-"):
                     expect(fields["deployment.environment.name"], {"stringValue": "test"})
                 services[name] = scope[records]
@@ -274,32 +293,64 @@ def verify_mode(result, work, mode):
             "downstreamParent": child["spanId"], "traceId": trace}
 
 
+def verify_tls(result, mode):
+    name = "secure-" + mode
+    span, = result["traces"][name]
+    log, = result["logs"][name]
+    metric, = result["metrics"][name]
+    expect(span["name"], "read meter")
+    expect(log["body"]["stringValue"], "已读取电表")
+    expect(log["spanId"], span["spanId"])
+    expect(log["traceId"], span["traceId"])
+    expect(metric["name"], "meter.power")
+    expect(metric["unit"], "W")
+    point, = metric["gauge"]["dataPoints"]
+    expect(point["asDouble"], 17.25)
+    retained, = result["logs"]["recovered-" + mode]
+    expect(retained["body"]["stringValue"], "保留这条日志")
+    return {"mode": mode, "spans": 1, "correlatedLogs": 1, "metrics": 1, "retainedLogs": 1}
+
+
 def exercise(work, package, binary):
-    with collector(binary, work) as (port, outputs), ExitStack() as peers:
+    secure, other = work / "secure", work / "other"
+    secure.mkdir()
+    other.mkdir()
+    local_identity(other)
+    with ExitStack() as peers:
+        endpoints = peers.enter_context(collector(binary, work, secure))
+        port, outputs = endpoints["plain"]
+        tls_port, tls_outputs = endpoints["secure"]
         print("Collector ready on loopback", flush=True)
         scripted = {}
 
         def prepare(case, source):
             def arguments(mode):
+                if source.name == "secure.xl":
+                    return [str(tls_port), str(secure / "root.der"), "secure-" + mode]
+                if source.name == "tls.xl":
+                    return [str(tls_port), "recovered-" + mode, str(other / "root.der"), str(secure / "root.der")]
                 if source.name == "responses.xl":
                     peer, requests = peers.enter_context(scripted_peer(mode))
                     scripted[mode] = requests
                     return [str(peer), mode]
                 return [str(port), mode, str(work / (mode + ".parent"))]
-            return arguments if source.name in ("collector.xl", "downstream.xl", "responses.xl") else []
+            return arguments if source.name in ("collector.xl", "downstream.xl", "responses.xl", "secure.xl", "tls.xl") else []
 
         tests = verify(package, None, work, prepare=prepare)
         until = time.monotonic() + 20
         while time.monotonic() < until:
-            if all(p.exists() and p.read_bytes().count(b"\n") >= (4 if signal == "traces" else 2)
-                   for signal, p in outputs.items()):
+            if all(p.exists() and p.read_bytes().count(b"\n") >= (4 if signal == extra else 2)
+                   for files, extra in ((outputs, "traces"), (tls_outputs, "logs")) for signal, p in files.items()):
                 break
             time.sleep(0.1)
     collected = received(outputs)
     modes = [verify_mode(collected, work, mode) for mode in ("jit", "aot")]
     counts = {mode: len(requests) for mode, requests in scripted.items()}
-    expect(counts, {"jit": 10, "aot": 10})
-    return tests, modes, counts, {signal: sha(p) for signal, p in outputs.items()}
+    expect(counts, {"jit": 12, "aot": 12})
+    secure_data = received(tls_outputs, tls=True)
+    tls = {"signals": [verify_tls(secure_data, mode) for mode in ("jit", "aot")],
+           "collectorFilesSha256": {k: sha(p) for k, p in tls_outputs.items()}}
+    return tests, modes, counts, {signal: sha(p) for signal, p in outputs.items()}, tls
 
 
 def main():
@@ -317,19 +368,21 @@ def main():
     work = Path(tempfile.mkdtemp(prefix=f"opentelemetry-{PLATFORM}-", dir=base))
     print(work, flush=True)
     compiler, sources = compiler_identity(), tree(BINDING)
+    builders = {name: sha(ROOT / "tools" / name) for name in
+                ("check_opentelemetry_extlib.py", "check_minio_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py")}
     binary = reference(work, args.fetch)
     archive, package = build(work)
-    tests, modes, counts, recordings = exercise(work, package, binary)
+    tests, modes, counts, recordings, tls = exercise(work, package, binary)
     report = {
         "name": "opentelemetry", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
         "reference": {"collectorVersion": VERSION, "url": URL, "distributionSha256": DIGEST,
                       "collectorSha256": sha(binary), "signals": modes, "collectorFilesSha256": recordings,
-                      "scriptedRequests": counts},
-        "builders": {name: sha(ROOT / "tools" / name)
-                     for name in ("check_opentelemetry_extlib.py", "check_ml_extlibs.py")},
+                      "scriptedRequests": counts, "https": tls},
+        "builders": builders,
         "checks": ["check", "JIT", "AOT", "OTLP HTTP JSON collector output, W3C cross-process parent and flags",
                    "typed attributes, events, links, correlated logs, gauge, cumulative sum and histogram",
+                   "HTTPS Collector, separate untrusted root, queue preserved until explicit trusted export",
                    "429/503 retry, permanent errors, partial rejection, malformed and chunked responses",
                    "parent-based sampling, ID and timestamp validation, bounded queues, lifecycle and legacy fixtures"],
     }
@@ -342,6 +395,8 @@ def main():
         report["checks"].append("byte-identical source archive in another directory")
     if compiler_identity() != compiler or tree(BINDING) != sources:
         raise RuntimeError("Compiler or binding changed during verification")
+    if any(sha(ROOT / "tools" / name) != digest for name, digest in builders.items()):
+        raise RuntimeError("Verification tools changed during verification")
     (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Verified {len(tests)} cases in {package}")
 

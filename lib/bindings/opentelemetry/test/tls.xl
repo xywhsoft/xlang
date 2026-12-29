@@ -1,0 +1,35 @@
+import opentelemetry
+
+func connect(int port, string ca) as opentelemetry.Exporter
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(ca)))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    return opentelemetry.Exporter("127.0.0.1", port, 30000, tls)
+end
+
+func main(...) as int
+    int port = int(arg[1])
+    auto app = opentelemetry.Telemetry(string(arg[2]), "meters")
+    app.log("保留这条日志")
+    string original = app.payload("logs")
+    auto untrusted = connect(port, string(arg[3]))
+    try
+        bool failed = false
+        try
+            app.flush(untrusted, "logs")
+        catch IOError problem
+            failed = true
+        end
+        assert failed and app.pending("logs") == 1 and app.payload("logs") == original
+    finally
+        untrusted.close()
+    end
+    auto trusted = connect(port, string(arg[4]))
+    try
+        assert app.flush(trusted, "logs").ok()
+        assert app.pending("logs") == 0
+    finally
+        trusted.close()
+    end
+    return 0
+end

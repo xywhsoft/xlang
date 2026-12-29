@@ -1,0 +1,24 @@
+import opentelemetry
+
+// 参数为本机 HTTPS 端口、受信任根证书的 DER 文件和服务名称。
+func main(...) as int
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[2]))))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto app = opentelemetry.Telemetry(string(arg[3]), "meters")
+    auto span = app.startSpan("read meter", "client")
+    app.log("已读取电表", context=span.context())
+    app.gauge("meter.power", 17.25, "W")
+    span.finish()
+    auto destination = opentelemetry.Exporter(port=int(arg[1]), timeoutMs=30000, tls=tls)
+    try
+        for signal in ["traces", "logs", "metrics"]
+            auto result = app.flush(destination, signal)
+            if not result.ok() then throw IOError "Collector rejected " + signal end
+            assert app.pending(signal) == 0
+        end
+    finally
+        destination.close()
+    end
+    return 0
+end

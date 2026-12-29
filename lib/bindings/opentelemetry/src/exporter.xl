@@ -40,8 +40,13 @@ func parseResponse(string key, int count, int code, string body, string retryAft
         end
         return ExportResult(code, count, message, retryAfter)
     end
-    if not json.valid(body) then throw IOError "Expected an OTLP JSON response" end
-    var response = json.parse(body)
+    var response = null
+    try
+        if body.contains("\0") then throw IOError "Invalid OTLP JSON response" end
+        response = json.parse(body, {"duplicate":0, "bigInteger":0})
+    catch ValueError problem
+        throw IOError "Expected an OTLP JSON response"
+    end
     if not (response is dict) then throw IOError "Expected an OTLP response object" end
     var partial = response["partialSuccess"]
     if partial == null then return ExportResult(code, 0, "", "") end
@@ -65,15 +70,29 @@ func remaining(uint64 deadline) as int
     return int(deadline - now)
 end
 
+func exportResult(Http1Head reply, Buffer body, string key, int count) as ExportResult
+    string after = ""
+    auto retry = reply.getText("Retry-After")
+    if retry != null then after = retry end
+    if reply.statusCode == 200
+        auto content = reply.getText("Content-Type")
+        if content == null then throw IOError "Missing OTLP content type" end
+        string mime = string.lower(string.trim(string.split(content, ";")[0]))
+        if mime != "application/json" then throw IOError "Expected OTLP JSON content type" end
+    end
+    return parseResponse(key, count, reply.statusCode, body.text(), after)
+end
+
 export class Exporter
     private string host
     private string authority
     private int port
     private int timeout
+    private TlsClientContext? security
     private NetEngine? engine
     private NetResolver? resolver
 
-    create(string host="127.0.0.1", int port=4318, int timeoutMs=5000)
+    create(string host="127.0.0.1", int port=4318, int timeoutMs=5000, TlsClientContext? tls=null)
         if port < 1 or port > 65535 or timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid OTLP endpoint" end
         if host == "" or string.byteLen(host) > 253 then throw ValueError "Expected a host name or IP address" end
         for b in string.bytes(host)
@@ -86,6 +105,7 @@ export class Exporter
         self.host = host
         self.port = port
         self.timeout = timeoutMs
+        self.security = tls
         if string.contains(host, ":") then host = "[" + host + "]" end
         self.authority = host + ":" + string(port)
         bool ok = false
@@ -105,6 +125,7 @@ export class Exporter
     end
 
     func close()
+        self.security = null
         auto resolver = self.resolver
         self.resolver = null
         if resolver != null
@@ -130,30 +151,38 @@ export class Exporter
         string fields = "Host: " + self.authority + "\r\nConnection: close\r\nContent-Type: application/json\r\n"
         fields = fields + "Accept: application/json\r\nContent-Length: " + string(size) + "\r\n"
         auto wire = Buffer(Http1.requestHead("POST", "/v1/" + signal, HttpHeaders.parse(fields)))
-        wire.append(payload)
+        if not wire.append(payload) then throw IOError "Cannot encode OTLP request" end
         uint64 deadline = time.monotonic() + uint64(self.timeout)
-        auto opts = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(wire.length + 65536))
+        uint64 sendLimit = uint64(wire.length + 1048576)
+        auto opts = TcpStreamOptions().withWriteWatermarks(65536, 32768, sendLimit + uint64(1048576))
         auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(remaining(deadline))
+        auto limits = Http1Limits(65536, 8192, 8192, 100, 4194304, 8192, 16384, 8192, 32, 65536)
+        auto result = Buffer()
+        auto tls = self.security
+        if tls != null
+            auto options = TlsStreamOptions().withAsyncLimits(sendLimit, 128)
+            auto config = TlsDialOptions().withTransport(dial).withStream(options).withVerifyName(self.host)
+            config = config.withTimeoutMillis(remaining(deadline))
+            auto secure = TlsStream.dial(engine, resolver, self.host, self.port, tls, config, -1, remaining(deadline))
+            try
+                if secure.send(wire, -1, remaining(deadline)) != wire.length then throw IOError "Incomplete OTLP TLS request" end
+                auto session = Http1TlsTransport(secure, limits)
+                auto reply = session.readResponseHead("POST", remaining(deadline))
+                if reply == null then throw IOError "Missing OTLP response" end
+                session.readBodyAllInto(result, remaining(deadline))
+                return exportResult(reply, result, key, count)
+            finally
+                secure.close()
+            end
+        end
         auto stream = tcp.dial(engine, resolver, self.host, self.port, dial)
         try
             if stream.send(wire) != NetStatus.ok then throw IOError "Cannot send OTLP request" end
-            auto limits = Http1Limits(65536, 8192, 8192, 100, 4194304, 8192, 16384, 8192, 32, 65536)
             auto session = Http1TcpTransport(stream, limits)
             auto reply = session.readResponseHead("POST", remaining(deadline))
             if reply == null then throw IOError "Missing OTLP response" end
-            int code = reply.statusCode
-            string after = ""
-            auto retry = reply.getText("Retry-After")
-            if retry != null then after = retry end
-            if code == 200
-                auto content = reply.getText("Content-Type")
-                if content == null then throw IOError "Missing OTLP content type" end
-                string mime = string.lower(string.trim(string.split(content, ";")[0]))
-                if mime != "application/json" then throw IOError "Expected OTLP JSON content type" end
-            end
-            auto result = Buffer()
             session.readBodyAllInto(result, remaining(deadline))
-            return parseResponse(key, count, code, result.text(), after)
+            return exportResult(reply, result, key, count)
         finally
             stream.close()
         end

@@ -26,7 +26,7 @@ func main(...) as int
         assert warning.ok() and warning.message == "deprecated"
         assert app.pending("metrics") == 0
         app.startSpan("one").finish()
-        for i in range(4)
+        for i in range(6)
             bool rejected = false
             try
                 app.flush(dest)

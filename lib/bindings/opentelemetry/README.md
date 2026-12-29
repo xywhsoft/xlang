@@ -1,4 +1,4 @@
-# opentelemetry 2.0.0
+# opentelemetry 2.1.0
 
 用纯 xlang 记录跨度、关联日志和指标快照，通过 OTLP/HTTP JSON 发给 OpenTelemetry Collector。应用不需要安装 Go 或原生扩展。在包内运行 `xl run examples/tracing.xl`，无需启动接收端即可查看本地链路和队列。
 
@@ -59,7 +59,22 @@ println(app.payload())
 
 ## 传输与错误
 
-`Exporter(host="127.0.0.1", port=4318, timeoutMs=5000)` 使用标准库 TCP 和 HTTP/1.1，按信号 POST 到 `/v1/traces`、`/v1/logs` 或 `/v1/metrics`。仅支持可信网络中的明文 HTTP。响应体上限 4 MiB。使用后调用 `close()`，可以重复关闭。
+`Exporter(host="127.0.0.1", port=4318, timeoutMs=5000, tls=null)` 按信号 POST 到 `/v1/traces`、`/v1/logs` 或 `/v1/metrics`。省略 tls 时沿用明文 HTTP，只适用于可信环境。传入 `TlsClientContext` 后使用 HTTPS，以 host 为证书验证名称。连接失败不会降级到明文。响应体上限 4 MiB。使用后调用 `close()`，可以重复关闭。
+
+以下函数从 DER 格式的根证书文件建立信任库。host 只填写主机名或 IP，不带协议、路径或端口。请确认 [Collector 的 HTTP 接收器已启用 TLS](https://opentelemetry.io/docs/collector/configuration/) 并使用与该主机匹配的证书。
+
+```xl
+import opentelemetry
+
+func destination(string host, int port, string caFile) as opentelemetry.Exporter
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(caFile)))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    return opentelemetry.Exporter(host, port, timeoutMs=30000, tls=tls)
+end
+```
+
+[HTTPS 范例](examples/secure.xl)接收本机端口、根证书文件和服务名称，将电表读数、关联日志及跨度分别导出。若验证失败，请先核实证书和端点，并用正确的配置重新创建导出器。原 `Telemetry` 对象会保留未确认的队列。
 
 | 导出结果 | 队列和下一步 |
 | --- | --- |
@@ -69,10 +84,10 @@ println(app.payload())
 | 其他 HTTP 失败 | 返回状态和错误消息，丢弃被拒绝的批次。 |
 | 网络异常、超时或无效成功响应 | 抛出异常，保留批次。对端接收状态可能不确定，重试可能重复。 |
 
-当前未提供 TLS、认证、gRPC、二进制 Protobuf、自动重试、指标后台聚合或持久队列。协议参考 [OTLP 规范](https://opentelemetry.io/docs/specs/otlp/) 和 [W3C Trace Context](https://www.w3.org/TR/trace-context/)。
+当前未提供客户端证书、请求认证、gRPC、二进制 Protobuf、自动重试、指标后台聚合或持久队列。协议参考 [OTLP 规范](https://opentelemetry.io/docs/specs/otlp/) 和 [W3C Trace Context](https://www.w3.org/TR/trace-context/)。
 
 ## 兼容和复核
 
 保留旧的 `signalType`、`spanKind`、`spanStatus`、`exporter`、`sampler`、`propagator`、`semconv` 与 `genTraceId(seed)`。名称表只用于查名称，固定种子函数仅适于可复现的测试数据。
 
-在仓库根目录执行 `python -B tools/check_opentelemetry_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild`。脚本在仓库外按摘要校验并解压 [Collector 0.141.0](https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.141.0)，使用独立回环端口和文件导出器。对照两个进程之间的父子关系、日志、指标、事件和链接。脚本不连接现有服务，不安装候选包。Windows x64 为本轮验收平台，Linux 仍待实测。
+在仓库根目录使用 Python 3.12+ 和 cryptography 执行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check opentelemetry --fetch`。脚本在仓库外按摘要校验并解压 [Collector 0.141.0](https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.141.0)，使用独立回环端口和文件导出器。分别核对 HTTP 和 HTTPS 下的跨度、日志和指标，以及[不受信任的根证书和显式重发](test/tls.xl)。重复字段、夹带零字节等损坏的成功回执也要保留队列。脚本不连接现有服务，不安装候选包。Windows x64 为本轮验收平台，Linux 仍待实测。
