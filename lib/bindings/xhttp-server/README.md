@@ -378,6 +378,15 @@ end
 
 ## 检查语言入口到原生调用的路径
 
-运行 `python tools/check_xhttp_surface.py --package lib/bindings/xhttp-server --sdk <匹配的头文件目录>`。检查结果使用 `tools/check_xhttp_server_surface.py` 的接口清单，追踪每个登记的入口，读取返回值的辅助方法单独处理。
+运行 `python tools/check_xhttp_surface.py --package lib/bindings/xhttp-server --sdk <匹配的头文件目录> --out paths.json`。工具依据 `tools/check_xhttp_server_surface.py` 的清单，按上游函数名统计 141 个入口。
 
-141 个函数中，111 个列为已映射，19 个仅支持部分调用方式，3 个由绑定内部负责初始化，另有 8 个等价入口。路由快捷方法和中间件需要保留 xlang 闭包，因此通过带释放通知的注册入口调用。输出中的 `paths` 保留实际路径，`equivalent` 单独记录这些替代路径。运行行为需结合[路由分发](test/dispatch_contract.xl)和[中间件生命周期](test/mux_contract.xl)验证。
+| 状态 | 数量 | 检查内容 |
+| --- | ---: | --- |
+| `mapped` | 115 | 已映射的语言入口可以到达对应原生函数。 |
+| `limited` | 15 | 支持部分调用方式，具体限制见清单。 |
+| `internal` | 3 | 绑定在内部完成初始化。 |
+| `equivalent` | 8 | 路由快捷方法和中间件通过带释放通知的入口注册，保留 xlang 闭包。 |
+
+`paths` 记录前三类的调用路径。例如，`HttpRouteTable.tryVisitBytes` 通过内部索引调用 `HttpRouter.tryVisitBytes`。`equivalent` 记录注册时实际使用的替代路径。
+
+`related` 单列后续操作。例如，`HttpConnection.request` 取得请求，`HttpRequestView.retain` 为已有请求增加引用。两条路径分别检查，保留引用不计作再次取得请求。运行行为见[路由分发](test/dispatch_contract.xl)和[中间件生命周期](test/mux_contract.xl)测试。

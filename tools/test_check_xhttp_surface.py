@@ -159,6 +159,82 @@ end
             check('export extern "first" func entry()',
                   "void first() { second(); } void second() { first(); }", {"xrtMissing"})
 
+    def test_server_generic_route_table_forwards_through_its_typed_field(self):
+        language = """export class HttpRouter
+    extern "xrtHttpRouterMatch" func tryProbeBytes()
+end
+export class OtherTable
+    private HttpRouter index
+end
+export class HttpRouteTable<T>
+    private HttpRouter index
+    private func probe()
+        self.index.tryProbeBytes()
+    end
+    func tryProbeBytes()
+        self.probe()
+    end
+end
+"""
+        symbol = "xrtHttpRouterMatch"
+        review = {symbol: {"status": "mapped", "members": ["HttpRouter.tryProbeBytes",
+                                                           "HttpRouteTable.tryProbeBytes"]}}
+        paths, _ = server_paths({"api": language}, "", review)
+        self.assertEqual(paths[symbol], [
+            ["HttpRouteTable.tryProbeBytes", "HttpRouteTable.probe", "HttpRouter.tryProbeBytes", symbol],
+            ["HttpRouter.tryProbeBytes", symbol],
+        ])
+        for change in ("private Other index", "", "private HttpRouter other"):
+            broken = language.replace("<T>\n    private HttpRouter index", "<T>\n    " + change)
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "unreachable.*HttpRouteTable"):
+                server_paths({"api": broken}, "", review)
+        for change in ("self.index.missing()", '// self.index.tryProbeBytes()', 'print("self.index.tryProbeBytes()")'):
+            broken = language.replace("self.index.tryProbeBytes()", change)
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "unreachable.*HttpRouteTable"):
+                server_paths({"api": broken}, "", review)
+        review[symbol]["members"].append("HttpRouteTable.probe")
+        with self.assertRaisesRegex(ValueError, "missing public route.*HttpRouteTable.probe"):
+            server_paths({"api": language}, "", review)
+
+    def test_server_request_lookup_and_retention_require_separate_evidence(self):
+        language = """export class HttpConnection
+    extern "xrtHttpConnRequest" func request()
+end
+export class HttpRequestView
+    extern "keep" func retain()
+end
+"""
+        symbol = "xrtHttpConnRequest"
+        lookup, retain = "HttpConnection.request", "HttpRequestView.retain"
+        review = {symbol: {"status": "mapped", "members": [lookup, retain]}}
+        code = "void keep() { xrtHttpServerRequestRef(); }"
+        related = {}
+        paths, _ = server_paths({"api": language}, code, review, related=related)
+        self.assertEqual(paths, {symbol: [[lookup, symbol]]})
+        self.assertEqual(related, {symbol: {retain: [retain, "keep", "xrtHttpServerRequestRef"]}})
+        for broken in ("", "void keep() { xrtHttpConnRequest(); }"):
+            with self.subTest(broken=broken), self.assertRaisesRegex(ValueError, "unreachable helper.*retain"):
+                server_paths({"api": language}, broken, review)
+        with self.assertRaisesRegex(ValueError, "unreachable.*HttpConnection.request"):
+            server_paths({"api": language.replace(symbol, "other")}, code, review)
+        review[symbol]["members"].remove(lookup)
+        with self.assertRaisesRegex(ValueError, "no direct entry"):
+            server_paths({"api": language}, code, review)
+
+    def test_server_accessor_requires_a_defined_native_adapter(self):
+        language = """export extern "xrtHttpStaticPathMap" func lookup()
+export class HttpStaticPath
+    extern "xl6StaticPathValue" func path()
+end
+"""
+        symbol = "xrtHttpStaticPathMap"
+        review = {symbol: {"status": "mapped", "members": ["lookup", "HttpStaticPath.path"]}}
+        related = {}
+        server_paths({"api": language}, "int xl6StaticPathValue() { return 0; }", review, related=related)
+        self.assertEqual(related[symbol]["HttpStaticPath.path"], ["HttpStaticPath.path", "xl6StaticPathValue"])
+        with self.assertRaisesRegex(ValueError, "missing binding adapter.*xl6StaticPathValue"):
+            server_paths({"api": language}, "int xl6StaticPathValue();", review)
+
     def test_server_paths_check_each_reviewed_entry(self):
         language = """export extern "open" func begin()
 export extern "wrapped" func also()

@@ -1,0 +1,201 @@
+{
+  "scope": "Static paths only. Reconciles XHTTP-Server README with the existing review and native declarations. Does not add API or establish runtime coverage.",
+  "target": "win_x64",
+  "summary": {
+    "sdk": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+    "traced": {
+      "xhttp-server": {
+        "names": 141,
+        "paths": 133,
+        "equivalent": 8
+      },
+      "xhttp-client": {
+        "names": 87,
+        "paths": 87,
+        "equivalent": 0
+      },
+      "xhttp": {
+        "names": 719,
+        "paths": 719,
+        "equivalent": 0
+      },
+      "xhttp-policy": {
+        "names": 135,
+        "paths": 135,
+        "equivalent": 0
+      },
+      "xws": {
+        "names": 68,
+        "paths": 68,
+        "equivalent": 0
+      },
+      "xws-client": {
+        "names": 17,
+        "paths": 17,
+        "equivalent": 0
+      },
+      "xws-group": {
+        "names": 38,
+        "paths": 38,
+        "equivalent": 0
+      },
+      "xws-server": {
+        "names": 14,
+        "paths": 14,
+        "equivalent": 0
+      }
+    },
+    "counts": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 15,
+      "mapped": 115
+    }
+  },
+  "review": {
+    "suites": [
+      "test_check_xhttp_surface",
+      "test_check_xhttp_server_surface",
+      "test_check_xhttp_server_adapters",
+      "test_check_xrt_progress",
+      "test_xrt_runtime_readme",
+      "test_check_xhttp_fragments"
+    ],
+    "tests": 98,
+    "staleCountRejected": true,
+    "cli": "87eb18d93ebaf4fc8ad7d0ee8badde1003dc9a05221cd5e4919bd97b27ef5656",
+    "binding": "4609c7ee7045686148524752a9b235e53b2d003e77d10dde9372537e66ad1b69",
+    "installedGuide": "7becd579006dc3a0c3ab11625102c8408f14251a727aba9589c3f742aa003cfd"
+  },
+  "related": {
+    "xrtHttpConnRequest": {
+      "HttpRequestView.retain": [
+        "HttpRequestView.retain",
+        "xl6HttpServiceRequestRetain",
+        "xrtHttpServerRequestRef"
+      ],
+      "HttpRequestView.retainInto": [
+        "HttpRequestView.retainInto",
+        "xl6HttpRequestRetainInto",
+        "xrtHttpServerRequestRef"
+      ]
+    },
+    "xrtHttpConnServer": {
+      "HttpServerControl.retain": [
+        "HttpServerControl.retain",
+        "xl6HttpServiceRetain",
+        "xrtHttpServerRef"
+      ]
+    },
+    "xrtHttpRouteMatch": {
+      "HttpRouteParams.nameAt": [
+        "HttpRouteParams.nameAt",
+        "xl6HttpRouteNameAt"
+      ],
+      "HttpRouteParams.valueAt": [
+        "HttpRouteParams.valueAt",
+        "xl6HttpRouteValueAt"
+      ]
+    },
+    "xrtHttpRouteParam": {
+      "HttpRouteParam.equals": [
+        "HttpRouteParam.equals",
+        "xl6HttpParamEquals"
+      ],
+      "HttpRouteParam.name": [
+        "HttpRouteParam.name",
+        "xl6HttpParamName"
+      ],
+      "HttpRouteParam.size": [
+        "HttpRouteParam.size",
+        "xl6HttpParamSize"
+      ],
+      "HttpRouteParam.value": [
+        "HttpRouteParam.value",
+        "xl6HttpParamValue"
+      ]
+    },
+    "xrtHttpRouterMethods": {
+      "HttpRouteMethods.at": [
+        "HttpRouteMethods.at",
+        "xl6HttpMethodAt"
+      ],
+      "HttpRouteMethods.matches": [
+        "HttpRouteMethods.matches",
+        "xl6HttpMethodMatches"
+      ]
+    },
+    "xrtHttpServerConfigInit": {
+      "HttpListenerList.add": [
+        "HttpListenerList.add",
+        "xl6HttpListenerListAdd"
+      ],
+      "HttpListenerList.close": [
+        "HttpListenerList.close",
+        "xl6HttpListenerListPolicy"
+      ],
+      "HttpListenerList.count": [
+        "HttpListenerList.count",
+        "xl6HttpListenerListCount"
+      ],
+      "HttpListenerList.open": [
+        "HttpListenerList.open",
+        "xl6HttpListenerListOpen"
+      ]
+    },
+    "xrtHttpServerMuxMatch": {
+      "HttpMatchedRouter.retain": [
+        "HttpMatchedRouter.retain",
+        "xl6HttpServerRouterRetain",
+        "xrtHttpServerRouterRef"
+      ]
+    },
+    "xrtHttpStaticPathMap": {
+      "HttpStaticPath.path": [
+        "HttpStaticPath.path",
+        "xl6StaticPathValue"
+      ]
+    },
+    "xrtHttpStaticResponseBuild": {
+      "HttpStaticResponse.fieldAt": [
+        "HttpStaticResponse.fieldAt",
+        "xl6StaticResponseField"
+      ]
+    }
+  },
+  "packages": 8,
+  "nativeNames": 1219,
+  "serverDirect": 133,
+  "serverEquivalent": 8,
+  "serverRelated": 18,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "surface1108/check4/probe.json": "d1023bd128d596bb459605dfd86685c353b99df2627732eb1feef1e00c6dac2c",
+    "surface1108/check4/summary.json": "f6ac7efbc5fac25e1b5e195bbbada85b76feac27d5d757f8d96ff116162858fe",
+    "surface1108/check4/xhttp-client.json": "d31c0358d9a580b8caf45fbeca083c9620ac3983448105668b62f7a9537fbebe",
+    "surface1108/check4/xhttp-policy.json": "27f560c016fcf50ec680bd036aaf9a2fa5504f7041da2c827c4882829569d3a4",
+    "surface1108/check4/xhttp-server.json": "3697aa5d04eea07b80f564bc8172f0817f98f1d863f1171731fbd304b934fe92",
+    "surface1108/check4/xhttp.json": "645bb36f1a0de11c211909ef5959188ad7310793b3afdf29b6055358422122c6",
+    "surface1108/check4/xws-client.json": "8dc091875d58798beff9639cca5c379176c10e7261d5f5da48f791bb2efbc930",
+    "surface1108/check4/xws-group.json": "e26d7a186845bdddb23ef081c9ca0b2e928aae43039b9024aa5134cd5f6a4dbb",
+    "surface1108/check4/xws-server.json": "1bf6a5a656886c8cfdcd214691d36512abbccd69e948da009c4b7e1b6421db32",
+    "surface1108/check4/xws.json": "ef4a4d216f01a39e90aafcf1fd52f15a6fc4a908555bc3d16951c8399830975b",
+    "surface1108/tests2/cli.json": "87eb18d93ebaf4fc8ad7d0ee8badde1003dc9a05221cd5e4919bd97b27ef5656",
+    "surface1108/tests2/summary.json": "57f4c52df7d36e5b7c738b76d3f8cd1683bb5d79eb32c531a29a2e4053a6d530",
+    "surface1108/trace2.py": "9ab2d36b7e13493a1f91c4029a5f447e39a284ad1b448d1746ef300b61120b5a",
+    "surface1108/tests2.py": "26976c986571e64c3f109159f1d91048f1b849f4651ee5f0c9c48589a8ea69ca",
+    "surface1108/check4.log": "1c6847bb1d6a3876be37ed135bb6ed33f37db7600b73a5ea6d8c114fe1c934b9",
+    "surface1108/tests2.log": "6271e3a8292cf32ddec10077f9d1a794c2731ab3f4a2bfc9384669c6a2fce1c8",
+    "surface1108/check1.err": "882a65061acceecf32fd0c72195fd01075621a7886031574a93298740cb9602c",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "trial1076/trial2/inputs.json": "bf13006e3ef58518a1d6fcf2b9d651110130251a4d49912cc0f25b203959e88f"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/README.md": "8a90d94e97384995f1999679d487bf38521f78dd4ff4a1375a0637cd29c303c3",
+    "tools/test_check_xhttp_server_surface.py": "5d00eb1c8bd3bb67a8b7551fbe42a638eec55b004dc468fb7f15272848d97ab2",
+    "tools/check_xhttp_surface.py": "77aca3f2f1a837e16100677855d26ad1383c7ce925f1352862f8c3245a2a2b57",
+    "tools/test_check_xhttp_surface.py": "842d936c7da65d90a68395840cf9e0988aa24fcb8f9d76c833756023d02fe218",
+    "dev/extlibs/portable.lock.json": "c221e5004150522879b8c86c69916f7935abe5eb737fe78939d51df3f27cb209"
+  }
+}

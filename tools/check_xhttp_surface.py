@@ -98,6 +98,7 @@ def entries(sources):
             cls = CLASS.match(line)
             if cls:
                 owner, exported = cls[2], bool(cls[1])
+                fields = {}
                 policy = re.search(r'@policy\("(\w+)"\)', line) if '@lifetime("owned")' in line else None
                 continue
             if line == "end":
@@ -109,16 +110,30 @@ def entries(sources):
                 else:
                     code = QUOTED.sub(" ", line).split("//", 1)[0]
                     methods[body].update(re.findall(r"\b(\w+(?:\.\w+)?)\s*\(", code))
+                    # Generic route tables call the native index through a typed
+                    # private field. Resolve only explicit self.field.method() calls.
+                    if owner:
+                        for field, member in re.findall(r"\bself\.(\w+)\.(\w+)\s*\(", code):
+                            if field in fields:
+                                methods[body].add(f"{fields[field]}.{member}")
+                        for member in re.findall(r"\bself\.(\w+)\s*\(", code):
+                            methods[body].add(f"{owner}.{member}")
                     # cstring.take adopts the allocation and calls the named drop later.
                     methods[body].update(re.findall(r"\bcstring\.take\(\w+,\s*(\w+)\)", code))
                 continue
+            if owner:
+                field = re.fullmatch(r"    private (\w+) (\w+)", line)
+                if field:
+                    fields[field[2]] = field[1]
+                    continue
             if owner and line.startswith("    create("):
                 line = line.replace("create(", "func create(", 1)
             decl = XL.search(line)
             if not decl:
                 continue
             name = f"{owner}.{decl[1]}" if owner else decl[1]
-            visible = exported if owner else line.startswith("export ")
+            visible = (exported and not line.lstrip().startswith("private ")
+                       if owner else line.startswith("export "))
             if visible:
                 public.add(name)
             foreign = EXTERN.search(line)
@@ -245,20 +260,35 @@ def trace(sources, code, expected, required=None, adapters=None):
     return dict(sorted(mapping.items()))
 
 
-# The reviewed table also names accessors on returned values. Calling them
-# does not repeat the original native lookup.
-SERVER_RESULTS = {
-    "xrtHttpStaticPathMap": {"HttpStaticPath.path"},
-    "xrtHttpServerMuxMatch": {"HttpMatchedRouter.retain"},
-    "xrtHttpStaticResponseBuild": {"HttpStaticResponse.fieldAt"},
-    "xrtHttpRouteMatch": {"HttpRouteParams.nameAt", "HttpRouteParams.valueAt"},
-    "xrtHttpRouterMethods": {"HttpRouteMethods.at"},
+# A reviewed C API may also list accessors, retention operations or
+# configuration helpers. Trace each of those separately to its own native
+# function or binding adapter. They cannot prove a path to the original API.
+SERVER_RELATED = {
+    "xrtHttpStaticPathMap": {"HttpStaticPath.path": "xl6StaticPathValue"},
+    "xrtHttpServerMuxMatch": {"HttpMatchedRouter.retain": "xrtHttpServerRouterRef"},
+    "xrtHttpStaticResponseBuild": {"HttpStaticResponse.fieldAt": "xl6StaticResponseField"},
+    "xrtHttpRouteMatch": {"HttpRouteParams.nameAt": "xl6HttpRouteNameAt",
+                          "HttpRouteParams.valueAt": "xl6HttpRouteValueAt"},
+    "xrtHttpRouteParam": {"HttpRouteParam.name": "xl6HttpParamName",
+                          "HttpRouteParam.value": "xl6HttpParamValue",
+                          "HttpRouteParam.size": "xl6HttpParamSize",
+                          "HttpRouteParam.equals": "xl6HttpParamEquals"},
+    "xrtHttpRouterMethods": {"HttpRouteMethods.at": "xl6HttpMethodAt",
+                             "HttpRouteMethods.matches": "xl6HttpMethodMatches"},
+    "xrtHttpConnServer": {"HttpServerControl.retain": "xrtHttpServerRef"},
+    "xrtHttpConnRequest": {"HttpRequestView.retain": "xrtHttpServerRequestRef",
+                           "HttpRequestView.retainInto": "xrtHttpServerRequestRef"},
+    "xrtHttpServerConfigInit": {"HttpListenerList.open": "xl6HttpListenerListOpen",
+                                "HttpListenerList.add": "xl6HttpListenerListAdd",
+                                "HttpListenerList.count": "xl6HttpListenerListCount",
+                                "HttpListenerList.close": "xl6HttpListenerListPolicy"},
 }
 
 
-def server_paths(sources, code, reviewed):
+def server_paths(sources, code, reviewed, *, related=None):
     """Trace reviewed entry points, keeping calls and owned equivalents separate."""
     graph = native_graph(code)
+    native = set(graph)
     public, methods = entries(sources)
     graph.update(methods)
     expected = set(reviewed)
@@ -269,13 +299,24 @@ def server_paths(sources, code, reviewed):
         target = symbol
         if item["status"] == "equivalent":
             target = "xrtHttpServerUseOwned" if symbol == "xrtHttpServerUse" else "xrtHttpServerRouteEvents"
-        calls = set(item["members"]) - SERVER_RESULTS.get(symbol, set())
+        helpers = SERVER_RELATED.get(symbol, {})
+        calls = set(item["members"]) - helpers.keys()
         if not calls:
             raise ValueError(f"no direct entry point for {symbol}")
         routes = []
-        for entry in sorted(calls):
+        for entry in sorted(item["members"]):
             if entry not in public:
                 raise ValueError(f"missing public route for {symbol} through {entry}")
+            if entry in helpers:
+                other = helpers[entry]
+                if other.startswith("xl6") and other not in native:
+                    raise ValueError(f"missing binding adapter for {entry}: {other}")
+                route = shortest_paths(graph, {entry}, expected | {other}).get(other)
+                if not route:
+                    raise ValueError(f"unreachable helper for {symbol} through {entry} to {other}")
+                if related is not None:
+                    related.setdefault(symbol, {})[entry] = route
+                continue
             if entry not in paths:
                 paths[entry] = shortest_paths(graph, {entry}, expected)
             route = paths[entry].get(target)
@@ -333,12 +374,13 @@ def audit(package, sdk, baseline=BASELINE):
         from check_xhttp_server_surface import ADAPTERS, language_functions
         adapters = {path: (package / path).read_text(encoding="utf8") for path in ADAPTERS}
         reviewed = language_functions(dict.fromkeys(expected), adapters, implementation)
-        paths, equivalent = server_paths(sources, code, reviewed)
+        related = {}
+        paths, equivalent = server_paths(sources, code, reviewed, related=related)
         return dict(revision=lock["revision"], mapping={key: rows[0] for key, rows in paths.items()},
-                    functions=len(paths), equivalent=equivalent, declarations=len(expected), paths=paths,
+                    functions=len(paths), equivalent=equivalent, related=related, declarations=len(expected), paths=paths,
                     status={key: reviewed[key]["status"] for key in sorted(reviewed)},
-                    scope="Static paths for the reviewed server members, excluding result accessors. "
-                          "Owned replacements have separate paths. This does not prove runtime behavior.")
+                    scope="Static paths for reviewed members, with separate paths for related operations "
+                          "and owned replacements. This does not prove runtime behavior.")
     if name == "xws":
         # Only the client can consume an HTTP Upgrade slot. Audit those
         # two routes independently so its other uses of xws cannot hide

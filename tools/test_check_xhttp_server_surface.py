@@ -1,3 +1,5 @@
+from collections import Counter
+import re
 import unittest
 
 from check_xhttp_server_surface import (
@@ -23,6 +25,16 @@ class ServiceSurfaceTests(unittest.TestCase):
         self.assertIn("xlang_http_upgrade.h", client)
         self.assertIn("xlang_http_tunnel.h", server)
         self.assertFalse(client & server)
+
+    def test_readme_counts_match_the_reviewed_server_surface(self):
+        names = {name: decl for name, decl in self.names.items() if name != "xrtHttpUnreviewedHandler"}
+        rows = language_functions(names, self.sources, self.implementation)
+        counts = Counter(row["status"] for row in rows.values())
+        self.assertNotIn("unmapped", counts)
+        guide = (BINDINGS / PRODUCT / "README.md").read_text(encoding="utf-8")
+        table = re.findall(r"^\| `(mapped|limited|internal|equivalent)` \| (\d+) \|", guide, re.MULTILINE)
+        self.assertCountEqual(table, [(key, str(value)) for key, value in counts.items()])
+        self.assertIn(f"按上游函数名统计 {len(rows)} 个入口", guide)
 
     def test_structured_connection_and_service_errors(self):
         rows = language_functions(self.names, self.sources, self.implementation)
