@@ -151,7 +151,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 2026-12-30 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。各包的适用环境、外部依赖与未验证功能仍需逐项核对。候选包未安装到正式运行目录。
 
 - Windows x64 已核对全部候选的归档和导入来源。饮品检索、传感器汇总、文章检索、音频处理、订单分流、采样偏差、文档交接和订单耗时八个跨库范例均通过 JIT 与独立程序验证。
-- Linux x64 的隔离虚拟机已验证 `dataframe`、`embeddings`、`nsq`、`pcap`、`pkg.math`、`pptx`、`prometheus` 和 `vectordb` 共 99 个入口。另有 51 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
+- Linux x64 的隔离虚拟机已验证 `dataframe`、`embeddings`、`nsq`、`pcap`、`pkg.math`、`pptx`、`prometheus` 和 `vectordb` 共 101 个入口。另有 51 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
 - [数据库与存储候选](#数据库与存储候选)的最新范例如下。访问服务的范例可能会读写数据，请按各包说明使用独立测试环境。
 
 | 包 | 可运行范例 |
@@ -604,6 +604,8 @@ Linux x64 精度复验在离线 QEMU 客户机内运行 [embeddings 1.7.1 的 14
 [vectordb 1.4.0](../lib/bindings/vectordb/README.md) 的 [12 个 Linux x64 入口](../dev/release-materials/provenance/core-data-vectordb-groups-linux-x64-20261228.json)由 Windows 交叉编译，在无网络的 Tiny Core 虚拟机逐一运行。覆盖按文档分组检索、同分顺序、空标签、筛选和修改标签，对照已索引与未索引的结果，复查快照及基础排序。25,000 条记录的负载测试只在 Windows x64 运行，Linux 本机 JIT 尚未复验。
 
 [dataframe 1.9.0 的 Linux x64 验证](../dev/release-materials/provenance/core-data-dataframe-concat-linux-x64-20261229.json)在 QEMU 离线客户机运行 21 个独立程序。与 Windows 共用 SQLite 对照输入及预期输出，逐字节核对所有结果和 CSV 转 TSV 文件。覆盖按列对齐合并、重复标记和去重顺序，临时目录已回收。
+
+[dataframe 1.10.0 的 Linux x64 验证](../dev/release-materials/provenance/core-data-dataframe-asof-linux-x64-20261230.json)在离线虚拟机中运行 23 个静态程序。包括时间校准范例、64 位时间上下界和大组查询，SQLite 对照涵盖 1,440 行时间连接结果。用 `python -B tools/check_core_linux_aot.py dataframe --work D:/xlang-dev-materials/core-extlibs` 复查。
 
 [dataframe 1.10.0](../lib/bindings/dataframe/examples/calibration.xl) 新增 `asOfJoin`。按同组中已经生效的、即将生效的或时间上最近的一行匹配，保留左表行序。支持重复时刻、严格先后关系、最大时间差和完整的 64 位整数时间范围。[Windows x64 的 34 个入口](../dev/release-materials/provenance/core-data-dataframe-asof-win-x64-20261230.json)通过检查、JIT 与独立程序测试。SQLite 对照遍历 18 种参数组合，每种执行模式核对 1,440 行时间连接结果，另测 2,050 行逆序记录、缺失值、整数边界与非法输入。
 
