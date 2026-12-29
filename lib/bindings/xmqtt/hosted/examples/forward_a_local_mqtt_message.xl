@@ -57,13 +57,14 @@ func main(...) as int
     assert publisher.publish(packet, null, sent, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
     auto received = takeMessage(subscriber)
     assert (received.copyTopic() ?? b"") == b"sensors/room" and (received.copyPayload() ?? b"") == b"21"
-    assert broker.info().Forwarded == uint64(1)
-    println("forwarded sensors/room 21")
 
     // Stop 封闭所有监听。等待接收回调和连接退役后，再销毁 Broker。
     broker.stop()
     assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
+    // 订阅端可能先收到消息。等转发线程完成统计后，再读取最终计数。
+    assert broker.info().Forwarded == uint64(1)
     broker.close()
+    println("forwarded sensors/room 21")
     subscriber.close()
     publisher.close()
     received.close()

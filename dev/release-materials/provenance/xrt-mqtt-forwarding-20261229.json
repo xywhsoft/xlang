@@ -1,0 +1,78 @@
+{
+  "scope": "XMQTT loopback fanout, server contract and TCP/TLS server-info timing. Native package, shipped runtime and XRT unchanged.",
+  "reason": "A delivery can be received before the sending worker records it. Inspect the final counter only after stop and wait. A running benchmark polls for the expected routing count outside the timed section.",
+  "windows": {
+    "before": "4cb5efdb2ed6139972a999f18cbd5ff6ccd8ff9cadf5fdc138b0c4060f64058b",
+    "after": "1fb982ba335608505fc1cf8ba70ee2d17ca849717dbc62cac814c40de0376dd6",
+    "native": {
+      "forward": 64,
+      "contract": 16,
+      "benchmark": 4
+    },
+    "jit": [
+      "forward",
+      "contract"
+    ],
+    "infoCalls": 16384,
+    "infoMedianUs": {
+      "dynamic/tcp": {
+        "c": 0.27168,
+        "xlang": 0.9625
+      },
+      "dynamic/tls": {
+        "c": 0.280664,
+        "xlang": 0.95918
+      },
+      "static/tcp": {
+        "c": 0.272266,
+        "xlang": 1.012305
+      },
+      "static/tls": {
+        "c": 0.272266,
+        "xlang": 0.930469
+      }
+    },
+    "delayed": {
+      "delayMilliseconds": 500,
+      "originalFailures": 10,
+      "updatedPassed": 10
+    },
+    "linuxFailure": "4f39ea6e9f14e37057e6fff296e923bf40acb2d60af75742b242ccbf3a15f140"
+  },
+  "linux": {
+    "original": "pass25e-486",
+    "candidate": "pass25e-514",
+    "verified": "Preflight only. The isolated Linux retry has not completed."
+  },
+  "initialAttempts": [
+    "trial1 required the matching dynamic provider beside the executable.",
+    "delay1 lacked the complete SDK. Both trials were restarted in separate folders."
+  ],
+  "allocationScope": "64 timed batches of 256 info reads. No XRT allocations or reallocations in either timed loop. The synthetic delay is confined to the private test provider.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "retire776/rerun.py": "b81b6128405e63222e2184716635828d7e10568bb2747973072dcdb53840b3de",
+    "retire776/trial2.log": "4008fccbfbe9c9c4f2e66422ba1942362aae9c48188526a164a10d7ad5c19db9",
+    "retire776/trial2/proof.json": "f0f113dabae73483372df2b2bd378f407328ef28f3ba20ee94ec0b2df8b2c071",
+    "retire776/audit.py": "196dbbd7497d55598ef68a658592d48f60ea68baf7e9bd5e3ca28329701aeb4a",
+    "retire776/audit1.log": "90f38fb684cf6541a80fbcb15da25fa7067d39eab1fc71f37d5feca34f80e435",
+    "retire776/audit1/review.json": "cf1654c78e7b5e94614d5530440a7cad6d013b1eddbd60a2a7bf45b5be5cf7f9",
+    "retire776/audit1/linux-failure.log": "4f39ea6e9f14e37057e6fff296e923bf40acb2d60af75742b242ccbf3a15f140",
+    "retire776/delay.py": "e9d0d02057e9ed84539dc1459bfd16bdc09310a83d7e6d884f13f9c4e19d58b7",
+    "retire776/delay2.log": "ee87cdbd2963c1f7df6f743dc44ca200c217c4bec75eb0a5f4013fe0586990c3",
+    "retire776/delay2/proof.json": "72eff612ce51bcee08a83f7f66a3eed8abd729126df109ac7760042ced482678",
+    "retire776/delay2/original.json": "43be522b8aa9aa4f5eed1fd208e80fc49b09dc744d73b912abdd40166264e8ed",
+    "retire776/delay2/original0.log": "0819b1a8c97c33fd055b5d272e6770ab8d35774852d7f89d7cc9fada03236cb0",
+    "retire776/delay2/patched0.log": "41b9643b44270a0a0bc940498d217d46ea41cea7d51af78d740df654113f59a4",
+    "pass25e-514/pinned.json": "b4a515ded8e4e80501999b186311e3eeda05b2ffc3e0f3286d3b792c967db82e",
+    "pass25e-514/prior.json": "8cad7ad1af5575220ddb9211769e5fb1cc42f42fc9b597bb21a9e61538cefa24",
+    "pass25e-514/inspect.log": "69bb70703b19eb6cb3035c4aea77bcc70ce29fcaa02e1b24c34089fbbd720bba"
+  },
+  "sourceSha256": {
+    "lib/bindings/xmqtt/hosted/examples/forward_a_local_mqtt_message.xl": "1fb982ba335608505fc1cf8ba70ee2d17ca849717dbc62cac814c40de0376dd6",
+    "lib/bindings/xmqtt/test/server_contract.xl": "1480666e6798a31d82e0567513b04c52c26db01c02c14d59f9438652e73bf86e",
+    "lib/bindings/xmqtt/bench/tcp_server_workload.xl": "91e78985651287d1ed8ba88d432bd7d15e2589444f2e0331055cfaca6f9e6857",
+    "lib/bindings/xmqtt/README.md": "b78a9e41036d97883b81d89e4db6b0acfc0bb2a5f6f123d8838dacc3d5dbf690",
+    "dev/extlibs/portable.lock.json": "066bc878793bcfc874eee3cb4b98d4084daec5d15f75107716eb530b6e93aba7"
+  }
+}

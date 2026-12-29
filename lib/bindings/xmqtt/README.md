@@ -4,6 +4,8 @@
 
 在原生包的 [TCP 转发范例](hosted/examples/forward_a_local_mqtt_message.xl) 中，订阅端和发布端都使用独立的连接配置。XRT 2.1 的 `config.Stream.SendBuffer` 和 `config.Stream.ReceiveBuffer` 均以字节为单位，某个方向为零时继承引擎对该方向的设置。
 
+收到消息时先检查主题和载荷。服务器可能还在更新此次投递的统计值。需要核对最终转发次数时，调用 `broker.stop()`，等 `broker.waitFor(...)` 返回 `XMQTT_WAIT_OK`，在 `broker.close()` 之前读取 `broker.info().Forwarded`。运行中的统计只反映读取时的状态。
+
 Windows 静态归档要求原生 PE 线程局部存储。若打包时检测到 `__emutls_get_address`，可为 `tools/stage_xmqtt_native.py` 增加 `--static-clang <clang.exe 路径>`。此选项只改变归档中提供者的编译方式，使用 MinGW 头文件并保留按函数裁剪。动态库仍由 GCC 构建，JIT 默认加载动态库。安装原生包后，TCP 范例位于 `examples/forward_a_local_mqtt_message.xl`。
 
 ## 运行示例

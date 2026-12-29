@@ -178,7 +178,7 @@ func main(...) as int
     assert sender.publish(packet, null, write, int64(10000)) == xmqtt.XMQTT_ADMISSION_ACCEPTED
     auto message = awaitMessage(reader)
     assert (message.copyTopic() ?? b"") == b"tea/cup" and (message.copyPayload() ?? b"") == b"green"
-    assert broker.info().Forwarded == uint64(1) and observed.legacy.load() == 1
+    assert observed.legacy.load() == 1
 
     auto closing = connectClient(engine, second, b"seal")
     uint64 until = time.monotonic() + uint64(10000)
@@ -191,6 +191,7 @@ func main(...) as int
     assert pending == xmqtt.XMQTT_WAIT_TIMEOUT
     assert broker.waitFor(int64(10000)) == xmqtt.XMQTT_WAIT_OK
     auto finalState = broker.info()
+    assert finalState.Forwarded == uint64(1)
     assert finalState.Closing and finalState.Connections == 0 and finalState.Established == 0
     broker.close()
     closing.close()

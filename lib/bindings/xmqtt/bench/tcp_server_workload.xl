@@ -81,6 +81,21 @@ func route(xmqtt.Client publisher, xmqtt.Client subscriber, c_int arm)
     packet.close()
 end
 
+// 消息可先于路由统计到达。两种实现都在计时区外等本批统计完成。
+func waitForForwarding(xmqtt.Server? server)
+    uint64 until = time.monotonic() + uint64(10000)
+    while time.monotonic() < until
+        if server == null then
+            if nativeInfo(c_int(1), uint64(16)) then return end
+        else
+            auto state = server.info()
+            if state.Established == 2 and state.Forwarded == uint64(16) then return end
+        end
+        time.sleep(1)
+    end
+    throw RuntimeError("broker did not report 16 forwarded messages")
+end
+
 func nativeSample(NetEngine clients, xmqtt.ClientTlsIdentity? identity, TlsClientContext? trust)
     startCounts()
     uint64 start = ticks()
@@ -94,6 +109,7 @@ func nativeSample(NetEngine clients, xmqtt.ClientTlsIdentity? identity, TlsClien
     auto writer = openClient(clients, address, b"benchmark-sender", trust)
     report(c_int(1), c_int(0), c_int(2), start)
     route(writer, reader, c_int(0))
+    waitForForwarding(null)
 
     startCounts()
     start = ticks()
@@ -128,6 +144,7 @@ func managedSample(NetEngine clients, NetEngine servers, TlsIdentity? identity, 
     auto writer = openClient(clients, address, b"benchmark-sender", trust)
     report(c_int(1), c_int(1), c_int(2), start)
     route(writer, reader, c_int(1))
+    waitForForwarding(server)
 
     startCounts()
     start = ticks()
