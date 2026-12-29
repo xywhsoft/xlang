@@ -6,7 +6,7 @@
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
-仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 912 个独立程序。新增[按请求选择是否重试](../lib/bindings/xhttp-client/examples/choose_retry_per_request.xl)、[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
+仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 913 个独立程序。新增[在中间件中检查单位](../lib/bindings/xhttp-server/examples/check_units_in_middleware.xl)、[按请求选择是否重试](../lib/bindings/xhttp-client/examples/choose_retry_per_request.xl)、[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
 
 ### 选择试用版本
 
@@ -10219,3 +10219,11 @@ Windows 909 版归档与提交 `74777fb15` 的 921 个范例源文件一致。�
 为同一客户端配置一次重试机会。第一笔 GET 临时禁用重试，遇到 503 就返回，输出 `503 busy 0`。第二笔 GET 用 `HttpClient.retryOptionsDefault()` 复原调用选项中的重试设置。客户端再次收到 503，随后重试成功，输出 `200 ready 1`。末列是实际重试次数。
 
 Windows 类型检查、JIT、静态构建、独立运行、4 次复跑和 65 项工具测试通过。插桩记录到一次 `xrtHttpRetryOptionsInit` 调用。主线共有 912 个独立程序和 12 个辅助文件。911 版试用包不含本例。Linux 运行另行验收。
+
+## 2026-12-29 在中间件中检查单位
+
+[回环范例](../lib/bindings/xhttp-server/examples/check_units_in_middleware.xl) · [Windows 验收记录](../dev/release-materials/provenance/xrt-server-unit-middleware-20261229.json)
+
+同一路由接收三次 GET。中间件读出路径中的单位。未知单位直接回复 `400 unknown unit`。其余两次分别调用一次 `step.proceed()`，由路由处理函数回复 `200 20 C` 和 `200 68 F`。插桩确认注册一次、读取中间件数量和冻结状态各一次、进入下游两次。
+
+Windows 类型检查、JIT、静态构建、独立运行、4 次复跑及 85 项工具测试通过。另从 911 版 SDK 分别运行本例和按请求重试范例，HTTP 接收循环每次只读一个字节时输出仍符合预期。这两份源码单独加入测试目录，未写回 911 版归档。主线共 913 个程序和 12 个辅助文件。Linux 另行验收。

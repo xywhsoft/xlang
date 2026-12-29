@@ -102,6 +102,7 @@ end
 ```sh
 ./xl run extlibs/xhttp-server/examples/serve_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/route_over_loopback.xl
+./xl run extlibs/xhttp-server/examples/check_units_in_middleware.xl
 ./xl run extlibs/xhttp-server/examples/serve_https_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/route_https_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/stream_upload_over_loopback.xl
@@ -191,6 +192,8 @@ end
 - [对照测试](bench/mux_workload.xl) 可用 `tools/check_xhttp_server_bench.py --workload mux` 运行。它分别测量统计、仅查找、带访问函数的查找和保留后释放站点表。
 
 ## 编写同步中间件
+
+[检查温度单位](examples/check_units_in_middleware.xl) 用同一个路由处理三次请求。遇到未知单位时，中间件直接返回 400。收到 `/room/c` 或 `/room/f` 时，调用一次 `step.proceed()`。下游分别回复 `20 C` 和 `68 F`。
 
 在 `freeze()` 前调用 `router.use(handler, release)`。请求按注册顺序经过中间件，返回时顺序相反。需要下游继续处理时，在当前回调内调用一次 `next.proceed()` 并返回它的结果。若要提前结束，先回复并返回成功。请勿保存 `next` 或跨线程使用。注册成功后，最后一个路由所有者释放时才会调用可选的 `release`。失败时不会调用它。
 

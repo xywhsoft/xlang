@@ -1,0 +1,108 @@
+{
+  "format": "xlang-xrt25-xhttp-server-middleware-1",
+  "target": "win_x64",
+  "package": "xhttp-server",
+  "program": {
+    "path": "lib/bindings/xhttp-server/examples/check_units_in_middleware.xl",
+    "text": "400 unknown unit\n200 20 C\n200 68 F",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "helpers": []
+  },
+  "standalone": {
+    "sourceSha256": "66dcc08c0713664c1c0c0b43422b652724b46e3999b959ac42773253804b5926",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "archives": {
+      "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+    },
+    "binarySha256": "61d66cde14c96f461ba44038a8c0b8901d8db55638fb72a72036d68964e0d1b0",
+    "inputsSha256": "9e3a8966f682d05dbf309287d7791e05f2f81c7b83ecfaaab1080eff2680f0be",
+    "outputSha256": "2ee8dcd602f42d45f99599ff15096f326ed590af5000e54f750bc681b9c0113c",
+    "helpers": {},
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-server": {
+        "source": "66dcc08c0713664c1c0c0b43422b652724b46e3999b959ac42773253804b5926",
+        "binding": "963f41e13db7394a8ac322a4c9c4fa838da0c4351c214b40526e2f0dc6023c67",
+        "guide": "8bc0ddee2ce499d8682a231bd79b6c48eaf28318f1ddecca9d8e6251f12e4830",
+        "readme": "cb5a3917ca034dee35504340f190c22230fba391c99f1ab3108b5122bccb66e0",
+        "dependencies": [],
+        "counts": {
+          "programs": 52,
+          "support": 2
+        }
+      }
+    },
+    "files": 925,
+    "support": 12,
+    "examples": 913,
+    "tests": 85
+  },
+  "checks": [
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttpServerRouterFrozen": 1,
+    "xrtHttpServerNext": 2,
+    "xrtHttpServerUseOwned": 1,
+    "xrtHttpServerMiddlewareCount": 1
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Windows x64 loopback only. Used 911 SDK for one-byte reads. Linux and packaged runs are separate.",
+  "oneByteReads": {
+    "xhttp-server": {
+      "case": "check_units_in_middleware",
+      "original": "66dcc08c0713664c1c0c0b43422b652724b46e3999b959ac42773253804b5926",
+      "tested": "4d191285fcea048bd3fe3013aef3683ad4e1b38b07be9cdcbd92e6ca2425e7db"
+    },
+    "xhttp-client": {
+      "case": "choose_retry_per_request",
+      "original": "67085243cfaa304860aa40c410b110b367c2b083a763d47a386731cd12bf0f95",
+      "tested": "92e78c83bc5c67fadde3fe762aa8a7c1681979dfd1c8d556ff4b42df83996a51"
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "middleware1095/validate3.py": "c1f5f054aec5c6a4471d77eda69643761b321b534a35ddf46d4fbd24c70785c3",
+    "middleware1095/catalog.py": "fb5cdc7dd21870a95b007fd982a26e9cdc299ab5c6ce45e5504c288f69cd132d",
+    "middleware1095/meter3.py": "9c20c0d7088588179c9dbb5d8c51f1536b04063f72854e1a038b6e64d1cfdfb1",
+    "middleware1095/programs.json": "1fe30a52ad75db127b5ba466d7f1d12b82e6e546c702427c7853e7655c571980",
+    "middleware1095/try1/xhttp-server.json": "8ee6fef2d9dc9d2b0737b8d28926d8d91a64f8a17bb7dc32436c47561cc7c86e",
+    "middleware1095/coverage1/xhttp-server.json": "14928dc4c4cf145cb06482baa4c0a628838dcec674ce8e48f952cea57233d276",
+    "middleware1095/links1/checked.json": "6347c3f4382db1ae250b29dacb9625810563915cb81e3930bf04eee45c0c5813",
+    "middleware1095/try1.log": "d6d518607f5d69fe740e8b0c9198dc1cbf4d09a1049af2634f852c913eb8e771",
+    "middleware1095/links1.log": "1e50614f67b4b07fb84f62bc87e45d9a0aaf7ff1c38a001a63c18b0656b3ba9a",
+    "middleware1095/coverage1.log": "62f84312b425001ba171444b82aeae95695c5338ece12b8dfba21c822d9b8267",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "bundle1006/trial1/inputs.json": "ff905c7af595cb6ca975881288969a47b9aca75370652c008324591e1778cb8a",
+    "middleware1095/byte1/xhttp-server/report.json": "346a765cb0200d85f58cfb27a5dae878196b3f417f8ed2c2303cab65cfcafd7f",
+    "middleware1095/byte1/xhttp-client/report.json": "8e0e4d90559545e53ea309c14172ef346bbcee84103b366d288fc5253997cccd",
+    "middleware1095/fragment.py": "ccfc54ff85f9d2e247e17685dd9d2f51b417dcda642acdc6989416a77e272184",
+    "middleware1095/byte1.log": "b2748d1e8efd82432769ef2536ae8c1024ab832c9f90292cfe47e65bd2b0d0ca",
+    "retry1089/try1/xhttp-client.json": "0b76cb88b2e8dd6d7f3a317b06c229179e298a3eb251344a970df674dae89d5a",
+    "trial1076/trial2/inputs.json": "bf13006e3ef58518a1d6fcf2b9d651110130251a4d49912cc0f25b203959e88f",
+    "trial1076/trial2/artifact.json": "738a507d600d289ab1667a044644dc7f3c7cd37a6aea17562fe25397d97d9d49"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/examples/check_units_in_middleware.xl": "66dcc08c0713664c1c0c0b43422b652724b46e3999b959ac42773253804b5926",
+    "lib/bindings/xhttp-server/README.md": "3f4d90bc503c3f0af463380ee26a35a31dc10348dc736cf308da3213f7d4a7f9",
+    "tools/check_xhttp_server.py": "4886cf32705f951b542fb24a243e5b0d539943c66ab1b8788fe4b29e5d121380",
+    "dev/extlibs/portable.lock.json": "852aeadcb79639c55bb2ad187e5c15c0c5a31c3d194ca3a9e06a421eca1bfe8e"
+  }
+}

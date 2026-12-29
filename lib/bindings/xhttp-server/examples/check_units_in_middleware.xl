@@ -1,0 +1,82 @@
+// 同一个路由，先由中间件检查温度单位。只把支持的单位交给下游。
+import "xhttp-server" as server
+
+func checkUnit(server.HttpServerControl service, server.HttpConnection conn,
+               server.HttpRequestView request, server.HttpRouteParams params, server.HttpNext step) as bool
+    auto unit = params.value("unit") ?? b""
+    if unit != b"c" and unit != b"f" then
+        // 已经发送错误回复，不再进入路由处理函数。
+        return conn.reply(400, "text/plain", b"unknown unit") == server.XNET_RESULT_OK
+    end
+    // step 只在本次回调中有效，只推进一次。
+    return step.proceed()
+end
+
+func reading(server.HttpServerControl service, server.HttpConnection conn,
+             server.HttpRequestView request, server.HttpRouteParams params)
+    auto unit = params.value("unit") ?? b""
+    assert unit == b"c" or unit == b"f"
+    bytes result = b"20 C"
+    if unit == b"f" then result = b"68 F" end
+    assert conn.reply(200, "text/plain", result) == server.XNET_RESULT_OK
+end
+
+func start(NetEngine engine) as server.HttpServer
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        router.use(checkUnit)
+        router.get("/room/{unit}", reading)
+        assert router.middlewareCount == c_size(1)
+        router.freeze()
+        assert router.frozen
+        return router.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults())
+    finally
+        router.close()
+    end
+end
+
+func query(NetEngine engine, int port, string unit, string status, string body)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        string request = "GET /room/" + unit + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+        assert peer.send(encoding.encodeUtf8(request)) == NetStatus.ok
+        auto wire = Buffer()
+        auto marker = Buffer(encoding.encodeUtf8("\r\n\r\n" + body))
+        while wire.indexOf(marker) < 0
+            bytes part = peer.recv(128, 10000)
+            assert part.length > 0 and wire.append(part) and wire.len() <= 4096
+        end
+        assert string.startsWith(wire.text(), "HTTP/1.1 " + status + " ")
+        println(status, body)
+    finally
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = start(engine)
+        try
+            int port = int(service.localPort())
+            query(engine, port, "unknown", "400", "unknown unit")
+            query(engine, port, "c", "200", "20 C")
+            query(engine, port, "f", "200", "68 F")
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(10000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

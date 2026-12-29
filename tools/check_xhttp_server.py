@@ -48,6 +48,7 @@ EXAMPLES = {
     "route_methods": "GET\nHEAD\nPOST",
     "serve_over_loopback": "200 hello", "serve_https_over_loopback": "200 secure",
     "route_over_loopback": "200 blue", "route_https_over_loopback": "200 blue",
+    "check_units_in_middleware": "400 unknown unit\n200 20 C\n200 68 F",
     "stream_upload_over_loopback": "200 streamed",
 }
 
