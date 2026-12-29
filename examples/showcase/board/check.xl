@@ -28,6 +28,15 @@ func main(...) as int
         board.change({"op":"add","title":"校对","owner":"","lane":"todo"})
         var data = json.parse(cards.Board(filename).snapshot())
         assert data["revision"] == 6 and data["cards"].length == 2 and data["cards"][1]["id"] == 3
+        rejected(board,"{\"op\":\"claim\",\"id\":3,\"version\":1,\"owner\":\" \"}")
+        rejected(board,"{\"op\":\"claim\",\"id\":2,\"version\":1,\"owner\":\"乙\"}")
+        board.change({"op":"claim","id":3,"version":1,"owner":"甲","title":"忽略"})
+        rejected(board,"{\"op\":\"claim\",\"id\":3,\"version\":1,\"owner\":\"乙\"}")
+        rejected(board,"{\"op\":\"claim\",\"id\":3,\"version\":2,\"owner\":\"乙\"}")
+        var taken = json.parse(cards.Board(filename).snapshot())["cards"][1]
+        assert taken["title"] == "校对" and taken["owner"] == "甲" and taken["lane"] == "doing"
+        assert taken["version"] == 2
+        println("claim OK")
         auto bad = cards.Board(path.join(folder,"missing","board.json"))
         rejected(bad,"{\"op\":\"add\",\"title\":\"A\",\"owner\":\"\",\"lane\":\"todo\"}")
         assert file.writeText(filename,"{")
