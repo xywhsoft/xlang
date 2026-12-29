@@ -1,0 +1,40 @@
+{
+  "schema": "xlang-extlib-verification-storage-v1",
+  "date": "2026-12-29",
+  "published": false,
+  "releaseModified": false,
+  "ledgerRoot": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229",
+  "builds": [
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/lv228a-focus",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/lv228a-focus",
+      "ledger": "lv228a-focus.json",
+      "ledgerSha256": "6abc4d6cf8c347757902378ce6fa2a6582dbd112a3839f67cb50975849adca7f",
+      "acceptance": "extlib-api-parity-windows-partial-reads-20261228.json",
+      "removedFiles": 1,
+      "binaryBytes": 963072
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/lv228b-focus",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/lv228b-focus",
+      "ledger": "lv228b-focus.json",
+      "ledgerSha256": "ac1f8938febd5687823ac0f8ee7a54eab16aaac5d54dad970866e3be914e16f5",
+      "acceptance": "extlib-api-parity-windows-partial-reads-20261228.json",
+      "removedFiles": 3,
+      "binaryBytes": 2990080
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/lv229a-focus",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/lv229a-focus",
+      "ledger": "lv229a-focus.json",
+      "ledgerSha256": "57d1fc3cae4204a19529fc56e1191e6b87bd7b60f1dba30395fd9d00937e77a7",
+      "acceptance": "extlib-api-parity-windows-append-views-20261228.json",
+      "removedFiles": 4,
+      "binaryBytes": 4052480
+    }
+  ],
+  "verification": [
+    "The three LevelDB scratch directories belonged to the focused check, JIT and standalone verification runs. Keep source inputs, candidates and original receipts. Retain diagnostic source, logs, fixture bytes and per-case hashes under the ledger root.",
+    "Only lv228b passed the partial read suite. The previous lv228a attempt failed a static check after its first example. Its record references the corrected acceptance report for context. The next version lv229a passed its own append tests."
+  ]
+}
