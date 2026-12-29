@@ -1,0 +1,24 @@
+import yaml
+
+func main(...)
+    string source = "slot: &a slow\nlist: [*a, # early\n  *a, *a # last\n  ]\nblock:\n  - *a # north\n  - *a\n"
+    auto plain = yaml.parse(source)
+    assert plain.requireNode("/list/0").comments() == null
+    assert plain.requireNode("/block/0").comments() == null
+    plain.close()
+    auto doc = yaml.parse(source, yaml.PARSE_COMMENTS)
+    assert (doc.requireNode("/list/0").comment(yaml.COMMENT_RIGHT) ?? "") == "early"
+    assert doc.requireNode("/list/1").comments() == null
+    assert (doc.requireNode("/list/2").comment(yaml.COMMENT_RIGHT) ?? "") == "last"
+    assert (doc.requireNode("/block/0").comment(yaml.COMMENT_RIGHT) ?? "") == "north"
+    assert doc.requireNode("/block/1").comments() == null
+    assert doc.requireNode("/slot").comments() == null
+    doc.close()
+
+    // The colon belongs to the mapping when an alias is a simple key.
+    auto keyed = yaml.parse("slot: &k local\nmap: {*k : 5, next: 7}\nend: *k # final", yaml.PARSE_COMMENTS)
+    assert keyed.requireNode("/map/next").compareText("7")
+    assert (keyed.requireNode("/end").comment(yaml.COMMENT_RIGHT) ?? "") == "final"
+    keyed.close()
+    println("YAML flow commas block entries and alias keys ok")
+end

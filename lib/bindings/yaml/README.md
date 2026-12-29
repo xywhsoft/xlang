@@ -893,7 +893,9 @@ reader 使用一种读取模式，支持多文档流。返回的快照可以在 
 
 ## 构建和运行范例
 
-需要 Python 3.12、CMake、Ninja、目标平台的 GCC 和 xlang SDK 头文件。默认使用
+构建时从锁定的 0.9.6 源码生成一份扫描器副本。仅静态目标使用该副本，使别名沿用标量的注释处理路径，并修正创建注释句柄失败时的错误返回。原始归档和解压的 SDK 文件保持不变。
+
+需要 Python 3.12、CMake 3.19 或更高版本、Ninja、目标平台的 GCC 和 xlang SDK 头文件。默认使用
 `release/<平台>/include`，也可指定 `--runtime-include`。下面的 PowerShell 命令为 Windows x64 生成独立的测试包目录。
 
 ```powershell
@@ -947,7 +949,8 @@ Linux x86_64 使用 `python3` 构建，并通过 `XLANG_PACKAGE_PATH="$PWD/build
 - 用 `yaml.parse(source, yaml.PARSE_COMMENTS)` 保留原有注释。调用 `node.setComment(placement, text)` 修改指定位置，传空字符串可清除此处的注释。再次清除同一位置也可以。其他位置的注释保留，先前取得的令牌快照和文档副本保持原样。
 - `COMMENT_TOP`、`COMMENT_RIGHT` 和 `COMMENT_BOTTOM` 分别对应上方、右侧和下方。文本不含起始的 `# `，换行用 LF，单个位置最多 4096 个 UTF-8 字节。遍历回调内不能修改文档。
 - 可修改标量、别名或带起始令牌的集合。合成或复制的集合可能没有起始令牌，这时会抛出 `ValueError`。
-- [各线路的到站提示](examples/route_notes.xl)让两条线路共享同一取件时间。对别名调用 `setComment` 只改这一处引用的说明，其他引用和锚点目标都保持原样。要修改共享目标的注释，先调用 `resolveAlias()` 并检查返回值。范例核对发射文本中的行尾提示，再重新解析并检查两个别名的目标。libfyaml 0.9.6 重新解析时不会把这些行尾注释挂回别名。需要回读时，将提示写在对应映射键上方。
+- [各线路的到站提示](examples/route_notes.xl)让两条线路共享同一取件时间。对别名调用 `setComment` 只改这一处引用的说明，其他引用和锚点目标都保持原样。要修改共享目标的注释，先调用 `resolveAlias()` 并检查返回值。范例将修改结果写出后重新解析，核对各自的行尾提示和共享的取件时间。
+- [需单独通知的站点](examples/route_exceptions.xl)只列出别名后有行尾注释的站点。使用 `yaml.PARSE_COMMENTS` 时，块式条目、流式集合内的引用和逗号后的同行注释都可以通过引用的令牌读取。注释不会传给锚点或其他引用。默认解析仍跳过注释。
 - 用 `comment(placement)` 或 `comments()` 读取节点上的结果。输出文件时要启用 `EMIT_OUTPUT_COMMENTS`。libfyaml 0.9.6 在部分位置会省略注释，例如块映射值的上方和下方。生成配置优先采用键上方、单行值右侧的组合，再复读确认。
 
 ## 写入带注释的配置

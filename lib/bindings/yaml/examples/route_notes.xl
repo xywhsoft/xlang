@@ -14,7 +14,7 @@ func main(...)
     assert string.indexOf(text, "north: *slot # " + early) >= 0
     assert string.indexOf(text, "south: *slot # " + late) >= 0
 
-    // The scanner skips comments after aliases. Re-read the schedule and references.
+    // Re-read both arrival notes as well as the schedule and references.
     auto posted = yaml.parse(text, yaml.PARSE_COMMENTS)
     auto north = posted.requireNode("/north")
     auto south = posted.requireNode("/south")
@@ -24,7 +24,8 @@ func main(...)
     if first == null or second == null then throw ValueError "Schedule missing" end
     assert first.compareText("17:30") and second.compareText("17:30")
     assert posted.requireNode("/pickup").comments() == null
-    assert north.comments() == null and south.comments() == null
+    assert (north.comment(yaml.COMMENT_RIGHT) ?? "") == early
+    assert (south.comment(yaml.COMMENT_RIGHT) ?? "") == late
     println("North " + early + ", South " + late)
     posted.close()
 end

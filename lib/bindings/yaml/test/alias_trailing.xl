@@ -1,0 +1,60 @@
+import yaml
+
+func readTokens(string text)
+    auto stream = yaml.Reader(text, yaml.PARSE_COMMENTS)
+    int seen = 0
+    bool endReached = false
+    while not endReached
+        auto token = stream.nextToken()
+        if token == null then
+            endReached = true
+        elseif token.kind == yaml.TOKEN_ALIAS then
+            if seen == 0 then
+                assert (token.rightComment ?? "") == "先送 # B2"
+                assert (token.startMark?.line ?? -1) == 1
+                assert (token.endMark?.column ?? -1) == 12
+            else
+                assert token.rightComment == null
+            end
+            seen += 1
+        end
+    end
+    stream.close()
+    assert seen == 2
+end
+
+func main(...)
+    string text = "slot: &slot morning # master\r\nfirst: *slot  # 先送 # B2\r\nlater: *slot\r\n"
+    readTokens(text)
+    auto stream = yaml.Reader(text, yaml.PARSE_COMMENTS)
+    int seen = 0
+    string saved = ""
+    while true
+        auto event = stream.nextEvent()
+        if event == null then break end
+        if event.kind == yaml.EVENT_ALIAS then
+            if seen == 0 then
+                saved = event.comments ?? ""
+                assert (event.token?.rightComment ?? "") == "先送 # B2"
+            else
+                assert event.comments == null
+            end
+            seen += 1
+        end
+    end
+    stream.reset("x: &ref value\ny: *ref\n")
+    stream.close()
+    assert seen == 2 and saved == "先送 # B2\n"
+    auto doc = yaml.parse(text, yaml.PARSE_COMMENTS)
+    auto first = doc.requireNode("/first")
+    assert (first.comment(yaml.COMMENT_RIGHT) ?? "") == "先送 # B2"
+    assert doc.requireNode("/later").comments() == null
+    auto original = doc.copy()
+    first.setComment(yaml.COMMENT_RIGHT, "")
+    assert first.comments() == null
+    assert (doc.requireNode("/slot").comment(yaml.COMMENT_RIGHT) ?? "") == "master"
+    doc.close()
+    assert (original.requireNode("/first").comment(yaml.COMMENT_RIGHT) ?? "") == "先送 # B2"
+    original.close()
+    println("YAML alias comments in tokens events and copied nodes ok")
+end

@@ -221,6 +221,8 @@ def main():
                 'test/preview_limits.xl': 'YAML builder modes ok',
                 'test/builder_reset.xl': 'YAML builder recovery ok',
                 'test/diagnostics.xl': 'YAML diagnostic snapshots ok', 'test/report.xl': 'YAML diagnostic output ok',
+                'test/alias_trailing.xl': 'YAML alias comments in tokens events and copied nodes ok',
+                'test/alias_trailing_edges.xl': 'YAML flow commas block entries and alias keys ok',
                 'test/alias_comments.xl': 'YAML independent alias comments ok',
                 'test/edit_comments.xl': 'YAML independent token comments ok',
                 'test/edit_comment_errors.xl': 'YAML comment validation and mutation guards ok',
@@ -338,6 +340,7 @@ def main():
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
              ('examples/first_scan.xl', 'Accepted A17 12 and B21 7, skipped 1'),
+             ('examples/route_exceptions.xl', 'hospital 08:30 call desk'),
              ('examples/route_notes.xl', 'North 15 min, South 5 min'),
              ('examples/printer_labels.xl', 'N12-00042 00042/N12'),
              ('examples/shelf_tags.xl', 'N12-007 00000421 82.5%'),
@@ -425,6 +428,12 @@ def main():
                    source_root / 'include/yaml_io_abi.h', source_root / 'test/allocation_failures.c',
                    source_root / 'include/yaml_tree_abi.h', source_root / 'native/yaml_path.c',
                    cli.parent / 'include/__xl_runtime/xrt_decl.h']
+        if 'test/alias_trailing.xl' in manifest['coverage']['tests']:
+            inputs.append(source_root / 'test/alias_comment_failures.c')
+            scanner = upstream / 'fy-parse-xlang.c'
+            if sha256(scanner) != '47429b418b05f47850e6579be7c5c8f7ba9ef4b7c7170d23a6a39d3112c453d9':
+                raise ValueError('Unexpected alias scanner in the native build')
+            inputs += [headers.parent / 'src/lib/fy-parse.c', scanner, upstream / 'xlang-alias-comments.cmake']
         inputs.append(headers.parent / 'src/util/fy-win32.h')
         inputs += [headers.parent / 'src/lib/fy-docbuilder.h', headers.parent / 'src/lib/fy-doc.h',
                    headers.parent / 'src/thread/fy-thread.h', headers.parent / 'src/lib/fy-parse.h',
@@ -548,6 +557,13 @@ def main():
                             'prefix_input_faults': True, 'writer_body_faults': True,
                             'node_diagnostic_restore': True,
                             'digest_io_recovery': True})
+            if 'test/alias_trailing.xl' in manifest['coverage']['tests']:
+                alias_faults = work / ('alias-comment-failures' + executable_suffix)
+                run([*common, '-isystem', headers, source_root / 'test/alias_comment_failures.c',
+                     archive, '-Wl,--wrap=fy_token_comment_handle', '-lm', '-o', alias_faults], work, compiler_env)
+                run([alias_faults], work, artifact_env, 'alias comment faults and recovery ok', timeout=30)
+                results.append({'case': 'test/alias_comment_failures.c', 'right_comment_faults': 2,
+                                'stream_error': True, 'fresh_parser_recovery': True})
         version = run([cli, '--version'], cli.parent, compiler_env)
 
     for path, before in input_hashes.items():

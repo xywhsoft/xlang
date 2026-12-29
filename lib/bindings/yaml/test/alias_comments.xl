@@ -3,9 +3,8 @@ import yaml
 func main(...)
     auto original = yaml.parse("route: &main A12 # template\nfirst: *main # old\nsecond: *main\n", yaml.PARSE_COMMENTS)
     auto item = original.requireNode("/first")
-    // The pinned scanner skips a trailing alias comment. Seed the snapshot via editing.
-    assert item.comment(yaml.COMMENT_RIGHT) == null
-    item.setComment(yaml.COMMENT_RIGHT, "old")
+    // The parsed alias owns its own trailing comment, independently of the anchor.
+    assert (item.comment(yaml.COMMENT_RIGHT) ?? "") == "old"
     auto saved = item.scalarToken()
     if saved == null then throw RuntimeError "Missing alias token" end
     auto copy = original.copy()

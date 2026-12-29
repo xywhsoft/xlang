@@ -47,13 +47,75 @@ def source_tree(work):
     return source
 
 
+def alias_parser(source, work):
+    """Use libfyaml's scalar comment handling for aliases without editing the SDK."""
+    parser = source / 'src/lib/fy-parse.c'
+    original = parser.read_bytes()
+    if hashlib.sha256(original).hexdigest() != 'cba44eb59fcadf5f5eb499fef4fe6a95bc3eb250643e54b5c6251e1d6fe63110':
+        raise ValueError('Unexpected libfyaml alias scanner')
+    start = original.index(b'int fy_fetch_anchor_or_alias(')
+    end = original.index(b'\nint fy_fetch_tag(', start)
+    body = original[start:end]
+    if body.count(b'\n\treturn 0;') != 1:
+        raise ValueError('Unexpected alias token return')
+    # The helper may scan a following flow comma. Call it after saving the
+    # simple key and setting scanner state, just as the scalar scanner does.
+    body = body.replace(b'\n\treturn 0;',
+                        b'\n\tif (type == FYTT_ALIAS)\n'
+                        b'\t\treturn fy_parse_handle_comments_after_token(fyp, fyt);\n'
+                        b'\treturn 0;')
+    patched = original[:start] + body + original[end:]
+    # The flow-comma handler attaches a trailing comment to the last
+    # queued value. Keep the alias in that queue until it sees the comma.
+    predicate = b'if (fyt->type != FYTT_SCALAR &&\n\t    fyt->type != FYTT_FLOW_SEQUENCE_END'
+    if patched.count(predicate) != 1:
+        raise ValueError('Unexpected flow comment predicate')
+    patched = patched.replace(predicate, predicate.replace(
+        b'FYTT_SCALAR &&', b'FYTT_SCALAR &&\n\t    fyt->type != FYTT_ALIAS &&'))
+    # The pinned helper loops back to its own error label if allocation
+    # of a comment handle fails. Return through the existing error exit.
+    loop = b'\nerr_out:\n\trc = -1;\n\tgoto err_out;\n}'
+    start = patched.index(b'int fy_attach_comments_if_any(')
+    end = patched.index(b'int fy_fetch_flow_collection_entry(', start)
+    helper = patched[start:end]
+    if helper.count(loop) != 1:
+        raise ValueError('Unexpected comment error exit')
+    patched = patched[:start] + helper.replace(loop, b'\nerr_out:\n\treturn -1;\n}') + patched[end:]
+    output = work / 'fy-parse-xlang.c'
+    if not output.exists() or output.read_bytes() != patched:
+        output.write_bytes(patched)
+    return output
+
+
+def parser_overlay(source, work):
+    alias_parser(source, work)
+    overlay = work / 'xlang-alias-comments.cmake'
+    # Only the static target used by the binding gets the replacement.
+    overlay.write_text('''\
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+  function(xlang_alias_comments)
+    get_target_property(inputs fyaml_static SOURCES)
+    list(FIND inputs "src/lib/fy-parse.c" at)
+    if(at LESS 0)
+      message(FATAL_ERROR "Unexpected libfyaml parser source list")
+    endif()
+    list(REMOVE_AT inputs ${at})
+    list(INSERT inputs ${at} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/fy-parse-xlang.c")
+    set_property(TARGET fyaml_static PROPERTY SOURCES "${inputs}")
+  endfunction()
+  cmake_language(DEFER CALL xlang_alias_comments)
+endif()
+''', encoding='utf-8')
+    return overlay
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.71.0')
+    parser.add_argument('--package-version', default='2.72.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -92,7 +154,9 @@ def main():
         if hashlib.sha256((source / 'src/allocator' / filename).read_bytes()).hexdigest() != expected:
             raise ValueError(f'Review YAML allocator adapter for changed {filename}')
     objects = work / f'libfyaml-{platform_name}'
+    overlay = parser_overlay(source, work)
     run('cmake', '-S', source, '-B', objects, '-G', 'Ninja',
+        f'-DCMAKE_PROJECT_INCLUDE={overlay.as_posix()}',
         '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_TESTING=OFF', '-DENABLE_NETWORK=OFF',
         '-DBUILD_SHARED_LIBS=ON', '-DENABLE_PORTABLE_TARGET=ON', '-DENABLE_LIBCLANG=OFF')
     run('cmake', '--build', objects, '--target', 'fyaml_static', '--parallel', args.jobs)
@@ -146,6 +210,7 @@ def main():
              'test/compose.xl', 'test/compose_lifetime.xl', 'test/compose_alias.xl',
              'test/subtree.xl', 'test/subtree_errors.xl', 'test/lookahead.xl', 'test/lookahead_errors.xl',
              'test/stream_report.xl', 'test/token_classes.xl',
+             'test/alias_trailing.xl', 'test/alias_trailing_edges.xl',
              'test/alias_comments.xl',
              'test/edit_comments.xl', 'test/edit_comment_errors.xl',
              'test/write_comments.xl', 'test/write_comment_errors.xl',

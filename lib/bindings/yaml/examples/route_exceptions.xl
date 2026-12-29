@@ -1,0 +1,22 @@
+import yaml
+
+// Several stops use the same pickup time. Only the stop with a note needs a call.
+func main(...)
+    string manifest = "pickup: &time \"08:30\"\nwest: *time\nhospital: *time # call desk\n"
+    auto routes = yaml.parse(manifest, yaml.PARSE_COMMENTS)
+    try
+        for stop in ["west", "hospital"]
+            auto item = routes.requireNode("/" + stop)
+            auto message = item.comment(yaml.COMMENT_RIGHT)
+            if message != null then
+                auto time = item.resolveAlias()
+                if time == null then throw ValueError "Pickup time not found" end
+                auto value = time.scalar()
+                if value == null then throw ValueError "Expected a pickup time" end
+                println(stop + " " + string(value) + " " + message)
+            end
+        end
+    finally
+        routes.close()
+    end
+end
