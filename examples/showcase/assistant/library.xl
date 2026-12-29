@@ -112,9 +112,20 @@ export class Shelf
     end
 
     func searchAll(string query) as Results
-        auto terms = keywords(query)
+        string text = string.trim(query)
+        string source = ""
+        if string.startsWith(text,"@@") then
+            text = string.slice(text,1)
+        elseif string.startsWith(text,"@") then
+            int pos = string.indexOf(text," ")
+            if pos < 2 then throw ValueError "请使用 @文件名片段 检索词" end
+            source = string.lower(string.slice(text,1,pos-1))
+            text = string.slice(text,pos+1)
+        end
+        auto terms = keywords(text)
         auto results = Results()
         for filename in self.catalog.paths
+            if source != "" and not string.contains(string.lower(path.name(filename)),source) then continue end
             try
                 auto best = Match()
                 string body = string.replace(document(filename),"\r\n","\n")

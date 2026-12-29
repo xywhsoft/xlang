@@ -75,3 +75,7 @@ $counter = (Resolve-Path "$out\counter.exe").Path
 [会话层](session.xl)在工作线程中调用 xllm。回调只写入加锁的文本区，工作线程退出后才向界面交付完整消息。仅保留内存中最近四个已完成问答作为后续上下文。每轮至多一次工具调用，拒绝、取消和失败的轮次不进上下文。
 
 [客户端](mcp.xl)实现 MCP 2025-06-18 的 [stdio 传输](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports)、[初始化](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle)和[文本工具](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)子集。每次连接和调用都单独启动进程，选择第一页的一个工具，不保留服务端会话。实际执行前再次核对工具名和参数结构。子进程只继承少量路径环境变量，错误输出丢弃，每次会话限时约 10 秒。只应配置可信的本地程序，启动程序本身就会执行它的代码。
+
+## 限定检索来源
+
+在检索框输入 `@.md 交接` 只读 Markdown 文件，`@计划 交通` 只搜文件名含「计划」的条目。文件名片段用一个不含空格的词，忽略大小写，目录名不参加匹配。未选中的失效文件不计入跳过数。要搜索以 @ 开头的内容，写成 `@@memo`。检索不会自动发送摘录。

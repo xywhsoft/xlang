@@ -29,6 +29,20 @@ try
     assert file.delete(second)
     auto stale = copy.searchAll("交接")
     assert stale.hits.length == 1 and stale.skipped == 1
+    auto limited = copy.searchAll("@BOOK 交接")
+    assert limited.hits.length == 1 and limited.hits[0].source == first and limited.skipped == 0
+    assert copy.searchAll("@.txt 交接").skipped == 1
+    assert copy.searchAll("@missing 交接").hits.length == 0
+    bool refused = false
+    try
+        copy.searchAll("@book")
+    catch ValueError invalid
+        refused = true
+    end
+    assert refused
+    assert file.writeText(first,"@memo")
+    assert copy.searchAll("@@memo").hits.length == 1
+    println("source filter OK")
     println("multi source OK")
     assert copy.search("交接").skipped == 1
     copy.remove(0)
