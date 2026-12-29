@@ -10,6 +10,14 @@
 
 ## 2026-12-29 进度
 
+### Windows x64 ImGui 水平滑块和角度控制
+
+[ImGui 2.38.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-horizontal-sliders-20261229.json)覆盖 159 个主程序，含 43 个范例。静态检查、JIT 和独立 AOT 均通过。[检查灯调节](../lib/bindings/imgui/examples/light_panel.xl)提高绿色通道，总驱动值升至 495，超过设定的 480，原预设保持不变。
+
+十种原生数值类型均验证单值和数组分量。角度控件以度数显示和限定区间，读写弧度。桌面测试读取滑块两端的实际像素。两个优化级别各验证 96 轮分配失败和恢复。Linux 运行仍待验收。
+
+[第 171 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-171.json)完成两轮静态检查，共 499 个范例。15 个库的 307 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,469 项，含 491 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 170 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 子进程重置
 
 [MongoDB 2.66.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-reset-after-fork-20261229.json)覆盖 231 个主程序，含 68 个范例。静态检查、JIT 和独立 AOT 均通过。[按订单批次打印标签](../lib/bindings/mongodb/examples/worker_snapshot.xl)使用保存的响应重建游标，汇总出 11 张标签。

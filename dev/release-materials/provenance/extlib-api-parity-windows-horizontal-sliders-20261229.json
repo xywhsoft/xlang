@@ -1,0 +1,1312 @@
+{
+  "schema": "xlang-extlib-parity-windows-horizontal-sliders-v1",
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "baseRevision": "8876f87b5a6cb925872defdcd89d3baebbc67936",
+  "distribution": {
+    "published": false,
+    "installedRuntimeModified": false
+  },
+  "scope": "Windows x64. The 159 main programs include 43 examples. Six programs were also verified separately on a private desktop.",
+  "packages": {
+    "imgui": {
+      "version": "2.38.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/im238a/imgui",
+      "receipts": {
+        "im238a-main.json": "e82c4891769b36f4c19e90b3893090002179987049cbcb395ea81e124d33474c"
+      },
+      "files": 170,
+      "manifest": "2a4b77d97582d47e1d8ce38e4a6ac88776c4f0804fa9c2f90e3dbdb21b7db168",
+      "treeSha256": "ff69644699b5f3da9cf2cd135a50aa5781772b747bccfb0ffbf1eb3c4fc033a2",
+      "treeFiles": 179,
+      "suiteCases": 159,
+      "examples": [
+        "examples/aisle_sign.xl",
+        "examples/bay_preview.xl",
+        "examples/bin_label.xl",
+        "examples/carton.xl",
+        "examples/command.xl",
+        "examples/confirm_dispatch.xl",
+        "examples/controller_monitor.xl",
+        "examples/desktop.xl",
+        "examples/dispatch.xl",
+        "examples/dispatch_board.xl",
+        "examples/dispatch_menu.xl",
+        "examples/dock_history.xl",
+        "examples/dock_load.xl",
+        "examples/draw_timeline.xl",
+        "examples/frame.xl",
+        "examples/icon_strip.xl",
+        "examples/inspection_sample.xl",
+        "examples/label_clip.xl",
+        "examples/lane_pick.xl",
+        "examples/light_panel.xl",
+        "examples/load_pages.xl",
+        "examples/loading_bay.xl",
+        "examples/locate_carton.xl",
+        "examples/packing_layout.xl",
+        "examples/packing_proof.xl",
+        "examples/palette.xl",
+        "examples/paste_order.xl",
+        "examples/preview_size.xl",
+        "examples/price_fit.xl",
+        "examples/product_picker.xl",
+        "examples/recount.xl",
+        "examples/release_load.xl",
+        "examples/replenishment.xl",
+        "examples/route_heatmap.xl",
+        "examples/shipment_tree.xl",
+        "examples/shipping_labels.xl",
+        "examples/station_colors.xl",
+        "examples/weight_window.xl",
+        "examples/widgets.xl",
+        "examples/work_note.xl",
+        "examples/zone_capture.xl",
+        "examples/zone_font.xl",
+        "examples/zone_sign.xl"
+      ],
+      "revision": "8876f87b5a6cb925872defdcd89d3baebbc67936",
+      "frozenFiles": 182,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/im238a.gz",
+        "sha256": "08fb43e0d8659c04ee02fbf3edd2f033a227884bedf65c67e02cf3b62f6ba4e3"
+      },
+      "sample": "examples/light_panel.xl",
+      "qualification": {
+        "receipt": {
+          "package": "imgui",
+          "platform": "win_x64",
+          "backend_version": "Dear ImGui 1.92.5; Dear Bindings 20fd3a9189a7e5e5f40940450667f2e2b5f19c56",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+            "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+            "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+          },
+          "manifest_sha256": "2a4b77d97582d47e1d8ce38e4a6ac88776c4f0804fa9c2f90e3dbdb21b7db168",
+          "native_sha256": {
+            "glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+            "xlang_imgui.dll": "3ff29e8438c6e66e6c40d88f1814ef3da17b031d261fcb5b73b9c2e0cc5dee1b"
+          },
+          "resource_sha256": {},
+          "fixture_sha256": {
+            "test/fixtures/labels.ttc": "8512a9402cdd4cbe639a61d7d400e603fd11924f1104ff0bf542ea3ffafeda55",
+            "test/fixtures/metadata_cid.otf": "f30f2a2b51b47bbbdef1607c7e7d825e0b01557689ed3b1522b67752ab2b9c7d",
+            "test/fixtures/metrics_fixture.ttf": "4eeee51f92315de8ac74749132307b9fd1eedf145803213248db32c4720bcbca"
+          },
+          "source_sha256": {
+            "src/binding.xl": "8498a3ea26a7eea0f9f98143f95f99de0db1b34334588b37b8df0138a75ab870",
+            "src/imgui.xl": "9d11955fb557bb6d26e9d1f4837b7b3f1d3b4b92fc51aee0a439d3e22fb9ba9d",
+            "examples/frame.xl": "93e87b555b79fca611c6cd799e780ec940e077e0c0366d21d47402ad474c3ef0",
+            "test/integration.xl": "ac6e5075cc678a1377eec3d62a608b63324d3c5522d9e05c88401e18e5c77e4c",
+            "examples/widgets.xl": "111fcc10c4f7848d4037c5e3525eebc165aaaa61b557a76aafb6ff10decb534a",
+            "test/abi.xl": "9f5b66fa0e642326af8bd5b74020f0aa72b074f61013c95b291e885593fc2901",
+            "test/input.xl": "e6c4bb6f16d1e207f85e118940072aae2f8fee812eb2a0520de33e3b496deb3b",
+            "test/lifetime.xl": "604d7fb10e8669e01d90dda4b3a3bb0ac757646d8bc1c3e77ac4e99ff7eb54c0",
+            "test/draw.xl": "03d1b8597928fa4261fb32e28f82be7201d98c2459b66619ece0af3f2bb9c646",
+            "examples/command.xl": "99933ad731dccf26cbec6ae53191355ea3be3e5b2945e5ad8ec8b1ba4dcadae1",
+            "test/text.xl": "6a32a3e1619bdbe6da05e7bb9296a3a1c8113037864aa235e0114272cdbe2e91",
+            "test/text_lifetime.xl": "8ac7b0d9f2fbdf09ec23d22469fe837720a13c1dcd818537eb9d8e7dca21e73d",
+            "test/text_events.xl": "e82cbef24c34c09953492e68e48b481bd79900b0daedb00dde9c5c9c787a013c",
+            "test/table.xl": "e21ee6eadfbb0b74caea0a46d194018a2722cbf8cc37e7a2269ceb5e7bc50d2f",
+            "test/table_lifetime.xl": "11effa6d8229ce08fbe53368a865d63409361096f114340136d082dd3496a975",
+            "test/table_input.xl": "1624eac73fabfe8ee44d1cbbd77dacde61bde348310eddeba5fdfcabe700524f",
+            "test/plot_arrays.xl": "251717d7e449f3b5f2dbe42e7fe54e0a0c7c8724e2cd5e54a745cfc411fa6175",
+            "test/plot_sampling.xl": "ae829b5d2fa8125267e9413ee98fafaa37d22ee389c24ab0065263a587e92e30",
+            "test/plot_errors.xl": "9ac60ccc082fe1edeae6fbe6fc02270cbfa4a72f844ed453b552f16e43109deb",
+            "examples/dock_history.xl": "35673dee81b67dcee115faed413e531b3ca85c75c996d3216d7e0896efc4e64a",
+            "test/desktop_plots.xl": "8620b875a9df898591d89ffc6842f188080b73f6fd764f416fc1211ce0c7ea1f",
+            "test/color_input.xl": "f06ce2ad6b38347097d2638c6d0b7f40bac128d801d1f52402afb621809141b6",
+            "test/color_restore.xl": "7a8a424ac5d2afda591570c0946e31dbfcc172c24757982312d5ffe0625bdc9a",
+            "test/color_errors.xl": "8cbab5cdb353eeb279c7a1a0d85b0b77302687585ea205336bc1386c50b4cfe1",
+            "examples/station_colors.xl": "2dca40f22c1a0f40531c3464bead4d1a7dd7c6ec55a48f1b0f828b8db847e2b9",
+            "test/desktop_colors.xl": "df53f6a615bdf616187c7a25e329b06ee5ba905c3be0ffca93c96198ae60d703",
+            "test/slider_types.xl": "d69e4f7f9a1a68d76ae35223c0f17387eeca97e400c5fb5f3037c4f1c9423a40",
+            "test/slider_arrays.xl": "dcda57d42f816abc04250bee5a7ca12d47087a2c732397c9ddd3164136d0e966",
+            "test/slider_angles.xl": "6ab5356194c0c46fee4000a01e52f330be9a3c67e5174d1f2b44a5d3eb48b5d8",
+            "test/slider_errors.xl": "785d8ffc1df50c1839dfa0aa44c8ace89e943f48e67873f41d92255e0fba5018",
+            "examples/light_panel.xl": "3339ee1a2d2511dcaeb09c3ae4bafe05fe3ab183105663893c088462b4cf11e5",
+            "test/desktop_sliders.xl": "f574958de55a015421886c63259eaec599e23af2447401bd032b6f1fa4d583da",
+            "test/drag_types.xl": "8a7b5b3276de2af05f60fc2d16e9b8f753500376323d51845929fca3d949a136",
+            "test/drag_arrays.xl": "eb6eef6e2b413fd9416fd35f5bab21541fe7ba7c8c1d5efb9656bcec7434ad17",
+            "test/drag_ranges.xl": "65ecdeadad646643320774efd9ed35d5148b21864c80b748c7b1cc2d09350526",
+            "test/drag_errors.xl": "fda324d9c79a35bd2b5acbc8da08ea6f09ec1fb98c2462dc39faa604e96d4d96",
+            "examples/weight_window.xl": "dd414269fb405aa52f5ffc6e4d8a867cdb5adc24542c30fc036b5ecbe166fb4f",
+            "test/desktop_drag.xl": "6306bb2a8642ff76400029811383114a382455662218aaa7b9dd410f7f0a58f7",
+            "test/vertical_types.xl": "e40eb47fd84a7c045ec169a8ac92774bfce0f169a72228a6b98146bb943c43f6",
+            "test/vertical_scale.xl": "9915f37aff50e4863b7d31b0bac79e489d1183ecd4279ec8e56b126e54b855b0",
+            "test/vertical_errors.xl": "d07f5c7038234d630ce6e3025638b1871d749d57e43999913f382ca0d50640c3",
+            "examples/dock_load.xl": "8bf040a4ea2f2aee7455b5743ea7f745dcb5a6b231083013dec9e980a95b28a6",
+            "test/desktop_vertical.xl": "088c1bd2d636607d55f40e8c7c89cea5f46362f040dcd73ee8a2b39250b31dc9",
+            "test/component_types.xl": "3454a853325d44ca9a40bc205a0f479729e1462f27d6c4eb179a58705de727ba",
+            "test/component_steps.xl": "0cde0f4749e4126620b2c57a477538275f523efaf962f5bc6d9fb6a6556c625a",
+            "test/component_errors.xl": "c1b0bf1edf08759df15b06083a33c0e3b91ae2e033f4beaa63b56dacd3169251",
+            "examples/carton.xl": "8fadceb12fb6ff4be41d5886a348da544f6081c4053bb13ebb421467e48ffc07",
+            "test/desktop_components.xl": "e7ff7b5bd75f7edb4cafefd04b8fd34ffe6d13afd4f9594a9f21e4d5e29f7b34",
+            "test/scalar_types.xl": "a8ee59cd16f21c2ab843b8dc0885fe3937320c48cdf4f982b653ae39b002e9be",
+            "test/scalar_steps.xl": "aff21deae72028ffa3c2e48017c7719315dc39155f3212eb8f82150220f7c240",
+            "test/scalar_lifetime.xl": "ddf6cdab46ca420bed0df37b43770b42f4c6574ceb35dac6ef32fc389f66d869",
+            "examples/recount.xl": "aa6232b9d23649ba9053b68f63bbf7b327ea3ff70b54e0fa66bb1f8784d04841",
+            "test/desktop_scalar.xl": "1b6b545f5c7a4a0468f786629908e93ff325ae1fc81934aa7dbc10cb9ef9f33f",
+            "test/popup_input.xl": "c371b0f7aab23da85eb3b67a74cc14ad8f336513e95cd7f0cf0acecf0ec6eec3",
+            "test/popup_dismiss.xl": "02d74c1e29ad2ee899f41b77239e80dd3d2b61ff7ead2771b31a2af7d068016b",
+            "test/popup_lifetime.xl": "608af7dcfce2d322470acae309c1b3fc0ea42bb8168e63c5feb47f9ed91b1b6e",
+            "examples/confirm_dispatch.xl": "c8d28b1e47e67fc5c7da006fafae888a8fea73b894e8a87e0da8df2cabb1b578",
+            "test/desktop_popup.xl": "3ed024278044b62fd158f39d73e48d78fb45dae24a5a706b85ecf7e930258f4a",
+            "test/item_input.xl": "b5cd29c9ac5a3a0b28fe3289bec87ed2cd974ca0af463317c2f5bdbfff1daef8",
+            "test/disabled_errors.xl": "ef2287eb90d94afef15a1873bc1e0e6ddb5076ec23876fcaa2aef505b80a3f89",
+            "examples/release_load.xl": "f35c683aa505ed75873c37b8dc5ba94d5cf25193a698027ada41de81ee11d658",
+            "test/child_layout.xl": "39c99a5a86d793bb8b7373e4febef907e79df00ed5b9bdb9e1221622e3c02ca5",
+            "test/child_scroll.xl": "d9c8215e566f89a154011f58b995acf0996a3e5a89c21fc373f0bd7c3b0bb54d",
+            "test/child_errors.xl": "2873f3442b629005e45d1cb9ea138d98dd5d3a5ff100168b13a3e45c31bebe18",
+            "examples/locate_carton.xl": "a4c4d64cef0327cc9b238c0f44fb52c325503205dfcca3bea64c755475301e6e",
+            "test/tab_state.xl": "4f3c1f6d70f803809371360c5a9e5a9bd25f9b4ec42fcedba77e29af04380f5a",
+            "test/tab_input.xl": "762db9d6f7fbc6fe8c30310b4a0f7a46de4e484fbb5c36228232f0a77be7629b",
+            "test/tab_errors.xl": "55d951115991b38e6e97fa8bde0c1093bea1efb2e6d20c155ab7e88748596b4e",
+            "examples/load_pages.xl": "02508693bd4aeb5a6faf45247768393971412609d2536b4fab6d2ce95ae7799b",
+            "test/tree_state.xl": "794470b85953ebd8daba9167cc2f8c43278c551714faea03045dceaee19debcc",
+            "test/tree_input.xl": "806c0bc37bf2eb5848eba004afcef483e178d8c7ac2fc77b2e6685c700713eaf",
+            "test/tree_errors.xl": "00c5f34301bd39ec1cd302a5267b4ff9f0eac4889202e3c6d2c1f2337febe5c8",
+            "examples/shipment_tree.xl": "b60596fcacfcbfa96144ef5a3a343af8f2eda123d1a3a045640ef2f8867e8889",
+            "test/menu_input.xl": "47703d0caf99874ac26765b5999f0a24dfdf3e9403ed0dfd90f2eaeeb7368e9a",
+            "test/menu_errors.xl": "35ecf8af50ebbcf8228d5601ff39cc76e3fa587a197c89e0713484ff5613cdc8",
+            "test/shortcuts.xl": "10ce9a0768af6c1937d949465a29003c69d219072aa3e92854a99096f11b3cfb",
+            "examples/dispatch_menu.xl": "7cf8145c85093d53efab167b30ae697cad0ee2bbcea69b8663cd24eaddd66dd8",
+            "test/layout.xl": "43b67164ac684508372ecf831e91c5c3d031c7cf2d08c812cf7a16ddc5c16987",
+            "test/layout_errors.xl": "08d964dd2ac1ea28d069f51eb415c6946dbc5382a6e912f2e36c0c893082a183",
+            "examples/packing_layout.xl": "bb39a6e69a0e331292858e5b1218ad8991102997720ec64249561360200cd2a7",
+            "test/clipboard.xl": "9b65387a0da6770ac0aa23b834f490f988e85de574520e17dad5282f2f5ed9d0",
+            "test/clipboard_keys.xl": "b952f7f4b48fb6dafde144dc1d9b42824640a161172b307be3be2b5f21c909c4",
+            "examples/paste_order.xl": "7b2ebed97d55d1558aa8244b7b64a98678ed110958d70f79b69cb440e06530be",
+            "test/choices.xl": "e2f9a7e27adc89a8409bf63229ef981c5be24c0c95b685b04c2e88c54dc6f781",
+            "test/choice_input.xl": "bb970578c6d20fc172f812b3cf3d78e101e9581f148a77f952ec57a8eaef4d93",
+            "test/choice_lifetime.xl": "e9017e7fdaef09df33a5d2d95e30eba7c1c79e68a76d0357b5818d41902a9b0b",
+            "examples/product_picker.xl": "0fdfd5e3027288e67b1183ebbc6d777ede31812274424fed46654d061b3d3144",
+            "test/draw_hooks.xl": "1482ae7925f66ae25908c0c86548c4e73aa36179a4608e3482fba32406c2fe71",
+            "test/draw_hook_errors.xl": "c9aac7dc0ed3418e1b91f9c7b6a5b3d07faba1daa415ad3339e7a4a27fcd4c77",
+            "examples/draw_timeline.xl": "9cfcd4b77161e757d2bcd0a6a3894ceb777458a3fd6c8e2f7238eaeef0711af2",
+            "test/desktop_hooks.xl": "6010ee4b8a5df35d9dd6a5c0c556aec3fd83a61ddc00b08bf04ca6c65307a081",
+            "examples/zone_capture.xl": "908fb8e2d6162a0b8e2e66ed6630bfaf4b0989a08c7bf3318524903be7f11903",
+            "test/canvas.xl": "9595727a7948ca5d22532b227383f36213b05cf97e33452687ee59bd4be008c8",
+            "test/canvas_limits.xl": "89344f5098b655a23184139ae826858fdeff6811a8312d5b8b020851ef4f0019",
+            "examples/loading_bay.xl": "4672a0ba93cb14165696c089b506c912f23caf1deffd971763331948175ba616",
+            "test/desktop_canvas.xl": "77d4cddb4f31251299fba0dc8aef752fba4d815af6bd70e58ff3485070dd4454",
+            "examples/bay_preview.xl": "78460991a5dd4d3fc55b5ae3ceaa7be084cfb5a668bef288bd5131778985c45d",
+            "test/draw_textures.xl": "fbdd10fa6cfe8cff5693946695d41a34981582cc0133480922b84abd51d2679c",
+            "test/texture_limits.xl": "9fdcdfbcdf3d7167ca1ffc2f0ffe0f1c154677a8d9de2d5268e9dd0e5e6f5e90",
+            "examples/packing_proof.xl": "e4d36deed040681c98ce698ab1901d0bba482bd2f57684ef4219216f08aa0ff5",
+            "test/desktop_textures.xl": "1c688985ca3431b8695752ac7968f8164031f77903bbfd6b3faae2a3b3f75508",
+            "examples/lane_pick.xl": "213ffd7e4a45882eaf0d275c2c4a5518b4b523782c62e0f674c633ee8f30c908",
+            "test/draw_mesh.xl": "7ea53d0e7893d6061db3213a5aa7a932f26bf5c14995553f52fdae5ac3a50a1e",
+            "test/mesh_bounds.xl": "fab99cdfc028b599407db3921e7ac19c61dfbd0533f4e5003421e6f422b4b0ec",
+            "test/draw_commands.xl": "b689ba371ab152e822a172de96e3d1abc210c040c2da36c50e624fc46a785b45",
+            "test/draw_bounds.xl": "b4260e2092d7b19a91e9b2f92664d564332bafc09c5033619849ed67bd4dac64",
+            "examples/label_clip.xl": "bda56c02b98dffaa480bf47eb0556898fe14ab86f49a40aeac613d73b5e04d88",
+            "test/fonts.xl": "63a5e1156c885b67485adfa06667fb0d879df06d1736a0a83d6e5dbb4be73ebc",
+            "test/font_lifetime.xl": "3c62d1a37d2f5c74b188f7089810afe60d53852645327e82542a1579381bbcd9",
+            "test/font_remove.xl": "f6b98c3be3f76a7582c80e49607c07b35dee83e41808659677dd92514a4cec94",
+            "examples/price_fit.xl": "1516bb7b18f6aeff02f5098210d640e7d2f58e01e402de1b7451a33192da7ebb",
+            "test/glyph_ranges.xl": "2a0262935e5d3658cf48377c1cbb5732c26212712de6d6731e5c25f4cfb4bd3e",
+            "test/glyph_range_errors.xl": "c7b9da203904b99371520977e1ee4e86095828d7a281c9e555be5255b5e910f6",
+            "examples/aisle_sign.xl": "0c172f9e6946e87a77dcae3a48e03b42e7ab6be9510fa37ab5d53aee536372ff",
+            "test/font_faces.xl": "de02618dc83893954ced6ffc568ce0c274e275f7f30c8f2355a10589b38f36b4",
+            "test/font_faces_errors.xl": "cc9bcd2eef9b410e9f5a5dceea1465e94bc780c94171a34ce281766cac7aa190",
+            "examples/zone_sign.xl": "43178ca049ab87370a1ebc3a31c4d9df930d6412fd59f0939b7ca54ccdae4bb6",
+            "test/desktop_pixels.xl": "c6b71608e3b442574b5cf6160f0ee6ba5460f304cf5a68703387e0bd15b5beb5",
+            "test/desktop_pixels_errors.xl": "f86cf8a8075a58f8d9370018988a895f3e01e6d90ebf352c85abe81a5ad943ea",
+            "examples/inspection_sample.xl": "fd4eb82df3c80597faef752e92b373f7d8b16c95049dbdb685eeeb83922bc520",
+            "test/desktop_regions.xl": "6827c3fe30b10e4f7c0247aa644fc4557b64131532043d86e3dc06080af7c831",
+            "test/desktop_region_input.xl": "39ba86bc8ce442826edc79c67ab486b44dac9b7199d779e03c1aa15d23f91d12",
+            "test/desktop_region_errors.xl": "d76f3f003967f0986595b6d4f35d16e456387e44039103fcad46766783d6e442",
+            "examples/icon_strip.xl": "be6b8da3bd3b1384a78e6deed539410ea4388db7c2c658fcefecd5da9563b496",
+            "test/desktop_image.xl": "5417230c4b126bccfd22616937b46c603279bbc42cb726ad0cbb6004dc36878b",
+            "test/desktop_image_lifetime.xl": "68b3550d443b6e3c8e786f216c9d8b5ce3297e0acb1e69fd84f1f80ed1c2b2c5",
+            "examples/route_heatmap.xl": "b2a77f13127aba7736260d5a894d9b63b64da049d3f41131a7afa5e693488065",
+            "test/desktop_font_faces.xl": "9a3e88af7b2371213e0dcc28fb218d9d3cbe2b659c9034ae5f2b219dbb0b90d1",
+            "test/font_stack.xl": "d6b3f599b145b24c96a0a798ce8ea83c7a50d2db4d745957078df216bb6df490",
+            "test/font_stack_errors.xl": "4bce3c61af299c7160dc497ee04312c624108e10e8b12ccb7bdb45de4d621ef9",
+            "examples/bin_label.xl": "35ddceb5d8601b40c75fcc6376e33621e56c661d46d9b0c076921ba1da9a7a5c",
+            "test/font_data.xl": "c661043f90178c428ba9990813e3a68258d71ef155735c78a4447c20fb97f4dd",
+            "test/font_data_errors.xl": "661ce8aadb4396c74f2b8ab4d9d733a359c780c4321b972ffa447c08b75d7f4e",
+            "test/font_data_remove.xl": "83616f43d8c31d1e814e48294678c57f4e15b64217c8dbd005b9379c8b8a68d2",
+            "examples/zone_font.xl": "19c13bc3d175482d7e8b3d5683547f93764f082dffcaa204119b857316f25078",
+            "test/desktop_font_stack.xl": "0a51b3bb3ddd2d0077402fab8f4ab11a991805072bd9fe99d7d2c488b983ac75",
+            "test/desktop_font_data.xl": "9df29df80d87d9e0463f30c7794e2510551746b6fc69eedb7ffad76696b83daf",
+            "test/desktop_fonts.xl": "3f5ef796521c1b41f62baa02f0d1a44b25db693267b181d3e86ad1339f814fc2",
+            "test/desktop_clip.xl": "35b419afb54b1941d657a4870550d7e99a1d427c504699bdb865e50fc409a1b3",
+            "test/selection.xl": "5db2d15e2e4b3fdceef732f4f61368ab71915690b15cfb59ff4db45e167264dc",
+            "test/selection_input.xl": "3c4fed47a5b256efd44b0e4e59740a6cdc15672b96317671b3b657f78a4f2fab",
+            "test/selection_lifetime.xl": "8c267b239601a9536b05642a1fe9c3b50af7ab7029aa08f098fc280fce96db98",
+            "examples/shipping_labels.xl": "389f8fc5b6a7bb2098bfff2c2e3ef64dd5540a5a772c0494251ec387eb4aa49f",
+            "test/gamepad.xl": "d1f4bd94a5a465160b6754cf3bad7d24c2567a778481b1850425258c75c83e2d",
+            "test/gamepad_errors.xl": "a449fa007a1457d774a1cce11ed362615e984a534802aace809a01d5c1f6a832",
+            "test/gamepad_focus.xl": "88da6e479a6cc315327e60a0795f11a2aab691f331e2b72b6796d762b28d2b31",
+            "examples/controller_monitor.xl": "4d1ba176422f2fd8c7c9b2dfa96499027589bf5a8848aae7c7fac55e18d9c19d",
+            "test/drag_input.xl": "a507e2ca1880ae15cf932194f2a6f364bb423832b312606710f1dffdc70343b8",
+            "test/drag_lifetime.xl": "66b607205279b83a7f11080d58c992cbb75c57422cd2dd5fc501f5c4e37af03b",
+            "examples/dispatch_board.xl": "5743e2af6974251f04647ec5cd92d92cffcdab04be85f568d1b2ca6b0e3dd200",
+            "examples/dispatch.xl": "f2fda0e607db12f960f82ba61ebcb6664e7e81869d3ad1bd26a16dd2b59da5b3",
+            "test/constraints.xl": "8156874cab9007487bfe073c7d9895be084bdc17cb30599b1ce501df9e928057",
+            "test/constraint_lifetime.xl": "76bbbfe613d807256ed3fffefbe332268e62e0f01d72b37a9b8340b1e23e407f",
+            "examples/preview_size.xl": "894b32500553b22799e4fccf538516a77d94169b408eb457a9f63140aa6e4c3f",
+            "test/text_dynamic.xl": "24b0c7303128b036443af861a54742b31c24fec6c9b7f492393c103131dd2f1a",
+            "test/text_growth.xl": "306c3224579a418bd8bce84be5d1481ec93c870f77d1c9fc6c91013503bc78ba",
+            "examples/work_note.xl": "79f55f073f0eb76bfd24e4775bd9d03c4e40f99204cc16dfa558450cd8d02272",
+            "examples/palette.xl": "99227eb065eb560fb55818e13e005b30a7401ab4e0ddeee5b94d79374ea9ef85",
+            "examples/replenishment.xl": "35960aa7239a81ba98e10b0ada58ec93fbab0d643c295a8ac0c8000e804ca813",
+            "examples/desktop.xl": "e3f35a11d4fee87fdd024e6be5d127bdc412a6126a69f30c037f89bfb6a53f36",
+            "test/desktop.xl": "1a128a1fd93bac1bfa021b01a50725ce488939747e7b2505beb389e0c76d6a5c"
+          },
+          "results": [
+            {
+              "case": "examples/frame.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/widgets.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/abi.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/draw.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/command.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/text.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/text_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/text_events.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/table.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/table_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/table_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/plot_arrays.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/plot_sampling.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/plot_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dock_history.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_plots.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/color_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/color_restore.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/color_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/station_colors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_colors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/slider_types.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/slider_arrays.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/slider_angles.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/slider_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/light_panel.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_sliders.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/drag_types.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/drag_arrays.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/drag_ranges.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/drag_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/weight_window.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_drag.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/vertical_types.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/vertical_scale.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/vertical_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dock_load.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_vertical.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/component_types.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/component_steps.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/component_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/carton.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_components.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/scalar_types.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/scalar_steps.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/scalar_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/recount.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_scalar.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/popup_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/popup_dismiss.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/popup_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/confirm_dispatch.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_popup.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/item_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/disabled_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/release_load.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/child_layout.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/child_scroll.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/child_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/locate_carton.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tab_state.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tab_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tab_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/load_pages.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tree_state.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tree_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tree_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shipment_tree.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/menu_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/menu_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/shortcuts.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_menu.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/layout.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/layout_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/packing_layout.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/clipboard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/clipboard_keys.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/paste_order.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/choices.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/choice_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/choice_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/product_picker.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/draw_hooks.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/draw_hook_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/draw_timeline.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_hooks.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/zone_capture.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/canvas.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/canvas_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/loading_bay.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_canvas.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/bay_preview.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/draw_textures.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/texture_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/packing_proof.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_textures.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/lane_pick.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/draw_mesh.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/mesh_bounds.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/draw_commands.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/draw_bounds.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/label_clip.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/fonts.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/font_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/font_remove.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/price_fit.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/glyph_ranges.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/glyph_range_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/aisle_sign.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/font_faces.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/font_faces_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/zone_sign.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_pixels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_pixels_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/inspection_sample.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_regions.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_region_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_region_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/icon_strip.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_image.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_image_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/route_heatmap.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_font_faces.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/font_stack.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/font_stack_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/bin_label.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/font_data.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/font_data_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/font_data_remove.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/zone_font.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_font_stack.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_font_data.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_fonts.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop_clip.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/selection.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/selection_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/selection_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shipping_labels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/gamepad.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/gamepad_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/gamepad_focus.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/controller_monitor.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/drag_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/drag_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_board.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/constraints.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/constraint_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/preview_size.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/text_dynamic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/text_growth.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/work_note.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/palette.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/replenishment.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/desktop.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/desktop.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ],
+          "header_sha256": {
+            "include/imgui_binding_abi.h": "1dfc9cd0cbe4f99315aa1bdd2849940c8b35ec1c588eb0ba9523709106b925d6",
+            "include/imgui_widgets.h": "14bba32bef7648f8c20cc27d590980e1db42ead9181fc10b7054d91f5a606f17",
+            "include/dcimgui.h": "4195a487b7a89fecc500ac6f5a947d1ae14d4e232768ddec12eb25774c214483",
+            "include/imconfig.h": "6e5687893594ebfaf8569280cfea83d025904a8a4e23bec073086f6c5bc8f7fb"
+          }
+        },
+        "focused": {
+          "test/slider_types.xl": {
+            "source": "d69e4f7f9a1a68d76ae35223c0f17387eeca97e400c5fb5f3037c4f1c9423a40",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "a29a9ae9ff10db66030b79e5c0fcf75e9b501e61bfa53c9ddf1c6b094c4c3535",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "a29a9ae9ff10db66030b79e5c0fcf75e9b501e61bfa53c9ddf1c6b094c4c3535",
+            "exe": "a8b1bcd520cee1b4b1fd853fea5f330f990a277d8baa8cdce3dc06309f30a076"
+          },
+          "test/slider_arrays.xl": {
+            "source": "dcda57d42f816abc04250bee5a7ca12d47087a2c732397c9ddd3164136d0e966",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "e718b75fbd9368b53d9a01f84d47505bf4ef987617441eb62e8bd5ece40dab07",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "e718b75fbd9368b53d9a01f84d47505bf4ef987617441eb62e8bd5ece40dab07",
+            "exe": "66dd636183cb9b2bd389870aa4a9a1c2dc09ccae89865b06330e33be68954115"
+          },
+          "test/slider_angles.xl": {
+            "source": "6ab5356194c0c46fee4000a01e52f330be9a3c67e5174d1f2b44a5d3eb48b5d8",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "936c0bc1ba0726e5966aeb18ded202ec2ba275b71db8880bf3b20842454099d4",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "936c0bc1ba0726e5966aeb18ded202ec2ba275b71db8880bf3b20842454099d4",
+            "exe": "4006f27bb99d9888afe12692299670287731c599045fb420a7f75e5c5863f9fe"
+          },
+          "test/slider_errors.xl": {
+            "source": "785d8ffc1df50c1839dfa0aa44c8ace89e943f48e67873f41d92255e0fba5018",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "b41ff5e420190011a71490f96e42193cb20bb4024a20aa5f60d26101c09268db",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "b41ff5e420190011a71490f96e42193cb20bb4024a20aa5f60d26101c09268db",
+            "exe": "27e784db33c89967fae9907ec7476bf00c79fdba07eddf34c352a1913bd6d73d"
+          },
+          "test/desktop_sliders.xl": {
+            "source": "f574958de55a015421886c63259eaec599e23af2447401bd032b6f1fa4d583da",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "38d1fd68a74d4461e82f1f1da8dc26a414a6deee9be309f70223261033f08bbc",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "38d1fd68a74d4461e82f1f1da8dc26a414a6deee9be309f70223261033f08bbc",
+            "exe": "9710a8aeef7005d10e78aa3b6715df0a2944e3972a1434686c4bfc0e1a9a4297"
+          },
+          "examples/light_panel.xl": {
+            "source": "3339ee1a2d2511dcaeb09c3ae4bafe05fe3ab183105663893c088462b4cf11e5",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "328f098adbb232ecc790666b5eb988c425f50bf635b3c29f2f6faa83259765e1",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "328f098adbb232ecc790666b5eb988c425f50bf635b3c29f2f6faa83259765e1",
+            "exe": "5ba2a0538da721510d2e6da60bf1b88aaaa9ac9c9a1e02ceb2b094913695c309"
+          }
+        },
+        "generated": {
+          "exports": 744,
+          "declarations": 1144,
+          "fields": 592,
+          "constants": 733,
+          "jit": true,
+          "standalone": true
+        },
+        "native": {
+          "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/imgui238/native-tests/gates/drag-O1.txt": "ca058e799a205917a772be1d94cc8c4f11bf22fcb0c615705e90e50a750a2d8b",
+          "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/imgui238/native-tests/gates/drag-O2.txt": "ca058e799a205917a772be1d94cc8c4f11bf22fcb0c615705e90e50a750a2d8b",
+          "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/imgui238/native-tests/gates/draw-O1.txt": "3d9b66af65a612d4401de8082c4e027a9254092e9983b3085d00123fecbab8c3",
+          "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/imgui238/native-tests/gates/draw-O2.txt": "3d9b66af65a612d4401de8082c4e027a9254092e9983b3085d00123fecbab8c3"
+        }
+      },
+      "behavior": [
+        "Horizontal sliders preserve all ten native scalar types and edit one array component without writing into the caller array. Tests click exact endpoints, including 64-bit integers with magnitudes above 2^53.",
+        "The angle slider accepts degrees for range limits and returns radians. Tests cover an untouched input, both endpoints, invalid ranges and flags, overflow and closed windows. An isolated desktop verifies active grab pixels.",
+        "At both O1 and O2, 96 cycles of allocation failure and recovery check shared storage for slider, drag and input groups. No scratch allocations remain."
+      ],
+      "howToRepeat": "Stage the desktop package with stage_service_extlib.py. Run check_native_extlib.py imgui and check_imgui_api.py in a private desktop. Compile native/drag_storage_test.c as C11 at O1 and O2 with the pinned headers.",
+      "limitations": [
+        "The pixel test covers the available OpenGL backend. Other driver combinations and Linux runtime tests remain unverified."
+      ]
+    }
+  },
+  "localFilesSha256": {
+    "E:/xlang-ext15-20261221/continuation25/im238a-frozen.json": "86d82986ab32e409e9598164ffbb194891288835b2c4a934ea68b3d2a1bcd54a",
+    "E:/xlang-ext15-20261221/continuation25/im238a-main.json": "e82c4891769b36f4c19e90b3893090002179987049cbcb395ea81e124d33474c",
+    "E:/xlang-ext15-20261221/continuation25/im238a-api.json": "632159f8964dcff40df30a1997848acc489aca8066f2ead125e26a07fc2eba01",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/imgui238/final/proof.json": "732c162b8fc4c1a8f3dc73f741aad942baab75b5ee4881666a5d29a24d4d4cdc",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/imgui238/unit3.log": "509c95c799ff9d37e003c3c012ee66fa8945f2f107de1b742c4dc77440e690eb",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/imgui238/focus.out": "79b5978e5415bfc9a09b10e9faf4276fbf22c8e83ee5aebeb73e5b725fd1f994",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/imgui238/start.out": "91b260bd385beb7d53908dd138e47933faa6672189a65071937a9216ba435857",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/imgui238/native-tests/gates/drag-O1.txt": "ca058e799a205917a772be1d94cc8c4f11bf22fcb0c615705e90e50a750a2d8b",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/imgui238/native-tests/gates/drag-O2.txt": "ca058e799a205917a772be1d94cc8c4f11bf22fcb0c615705e90e50a750a2d8b",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/imgui238/native-tests/gates/draw-O1.txt": "3d9b66af65a612d4401de8082c4e027a9254092e9983b3085d00123fecbab8c3",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/imgui238/native-tests/gates/draw-O2.txt": "3d9b66af65a612d4401de8082c4e027a9254092e9983b3085d00123fecbab8c3"
+  }
+}
