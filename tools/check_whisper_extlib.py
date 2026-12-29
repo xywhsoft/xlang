@@ -78,9 +78,9 @@ def link_package(work, cxx, archives):
              BINDING / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "whisper", "version": "2.1.0", "format": "xlang-package-1",
+        "name": "whisper", "version": "2.2.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
-        "artifact": {"kind": "source", "xlSources": ["src/legacy.xl", "src/model.xl"], "includeDirs": ["include"]},
+        "artifact": {"kind": "source", "xlSources": ["src/legacy.xl", "src/pcm.xl", "src/model.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
         "native": {"singleton": True, "loadName": lib.name, "version": VERSION,
                    "linkage": "dynamic", "platform": PLATFORM, "sha256": sha(lib)},
@@ -205,11 +205,11 @@ def words(text):
     return re.findall("[a-z]+", text.lower())
 
 
-def compare(case, mode):
+def compare(case, mode, repeats=1):
     plain = case / (mode + ".txt")
     srt = case / (mode + ".srt")
     text = plain.read_text(encoding="utf-8")
-    if words(text) != REFERENCE:
+    if words(text) != REFERENCE * repeats:
         raise ValueError(f"Transcript differs from reference: {text!r}")
     segments, contents = [], []
 
@@ -222,11 +222,11 @@ def compare(case, mode):
         if str(i) != number or not re.fullmatch(r"\d\d:\d\d:\d\d,\d{3} --> \d\d:\d\d:\d\d,\d{3}", interval):
             raise ValueError(f"Malformed SRT entry {block!r}")
         start, end = map(milliseconds, interval.split(" --> "))
-        if not (segments[-1][1] if segments else 0) <= start < end <= 11000 or not content.strip():
+        if not (segments[-1][1] if segments else 0) <= start < end <= 11000 * repeats or not content.strip():
             raise ValueError("Invalid speech segment")
         segments.append([start, end])
         contents.extend(words(content))
-    if contents != REFERENCE or segments[0][0] > 1000 or segments[-1][1] < 9000:
+    if contents != REFERENCE * repeats or segments[0][0] > 1000 or segments[-1][1] < 11000 * repeats - 2000:
         raise ValueError("Missing speech or incorrect timing")
     return {"text": sha(plain), "srt": sha(srt), "words": len(contents), "segmentsMs": segments}
 
@@ -242,8 +242,10 @@ def exercise(work, package, model):
             return [str(model), str(audio)]
         if source.name == "errors.xl":
             fixtures(case, model, audio, errors=True)
-        if source.name in ("speech.xl", "stereo.xl"):
+        if source.name in ("speech.xl", "stereo.xl", "long_audio.xl"):
             fixtures(case, model, audio)
+            if source.name == "long_audio.xl":
+                (case / "重复.pcm").write_bytes((case / "sample.pcm").read_bytes() * 2)
             cases[source.stem] = case
             return lambda mode: [str(model), mode]
         return []
@@ -257,7 +259,16 @@ def exercise(work, package, model):
     paired = {mode: compare(stereo, mode + "-paired") for mode in ("jit", "aot")}
     if results["jit"] != results["aot"] or paired["jit"] != paired["aot"] or sha(model) != MODEL_SHA:
         raise ValueError("Transcription or weights changed")
+    recording = cases["long_audio"]
+    repeated = {mode: compare(recording, mode, 2) for mode in ("jit", "aot")}
+    for mode, output in repeated.items():
+        single = results[mode]["segmentsMs"]
+        if output["segmentsMs"] != single + [[a + 11000, b + 11000] for a, b in single]:
+            raise ValueError("PCM file block timestamps differ from independent 11-second transcription")
+    if repeated["jit"] != repeated["aot"]:
+        raise ValueError("PCM file results differ between JIT and AOT")
     return tests, {"audio": AUDIO_SHA, "pcm": sha(case / "sample.pcm"), "results": results,
+                   "twoBlocks": repeated, "twoBlocksPCM": sha(recording / "重复.pcm"),
                    "stereo48k": paired, "stereoPCM": sha(stereo / "paired.pcm")}
 
 
@@ -301,6 +312,7 @@ def main():
         "checks": ["check", "JIT", "AOT", "CPU English recognition of 11 seconds of upstream speech",
                    "all words vs reference, segment order, millisecond bounds, SRT and WAV vs PCM",
                    "48 kHz stereo speech from WAVE and raw PCM, downmix and filtered conversion at 11 rates",
+                   "PCM file in two 11-second blocks, 44 reference words and exact SRT time offsets",
                    "truncated weights, missing tensors, invalid WAV and unsupported language, model lifetime"],
     }
     if args.verify_rebuild:

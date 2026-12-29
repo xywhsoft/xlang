@@ -1,0 +1,103 @@
+// Read whole interleaved PCM16 frames and keep every block within the native input limits.
+func readBytesExactly(IoReader input, int count) as bytes
+    if count == 0 then return b"" end
+    bytes first = input.read(count)
+    if first.length == count then return first end
+    auto data = Buffer(first)
+    while data.length < count
+        bytes part = input.read(count - data.length)
+        if part.length == 0 then throw IOError "Audio or model file was truncated" end
+        if not data.append(part) then throw IOError "Cannot buffer file data" end
+    end
+    return data.toBytes()
+end
+
+func checkFileEnd(IoReader input, int length)
+    if input.read(1).length != 0 or input.size() != length then throw IOError "Input file size changed" end
+end
+
+func boundedFile(string filename, int limit) as bytes
+    auto input = io.openReader(filename)
+    try
+        int size = input.size()
+        if size < 0 or size > limit then throw ValueError "Whisper input exceeds file size limit" end
+        bytes data = readBytesExactly(input,size)
+        checkFileEnd(input,size)
+        return data
+    finally
+        input.close()
+    end
+end
+
+export class PCMReader
+    private IoReader? input
+    private int rate
+    private int stride
+    private int frames
+    private int block
+    private int cursor = 0
+
+    create(string filename, int sampleRate=16000, int channels=1, int blockSeconds=30)
+        bool supported = false
+        for rate in [8000,11025,12000,16000,22050,24000,32000,44100,48000,88200,96000]
+            if rate == sampleRate then supported = true end
+        end
+        if not supported or channels < 1 or channels > 2 then throw ValueError "Invalid PCM format" end
+        if blockSeconds < 1 or blockSeconds > 900 then throw ValueError "Invalid PCM block duration" end
+        self.rate = sampleRate
+        self.stride = 2 * channels
+        self.block = sampleRate * blockSeconds
+        if self.block * self.stride > 33554432 then self.block = int(33554432 / self.stride) end
+        auto source = io.openReader(filename)
+        try
+            int size = source.size()
+            if size < 0 or size % self.stride != 0 or size < int((sampleRate + 9) / 10) * self.stride
+                throw ValueError "Expected complete PCM16 frames and at least 100 ms of audio"
+            end
+            self.frames = size >> 1
+            if channels == 2 then self.frames = self.frames >> 1 end
+            self.input = source
+        finally
+            if self.input == null then source.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto source = self.input
+        self.input = null
+        if source != null then source.close() end
+    end
+
+    // Derive each timestamp from the absolute frame position to avoid cumulative rounding.
+    func positionMs() as int
+        return int(self.cursor / self.rate) * 1000 + int((self.cursor % self.rate) * 1000 / self.rate)
+    end
+
+    func read() as bytes
+        auto source = self.input
+        if source == null then throw RuntimeError "PCM reader is closed" end
+        int remaining = self.frames - self.cursor
+        if remaining == 0 then return b"" end
+        int take = self.block
+        if remaining <= take then
+            take = remaining
+        else
+            // Rebalance the last two blocks if the last one would be too short to decode.
+            if remaining - take < int((self.rate + 9) / 10) then take = int(remaining / 2) end
+        end
+        bool ready = false
+        try
+            bytes data = readBytesExactly(source,take * self.stride)
+            if remaining == take then checkFileEnd(source,self.frames * self.stride) end
+            self.cursor += take
+            ready = true
+            return data
+        finally
+            if not ready then self.close() end
+        end
+    end
+end

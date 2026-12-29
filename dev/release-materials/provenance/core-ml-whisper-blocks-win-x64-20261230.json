@@ -1,0 +1,231 @@
+{
+  "name": "whisper",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/transcribe.xl": "4e0e839a67fe3f7733a9677de7b80ec390779281e13678df3f98ccd9deaed38d",
+    "include/xl_whisper.h": "1672b796c30017bfb66b91c3ce7734dcc63fcd0d441a95f68807f15eb4e2bc29",
+    "native/audio.h": "d6e2696ee3e28aa60b5ab8890de66c0b6af096793bd42d264b8d377d2f7132d2",
+    "native/binding.cc": "e3430c245e4f69564bcab9b59cdab7ba53b731a907dcc03a4f22ff74df842568",
+    "README.md": "9ac0460379d65d3cf8afaeeccb16d80533dfff61ed354d2a03e78a80a8f1d1c5",
+    "src/legacy.xl": "5ed8bc004a151fddd374f398fa8b41b84aa584ffd59c5bf4e20e7f074077aa85",
+    "src/model.xl": "5c4289573953ef6084bc73124c263b5c587e505cc273ba458a3b70ab9b759b89",
+    "src/pcm.xl": "bee8a6cbeca079f7efe223c0870361ea935c277f35b949cece2322e6d9f1f532",
+    "test/blocks.xl": "62a4a385b957345ea921dec9748c8ef2136f180e49e994eda91115e02dfd75d9",
+    "test/errors.xl": "ea0f276aa67a4ca5b07259855bd3386dcf0a1b7714eb66b9f0f7a7856f6e50c9",
+    "test/long_audio.xl": "db170df1f38f013c8d4b5c8b036506de4bc511702317531baf3a34725a8bdcdd",
+    "test/speech.xl": "0766410533f0354cb06d4067eb04fc08aa0a2213ecaa19937d82cf77697d73c2",
+    "test/stereo.xl": "85844ebc7703cccc7c70047b4ec8f76eb6dbcffb470432812322368bc612f6f0"
+  },
+  "tests": [
+    {
+      "source": "extlib_whisper.xl",
+      "sha256": "495a07c98060c211d45444b20f3bd024aaffbd59adf1a40181b59ab0181100f2"
+    },
+    {
+      "source": "transcribe.xl",
+      "sha256": "4e0e839a67fe3f7733a9677de7b80ec390779281e13678df3f98ccd9deaed38d"
+    },
+    {
+      "source": "blocks.xl",
+      "sha256": "62a4a385b957345ea921dec9748c8ef2136f180e49e994eda91115e02dfd75d9"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "ea0f276aa67a4ca5b07259855bd3386dcf0a1b7714eb66b9f0f7a7856f6e50c9"
+    },
+    {
+      "source": "long_audio.xl",
+      "sha256": "db170df1f38f013c8d4b5c8b036506de4bc511702317531baf3a34725a8bdcdd"
+    },
+    {
+      "source": "speech.xl",
+      "sha256": "0766410533f0354cb06d4067eb04fc08aa0a2213ecaa19937d82cf77697d73c2"
+    },
+    {
+      "source": "stereo.xl",
+      "sha256": "85844ebc7703cccc7c70047b4ec8f76eb6dbcffb470432812322368bc612f6f0"
+    },
+    {
+      "source": "01_format_a_segment_crossing_a_minute.xl",
+      "sha256": "69aa2997e04b5f480e1645535eeec4a2e43c24a5280fef0c4e96c6a7516ed41b"
+    },
+    {
+      "source": "02_label_language_and_task_options.xl",
+      "sha256": "cf7a5fb553d043ebd81d5a3fe918a8e16beac9977a77e951d27a7107690be521"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-whisper-brorcofp/whisper-win_x64-fto9_d3h/whisper-win_x64.zip",
+  "archiveSha256": "548df1ddba58a65367324cf3218f1c28a8e2b1709a94bb01df6d44587ba36bd6",
+  "upstream": {
+    "version": "1.9.6",
+    "sha256": "7ab15dc88022d2425ad94dcffd8abbf1b6d7018089b4e48d6b40780738e0b445"
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "cxx": "g++ (GCC) 15.2.0",
+  "cmake": "cmake version 3.31.6",
+  "native": {
+    "xlang_whisper.dll": "1845edc45f8b89571416f39757aad7bba4b2acaabbff53528822f655d567a707"
+  },
+  "builders": {
+    "check_whisper_extlib.py": "211ff9d4492c4a20dcaf5bdd1d33c8164ef1ed31a890dfd5d9b1abda64196cc0",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "model": {
+    "name": "ggml-tiny.en-q5_1.bin",
+    "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en-q5_1.bin",
+    "sha256": "c77c5766f1cef09b6b7d47f21b546cbddd4157886b3b5d6d4f709e91e66c7c2b",
+    "packaged": false
+  },
+  "reference": {
+    "audio": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+    "pcm": "a29462b8ebd467318000e683b9117ade46230d3255ed2024e7db894abd9b38c9",
+    "results": {
+      "jit": {
+        "text": "9f8e19cfc179e7b33762d18d6f394cf31f5b09f004a220dff3b28734748a7d5d",
+        "srt": "a731520c848b64cb4be5435f609abf5c278242f77a8894dbfa0e1e175e9607e3",
+        "words": 22,
+        "segmentsMs": [
+          [
+            0,
+            7740
+          ],
+          [
+            7740,
+            10580
+          ]
+        ]
+      },
+      "aot": {
+        "text": "9f8e19cfc179e7b33762d18d6f394cf31f5b09f004a220dff3b28734748a7d5d",
+        "srt": "a731520c848b64cb4be5435f609abf5c278242f77a8894dbfa0e1e175e9607e3",
+        "words": 22,
+        "segmentsMs": [
+          [
+            0,
+            7740
+          ],
+          [
+            7740,
+            10580
+          ]
+        ]
+      }
+    },
+    "twoBlocks": {
+      "jit": {
+        "text": "f99a6c3ba3c7e96c5cf1aab0f29cf868b36fa8d72ae20ed8e97cf732d7390aed",
+        "srt": "5a158bc78a583d1c29b01a7dde9e5a84c430a677b2e6c319247aa9e7839d2389",
+        "words": 44,
+        "segmentsMs": [
+          [
+            0,
+            7740
+          ],
+          [
+            7740,
+            10580
+          ],
+          [
+            11000,
+            18740
+          ],
+          [
+            18740,
+            21580
+          ]
+        ]
+      },
+      "aot": {
+        "text": "f99a6c3ba3c7e96c5cf1aab0f29cf868b36fa8d72ae20ed8e97cf732d7390aed",
+        "srt": "5a158bc78a583d1c29b01a7dde9e5a84c430a677b2e6c319247aa9e7839d2389",
+        "words": 44,
+        "segmentsMs": [
+          [
+            0,
+            7740
+          ],
+          [
+            7740,
+            10580
+          ],
+          [
+            11000,
+            18740
+          ],
+          [
+            18740,
+            21580
+          ]
+        ]
+      }
+    },
+    "twoBlocksPCM": "a55698ee048746ae3246fa66325d5aa3f2ed67e6fe9b0badf1e8bf89e353d89f",
+    "stereo48k": {
+      "jit": {
+        "text": "9f8e19cfc179e7b33762d18d6f394cf31f5b09f004a220dff3b28734748a7d5d",
+        "srt": "a731520c848b64cb4be5435f609abf5c278242f77a8894dbfa0e1e175e9607e3",
+        "words": 22,
+        "segmentsMs": [
+          [
+            0,
+            7740
+          ],
+          [
+            7740,
+            10580
+          ]
+        ]
+      },
+      "aot": {
+        "text": "9f8e19cfc179e7b33762d18d6f394cf31f5b09f004a220dff3b28734748a7d5d",
+        "srt": "a731520c848b64cb4be5435f609abf5c278242f77a8894dbfa0e1e175e9607e3",
+        "words": 22,
+        "segmentsMs": [
+          [
+            0,
+            7740
+          ],
+          [
+            7740,
+            10580
+          ]
+        ]
+      }
+    },
+    "stereoPCM": "c7b28e18fe98171fd4fcd219e8e958ee77d4c9b0700118a5bc51f80ad2270abf",
+    "resampling": {
+      "rates": 11,
+      "tones": 18,
+      "samples": 57692,
+      "maxAbsoluteError": {
+        "passband": 2.602444185767494e-05,
+        "stopband": 4.795866698259488e-05
+      }
+    }
+  },
+  "runTimeoutSeconds": 900,
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "CPU English recognition of 11 seconds of upstream speech",
+    "all words vs reference, segment order, millisecond bounds, SRT and WAV vs PCM",
+    "48 kHz stereo speech from WAVE and raw PCM, downmix and filtered conversion at 11 rates",
+    "PCM file in two 11-second blocks, 44 reference words and exact SRT time offsets",
+    "truncated weights, missing tensors, invalid WAV and unsupported language, model lifetime",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-whisper-brorcofp/whisper-win_x64-repeat-lfdxb31f/whisper-win_x64.zip",
+    "archiveSha256": "548df1ddba58a65367324cf3218f1c28a8e2b1709a94bb01df6d44587ba36bd6"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/548df1ddba58a65367324cf3218f1c28a8e2b1709a94bb01df6d44587ba36bd6.zip"
+}

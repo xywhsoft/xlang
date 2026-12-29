@@ -59,17 +59,17 @@ export class Transcript
 
     func srt() as string
         int n = 1
-        string output = ""
+        array<string> blocks = []
         for part in self.segments
             string content = string.trim(part.text)
             if content != "" and part.endMs > part.startMs
                 string start = string.replace(timestamp(part.startMs), ".", ",")
                 string finish = string.replace(timestamp(part.endMs), ".", ",")
-                output = output + string(n) + "\n" + start + " --> " + finish + "\n" + content + "\n\n"
+                blocks.push(string(n) + "\n" + start + " --> " + finish + "\n" + content + "\n\n")
                 n += 1
             end
         end
-        return output
+        return string.join(blocks,"")
     end
 end
 
@@ -124,12 +124,42 @@ export class Model
         return self.decode(pcm, 0, lang, threads, translate, sampleRate, channels)
     end
 
+    // Fixed, non-overlapping PCM windows. Detect language once and keep one file timeline.
+    func transcribePCMFile(string filename, string lang="auto", int threads=2, bool translate=false, int sampleRate=16000, int channels=1, int blockSeconds=30) as Transcript
+        self.checked()
+        auto input = PCMReader(filename,sampleRate,channels,blockSeconds)
+        try
+            auto result = self.transcribePCM(input.read(),lang,threads,translate,sampleRate,channels)
+            array<string> text = []
+            if result.text != "" then text.push(result.text) end
+            while true
+                int start = input.positionMs()
+                bytes data = input.read()
+                if data.length == 0 then break end
+                auto piece = self.transcribePCM(data,result.language,threads,translate,sampleRate,channels)
+                if piece.text != "" then text.push(piece.text) end
+                int limit = input.positionMs()
+                for part in piece.segments
+                    int beginMs = start + part.startMs
+                    int endMs = start + part.endMs
+                    if beginMs > limit then beginMs = limit end
+                    if endMs > limit then endMs = limit end
+                    result.segments.push(Segment(beginMs,endMs,part.text))
+                end
+            end
+            result.text = string.join(text," ")
+            return result
+        finally
+            input.close()
+        end
+    end
+
     func transcribeFile(string filename, string lang="auto", int threads=2, bool translate=false) as Transcript
         self.checked()
-        return self.transcribe(file.readBytes(filename), lang, threads, translate)
+        return self.transcribe(boundedFile(filename,33554432), lang, threads, translate)
     end
 end
 
 export func load(string filename) as Model
-    return Model(file.readBytes(filename))
+    return Model(boundedFile(filename,1073741824))
 end

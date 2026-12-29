@@ -1,0 +1,30 @@
+import whisper
+
+// 两段完全相同的录音，检查两次推理共用一条时间线。
+func main(...) as int
+    auto model = whisper.load(string(arg[1]))
+    try
+        auto result = model.transcribePCMFile("重复.pcm",threads=1,blockSeconds=11)
+        assert result.language == "en" and result.segments.length >= 2
+        assert result.segments.length % 2 == 0
+        int half = int(result.segments.length / 2)
+        for i in range(half)
+            auto first = result.segments[i]
+            auto copy = result.segments[half + i]
+            assert copy.text == first.text
+            assert copy.startMs == first.startMs + 11000
+            assert copy.endMs == first.endMs + 11000
+            assert first.startMs >= 0 and first.endMs <= 11000 and copy.endMs <= 22000
+        end
+        assert file.writeBytesAtomic(string(arg[2]) + ".txt",encoding.encodeUtf8(result.text))
+        assert file.writeBytesAtomic(string(arg[2]) + ".srt",encoding.encodeUtf8(result.srt()))
+    finally
+        model.close()
+    end
+    try
+        model.transcribePCMFile("重复.pcm")
+        assert false
+    catch RuntimeError problem
+    end
+    return 0
+end

@@ -1,0 +1,62 @@
+import whisper
+
+func invalid(string filename, int rate, int channels, int seconds)
+    try
+        auto reader = whisper.PCMReader(filename,rate,channels,seconds)
+        reader.close()
+        assert false
+    catch ValueError problem
+    end
+end
+
+string work = dir.temp(prefix="whisper-frames-")
+string filename = path.join(work,"录音.pcm")
+try
+    // 11025 Hz 下的最短合法输入是 1103 帧，不能向下取整。
+    assert file.writeBytes(filename,string.bytes(string.repeat("ab",1102)))
+    invalid(filename,11025,1,1)
+    assert file.writeBytes(filename,string.bytes(string.repeat("ab",1103)))
+    invalid(filename,11025,2,1)
+    invalid(filename,11024,1,1)
+    invalid(filename,11025,3,1)
+    invalid(filename,11025,1,0)
+    invalid(filename,11025,1,901)
+    auto minimum = whisper.PCMReader(filename,11025,1,1)
+    assert minimum.read().length == 2206 and minimum.positionMs() == 100
+    assert minimum.read().length == 0
+    minimum.close()
+
+    // 最后一块仅剩两帧时，在最后两块间重新划分边界，保留声道对。
+    bytes stereo = string.bytes(string.repeat("abcd",22050) + "efghijkl")
+    assert file.writeBytes(filename,stereo)
+    auto input = whisper.PCMReader(filename,11025,2,1)
+    try
+        auto copy = Buffer()
+        assert input.positionMs() == 0
+        for count in [11025,5513,5514]
+            bytes part = input.read()
+            assert part.length == count * 4
+            assert copy.append(part)
+        end
+        assert copy.toBytes() == stereo and input.positionMs() == 2000
+        assert input.read().length == 0 and input.read().length == 0
+    finally
+        input.close()
+    end
+    input.close()
+    try
+        input.read()
+        assert false
+    catch RuntimeError problem
+    end
+
+    // 一次成功分块后仅剩恰好 100 ms，无需将尾块并入前一块。
+    assert file.writeBytes(filename,string.bytes(string.repeat("xy",8800)))
+    auto exact = whisper.PCMReader(filename,8000,1,1)
+    assert exact.read().length == 16000 and exact.positionMs() == 1000
+    assert exact.read().length == 1600 and exact.positionMs() == 1100
+    exact.close()
+finally
+    if file.exists(filename) then assert file.delete(filename) end
+    assert dir.delete(work)
+end

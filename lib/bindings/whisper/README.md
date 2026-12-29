@@ -1,4 +1,4 @@
-# whisper 2.1.0
+# whisper 2.2.0
 
 使用 [whisper.cpp 1.9.6](https://github.com/ggml-org/whisper.cpp/tree/v1.9.6) 在 CPU 上离线转写语音，返回文字、语言和带毫秒时间戳的分段，可导出 SRT 字幕。程序运行时无需 Python、网络或单独安装 whisper.cpp。模型文件由调用方提供。
 
@@ -33,6 +33,28 @@ end
 - 结果含 `language`、`text`、`segments` 和 `srt()`。每个段落含 `startMs`、`endMs` 和 `text`。时间以输入起点为零，限制在音频时长内。SRT 序号从 1 开始，忽略空白和零时长段。
 - 使用贪心解码，每次转写独立。可以串行复用同一个模型，新的调用和模型关闭不会清空以前的结果。不要并发使用同一实例。模型和音频参数错误抛出 `ValueError`，关闭后访问抛出 `RuntimeError`。重复 `close()` 安全。
 - 保留 6 个旧辅助函数。时间格式为 HH:MM:SS.mmm，拒绝负值。英文专用模型名称也可以查到参数量。
+
+## 长录音
+
+裸 PCM16LE 文件可以分块转写，输入大小不再受单次解码的 32 MiB 限制。录音机和解码器输出时要保留采样率和声道数。裸文件中没有这些信息，传错参数可能导致语速或音调错误。不要将带文件头的 WAV 或压缩数据当作裸 PCM 传入。
+
+```xl
+import whisper
+
+auto model = whisper.load("ggml-tiny.en-q5_1.bin")
+try
+    auto result = model.transcribePCMFile("录音.pcm",sampleRate=48000,channels=2,blockSeconds=60)
+    assert file.writeBytesAtomic("录音.srt",encoding.encodeUtf8(result.srt()))
+finally
+    model.close()
+end
+```
+
+`transcribePCMFile(filename, lang="auto", threads=2, translate=false, sampleRate=16000, channels=1, blockSeconds=30)` 顺序解码整个文件。每块最多 32 MiB，目标时长为 1 至 900 个整秒。最后一块不足 100 毫秒时，重新平分最后两块的音频帧。自动语言检测取第一块的结果。每块独立识别，无上下文和重叠，连续说话时可能切断词句。返回的 `Transcript` 保留所有文字和分段，非空块的文字间加一个空格，字幕时间相对文件起点。内存使用还包括模型、解码工作区及累计的转写结果。
+
+只需要一块一块处理时，可单独使用 `whisper.PCMReader(filename, sampleRate=16000, channels=1, blockSeconds=30)`。在 `read()` 前取 `positionMs()` 可得到本块起始毫秒数。返回空字节串表示已读完。用 `finally` 关闭读取器。要求文件内容保持不变，检测到读取中截短或末尾长度变化时会抛出 `IOError`。长度检查不能发现同长度的内容替换。
+
+[读取测试](test/blocks.xl)覆盖最短输入、声道对齐和短尾块。[长录音测试](test/long_audio.xl)将两段相同的 11 秒英语样本写成一份裸 PCM，逐段比较第二段的识别结果与时间偏移。这项测试检查分块和字幕衔接，不能推断连续长对话的识别准确率。
 
 ## 构建和验证
 

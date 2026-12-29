@@ -213,6 +213,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 
 [7 个入口](../dev/release-materials/provenance/core-ml-mnn-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。用上游 schema 生成分类、双输入双输出、图像等模型，分别核对 32 批 192 个分类概率，最大绝对误差低于 8.35×10⁻⁸。覆盖 NCHW 与 NHWC 转换、输入错误后重用、截断文件和模型关闭后的独立结果。两次构建归档一致。Linux、GPU、动态形状与整数端口待验证或开发。
 
+[whisper 2.2.0](../lib/bindings/whisper/README.md) 可按完整帧读取裸 PCM16LE 文件，逐块推理并按文件起点合并字幕。每块最多 32 MiB，尾块不足 100 毫秒时平分最后两块。模型和 WAV 文件在读入前检查长度。[Windows x64 的 9 个入口](../dev/release-materials/provenance/core-ml-whisper-blocks-win-x64-20261230.json)覆盖两次独立构建、静态检查、JIT 和独立程序。用上游 11 秒英语样本重复两次，核对 44 个单词和四段字幕，第二组时间精确偏移 11,000 毫秒。另核对 11,025 Hz 双声道帧边界和短尾块。分块不重叠，跨块连续说话可能切断词句。
+
 [whisper 2.1.0](../lib/bindings/whisper/README.md) 可直接接收单声道或双声道 PCM16，支持 11 种采样率。用 18 组信号检查重采样长度、相位和高频抑制，用原始 16 kHz 单声道及派生的 48 kHz 双声道英文语音核对 WAV、裸 PCM、转写文字和字幕时序。[Windows x64 验证](../dev/release-materials/provenance/core-ml-whisper-stereo-win-x64-20261229.json)覆盖静态检查、JIT、独立程序和两份字节一致的构建归档。模型和编译目录不进入仓库。
 
 [whisper 2.0.0](../lib/bindings/whisper/README.md) 使用 whisper.cpp 1.9.6 在 CPU 上进行离线语音识别。支持 WAV、原始 PCM16 输入、毫秒分段和 SRT 导出。运行 `python -B tools/check_whisper_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。模型不进入包内。
