@@ -29,6 +29,12 @@
 
 验证特定错误时使用 `catch IOError caught` 这样的类型和变量组合。单个变量名会捕获任意错误，可能吞掉失败断言。共用验收脚本在编译前检查解包后的源码、测试、范例和联测脚本，拒绝单独以错误类型名称作为变量的写法。运行 `python -B tools/test_check_ml_extlibs.py` 可复查这项检查和打包隔离。
 
+### 复核 Linux x64 运行记录
+
+执行 `python -B tools/check_core_linux_progress.py --json`，可查看 Linux x64 虚拟机运行记录与当前源码匹配的包名、入口数和证据文件。命令在临时目录重建测试清单与动态生成的测试文件，核对源码、依赖、测试路径、内容和预期输出的摘要，检查记录中是否包含 ELF 和串口日志摘要。同包的多份匹配记录只计一次。已关联记录但没有任何匹配项时，包名列在 `stale`，命令返回非零状态。尚无虚拟机记录的包列在 `unreported`。
+
+此操作不重新编译和执行程序，也不要求保留之前的可执行文件。统计仅覆盖 `check_core_linux_aot.py` 为各包选取的入口，不能推断 Linux 本机 JIT、外部服务、图形界面或硬件已通过实测。回归测试见 [test_check_core_linux_progress.py](../tools/test_check_core_linux_progress.py)。
+
 ### 在独立目录试用
 
 [此前导出的 Windows x64 预览](../dev/release-materials/provenance/core-local-preview-audio-win-x64-20261229.json)列出预览时 59 个包的版本、归档摘要和本机路径。分 12 组导入，核对编译器实际选中的 59 份清单。另有 `csv`、`zip`、`_libzip`、`_zlib`、`xml.etree`、`xml.sax`、`_expat` 来自同机运行目录。该目录已包含 libsndfile 2.1.0 和 opus 2.1.0。这里复查了 503 个原有测试入口的记录，分组导入只核对解析结果。
