@@ -28,6 +28,8 @@ func exercise(NetEngine engine, int port, xweb.Worker worker, array<string> keys
     assert not string.contains(guest.request(engine,port,worker,"GET","/","",200),"first")
     assert not string.contains(guest.request(engine,port,worker,"GET","/feed.json","",200),"first")
     guest.request(engine,port,worker,"GET","/post/1","",404)
+    guest.request(engine,port,worker,"GET","/api/articles/1","",404)
+    guest.request(engine,port,worker,"GET","/api/articles/1x","",400)
     guest.request(engine,port,worker,"GET","/attachment/1","",404)
     author.request(engine,port,worker,"POST","/admin/post/submit","id=1&version=1",200)
     author.request(engine,port,worker,"POST","/admin/post/publish","id=1&version=2",403)
@@ -41,6 +43,9 @@ func exercise(NetEngine engine, int port, xweb.Worker worker, array<string> keys
     author.request(engine,port,worker,"POST","/admin/post/save","id=1&version=3&title=stale",409)
     assert not string.contains(guest.request(engine,port,worker,"GET","/api/articles?q=revision","",200),"private")
     assert string.contains(guest.request(engine,port,worker,"GET","/post/1","",200),"public&amp;test")
+    var publicCopy = json.parse(guest.request(engine,port,worker,"GET","/api/articles/1","",200))
+    assert publicCopy["body"] == "public&test" and publicCopy["version"] == 3
+    assert publicCopy["title"] == "first<tag>" and publicCopy["id"] == 1
     var feed = json.parse(guest.request(engine,port,worker,"GET","/feed.json?category=note&q=public","",200))
     assert feed["items"][0]["content_text"] == "public&test"
     assert feed["items"][0]["title"] == "first<tag>"
@@ -55,6 +60,9 @@ func exercise(NetEngine engine, int port, xweb.Worker worker, array<string> keys
     guest.request(engine,port,worker,"GET","/attachment/1","",404)
     guest.request(engine,port,worker,"GET","/post/1","",404)
     assert not string.contains(guest.request(engine,port,worker,"GET","/feed.json","",200),"public&test")
+    var hidden = json.parse(guest.request(engine,port,worker,"GET","/api/articles/1","",404))
+    assert hidden["error"] == "not_published"
+    println("edition API OK")
     println("journal feed OK")
     author.request(engine,port,worker,"POST","/logout","",200)
     author.request(engine,port,worker,"GET","/admin/me","",403)

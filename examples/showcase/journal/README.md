@@ -51,6 +51,10 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 每次返回最近 10 篇符合条件的公开版本，含稳定的文章链接、标题、纯文本正文、作者、分类与 UTC 更新时间。修改待审核时沿用原有公开版本，撤稿后不再返回。链接使用实际监听的回环地址和端口。修改端口后请重新订阅。Windows 四会话检查验证了草稿、待审修订、分类和撤稿。Chrome 还验证了中文关键词、标题中的尖括号、正文中的 &、订阅地址和文章跳转。
 
+## 从外部阅读器打开文章
+
+请求 GET /api/articles 搜索列表，再用 GET /api/articles/1 获取编号 1 的发布快照。返回 id、title、body、author、category、version 和可直接打开的 url。正文按纯文本处理。后续编辑尚未获批时仍返回原版，撤稿、草稿和不存在的编号统一返回 404 与 not_published。非法编号返回 400 与 invalid_id。响应附带 Cache-Control no-store。用四会话回归可重现从草稿到发布、改稿和下架的整个过程。
+
 ## 维护边界
 
 [文章仓储](posts.xl) 在单个 SQLite 事务内检查版本和权限，更新工作稿、发布快照和审计记录。[会话](auth.xl) 存在当前数据库连接的临时表中。[路由](routes.xl) 通过 xweb.Worker 将数据库工作交给应用线程。[页面](pages.xl) 使用转义后的纯文本正文。

@@ -103,6 +103,28 @@ export func register(http.HttpServerRouter router, xweb.Worker worker, store.Sto
     worker.route(router,"GET","/api/articles",func(xweb.Context ctx)
         listing(ctx,repo,true,false)
     end)
+    worker.route(router,"GET","/api/articles/{id}",func(xweb.Context ctx)
+        ctx.header("Cache-Control","no-store")
+        string id = ctx.param("id")
+        if id == "" or string.len(id) > 18 or string.startsWith(id,"0") then
+            ctx.json({"error":"invalid_id"},400)
+            return
+        end
+        for i in range(string.len(id))
+            if not string.contains("0123456789",string.slice(id,i,1)) then
+                ctx.json({"error":"invalid_id"},400)
+                return
+            end
+        end
+        auto found = repo.list(true,id=id)
+        if found.length == 0 then
+            ctx.json({"error":"not_published"},404)
+            return
+        end
+        auto post = found[0]
+        string url = origin.base+"/post/"+id
+        ctx.json({"id":post.id,"title":post.title,"body":post.body,"author":post.owner,"category":post.category,"version":post.version,"url":url})
+    end)
     worker.route(router,"GET","/post/{id}",func(xweb.Context ctx)
         auto found = repo.list(true,id=ctx.param("id"))
         if found.length == 0 then ctx.text("文章不存在",404) else pages.article(ctx,found[0]) end
