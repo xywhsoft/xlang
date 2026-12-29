@@ -58,6 +58,7 @@ EXAMPLES = {"scoped_request": "after scope 204",
             "receive_sse_over_loopback": "reading 21.5 7", "stream_response_body": "streamed 9 hello sse",
             "pause_download": "resumed 6 abcdef",
             "post_generated_body": "uploaded 7", "upgrade_tcp_over_loopback": "buffered 3",
+            "upgrade_tls_over_loopback": "TLS reading 21 acknowledged",
             "post_over_loopback": "accepted 202"}
 
 

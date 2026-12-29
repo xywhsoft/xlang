@@ -17,6 +17,7 @@
 ./xl run extlibs/xhttp-client/examples/pause_download.xl
 ./xl run extlibs/xhttp-client/examples/post_generated_body.xl
 ./xl run extlibs/xhttp-client/examples/upgrade_tcp_over_loopback.xl
+./xl run extlibs/xhttp-client/examples/upgrade_tls_over_loopback.xl
 ./xl run extlibs/xhttp-client/examples/post_over_loopback.xl
 ./xl run extlibs/xhttp-client/examples/inspect_http_engine.xl
 ./xl run extlibs/xhttp-client/examples/inspect_before_take.xl
@@ -40,6 +41,7 @@
 | [流式接收正文](examples/stream_response_body.xl) | 按回调顺序合并正文，输出 `streamed 9 hello sse` |
 | [按需生成正文](examples/post_generated_body.xl) | 提交后再生成正文，输出 `uploaded 7` |
 | [移交 TCP 流](examples/upgrade_tcp_over_loopback.xl) | HTTP 101 后先读取 R，再发送 AW。输出的是应用缓冲区拼齐的字节数 `buffered 3` |
+| [移交 TLS 流](examples/upgrade_tls_over_loopback.xl) | HTTP 101 后关闭结果和 Future，通过同一条 TLS 连接接收读数并回传确认。输出 `TLS reading 21 acknowledged` |
 | [提交二进制正文](examples/post_over_loopback.xl) | 使用固定长度的 POST，输出 `accepted 202` |
 
 ## 在新连接上恢复 HTTPS 会话
@@ -112,6 +114,7 @@
 - 检查 `HttpResult.upgraded` 后，可用 `takeTcp()` 或 `takeTls()` 接管已升级的原生流。`hasTcp` 和 `hasTls` 查询所有权是否仍在结果中。每个流只可接管一次，接管后可关闭结果及原 HTTP 客户端，继续使用原连接。
 - 直接 Call 的完成回调使用 `result.transferTcp(slot)` 或 `result.transferTls(slot)`。接收线程预先创建 `HttpUpgradeSlot`，收到回调通知后用相应的 `takeTcp()` 或 `takeTls()` 取得独立句柄。同类型槽有待接管的流时，下一次移交返回 `false`。关闭未取空的槽会中止其中的连接。
 - `buffered` 报告 HTTP 解析结束时留在原连接中的字节数。`recvAsync(limit)` 能继续读取这些字节，`result()` 保留原生接收数据的引用，`copy()` 显式生成独立的 xlang 字节。TCP 用 `send()`，TLS 用 `sendAsync()`。用 `shutdown()` 发起正常关停，或用 `abort()` 立即中止。`close()` 释放当前句柄。
+- TLS 范例中，`withTls` 只在回调期间借用连接。`takeTls()` 首次返回独立持有的流，再次取用返回 `null`。示例复用同级 xhttp-server 范例目录中的本机教学证书，仅限回环练习。
 
 ## 查看运行状态
 

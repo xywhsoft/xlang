@@ -1,0 +1,111 @@
+// 本机教学证书仅用于回环练习。HTTP 101 之后仍通过同一条 TLS 连接收发。
+import xhttp
+import "xhttp-client" as client
+from "../../xhttp-server/examples/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func switchProtocol(TlsStream peer)
+    auto head = Buffer()
+    while not string.contains(head.text(), "\r\n\r\n")
+        bytes part = peer.recv(128, 10000)
+        assert part.length > 0 and head.append(part) and head.len() <= 4096
+    end
+    assert string.startsWith(head.text(), "GET /sensor HTTP/1.1\r\n")
+    assert string.contains(string.lower(head.text()), "\r\nupgrade: sensor-demo\r\n")
+    bytes reply = b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: sensor-demo\r\n\r\n"
+    assert peer.send(reply, -1, 10000) == reply.length
+end
+
+func takeStream(client.HttpFuture pending) as client.HttpUpgradeTls
+    assert pending.waitFor(10000) == client.XWAIT_OK
+    pending.raiseCause()
+    auto result = pending.result()
+    if result == null then throw RuntimeError "missing HTTP result" end
+    try
+        assert result.upgraded and result.hasTls and not result.hasTcp
+        // 先借用视图检查状态。对端尚未发送新协议的数据。
+        assert result.withTls(func(client.HttpTlsView view) as bool
+            return view.available == c_size(0)
+        end)
+        // 只有 takeTls 才移交所有权。此后结果对象不再持有这条流。
+        auto stream = result.takeTls()
+        if stream == null then throw RuntimeError "missing TLS stream" end
+        assert not result.hasTls and result.takeTls() == null
+        return stream
+    finally
+        result.close()
+    end
+end
+
+func exchange(client.HttpUpgradeTls stream, TlsStream peer)
+    // 练习协议用一个字节表示读数，另一个字节表示确认。
+    assert peer.send(b"\x15", -1, 10000) == 1
+    auto read = stream.recvAsync(c_size(1))
+    try
+        assert read.waitFor(10000) == client.XWAIT_OK
+        read.raiseCause()
+        auto data = read.result()
+        if data == null then throw RuntimeError "missing reading" end
+        try
+            assert (data.copy() ?? b"") == b"\x15"
+        finally
+            data.close()
+        end
+    finally
+        read.close()
+    end
+    auto ack = stream.sendAsync(b"!")
+    try
+        assert ack.waitFor(10000) == client.XWAIT_OK
+        ack.raiseCause()
+        assert peer.recv(1, 10000) == b"!"
+    finally
+        ack.close()
+    end
+    println("TLS reading 21 acknowledged")
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext().withProtocols([b"http/1.1"]))
+    auto http = client.HttpClient.openTls(engine, lessonClientContext())
+    try
+        string url = "https://localhost:" + string(listener.local().port) + "/sensor"
+        auto request = xhttp.HttpRequest.open("GET", url)
+        assert request.addHeader(b"Connection", b"Upgrade")
+        assert request.addHeader(b"Upgrade", b"sensor-demo")
+        auto pending = http.doAsync(request)
+        request.close()
+        try
+            auto peer = listener.accept(10000)
+            try
+                switchProtocol(peer)
+                auto stream = takeStream(pending)
+                try
+                    pending.close()
+                    exchange(stream, peer)
+                finally
+                    stream.abort()
+                    stream.close()
+                end
+            finally
+                peer.close()
+            end
+        finally
+            pending.close()
+        end
+        assert http.drain()
+        auto stopped = http.waitAsync()
+        try
+            assert stopped.waitFor(10000) == client.XWAIT_OK
+        finally
+            stopped.close()
+        end
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

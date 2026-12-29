@@ -6,7 +6,7 @@
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
-仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 910 个独立程序。新增[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
+仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 911 个独立程序。新增[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
 
 ### 选择试用版本
 
@@ -10175,3 +10175,11 @@ Windows 类型检查、JIT、静态构建、独立运行、4 次复跑及 64 项
 测试覆盖 TCP 和 TLS，各自通过 Future 和回调接管连接，并分别验证随响应发送和移交后分段发送。每次只读一个确认字节。升级、资源借用、失败回滚三个契约和 TCP 范例均通过类型检查、JIT、静态构建、独立运行及 5 次复跑。
 
 上一批 SSE 的工具测试读取了旧目录。此次直接从候选目录运行 64 项工具测试，修正了 SSE 读取上限的命名。SSE、TCP 升级和请求副本均已在请求头每次只读取一个字节时通过 JIT 和独立运行。SSE 常规读取复验的输出也保持一致。
+
+## 2026-12-29 XHTTP-Client 移交 TLS 连接
+
+[回环范例](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl) · [Windows 验收记录](../dev/release-materials/provenance/xrt-client-upgrade-tls-20261229.json)
+
+本机服务端回复 HTTP 101，客户端先借用视图，再调用 `takeTls()` 接管连接。再次取用会返回空值。关闭 HTTP 结果与 Future 后，客户端从这条 TLS 连接读取数值 21，发回确认字节。证书来自同级 XHTTP-Server 范例，仅供本机练习。
+
+Windows 上已通过类型检查、JIT、静态构建、独立运行、4 次复跑和 64 项工具测试。插桩记录到 900 版范例未执行的四个入口，分别用于创建 TLS 客户端、取得底层 HTTP/1 TLS 连接、借用及接管结果中的 TLS 流。主线有 911 个独立程序和 12 个辅助文件。Linux 及归档运行另行验收。

@@ -1,0 +1,98 @@
+{
+  "format": "xlang-xrt25-xhttp-client-upgrade-tls-1",
+  "target": "win_x64",
+  "package": "xhttp-client",
+  "program": {
+    "path": "lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl",
+    "packages": [
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp"
+    ],
+    "text": "TLS reading 21 acknowledged",
+    "helpers": [
+      "xhttp-server/examples/tls_lesson_identity.xl"
+    ]
+  },
+  "standalone": {
+    "sourceSha256": "f41bd4017bfe81324b2367fc6ba02c1ac60f61773f23907cf66456051d991822",
+    "packages": [
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy"
+    ],
+    "archives": {
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xhttp-client": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335",
+      "xhttp-policy": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5"
+    },
+    "binarySha256": "280acb390556e5c96e0098a6384b7bbd73fb95f72c20e74de344c5176560d8b2",
+    "inputsSha256": "f8a55fbe83950b322d4f5738032b1aa375dc9ae995a3fa094a2ed68a771464d7",
+    "outputSha256": "da0515680d282641899a191dff9cc72e6f1a9341522e5bed6a1d269e0601200a",
+    "helpers": {
+      "xhttp-server/examples/tls_lesson_identity.xl": "1aad1866e7aeac5246d36322ba7c7f23168fec543241ebe8c01109708656f4c4"
+    },
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-client": {
+        "source": "f41bd4017bfe81324b2367fc6ba02c1ac60f61773f23907cf66456051d991822",
+        "binding": "ff7b25b1490ad7b8784c532b5e5ae4d9c824c1b00eae0e4cd1f8045343f0d99a",
+        "guide": "cc5feea5595b18b4562e645e14a7ab52c3055c318f8ed1b7001a4d9fccc2fc17",
+        "readme": "6b308af9af045b6352346ba8627d2be0049c753c09b0638d92091b125771c495",
+        "dependencies": [
+          "xhttp-server/examples/tls_lesson_identity.xl"
+        ],
+        "counts": {
+          "programs": 24,
+          "support": 1
+        }
+      }
+    },
+    "files": 923,
+    "support": 12,
+    "examples": 911,
+    "tests": 64
+  },
+  "checks": [
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttp1CallTls": 1,
+    "xrtHttpClientCreateTls": 1,
+    "xrtHttpResultTls": 3,
+    "xrtHttpResultTakeTls": 2
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Windows x64 loopback only. Uses the verified TLS lesson identity from Windows 908. Linux and packaged runs are separate.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "tls1064/validate3.py": "c1f5f054aec5c6a4471d77eda69643761b321b534a35ddf46d4fbd24c70785c3",
+    "tls1064/catalog.py": "2de94c4c98f402cfb4279a5729d55b9bc0b3b960e9ef194b9fb6cb97123f717c",
+    "tls1064/meter3.py": "9c20c0d7088588179c9dbb5d8c51f1536b04063f72854e1a038b6e64d1cfdfb1",
+    "tls1064/programs.json": "b49381793c535e6d8896a6a690a1d1c44a793c5da041d5340db969a420678214",
+    "tls1064/try2/xhttp-client.json": "290e82f57321d6b5bebda7304d078cfb601cd799ca709ef2110ac7d47485bf5e",
+    "tls1064/coverage1/xhttp-client.json": "20feb73da48dfb34a1af09707e9e348b452b7ba9b9609e2d2443f497616cd549",
+    "tls1064/links1/checked.json": "3d2da4a6c9ef0adc666d4fcb11dad6532cd595e5208fba07e760d255774a9c1c",
+    "tls1064/try2.log": "add7c0bd8de5638fa4298d0a88b1ba887555d33c54378796eca34dd310640add",
+    "tls1064/links1.log": "f708c6822fa2b352234691b17906c6fe5f40e0d5d5122fe8612e6cc24c845e4a",
+    "tls1064/coverage1.log": "bc74b502f929a8325ba09bdd1f924e56c6d69f29ec9429aa9b85ee5e530f6e97",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "bundle1006/trial1/inputs.json": "ff905c7af595cb6ca975881288969a47b9aca75370652c008324591e1778cb8a"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl": "f41bd4017bfe81324b2367fc6ba02c1ac60f61773f23907cf66456051d991822",
+    "lib/bindings/xhttp-client/README.md": "ee429524592dbf2be36ec1a2b5dcfcfe57c36b4691475b722fca2110e666f925",
+    "tools/check_xhttp_client.py": "f1031d1d0637827438372e91d2a419a23d16534cd7f1ba873731eff0d4b99d19",
+    "dev/extlibs/portable.lock.json": "f14fca2dac29ca58a26b21a49909850e539a9741dde4c65433c9a930ffdb9045"
+  }
+}
