@@ -1,4 +1,4 @@
-# minio 2.1.0
+# minio 2.2.0
 
 通过 S3 路径式 API 和 [Signature V4](https://docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-header-based-auth.html) 操作存储桶与二进制对象。源码包使用 xlang 的 HTTP/1、TLS、摘要和 HMAC 接口，列表解析依赖发行包里的 `xml.etree 1.0.0`。服务端单独运行。
 
@@ -51,6 +51,20 @@ func readRemote(string access, string secret, string host, string caFile, string
 end
 ```
 
+## 分段下载文件
+
+[下载范例](examples/download.xl)将指定对象写入新文件，输出实际字节数。目标文件的父目录需已存在。
+
+```powershell
+xl run examples/download.xl -- example-id D:/private/minio.key 9000 inventory archive/month.bin D:/data/month.bin
+```
+
+`downloadFile(bucket, key, filename, overwrite=false, chunkSize=8388608, maxBytes=9223372036854775807)` 返回 `ObjectInfo`。默认不替换已有目标。只有显式传入 `overwrite=true` 才允许替换。
+
+- 先按对象元数据校验总字节数。可用 `maxBytes` 限制本次下载的磁盘占用，0 只接受空对象。每次请求读取 1 至 16,777,216 字节，默认 8 MiB。按实际需要缩小每段时，请注意请求次数和延迟。超时按单个请求计算。
+- 每段使用同一强 ETag 作为 [GetObject 的 If-Match 条件](https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html)，同时核对返回的 ETag、总长、区间和实际字节数。空对象也需要一次条件读取。ETag 用来判断对象是否改变，数据完整性有额外要求时请另行校验摘要。
+- 数据顺序写入目标目录里的临时文件，全部接收并关闭后才移动到目标路径。中途断开、对象变化、长度不符或写入失败时不发布残缺的文件，清理临时文件。失败后可以从头重试。暂不支持断点续传。见[错误及恢复测试](test/download_errors.xl)。
+
 ## 分片上传
 
 [上传文件范例](examples/upload.xl)在回环服务的已有桶中写入或覆盖指定对象，完成后复查 ETag 并输出对象字节数。参数中的密钥文件只应包含密钥本身。
@@ -71,16 +85,16 @@ xl run examples/upload.xl -- example-id D:/private/minio.key 9000 inventory arch
 - `statObject(bucket, key)` 返回 `key`、`size`、`etag`、`lastModified` 和 `contentType`。`deleteObject(bucket, key)` 删除指定对象。`objectExists(bucket, key)` 与桶存在性查询只把 HTTP 404 视为缺失。
 - `listObjects(bucket, prefix="", limit=1000, token="")` 调用 ListObjectsV2，返回一页 `items` 和 `nextToken`。每页 1 到 1000 项，令牌为空表示结束。列表没有媒体类型信息，按需调用 `statObject`。键按 UTF-8 原文传入，编码由客户端完成。服务端也可能按平台限制对象名。
 - 输入非法抛出 `ValueError`。服务端错误和不符合约定的响应抛出 `IOError`。底层连接、超时和 TLS 错误向调用者传播。写入失去应答时，先查询对象状态再决定是否重试。客户端不跟随重定向，不自动重发请求。可以重复 `close()`，关闭后使用会抛出 `RuntimeError`。
-- 单个请求上传或下载最多 16 MiB，采用内存缓冲。暂不支持自动分段下载、临时会话令牌、预签名 URL 或版本管理。1.0 的九个工具函数仍可调用，其中 `objectUrl` 仍只做字符串拼接。
+- 单个请求上传或下载最多 16 MiB，采用内存缓冲。暂不支持临时会话令牌、预签名 URL 或版本管理。1.0 的九个工具函数仍可调用，其中 `objectUrl` 仍只做字符串拼接。
 
 ## 验证
 
 在仓库根目录使用 Python 3.12+ 和 `cryptography` 运行以下命令。首次下载后可省略 `--fetch`。
 
 ```powershell
-python -B tools/check_minio_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild
+python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check minio --fetch
 ```
 
 如果 Windows 服务启动困难，可在同一命令追加 `--linux-server D:/linux`，改用两个隔离的 Linux x64 服务。该目录需有 `qemu/qemu-system-x86_64.exe`、QEMU 的 `share` 目录和 `CorePure64-16.2.iso`。另需 7-Zip，可用 `--seven` 指定程序路径。每个虚拟机分配 2 GiB 内存，只转发本机回环端口，数据保存在内存中。两种方式均运行 Windows x64 客户端。
 
-验证器校验 [MinIO 测试程序](https://github.com/minio/minio/releases/tag/RELEASE.2025-09-07T16-13-09Z) 的 SHA-256。它只在外部工作目录用临时凭据、独立数据目录和测试证书启动两个回环服务。Python 独立写入示例对象并复查 xlang 的列表和字节内容。另测分片文件跨边界读取、手动合并与撤销、空文件、HTTP 200 内嵌错误，以及清理失败后原错误的保留。用受控响应测试中途断开、拒绝访问、无效 XML、错误范围及恢复。服务程序、私钥与测试数据均不进入扩展包。其他平台和公网服务未验证。
+验证器校验 [MinIO 测试程序](https://github.com/minio/minio/releases/tag/RELEASE.2025-09-07T16-13-09Z) 的 SHA-256。它只在外部工作目录用临时凭据、独立数据目录和测试证书启动两个回环服务。Python 独立写入示例对象并复查 xlang 的列表和字节内容。另测分片文件跨边界读取、手动合并与撤销、空文件、HTTP 200 内嵌错误，以及清理失败后原错误的保留。用受控响应测试中途断开、拒绝访问、无效 XML、错误范围及恢复。在 HTTP 和 HTTPS 上分段下载大文件，独立核对文件摘要和空文件内容。验证后自动回收工作目录，只保留候选包和小型记录。服务程序、私钥与测试数据均不进入扩展包。其他平台和公网服务未验证。

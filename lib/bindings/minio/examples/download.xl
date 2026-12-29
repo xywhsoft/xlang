@@ -1,0 +1,14 @@
+import minio
+
+// 参数顺序为访问 ID、密钥文件、回环端口、桶、键、输出文件。已有文件不覆盖。
+func main(...) as int
+    if arg.length != 7 then throw ValueError "Expected access ID, secret file, port, bucket, key and new local file" end
+    auto store = minio.Client(string(arg[1]), file.readText(string(arg[2])), "127.0.0.1", int(arg[3]), timeoutMs=60000)
+    try
+        auto saved = store.downloadFile(string(arg[4]), string(arg[5]), string(arg[6]))
+        println(saved.size)
+    finally
+        store.close()
+    end
+    return 0
+end

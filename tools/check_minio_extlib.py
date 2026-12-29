@@ -233,6 +233,12 @@ FAULTS = ["lost", "truncated", "denied", "redirect", "wrong", "malformed", "size
           "start-cleanup", "part-cleanup", "abort-cleanup", "ok%3F"]
 
 
+DOWNLOADS = ["head-limit", "head-weak", "head-wildcard", "head-multiple"]
+for scenario in ("precondition", "changed", "short", "wrong-size", "no-tag", "disconnect", "complete"):
+    DOWNLOADS.extend([f"head-{scenario}", f"{scenario}-0", f"{scenario}-3"])
+DOWNLOADS.append("complete-6")
+
+
 class BadResponse(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -294,7 +300,45 @@ class BadResponse(BaseHTTPRequestHandler):
             self.server.seen.append("lost")
         self.close_connection = True
 
+    def do_HEAD(self):
+        key = self.path.rsplit("/", 1)[1]
+        self.server.downloads.append("head-" + key)
+        tag = {"weak": 'W/"v1"', "wildcard": "*", "multiple": '"v1","v2"'}.get(key, '"v1"')
+        self.send_response(200)
+        self.send_header("Content-Length", "7")
+        self.send_header("Last-Modified", "Wed, 01 Jan 2025 00:00:00 GMT")
+        self.send_header("ETag", tag)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.end_headers()
+
+    def download(self, key):
+        bounds = {"bytes=0-2": (0, 2), "bytes=3-5": (3, 5), "bytes=6-6": (6, 6)}
+        interval = self.headers.get("Range")
+        if (self.headers.get("If-Match") != '"v1"' or interval not in bounds
+                or "host;if-match;range;" not in self.headers.get("Authorization", "")):
+            self.respond(400)
+            return
+        lo, hi = bounds[interval]
+        self.server.downloads.append(f"{key}-{lo}")
+        if lo and key == "precondition":
+            self.respond(412)
+            return
+        data = b"\x00\xffabc\x00d"[lo:hi + 1]
+        if lo and key == "short":
+            data = data[:-1]
+            hi -= 1
+        size = 8 if lo and key == "wrong-size" else 7
+        self.send_response(206)
+        self.send_header("Content-Range", f"bytes {lo}-{hi}/{size}")
+        if not lo or key != "no-tag":
+            self.send_header("ETag", '"v2"' if lo and key == "changed" else '"v1"')
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data[:-1] if lo and key == "disconnect" else data)
+
     def do_GET(self):
+        if self.headers.get("If-Match") is not None:
+            return self.download(self.path.rsplit("/", 1)[1])
         path = urllib.parse.urlsplit(self.path)
         name = path.path.rsplit("/", 1)[1]
         raw = b"ok"
@@ -322,6 +366,7 @@ class BadResponse(BaseHTTPRequestHandler):
 def faults():
     with HTTPServer(("127.0.0.1", 0), BadResponse) as peer:
         peer.seen = []
+        peer.downloads = []
         worker = threading.Thread(target=peer.serve_forever, args=(0.05,))
         worker.start()
         try:
@@ -355,8 +400,21 @@ def exercise(work, package, args):
     EXPECTED["minio"]["examples/upload.xl"] = f"{payload.stat().st_size}\n"
     runs = []
     multipart_runs = []
+    downloads, examples, fault_outputs = {}, {}, {}
+    example_body = b"Python to xlang\x00\xff"
+    EXPECTED["minio"]["examples/download.xl"] = f"{len(example_body)}\n"
 
     def prepare(case, source):
+        if source.name == "download.xl":
+            def example(mode):
+                examples[mode] = case / f"示例-{mode}.bin"
+                return [ACCESS, str(http_key), str(http_port), "readme", "读取 +.bin", str(examples[mode])]
+            return example
+        if source.name == "download_errors.xl":
+            def broken(mode):
+                fault_outputs[mode] = case / f"keep-{mode}.bin"
+                return [str(peer.server_address[1]), str(fault_outputs[mode])]
+            return broken
         if source.name == "upload.xl":
             return [ACCESS, str(http_key), str(http_port), "readme", "file/medium.bin", str(payload)]
         if source.name == "fingerprint.xl":
@@ -368,6 +426,9 @@ def exercise(work, package, args):
 
             def parts(mode):
                 multipart_runs.append(mode)
+                for scheme in ("http", "https"):
+                    name = f"{mode}-{scheme}"
+                    downloads[name] = case / f"{name}.bin"
                 return [mode, str(source_file), str(http_port), str(http_key), str(tls_port), str(tls_key), str(root)]
             return parts
         if source.name == "service.xl":
@@ -382,7 +443,7 @@ def exercise(work, package, args):
         tls_port, tls_key, root, _, _ = secure
         seed = http_key.read_text(encoding="ascii")
         request(opener, url, "/readme", seed, "PUT")
-        request(opener, url, "/readme/读取 +.bin", seed, "PUT", b"Python to xlang\x00\xff")
+        request(opener, url, "/readme/读取 +.bin", seed, "PUT", example_body)
         tests = verify(package, None, work, prepare=prepare)
         if request(opener, url, "/readme/file/medium.bin", seed) != payload.read_bytes():
             raise RuntimeError("Upload example content mismatch")
@@ -391,6 +452,17 @@ def exercise(work, package, args):
         multi = {scheme: sum(check_multipart(endpoint[3], endpoint[4], endpoint[1], mode, source_file)
                              for mode in multipart_runs)
                  for scheme, endpoint in [("http", plain), ("https", secure)]}
+    if set(examples) != {"jit", "aot"} or any(p.read_bytes() != example_body for p in examples.values()):
+        raise RuntimeError("Downloaded example differs from independent source")
+    if peer.downloads != DOWNLOADS * 2 or set(fault_outputs) != {"jit", "aot"}:
+        raise RuntimeError(f"Unexpected conditional range requests: {peer.downloads}")
+    if any(p.read_bytes() != b"\x00\xffabc\x00d" for p in fault_outputs.values()) or list(work.rglob("minio-*.tmp")):
+        raise RuntimeError("Download not committed or temporary files left after failure")
+    hashes = {name: sha(p) for name, p in downloads.items()}
+    if len(hashes) != 4 or set(hashes.values()) != {sha(source_file)}:
+        raise RuntimeError("Downloaded data differs from multipart input")
+    if any(p.with_name(p.stem + "-empty.bin").read_bytes() for p in downloads.values()):
+        raise RuntimeError("Expected empty download")
     if multipart_runs != ["jit", "aot"] or multi != {"http": 6, "https": 6}:
         raise RuntimeError("Missing multipart verification")
     if peer.seen != FAULTS * 2 or runs != ["jit", "aot"] or counts != {"http": 4, "https": 4}:
@@ -399,6 +471,8 @@ def exercise(work, package, args):
                    "readBackObjects": counts, "roundTripBytes": payload.stat().st_size, "roundTripSha256": sha(payload),
                    "multipart": {"readBackObjects": multi, "fileBytes": source_file.stat().st_size,
                                  "fileSha256": sha(source_file), "partBytes": 5242880, "parts": 4},
+                   "downloads": {"files": hashes, "chunkBytes": 4194304, "exampleSha256": sha(examples["jit"]),
+                                 "scriptedRequestsPerMode": DOWNLOADS},
                    "scriptedRequestsPerMode": FAULTS}
 
 
@@ -439,6 +513,7 @@ def main():
                    "Python SigV4 upload, independent list and readback, binary round trips, HEAD and byte ranges",
                    "bucket lifecycle, overwrite, URL-encoded keys, prefix pagination, missing and empty objects",
                    "multipart HTTP and TLS, range crossing part boundary, manual completion and abort, empty file",
+                   "conditional range-to-file downloads, atomic publish, ETag and length drift, interrupted transfer",
                    "independent full readback, no pending uploads, embedded errors and failed cleanup",
                    "invalid XML, sizes, range and token, redirects, truncated body and lost PUT without retry"],
     }

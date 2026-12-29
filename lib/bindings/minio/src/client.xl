@@ -75,14 +75,14 @@ export class Client
         end
     end
 
-    private func request(string verb, string path, int expected, bytes body=b"", string query="", string mime="", string interval="", bool missing=false) as Reply
+    private func request(string verb, string path, int expected, bytes body=b"", string query="", string mime="", string interval="", bool missing=false, string ifMatch="") as Reply
         auto engine = self.engine
         auto resolver = self.resolver
         if engine == null then throw RuntimeError "MinIO client is closed" end
         if resolver == null then throw RuntimeError "MinIO client is closed" end
         if body.length > 16777216 then throw ValueError "MinIO object exceeds 16 MiB" end
         if mime != "" then printable(mime, 255) end
-        string fields = signRequest(self.access, self.secret, self.region, self.authority, verb, path, query, body, mime, interval)
+        string fields = signRequest(self.access, self.secret, self.region, self.authority, verb, path, query, body, mime, interval, ifMatch)
         fields += "Connection: close\r\nContent-Length: " + string(body.length) + "\r\n"
         if query != "" then path += "?" + query end
         auto wire = Buffer(Http1.requestHead(verb, path, HttpHeaders.parse(fields)))
@@ -229,21 +229,72 @@ export class Client
     end
 
     func getRange(string bucket, string key, int offset, int count) as bytes
+        return self.readRange(bucket, key, offset, count)
+    end
+
+    private func readRange(string bucket, string key, int offset, int count, string etag="", int total=-1) as bytes
         if offset < 0 or count < 1 or count > 16777216 or offset > 9223372036854775807 - (count - 1)
             throw ValueError "Invalid MinIO range"
         end
         string interval = "bytes=" + string(offset) + "-" + string(offset + (count - 1))
-        auto reply = self.request("GET", objectPath(bucket, key), 206, interval=interval)
+        auto reply = self.request("GET", objectPath(bucket, key), 206, interval=interval, ifMatch=etag)
         if reply.body.length < 1 or reply.body.length > count then throw IOError "Unexpected MinIO range size" end
         string span = "bytes " + string(offset) + "-" + string(offset + (reply.body.length - 1)) + "/"
         string rangeHeader = reply.header("Content-Range")
         if not rangeHeader.startsWith(span) then throw IOError "Unexpected MinIO content range" end
         int size = decimalSize(string.slice(rangeHeader, span.length))
+        if total >= 0
+            if size != total or reply.body.length != count or reply.header("ETag") != etag
+                throw IOError "MinIO object changed during download"
+            end
+        end
         int available = size - offset
         if available < reply.body.length or (reply.body.length < count and available != reply.body.length)
             throw IOError "Unexpected MinIO range end"
         end
         return reply.body
+    end
+
+    // 分段请求都绑定到同一个 ETag，全部写完并关闭后才发布目标文件。
+    func downloadFile(string bucket, string key, string filename, bool overwrite=false,
+                      int chunkSize=8388608, int maxBytes=9223372036854775807) as ObjectInfo
+        if filename == "" or filename.contains("\0") then throw ValueError "Invalid download path" end
+        if chunkSize < 1 or chunkSize > 16777216 or maxBytes < 0 then throw ValueError "Invalid MinIO download limits" end
+        string target = path.abs(filename)
+        if not overwrite and file.exists(target) then throw IOError "Download target already exists" end
+        auto info = self.statObject(bucket, key)
+        if info.size > maxBytes then throw ValueError "MinIO object exceeds download limit" end
+        checkDownloadTag(info.etag)
+        auto output = file.temp(path.dir(target), "minio-", ".tmp")
+        string staging = output.tempPath
+        bool kept = false
+        bool published = false
+        try
+            if info.size == 0
+                auto empty = self.request("GET", objectPath(bucket, key), 200, ifMatch=info.etag)
+                if empty.body.length != 0 or empty.header("ETag") != info.etag
+                    throw IOError "MinIO object changed during download"
+                end
+            end
+            int offset = 0
+            while offset < info.size
+                int take = info.size - offset
+                if take > chunkSize then take = chunkSize end
+                bytes piece = self.readRange(bucket, key, offset, take, info.etag, info.size)
+                if output.writeAll(piece) != take then throw IOError "Short MinIO file write" end
+                offset += take
+            end
+            kept = output.keep()
+            if not kept or not output.close() then throw IOError "Cannot finish MinIO download" end
+            if not file.move(staging, target, overwrite) then throw IOError "Cannot publish MinIO download" end
+            published = true
+            return info
+        finally
+            if not published
+                output.close()
+                if kept and file.exists(staging) then file.delete(staging) end
+            end
+        end
     end
 
     func objectExists(string bucket, string key) as bool
@@ -270,6 +321,18 @@ export class Client
         query += "encoding-type=url&list-type=2&max-keys=" + string(limit) + "&prefix=" + codec.percentEncode(prefix)
         auto reply = self.request("GET", "/" + bucket, 200, query=query)
         return parsePage(reply.body, bucket, prefix, token, limit)
+    end
+end
+
+// If-Match 必须是单个带双引号的强实体标签，拒绝通配符、列表和弱标签。
+func checkDownloadTag(string tag)
+    int length = string.byteLen(tag)
+    if length < 3 or length > 1024 or not tag.startsWith("\"") or not tag.endsWith("\"")
+        throw IOError "Expected a quoted MinIO ETag"
+    end
+    bytes raw = string.bytes(tag)
+    for i in range(1, length - 1)
+        if raw[i] < 33 or raw[i] > 126 or raw[i] == 34 then throw IOError "Invalid MinIO ETag" end
     end
 end
 

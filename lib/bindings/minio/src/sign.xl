@@ -20,7 +20,7 @@ func printable(string field, int limit)
 end
 
 // 只接收由客户端构造的规范路径、排序过的查询串和受检查的字段。
-func signRequest(string access, string secret, string region, string host, string verb, string path, string query, bytes body, string mime, string interval) as string
+func signRequest(string access, string secret, string region, string host, string verb, string path, string query, bytes body, string mime, string interval, string ifMatch="") as string
     time utc = time.nowUTC()
     string date = time.format(utc, "%Y%m%d")
     string stamp = time.format(utc, "%Y%m%dT%H%M%SZ")
@@ -33,6 +33,10 @@ func signRequest(string access, string secret, string region, string host, strin
     end
     headers += "host:" + host + "\n"
     names += "host;"
+    if ifMatch != ""
+        headers += "if-match:" + ifMatch + "\n"
+        names += "if-match;"
+    end
     if interval != ""
         headers += "range:" + interval + "\n"
         names += "range;"

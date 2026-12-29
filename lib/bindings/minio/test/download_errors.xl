@@ -1,0 +1,35 @@
+import minio
+
+func main(...) as int
+    auto client = minio.Client("fixture", "testing-only", "127.0.0.1", int(arg[1]))
+    string pathName = string(arg[2])
+    try
+        assert file.writeBytesAtomic(pathName, b"keep")
+        try
+            client.downloadFile("items", "no-request", pathName)
+            assert false, "overwrite needs permission"
+        catch IOError problem
+        end
+        try
+            client.downloadFile("items", "limit", pathName, true, maxBytes=6)
+            assert false, "file exceeds limit"
+        catch ValueError problem
+        end
+        assert file.readBytes(pathName) == b"keep"
+        for key in ["weak", "wildcard", "multiple", "precondition", "changed", "short", "wrong-size", "no-tag", "disconnect"]
+            try
+                client.downloadFile("items", key, pathName, true, chunkSize=3)
+                assert false, "accepted broken download " + key
+            catch IOError problem
+                if key == "precondition" then assert problem.message.contains("412") end
+            end
+            assert file.readBytes(pathName) == b"keep"
+        end
+        auto complete = client.downloadFile("items", "complete", pathName, true, chunkSize=3, maxBytes=7)
+        assert complete.size == 7 and complete.etag == "\"v1\""
+        assert file.readBytes(pathName) == b"\x00\xffabc\x00d"
+    finally
+        client.close()
+    end
+    return 0
+end

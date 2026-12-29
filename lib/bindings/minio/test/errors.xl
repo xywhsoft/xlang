@@ -72,6 +72,25 @@ func main(...) as int
         assert false, "empty ETag"
     catch ValueError problem
     end
+    for size in [0, -1, 16777217, 4294967297]
+        try
+            client.downloadFile("valid", "item", "unused", chunkSize=size)
+            assert false, "invalid chunk size"
+        catch ValueError problem
+        end
+    end
+    for name in ["", "a\0b"]
+        try
+            client.downloadFile("valid", "item", name)
+            assert false, "invalid download path"
+        catch ValueError problem
+        end
+    end
+    try
+        client.downloadFile("valid", "item", "unused", maxBytes=-1)
+        assert false, "negative size limit"
+    catch ValueError problem
+    end
     client.close()
     client.close()
     try

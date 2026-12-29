@@ -18,6 +18,10 @@ func exercise(int port, string secret, string cert, string mode, string source)
         assert client.getRange(bucket, key, 5242878, 5) == b"\xfe\xff\x11\x12\x13"
         assert client.getRange(bucket, key, 17825792, 8) == b"\x00\xffxyz"
 
+        string local = mode + "-http"
+        if cert != "-" then local = mode + "-https" end
+        auto copy = client.downloadFile(bucket, key, local + ".bin", chunkSize=4194304, maxBytes=17825797)
+        assert copy.etag == tag and copy.size == info.size
         string id = client.startMultipart(bucket, "cancel")
         client.uploadPart(bucket, "cancel", id, 1, b"unused")
         client.abortMultipart(bucket, "cancel", id)
@@ -32,6 +36,8 @@ func exercise(int port, string secret, string cert, string mode, string source)
         string empty = client.uploadFile(bucket, "empty", "empty.bin")
         assert empty == client.statObject(bucket, "empty").etag
         assert client.getObject(bucket, "empty") == b""
+        auto zero = client.downloadFile(bucket, "empty", local + "-empty.bin", maxBytes=0)
+        assert zero.size == 0 and zero.etag == empty
     finally
         client.close()
     end
