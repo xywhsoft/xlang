@@ -62,6 +62,31 @@ def source_archive(sources, contents):
     return b64encode(archive.getvalue()).decode("ascii")
 
 
+# Use the same short, local programs as docs/xrt-quick-start.md. Earlier
+# compatible kits may only include the original first exercise of a package.
+QUICK_START = {
+    "xacme": "find_provider",
+    "xhttp": "append_query_safely",
+    "xmail": "inspect_message",
+    "xws-client": "check_subprotocol",
+    "xws-server": "check_subprotocol",
+}
+
+
+def starter_paths(programs):
+    selected = []
+    for name, (stem, _) in sorted(CASES.items()):
+        folder = f"extlibs/{name}/examples/"
+        original = folder + stem + ".xl"
+        choice = folder + QUICK_START.get(name, stem) + ".xl"
+        if choice not in programs:
+            choice = original
+        if choice not in programs or programs[choice] is None:
+            raise ValueError(f"missing runnable starter for {name}")
+        selected.append(choice)
+    return selected
+
+
 def collect(stage, catalog, platform):
     checks = read(stage / "report.json")
     sdk = stage / platform
@@ -111,7 +136,7 @@ def collect(stage, catalog, platform):
         sources = example_sources(path.removeprefix("extlibs/"), includes)
         bundles[path] = [sources, source_archive(sources, contents)]
     return dict(revision=checks["revision"], platform=platform, imports=imports, examples=examples,
-                symbols=symbols, bundles=bundles)
+                symbols=symbols, bundles=bundles, starters=starter_paths(programs))
 
 
 def render(template, data):

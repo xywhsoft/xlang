@@ -42,6 +42,28 @@ async function check(browser, url, host, width) {
     assert.ok(await page.locator('#view').evaluate(el => el.scrollWidth <= el.clientWidth));
     assert.ok((await page.locator('#version').textContent()).includes(index));
   }
+  const starters = page.getByRole('button', { name: '每包一例' });
+  await starters.click();
+  assert.equal(await starters.getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#list button').count(), 25);
+  const packages = await page.locator('#list small').allTextContents();
+  assert.equal(new Set(packages.map(label => label.split('  ·  ')[0])).size, 25);
+  await page.locator('#pkg').selectOption('xhttp');
+  assert.equal(await page.locator('#list button').count(), 1);
+  const starter = await page.locator('#view h1').textContent();
+  if (starter === 'append_query_safely.xl') {
+    await search.fill('accepted 13 20');
+    await verify(original, 'extlibs/xhttp/examples/' + starter);
+  }
+  await search.fill('missing-quick-start-no-match');
+  assert.equal(await page.locator('#list button').count(), 0);
+  await page.locator('#reset').click();
+  assert.equal(await page.locator('#list button').count(), 25);
+  await page.locator('#api').click();
+  assert.equal(await starters.getAttribute('aria-pressed'), 'false');
+  await page.locator('#demos').click();
+  assert.equal(await page.locator('#list button').count(), 50);
+
   const path = 'extlibs/xhttp/examples/query_buffer.xl';
   await search.fill(path);
   await verify(original, path);

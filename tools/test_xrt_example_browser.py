@@ -8,7 +8,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
-from xrt_example_browser import declarations, digest, render, source_archive
+from check_xrt_sample_runs import CASES
+from xrt_example_browser import QUICK_START, declarations, digest, render, source_archive, starter_paths
 
 
 class BrowserTests(unittest.TestCase):
@@ -31,6 +32,31 @@ class BrowserTests(unittest.TestCase):
 
     def check(self):
         return declarations(self.sdk, self.catalog, ["xmail"])
+
+    def test_starters_match_the_printed_guide_and_fall_back_for_older_kits(self):
+        original = {f"extlibs/{name}/examples/{stem}.xl": output
+                    for name, (stem, output) in CASES.items()}
+        self.assertEqual(starter_paths(original), sorted(original, key=lambda path: path.split("/")[1]))
+        programs = dict(original)
+        for name, stem in QUICK_START.items():
+            programs[f"extlibs/{name}/examples/{stem}.xl"] = "output"
+        guide = (Path(__file__).resolve().parents[1] / "docs/xrt-quick-start.md").read_text(encoding="utf8")
+        paths = starter_paths(programs)
+        self.assertEqual(len(paths), 25)
+        self.assertEqual({p.split("/")[1] for p in paths}, set(CASES))
+        for path in paths:
+            self.assertEqual(guide.count(f"[`{path}`]"), 1)
+
+    def test_starters_reject_missing_or_helper_sources(self):
+        programs = {f"extlibs/{name}/examples/{stem}.xl": output
+                    for name, (stem, output) in CASES.items()}
+        path = next(iter(programs))
+        programs[path] = None
+        with self.assertRaisesRegex(ValueError, "missing runnable starter"):
+            starter_paths(programs)
+        del programs[path]
+        with self.assertRaisesRegex(ValueError, "missing runnable starter"):
+            starter_paths(programs)
 
     def test_matching_declarations_and_overloads(self):
         self.catalog["entries"].append(dict(self.method, id="overload", signature="xmail.read(int n)"))

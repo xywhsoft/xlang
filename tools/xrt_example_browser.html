@@ -17,7 +17,7 @@ input,select,button{font:inherit;color:inherit;background:white;border:1px solid
 input{flex:1;min-width:180px}select{min-width:180px}button{cursor:pointer;line-height:1.5}
 button:hover:not(:disabled){background:#eaf4f0}button:disabled{cursor:default;opacity:.5}
 :focus-visible{outline:3px solid #288179;outline-offset:2px}
-.tabs{gap:0}.tabs button:first-child{border-radius:7px 0 0 7px}.tabs button+button{border-radius:0 7px 7px 0;border-left:0}
+.tabs{gap:0}.tabs button:first-child{border-radius:7px 0 0 7px}.tabs button+button{border-radius:0;border-left:0}.tabs button:last-child{border-radius:0 7px 7px 0}
 .tabs [aria-pressed=true],.tabs [aria-pressed=true]:hover:not(:disabled){background:var(--teal);color:white;border-color:var(--teal)}
 .layout{display:grid;grid-template-columns:minmax(290px,30%) minmax(0,1fr);gap:18px;margin-top:17px}
 aside,article{background:white;border:1px solid var(--line);border-radius:12px;min-width:0}
@@ -50,11 +50,14 @@ nav{gap:8px}input{flex-basis:100%;order:-1}select{min-width:0;flex:1}
 aside{height:auto;max-height:31dvh;min-height:0}article{margin-top:12px;height:auto;min-height:240px;padding:15px}
 header b{font-size:19px}pre{font-size:13px}footer{font-size:12px}
 }
+@media(max-width:560px){
+.tabs{flex-basis:100%}.tabs button{flex:1 0 auto;padding-inline:8px}
+}
 </style>
 <header><span class="logo">xl</span><b>XRT 扩展手册</b><span id="totals"></span></header>
 <main>
 <nav aria-label="查找内容">
-<div class="tabs"><button id="demos">范例</button><button id="api">接口</button></div>
+<div class="tabs"><button id="demos">范例</button><button id="starters">每包一例</button><button id="api">接口</button></div>
 <select id="pkg" aria-label="扩展包"><option value="">全部扩展包</option></select>
 <input type="search" id="q" aria-label="搜索" autocomplete="off">
 <button id="reset">重置</button>
@@ -82,14 +85,17 @@ $('version').textContent='xlang  /  XRT '+data.revision.slice(0,8)+'  /  索引�
 const examples=data.examples.map(([pkg,path,order,description,output,source])=>({
  pkg,path,order,description,output,source,title:pathName(path),
  note:output===null?'辅助源码':order?'入门 '+order:'范例',
- terms:[pkg,path,description,source].join(' ').toLowerCase()
+ terms:[pkg,path,description,output,source].join(' ').toLowerCase()
 })).sort((a,b)=>(a.order||9)-(b.order||9)||a.pkg.localeCompare(b.pkg)||a.path.localeCompare(b.path));
+const starters=new Set(data.starters??examples.filter(item=>item.order===1).map(item=>item.path));
+const firstExamples=examples.filter(item=>item.output!==null&&starters.has(item.path))
+ .sort((a,b)=>a.pkg.localeCompare(b.pkg));
 const sourceText=new Map(examples.map(item=>[item.path,item.source]));
 const symbols=data.symbols.map(([pkg,title,kind,signature,path,line])=>({
  pkg,title,kind,signature,path,line,note:types[kind]||kind,
  terms:[title,signature,types[kind]].join(' ').toLowerCase()
 }));
-let isApi=false,results=[],cursor=0;
+let isApi=false,isStarter=false,results=[],cursor=0;
 const size=50;
 const host=navigator.userAgentData?.platform||navigator.platform||'';
 let target=/^Win/i.test(host)?'win_x64':/^Linux/i.test(host)?'linux_x64':data.platform;
@@ -199,15 +205,17 @@ function draw(){
 }
 function filter(){
  const pkg=$('pkg').value,terms=$('q').value.trim().toLowerCase().split(/\s+/);
- results=(isApi?symbols:examples).filter(item=>(!pkg||item.pkg===pkg)&&terms.every(term=>item.terms.includes(term)));
+ results=(isApi?symbols:isStarter?firstExamples:examples).filter(item=>(!pkg||item.pkg===pkg)&&terms.every(term=>item.terms.includes(term)));
  cursor=0;draw();
 }
-function switchTab(api){
- isApi=api;
- $('api').setAttribute('aria-pressed',String(api));$('demos').setAttribute('aria-pressed',String(!api));
- $('q').placeholder=api?'搜索接口名、类型或声明':'搜索文件名、源码或入门说明';
+function switchTab(api,starter=false){
+ isApi=api;isStarter=starter;
+ $('starters').setAttribute('aria-pressed',String(starter));
+ $('api').setAttribute('aria-pressed',String(api));$('demos').setAttribute('aria-pressed',String(!api&&!starter));
+ $('q').placeholder=api?'搜索接口名、类型或声明':'搜索文件名、源码、说明或预期输出';
  filter();
 }
+$('starters').onclick=()=>switchTab(false,true);
 $('api').onclick=()=>switchTab(true);$('demos').onclick=()=>switchTab(false);
 $('prev').onclick=()=>{cursor-=size;draw()};$('next').onclick=()=>{cursor+=size;draw()};
 $('q').oninput=filter;$('pkg').onchange=filter;
