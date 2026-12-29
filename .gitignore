@@ -1104,6 +1104,7 @@
 !/dev/release-materials/provenance/mqtt-redis-retirement-20261226.json
 !/dev/release-materials/provenance/extlib-maintenance-com-memcached-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-text-20261227.json
+!/dev/release-materials/provenance/extlib-maintenance-mobile-resources-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-native-retirement-cleanup-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-plist-windows-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-totp-guard-20261229.json

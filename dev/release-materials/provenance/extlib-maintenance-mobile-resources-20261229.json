@@ -1,0 +1,184 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64, linux_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "before": "9e3ba617127f02b333934f36566229fd0e303488c70c1a640ac91a233e6eeb39",
+  "after": "41357f0f237bee97cb5b4c1beeedbdef1b77e61cc191164c8606eabbe3b9bd4c",
+  "changed": {
+    "lib/bindings/mobile/src/mobile.xl": [
+      "6842280fbdb161812ddb324decfba31952cd7c5f19a4b7d7347d8d76b9746055",
+      "eadc6813de6c8254970ba86d3bda0348bee9e5f375bf7a3d035c64194de6b859"
+    ],
+    "lib/bindings/mobile/test/smoke.xl": [
+      "d3f6b14ba66bd05e8c366dbcb63f5fc92e0b42bb2bd09d23cf35467c9378087a",
+      "d5f394485d518ed100d76cc0776574532cedba9da265fdc9cd19f96333639945"
+    ]
+  },
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/mobile",
+  "commit": "efece17990149fdb01745ff5242a2da22d226e31",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "beforeAssertion": {
+    "seconds": 2.75,
+    "exit": 1,
+    "log": "9353b69878294c2a2904674e0c95206f4ff2745347e637cceb2283561de1b1f3"
+  },
+  "windows": {
+    "source": {
+      "smoke-jit": {
+        "seconds": 2.25,
+        "exit": 0,
+        "log": "fa31689dcf714df3547c181ecbdeb3ef14d2f34c727f9f8e597f86f3553b91f6"
+      },
+      "smoke-check": {
+        "seconds": 0.937,
+        "exit": 0,
+        "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+      },
+      "smoke-build": {
+        "seconds": 3.61,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "smoke-run": {
+        "seconds": 0.546,
+        "exit": 0,
+        "log": "fa31689dcf714df3547c181ecbdeb3ef14d2f34c727f9f8e597f86f3553b91f6"
+      },
+      "resources-check": {
+        "seconds": 1.36,
+        "exit": 0,
+        "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+      },
+      "resources-build": {
+        "seconds": 3.469,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "resources-run": {
+        "seconds": 0.796,
+        "exit": 0,
+        "log": "839ee570371e6c2c5d6eaf648a255569a5daed5d732ba6e85195f158fd9fa9ac"
+      }
+    },
+    "installed": {
+      "smoke-jit": {
+        "seconds": 1.875,
+        "exit": 0,
+        "log": "fa31689dcf714df3547c181ecbdeb3ef14d2f34c727f9f8e597f86f3553b91f6"
+      },
+      "smoke-check": {
+        "seconds": 0.922,
+        "exit": 0,
+        "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+      },
+      "smoke-build": {
+        "seconds": 3.515,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "smoke-run": {
+        "seconds": 1.031,
+        "exit": 0,
+        "log": "fa31689dcf714df3547c181ecbdeb3ef14d2f34c727f9f8e597f86f3553b91f6"
+      },
+      "resources-check": {
+        "seconds": 0.782,
+        "exit": 0,
+        "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+      },
+      "resources-build": {
+        "seconds": 3.406,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "resources-run": {
+        "seconds": 0.453,
+        "exit": 0,
+        "log": "839ee570371e6c2c5d6eaf648a255569a5daed5d732ba6e85195f158fd9fa9ac"
+      }
+    }
+  },
+  "catalog": {
+    "catalog": "ab70d41aeb87b4c819173642ece1ad48bb4022dfa86a619928fff55151689acb",
+    "index": "ff8089cf458739f07acc867bf95e0d33a625839a12466165519c518e802c0a49",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/mobile/src/mobile.xl"
+    ]
+  },
+  "linux": {
+    "environment": "Offline QEMU Linux x64. Installed Windows compiler, Clang linux_x64 target and common portable package. Both ELF programs ran in /tmp.",
+    "builds": {
+      "linux-cli-smoke": {
+        "source": "d5f394485d518ed100d76cc0776574532cedba9da265fdc9cd19f96333639945",
+        "package": "41357f0f237bee97cb5b4c1beeedbdef1b77e61cc191164c8606eabbe3b9bd4c",
+        "plan": "6395cd4ed9ce631c672c94e7d941a8d639db1da7a9492e22b077c832fa07cdc3",
+        "binary": "cb1358b688a5a4c90f1e38f89d92863747565ed298195dc81d93815f61f76030",
+        "build": {
+          "seconds": 78.375,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "linux-cli-resources": {
+        "source": "ca5dd59a48f5c5d42dc421721adb1f3d4311d5d0d258a499664d7c75e3c0f2c8",
+        "package": "41357f0f237bee97cb5b4c1beeedbdef1b77e61cc191164c8606eabbe3b9bd4c",
+        "plan": "809cf8ae63f8da0dbbc9221b2e5a8c7951b6db3a2b7095e0a49874356cba087f",
+        "binary": "7f24d515913043e15c58cc82e81323e0af47400188ef7cc72e897febc46c8a65",
+        "build": {
+          "seconds": 75.11,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "launcher": "c602b6da67f9a05226103b97d9c52519debde1d9e65ef5bea1d3e07aa65527a4",
+    "manifest": "0a3a16c85a9e7542cced6a229293cd78fbf5d1c4470e626dad0174dc8ffa1764",
+    "script": "aeed47d4b88eb70889a6c0c0032e15711f52a3e9d823147191196155e1de4a42",
+    "initrd": "e17bb7a64da01d98fbd0dad682cc8bf18fb13226b83968cba31379384cefdb34",
+    "start": "2026-12-29 12:46:41.459036",
+    "exit": 0,
+    "log": "5eeda1630355d2fca11f018ede6f6414671f6c7da03b9d86dc3ece04d4d292dd",
+    "end": "2026-12-29 12:49:27.607915",
+    "olderSDK": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "olderProbe": "Isolated guest SDK did not recognize app during the native JIT smoke check. Only cross-built ELF execution is verified here."
+  },
+  "jvm": {
+    "inputs": {
+      "tools/check_mobile_activity.py": "ee573f401dc082af89c7839ea54e4b63324e0a1186e9d77e5eb3b131f2ac1a4f",
+      "tools/stage_mobile.py": "e109a0aa7519d44d0e9aef1fbbea3ba9727281411230a1844a4bf475cc6084bd",
+      "lib/bindings/mobile/native/mobile.c": "2bd4894cb6b5df0241c3ec99b697b00e4274e48494d551804cb601999e8fea80",
+      "test/android/mobile/bridge.c": "3be730c286e3a59cbaa910906642bd65d5f7cb96aa42d9607141c2e1bb7e7391",
+      "test/android/mobile/HostTest.java": "811651abecd114e42641e36e9892a595ba38c944593c6a2a328c5b4327c329b0",
+      "tools/android/mobile/MobileActivity.java": "1939de36597419cebd9d02629ebda924aa9f99b5fbdc1a1d3ee3189814a62d18",
+      "tools/android/mobile/MobileHost.java": "9c2090285588433d240594b287a6e7f86aa28ad878981f12fc70605d8d373bde",
+      "release/win_x64/toolchains/apk/java/bin/java.exe": "e3a4ac2d703a32c093e801ae4ddaaa90e3c6c279632bb2ee1682bc2db77fade2",
+      "release/win_x64/toolchains/targets/android_arm64/sysroot/usr/include/jni.h": "5df9074457c041b372f2c68ff646d6e8600cd673a223885e8df21c44c94ec667",
+      "ecj.jar": "01f5a92ac19bb2b3bf85e295a68f2c73c264369109158b566ce9b490af982948"
+    },
+    "run": {
+      "seconds": 10.031,
+      "exit": 0,
+      "log": "8b309e21ee514c8edf5e201692ba2fe35a295f21443c8e18e9e5b1d072fbc5f2"
+    },
+    "scope": "Activity and JNI bridge ran against the host test framework with Android calls substituted."
+  },
+  "scope": "Validate every path component before looking for a missing file. Three malformed suffixes and one valid suffix after a missing directory. Independent desktop programs also read non-ASCII names and emoji and reject a one-byte limit.",
+  "limits": "No Android device, emulator or real permission and document chooser interaction. SDK package resolution and APK verification are separate checks."
+}

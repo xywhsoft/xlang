@@ -1032,7 +1032,7 @@
     },
     {
       "path": "release/win_x64/extlibs/mobile/src/mobile.xl",
-      "sha256": "6842280fbdb161812ddb324decfba31952cd7c5f19a4b7d7347d8d76b9746055"
+      "sha256": "eadc6813de6c8254970ba86d3bda0348bee9e5f375bf7a3d035c64194de6b859"
     },
     {
       "path": "release/win_x64/extlibs/mobile/xlang.package.json",
@@ -231547,7 +231547,7 @@
       "version": "1.0.0",
       "requiredImport": "mobile",
       "source": "release/win_x64/extlibs/mobile/src/mobile.xl",
-      "sourceLine": 123,
+      "sourceLine": 127,
       "sections": [
         "package:mobile"
       ]
@@ -231583,7 +231583,7 @@
       "version": "1.0.0",
       "requiredImport": "mobile",
       "source": "release/win_x64/extlibs/mobile/src/mobile.xl",
-      "sourceLine": 131,
+      "sourceLine": 135,
       "sections": [
         "package:mobile"
       ]
@@ -815196,7 +815196,7 @@
       "release/win_x64/extlibs/mnn/src/mnn.xl": "08a49cab2b8595435c8489ddea14a2053c22c83c23cb71a26eea62d246b1f563",
       "release/win_x64/extlibs/mnn/xlang.package.json": "798830fc035212191fd3209f0610e036a9c5532fb545359841db3c28da21673e",
       "release/win_x64/extlibs/mobile/README.md": "efb8a3ed91683c31d34062b5783d9e25717f8690f12d1754ece5c5ea957c179d",
-      "release/win_x64/extlibs/mobile/src/mobile.xl": "6842280fbdb161812ddb324decfba31952cd7c5f19a4b7d7347d8d76b9746055",
+      "release/win_x64/extlibs/mobile/src/mobile.xl": "eadc6813de6c8254970ba86d3bda0348bee9e5f375bf7a3d035c64194de6b859",
       "release/win_x64/extlibs/mobile/xlang.package.json": "b4a42772125cfcc7d5f0b2c2fa5236d086eb37aff99a3349846deea319875e99",
       "release/win_x64/extlibs/modbus/README.md": "34eef67af6625b4a6077416da2156d662b6fbb3769401895205eb9bb522b8272",
       "release/win_x64/extlibs/modbus/src/modbus.xl": "050053201e8787028cdfdebfc0ef62a3c8803e7cdc1912eed8c4dc6ab01e23fd",

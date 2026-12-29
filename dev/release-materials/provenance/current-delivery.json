@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localMobileResources": {
+    "date": "2026-12-29",
+    "platform": "win_x64, linux_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-mobile-resources-20261229.json",
+    "provenanceSha256": "18560f07c94229e05b651704fb5ce8609d19d4f4f3543895306a932a74abf7eb",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localNativeRetirementCleanup": {
     "date": "2026-12-29",
     "platform": "win_x64",

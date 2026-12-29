@@ -94,12 +94,16 @@ export func resourcePath(string name) as string
     if not __mobileValid(name) or string.contains(name, "\\") or string.contains(name, ":") or string.startsWith(name, "/") or string.endsWith(name, "/") or string.contains(name, "//")
         throw ValueError "Expected a relative resource name"
     end
-    auto resolved = app.resourceDir()
-    int kind = 0
-    for segment in string.split(name, "/")
+    // Validate the entire name before looking up any component.
+    auto segments = string.split(name, "/")
+    for segment in segments
         if segment == "" or segment == "." or segment == ".." or string.endsWith(segment, ".") or string.endsWith(segment, " ")
             throw ValueError "Invalid resource component"
         end
+    end
+    auto resolved = app.resourceDir()
+    int kind = 0
+    for segment in segments
         resolved = path.join(resolved, segment)
         if not path.exists(resolved)
             return ""
