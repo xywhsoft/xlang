@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localPlistWindows": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-plist-windows-20261229.json",
+    "provenanceSha256": "f73dc9d7cb2bd2e329a26f6d8d8f19f56bdd34bb5bbe4cf57b447db3c839bfe8",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localTotpGuard": {
     "date": "2026-12-29",
     "platform": "win_x64",
