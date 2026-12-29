@@ -1,0 +1,127 @@
+import dataframe
+
+// 重复时刻保留原始输入顺序。等距时选过去，禁止精确匹配时跳过全部同刻记录。
+auto left = dataframe.Frame(["t"])
+for t in ["+10"," 11 ","9","12","13","8"]
+    left.append([t])
+end
+left.appendNullable([null])
+auto right = dataframe.Frame(["t","v"])
+right.append(["12","c"])
+right.append(["10","a"])
+right.appendNullable([null,"x"])
+right.append(["10","b"])
+right.append(["12","d"])
+
+auto backward = left.asOfJoin(right,"t")
+assert string.join(backward.columns(),",") == "t,t_right,v"
+assert string.join(backward.column("v","-"),"") == "bb-dd--"
+assert string.join(left.asOfJoin(right,"t",direction="forward").column("v","-"),"") == "acac-a-"
+assert string.join(left.asOfJoin(right,"t",direction="nearest").column("v","-"),"") == "bbadda-"
+assert string.join(left.asOfJoin(right,"t",allowExact=false).column("v","-"),"") == "-b-bd--"
+assert string.join(left.asOfJoin(right,"t",direction="forward",allowExact=false).column("v","-"),"") == "cca--a-"
+assert string.join(left.asOfJoin(right,"t",direction="nearest",allowExact=false).column("v","-"),"") == "cbabda-"
+assert string.join(left.asOfJoin(right,"t",direction="nearest",tolerance=1).column("v","-"),"") == "bbadd--"
+assert string.join(left.asOfJoin(right,"t",tolerance=0).column("v","-"),"") == "b--d---"
+assert left.asOfJoin(right,"t",tolerance=0,allowExact=false).isMissing(0,"t_right")
+assert left.count() == 7 and right.count() == 5 and right.value(0,"v") == "c"
+assert left.asOfJoin(dataframe.Frame(["t","v"]),"t").isMissing(2,"t_right")
+assert dataframe.Frame(["t"]).asOfJoin(right,"t").count() == 0
+
+// 两端相距 2^64-1，跨零距离和超过浮点数精确范围的时间必须按整数处理。
+auto extremes = dataframe.Frame(["t"])
+extremes.append(["-1"])
+extremes.append(["0"])
+extremes.append(["9223372036854775807"])
+extremes.append(["-9223372036854775808"])
+auto limits = dataframe.Frame(["t","v"])
+limits.append(["-9223372036854775808","L"])
+limits.append(["9223372036854775807","H"])
+assert string.join(extremes.asOfJoin(limits,"t",direction="nearest").column("v"),"") == "LHHL"
+auto restricted = extremes.asOfJoin(limits,"t",tolerance=9223372036854775807,allowExact=false)
+assert string.join(restricted.column("v","-"),"") == "L---"
+assert extremes.asOfJoin(limits,"t",allowExact=false).value(2,"v") == "L"
+assert extremes.asOfJoin(limits,"t",direction="forward",allowExact=false).value(3,"v") == "H"
+
+auto probes = dataframe.Frame(["g","t"])
+probes.append(["","9007199254740992"])
+probes.appendNullable([null,"9007199254740993"])
+probes.append(["a\0b","9007199254740993"])
+auto events = dataframe.Frame(["g","start","v"])
+events.append(["","9007199254740993","future"])
+events.append(["","9007199254740991","prior"])
+events.appendNullable([null,"9007199254740993","invalid"])
+events.append(["a","9007199254740993","short"])
+events.append(["a\0b","9007199254740993","exact"])
+auto matches = probes.asOfJoin(events,"t","start",["g"])
+assert string.join(matches.columns(),",") == "g,t,start,v"
+assert string.join(matches.column("v","-"),",") == "prior,-,exact"
+
+// 大组逆序输入，每个时刻两条记录。奇数时刻必须回到前一偶数的末行。
+auto ticks = dataframe.Frame(["t"])
+auto rates = dataframe.Frame(["t","rate"])
+for i in range(1025)
+    ticks.append([string(i * 2 + 1)])
+    int stamp = (1024 - i) * 2
+    rates.append([string(stamp),"first"])
+    rates.append([string(stamp),string(stamp)])
+end
+auto prior = ticks.asOfJoin(rates,"t",direction="nearest",tolerance=1)
+for i in range(1025)
+    assert prior.value(i,"rate") == string(i * 2)
+end
+
+for invalid in [""," ","10ms","10.0","1\0","9223372036854775808","-9223372036854775809"]
+    auto bad = dataframe.Frame(["t"])
+    bad.append([invalid])
+    try
+        bad.asOfJoin(dataframe.Frame(["t"]),"t")
+        assert false
+    catch ValueError caught
+    end
+    try
+        dataframe.Frame(["t"]).asOfJoin(bad,"t")
+        assert false
+    catch ValueError caught
+    end
+end
+try
+    left.asOfJoin(right,"t",direction="outside")
+    assert false
+catch ValueError caught
+end
+try
+    left.asOfJoin(right,"t",tolerance=-2)
+    assert false
+catch ValueError caught
+end
+try
+    left.asOfJoin(right,"t",by=["t"])
+    assert false
+catch ValueError caught
+end
+try
+    probes.asOfJoin(events,"t","start",["g","g"])
+    assert false
+catch ValueError caught
+end
+try
+    probes.asOfJoin(events,"t","start",["absent"])
+    assert false
+catch ValueError caught
+end
+try
+    probes.asOfJoin(events,"t","missing",["g"])
+    assert false
+catch ValueError caught
+end
+try
+    left.asOfJoin(dataframe.Frame(["t","t_right"]),"t")
+    assert false
+catch ValueError caught
+end
+try
+    probes.asOfJoin(events,"t","start")
+    assert false
+catch ValueError caught
+end

@@ -602,6 +602,56 @@ export class Frame
         return self.joinOn(right, none, "cross", maxRows)
     end
 
+    // 按时间匹配一条右表记录。维持左表的原始行序，保留右表时间用于复核。
+    func asOfJoin(Frame right, string on, string rightOn="", array<string> by=[],
+                  string direction="backward", int tolerance=-1, bool allowExact=true) as Frame
+        if rightOn == "" then rightOn = on end
+        if direction != "backward" and direction != "forward" and direction != "nearest"
+            throw ValueError "Invalid as-of direction"
+        end
+        if tolerance < -1 then throw ValueError "Invalid as-of tolerance" end
+        int leftTime = self.position(on)
+        int rightTime = right.position(rightOn)
+        auto leftKeys = self.indexes(by)
+        auto rightKeys = right.indexes(by)
+        dict<int> shared = {}
+        for name in by
+            if name == on or name == rightOn then throw ValueError "Time column cannot be a grouping key" end
+            shared[name] = 1
+        end
+        auto names = self.columns()
+        array<int> extra = []
+        for j, name in right.headers
+            if shared.contains(name) then continue end
+            if j == rightTime and on == rightOn
+                names.push(name + "_right")
+            else
+                names.push(name)
+            end
+            extra.push(j)
+        end
+        auto result = Frame(names)
+        array<TimeIndex> groups = []
+        auto lookup = timeIndex(right.rows, rightTime, rightKeys, groups)
+        array<int> none = []
+        for i, fields in self.rows
+            int matched = -1
+            auto cell = fields[leftTime]
+            if cell != null
+                uint64 target = timePosition(cell)
+                auto group = timeGroup(fields, leftKeys)
+                if group != null
+                    string key = textValue(group, null)
+                    if lookup.contains(key)
+                        matched = groups[lookup[key]].matchTime(target, direction, allowExact, tolerance)
+                    end
+                end
+            end
+            self.emit(result, right, i, matched, none, extra, -1)
+        end
+        return result
+    end
+
     func joinOn(Frame right, array<string> keys, string how="inner", int maxRows=-1) as Frame
         bool leftOnly = how == "semi" or how == "anti"
         bool reverse = how == "right"

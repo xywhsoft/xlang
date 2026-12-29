@@ -1,4 +1,4 @@
-# dataframe 1.9.0
+# dataframe 1.10.0
 
 面向能放入内存的文本记录。可直接读写 CSV、TSV，或从数据库和业务代码逐行构造。分隔文件读写使用运行目录的 `csv` 1.0.0。
 
@@ -84,6 +84,34 @@ assert result.value(2, "sku") == "lemon"
 | `cross` | 用 `crossJoin(right, maxRows=-1)` 或空键列表调用，按左行、右行顺序输出全部组合 |
 
 连接会在内存中生成全部结果。预计行数较大时可设非负 `maxRows`，超过上限抛出 ValueError，不返回部分结果。默认 -1 表示不设上限。
+
+## 按时间关联生效记录
+
+[校准范例](examples/calibration.xl)为每条读数找出同一站点当时生效的校准。两个表都可以乱序，结果按左表原始顺序每行输出一次。
+
+```xlang
+import dataframe
+
+auto readings = dataframe.Frame(["site","tick"])
+readings.append(["北站","15"])
+readings.append(["北站","8"])
+auto history = dataframe.Frame(["site","start","offset"])
+history.append(["北站","16","2"])
+history.append(["北站","10","1"])
+auto result = readings.asOfJoin(history,"tick","start",by=["site"],tolerance=5)
+assert result.value(0,"start") == "10" and result.value(0,"offset") == "1"
+assert result.isMissing(1,"offset")
+```
+
+`asOfJoin(right, on, rightOn="", by=[], direction="backward", tolerance=-1, allowExact=true)` 使用同一单位的有符号 64 位整数时间。可用负数和带首尾空白的整数，空字符串、小数、日期文本或越界值抛出 ValueError。缺少时间或任一分组值时不匹配，分组值为空字符串时可以匹配。分组列须在两表同名，且不得重复或包含时间列。
+
+| direction | 选择规则 |
+| --- | --- |
+| `backward` | 不晚于左表时刻的最后一条，重复时刻取原表末行 |
+| `forward` | 不早于左表时刻的第一条，重复时刻取原表首行 |
+| `nearest` | 时间差绝对值最小，等距或同刻按 backward 的规则选取 |
+
+设 `allowExact=false` 时跳过全部同刻记录。`tolerance` 是允许的最大时间差，包含边界，-1 不限。右表按组建立索引，乱序组在首次查询时排序，再用二分查找定位。输出在全部左列之后追加右表的非分组列，未匹配时填 null。`rightOn` 省略时使用 `on`。时间列同名时右侧加 `_right` 后缀，仍有重名则抛出 ValueError。
 
 ## 合并多批数据并去重
 
@@ -254,7 +282,9 @@ assert readings.columns().length == 2 and changes.count() == 5
 
 运行 `python -B tools/check_core_extlibs.py --suite dataframe` 检查源码、教学范例、订单与库存、[缺失值](test/missing.xl)、[连接](test/joins.xl)、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。[排序测试](test/order.xl)检查空表、并列、缺失、非法输入和分页边界。[分组测试](test/aggregate.xl)检查缺失键、文本去重、空表、补偿求和与异常。[长宽表测试](test/reshape.xl)覆盖含缺失值的复合键、重复单元格、输出限制及往返。[排名测试](test/rank.xl)检查并列、单行组、空表、重复键、非法输入和缺失值。SQLite 对照使用 151 行记录，按全表、单列分组与复合分组分别计算五种排名，逐行核对 2,265 个结果。[合并和去重测试](test/duplicates.xl)覆盖重排列、空表、复合键、嵌入的零字节、三种保留方式和输出限制。另用 SQLite 的 UNION ALL 与分组窗口核对合并行、重复标记和保留顺序。其余 SQLite 对照覆盖全表和多列汇总、单键与复合键连接、笛卡尔积和多列排序，逐行比较次序及内容。
 
-运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check dataframe` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文八段 xlang 示例，比较两次构建摘要并生成验收记录。验证结束后自动清理临时目录。窗口测试用 Python 在全表和复合分组上按原始数据逐窗重算，JIT 和独立程序各核对 4,710 个结果。
+[时间连接测试](test/asof.xl)覆盖时间上下界、重复时刻、空表和错误参数。另用 SQLite 枚举同组候选并按时间差排名，核对 80 条乱序输入在三种方向、两种等值策略和三种容差下的 1,440 行结果。
+
+运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check dataframe` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文九段 xlang 示例，比较两次构建摘要并生成验收记录。验证结束后自动清理临时目录。窗口测试用 Python 在全表和复合分组上按原始数据逐窗重算，JIT 和独立程序各核对 4,710 个结果。
 
 Python 还将打乱顺序的 907 条测量记录按二元组建表，逐字段核对 126 行宽表、1,134 行长表和跳过缺失值的 793 行长表。
 

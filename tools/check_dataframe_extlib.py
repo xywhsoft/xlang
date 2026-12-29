@@ -21,6 +21,53 @@ def build(work):
     return archive_package(package, work)
 
 
+def asof_reference(db, lines, expected, counts):
+    """Rank all qualifying pairs independently of the library's binary search."""
+    rng = random.Random(725)
+    base = 2 ** 53
+    groups = [("茶", "1"), ("", ""), ("x\0y", ""), ("x", "y\0"), (None, "1"), ("", None)]
+    probes = [(k, region, str(base + i), str(j)) for j, ((k, region), i) in enumerate(
+        (group, offset) for group in groups for offset in range(-4, 9))]
+    probes += [("茶", "1", None, "missing"), ("unmatched", "1", "0", "absent")]
+    events = [(str(j), region, None if i is None else str(base + i), k)
+              for j, ((k, region), i) in enumerate(
+                  (group, offset) for group in groups for offset in (-2, 0, 0, 2, 4, 4, None))]
+    rng.shuffle(probes)
+    rng.shuffle(events)
+    for name, columns, rows in (("probes", ["station", "region", "tick", "id"], probes),
+                                ("events", ["value", "region", "stamp", "station"], events)):
+        db.execute(f"CREATE TABLE {name}(" + ", ".join(c + " TEXT" for c in columns) + ")")
+        db.executemany(f"INSERT INTO {name} VALUES (?,?,?,?)", rows)
+        lines.append(f'auto {name} = dataframe.Frame({json.dumps(columns)})')
+        for row in rows:
+            literal = json.dumps(row, ensure_ascii=False).replace("\\u0000", "\\0")
+            lines.append(f"{name}.appendNullable({literal})")
+    delta = "(CAST(r.stamp AS INTEGER) - CAST(l.tick AS INTEGER))"
+    for direction, comparison in (("backward", "<= 0"), ("forward", ">= 0"), ("nearest", "IS NOT NULL")):
+        for exact in (True, False):
+            for tolerance in (-1, 0, 3):
+                where = [f"{delta} {comparison}", "l.station = r.station", "l.region = r.region"]
+                if not exact:
+                    where.append(f"{delta} != 0")
+                if tolerance >= 0:
+                    where.append(f"abs({delta}) <= {tolerance}")
+                ties = "r.rowid" if direction == "forward" else f"CASE WHEN {delta} <= 0 THEN -r.rowid ELSE r.rowid END"
+                rows = db.execute(
+                    "WITH ranked AS (SELECT l.rowid AS seq,l.*,r.value,r.stamp,"
+                    f"row_number() OVER (PARTITION BY l.rowid ORDER BY abs({delta}), {ties}) AS choice "
+                    "FROM probes l LEFT JOIN events r ON " + " AND ".join(where) + ") "
+                    "SELECT station,region,tick,id,value,stamp FROM ranked WHERE choice=1 ORDER BY seq"
+                ).fetchall()
+                assert len(rows) == len(probes)
+                label = f"asof-{direction}-{int(exact)}-{tolerance}"
+                counts[label] = len(rows)
+                lines.extend([f'println("{label}")',
+                              'dump(probes.asOfJoin(events,"tick","stamp",["station","region"],'
+                              f'"{direction}",{tolerance},{json.dumps(exact)}))'])
+                expected.append(label)
+                expected.extend("|".join("-" if v is None else v.encode().hex() for v in row) for row in rows)
+
+
 def sql_reference(work):
     """Compare complete result order, nulls, duplicate keys and values with SQLite."""
     rng = random.Random(1129)
@@ -185,6 +232,7 @@ def sql_reference(work):
                 for key, result in rows:
                     value = format(result, ".17g") if isinstance(result, float) else str(result)
                     expected.append(key.encode().hex() + "|" + value.encode().hex())
+        asof_reference(db, lines, expected, counts)
     finally:
         db.close()
     source.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
@@ -397,6 +445,7 @@ def main():
                    "SQLite count, distinct, sum, mean and extrema for global, single and compound groups",
                    "SQLite UNION ALL, row_number and count vs aligned concatenation, duplicate flags and retained rows",
                    "SQLite ordered result comparison for one and two keys and a cross join",
+                   "SQLite as-of joins by two keys, 3 directions, strict/inclusive times and 3 tolerances",
                    "nullable projection, grouping, dropping, forward/backward fill, mean, zero and interpolation",
                    "duplicate keys and row limits, null, empty string, NUL, Unicode and column errors"],
     }

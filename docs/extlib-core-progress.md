@@ -605,6 +605,8 @@ Linux x64 精度复验在离线 QEMU 客户机内运行 [embeddings 1.7.1 的 14
 
 [dataframe 1.9.0 的 Linux x64 验证](../dev/release-materials/provenance/core-data-dataframe-concat-linux-x64-20261229.json)在 QEMU 离线客户机运行 21 个独立程序。与 Windows 共用 SQLite 对照输入及预期输出，逐字节核对所有结果和 CSV 转 TSV 文件。覆盖按列对齐合并、重复标记和去重顺序，临时目录已回收。
 
+[dataframe 1.10.0](../lib/bindings/dataframe/examples/calibration.xl) 新增 `asOfJoin`。按同组中已经生效的、即将生效的或时间上最近的一行匹配，保留左表行序。支持重复时刻、严格先后关系、最大时间差和完整的 64 位整数时间范围。[Windows x64 的 34 个入口](../dev/release-materials/provenance/core-data-dataframe-asof-win-x64-20261230.json)通过检查、JIT 与独立程序测试。SQLite 对照遍历 18 种参数组合，每种执行模式核对 1,440 行时间连接结果，另测 2,050 行逆序记录、缺失值、整数边界与非法输入。
+
 [dataframe 1.9.0](../lib/bindings/dataframe/README.md) 新增 `concat`、`duplicated` 和 `dropDuplicates`，按列名对齐后追加记录，按原始行序保留每组的首行、末行或只保留无重复项。缺失值和空字符串分别匹配。[31 个 Windows x64 入口](../dev/release-materials/provenance/core-data-dataframe-concat-win-x64-20261229.json)通过检查、JIT 和独立程序。SQLite 对照新增 252 行合并结果、756 个重复标记和 76 行保留结果，覆盖列重排、复合键、零字节及三种保留方式。复测八段文档示例、窗口、长宽表和 CSV 往返。两次构建归档字节一致，临时目录已回收。
 
 [dataframe 1.8.0](../lib/bindings/dataframe/examples/leaderboard.xl) 新增 `rankBy`。按多列排序计算名次、连续名次、行号、百分比排名和累积分布，保留原始行序。用 SQLite 对照全表、单列和复合分组的 2,265 个排名值，覆盖并列、缺失、数值等价和单行分组。[Windows x64 验证](../dev/release-materials/provenance/core-data-dataframe-ranks-win-x64-20261229.json)覆盖 29 个入口的检查、JIT 与独立程序，含七段文档范例。两次构建的 ZIP 字节相同。[Linux x64 验证](../dev/release-materials/provenance/core-data-dataframe-ranks-linux-x64-20261229.json)在 QEMU 中运行 20 个独立程序，逐字节核对 SQLite 测试输出及 TSV 文件。两端的临时目录均已回收。

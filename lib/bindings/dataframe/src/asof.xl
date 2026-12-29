@@ -1,0 +1,104 @@
+// 将有符号整数的次序平移到无符号区间。最早和最晚时刻的距离仍可精确表示。
+func timePosition(string text) as uint64
+    auto valid, value = int.tryParse(string.trim(text))
+    if not valid then throw ValueError "Expected a signed integer time key" end
+    uint64 origin = uint64(1) << 63
+    if value < 0 then return uint64(value) - origin end
+    return uint64(value) + origin
+end
+
+class TimedRow
+    uint64 stamp
+    int row
+
+    create(uint64 stamp, int row)
+        self.stamp = stamp
+        self.row = row
+    end
+end
+
+func compareTimedRows(TimedRow a, TimedRow b) as int
+    if a.stamp < b.stamp then return -1 end
+    if a.stamp > b.stamp then return 1 end
+    return a.row - b.row
+end
+
+class TimeIndex
+    private array<TimedRow> records = []
+    private bool ordered = true
+
+    func add(uint64 stamp, int row)
+        int count = self.records.length
+        if count > 0 and self.records[count - 1].stamp > stamp then self.ordered = false end
+        self.records.push(TimedRow(stamp, row))
+    end
+
+    // 返回第一条不早于目标的记录，strict 为真时跳过全部等值记录。
+    private func bound(uint64 target, bool strict) as int
+        int low = 0
+        int high = self.records.length
+        while low < high
+            int mid = low + ((high - low) >> 1)
+            uint64 value = self.records[mid].stamp
+            if value < target or (strict and value == target)
+                low = mid + 1
+            else
+                high = mid
+            end
+        end
+        return low
+    end
+
+    func matchTime(uint64 target, string direction, bool exact, int tolerance) as int
+        if not self.ordered
+            array.sort(self.records, compareTimedRows)
+            self.ordered = true
+        end
+        int best = -1
+        uint64 distance = 0
+        if direction != "forward"
+            int prior = self.bound(target, exact) - 1
+            if prior >= 0
+                best = self.records[prior].row
+                distance = target - self.records[prior].stamp
+            end
+        end
+        if direction != "backward" and (best < 0 or distance != 0)
+            int next = self.bound(target, not exact)
+            if next < self.records.length
+                uint64 delta = self.records[next].stamp - target
+                if best < 0 or delta < distance
+                    best = self.records[next].row
+                    distance = delta
+                end
+            end
+        end
+        if tolerance >= 0 and distance > uint64(tolerance) then return -1 end
+        return best
+    end
+end
+
+func timeGroup(array<string?> row, array<int> keys) as string?
+    if keys.length == 0 then return "" end
+    return keyOf(row, keys)
+end
+
+// 缺失的分组键或时间不能参与匹配。非空时间即使属于未使用的分组也必须合法。
+func timeIndex(array<array<string?>> rows, int timeColumn, array<int> keys,
+               array<TimeIndex> groups) as dict<int>
+    dict<int> positions = {}
+    for i, fields in rows
+        auto cell = fields[timeColumn]
+        if cell == null then continue end
+        uint64 stamp = timePosition(cell)
+        auto group = timeGroup(fields, keys)
+        if group == null then continue end
+        string key = textValue(group, null)
+        if not positions.contains(key)
+            positions[key] = groups.length
+            groups.push(TimeIndex())
+        end
+        groups[positions[key]].add(stamp, i)
+    end
+    return positions
+end

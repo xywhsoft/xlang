@@ -1,13 +1,14 @@
 {
   "format": "xlang-package-1",
   "name": "dataframe",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "abiVersion": "1",
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
     "xlSources": [
       "src/dataframe.xl",
+      "src/asof.xl",
       "src/aggregate.xl",
       "src/window.xl",
       "src/delimited.xl"
