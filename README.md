@@ -6,7 +6,7 @@
 
 [Learn xlang with runnable examples](examples/learn/README.md) (Chinese).
 
-Explore [eight xlang applications](examples/showcase/README.md) with build instructions and tests, including a SQLite desktop tool, a multi-user blog, a game with mods, and a compiler and LSP client.
+Explore [eleven xlang applications](examples/showcase/README.md) with build instructions and tests. The latest examples include a real-time WebSocket board, a local photo organizer, and a single-file Markdown publisher.
 
 Use [Clang cross compilation](docs/clang-targets.md) for Windows x64, Linux x64 and Android ARM64. Run `xl sdk list` to inspect local toolchains.
 
