@@ -123,6 +123,7 @@ MESSAGE_EXAMPLES = {
     "parse_multipart_form.xl": "2\ntea\ncoffee",
     "read_multipart_stream.xl": "drink\ntea",
     "write_multipart_request.xl": "/readings\nmultipart/form-data true",
+    "edit_upload_draft.xl": "draft 5 fields\nupload data.bin 3",
 }
 
 

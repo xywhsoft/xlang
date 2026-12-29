@@ -561,7 +561,10 @@ Set-Cookie 成本对照中，C 使用栈上借用记录，xlang 固定原输入�
 ./xl run extlibs/xhttp/examples/parse_multipart_form.xl
 ./xl run extlibs/xhttp/examples/read_multipart_stream.xl
 ./xl run extlibs/xhttp/examples/write_multipart_request.xl
+./xl run extlibs/xhttp/examples/edit_upload_draft.xl
 ```
+
+[编辑上传草稿](examples/edit_upload_draft.xl) 从五个字段开始。复制草稿后，用 `setText` 把两个同名标签合并为一个，删除内部备注，更新版本和附件。关闭两份表单后，再从请求读回正文，核对文件名、类型和含零字节的内容。输出 `draft 5 fields` 和 `upload data.bin 3`。这个例子在内存中检查三字节附件。大文件应逐块处理。
 
 旧 `xhttp.form_data` 和 `xhttp.multipart` 的四个教学入口已切到 `import xhttp`。迁移旧程序时，请一起将 `xhttp.client` 调用方改用 [xhttp-client](../xhttp-client/README.md)。套件升级工具会同时移除这三个旧包。 [教学索引](../../../examples/learn/extlibs/xhttp/README.md#表单与本机交换)
 

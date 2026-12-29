@@ -1,0 +1,94 @@
+{
+  "format": "xlang-xrt25-xhttp-draft-1",
+  "target": "win_x64",
+  "package": "xhttp",
+  "program": {
+    "path": "lib/bindings/xhttp/examples/edit_upload_draft.xl",
+    "packages": [
+      "xhttp"
+    ],
+    "text": "draft 5 fields\nupload data.bin 3",
+    "helpers": []
+  },
+  "standalone": {
+    "sourceSha256": "2db0af6dbd4b17331dfe5c16927b5e73f7a43652021fa9c0d20cb809c0b6a0f4",
+    "packages": [
+      "xhttp"
+    ],
+    "archives": {
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+    },
+    "binarySha256": "348bc536b56e596cff81342a3c75eb832b50dec6a4c5b49951abf4c9aef0006b",
+    "inputsSha256": "d78d3cb72d49711f833af68ab2f78541606b3e6eaf035a8f22485e2e7692e7ca",
+    "outputSha256": "c3e325ba1392b060c9b603df33ebf8fc39f0806d339ce4cfd5b568a0e24fce9a",
+    "helpers": {},
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp": {
+        "source": "2db0af6dbd4b17331dfe5c16927b5e73f7a43652021fa9c0d20cb809c0b6a0f4",
+        "binding": "ba39097a09151e2c3e1a358c45640a71b943306cac2d2afa23116c65d371b8bc",
+        "guide": "ad07056dcc15749a12ddff3980cf2477ca6705cd7e407f55ce0f3291bd8a809c",
+        "readme": "0ddcd60f5c4b36d6174303cdd002d6ff3c9ad219ada1882818b0c1d1e1cf962b",
+        "dependencies": [],
+        "counts": {
+          "programs": 101,
+          "support": 0
+        }
+      }
+    },
+    "files": 921,
+    "support": 12,
+    "examples": 909,
+    "tests": 64
+  },
+  "checks": [
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttpContentDispositionFileNameWrite": 2,
+    "xrtMultipartPartFileNameWrite": 2,
+    "xrtFormDataMetadata": 1,
+    "xrtFormDataSetBody": 3,
+    "xrtFormDataSetText": 1,
+    "xrtFormDataSetBytes": 2,
+    "xrtFormDataRemove": 1,
+    "xrtFormDataHas": 3,
+    "xrtFormDataGet": 1,
+    "xrtFormDataClone": 1,
+    "xrtHttpRequestSetFormData": 1
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Counts are calls, including nested calls. Local serialization only. No live remote endpoint, Linux result or updated distributed runtime.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "draft1020/validate.py": "f5c29de5118915363a0f1a092d630651ff79d71361aae059e89679108d99b4ec",
+    "draft1020/catalog2.py": "bbe5b1d32487677e2bfe6e2b1385b603c51f15814fadbc731204dbcb634553c1",
+    "draft1020/meter.py": "8107998279c1453ff0d498234cb868721811578fd45e6d592df34486e698dc31",
+    "draft1020/programs.json": "d5f1c39771fe5b032976ef791b95d080040f6f48c82b938cc61312c1ea9b3963",
+    "draft1020/try1/xhttp.json": "684b15ba931f6a04b015a8274b6f9666d0adbddcc42eeecf58db53910c2127da",
+    "draft1020/coverage1/xhttp.json": "1a605b949f74bdb25e91605ba1945aeb0f1b1c825f6e4c13bf77ed610c013dad",
+    "draft1020/links2/checked.json": "897bc37f96b7de9d0ea576560daf345abacddf5fb1945d60a68a730c58163b8b",
+    "draft1020/try1.log": "448d8de1c958407dffc4424a53219e08f57db9cec46e6d98c86d1f28771b71a7",
+    "draft1020/links2.log": "4d1fccb9025509a3b02329e99efc7c5006c3d8c3dcb0f664c0e137bf94d5b4d7",
+    "draft1020/coverage1.log": "c4b6372ba58cd8af7bb305eeaa33015fa4d7f64db99f1714b2041544af3d72c8",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "bundle1006/trial1/inputs.json": "ff905c7af595cb6ca975881288969a47b9aca75370652c008324591e1778cb8a"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp/examples/edit_upload_draft.xl": "2db0af6dbd4b17331dfe5c16927b5e73f7a43652021fa9c0d20cb809c0b6a0f4",
+    "lib/bindings/xhttp/README.md": "21e63de22def2dffbadec9ff1972b9fc452e1a06acacdd2d9b93c964b4374c2a",
+    "tools/check_xhttp_url.py": "83577a4d08f85e76e28d80c3f05df6fbc443ee5d1ac195d0d885a21cecbbe0a6",
+    "tools/check_xhttp_native.py": "5e8fa106a4c901e42faa9d5c1c7ad833106accdb61b2102f3a16782ab4e7a22e",
+    "dev/extlibs/portable.lock.json": "ed4eda4708deb508331ef27fc98c2eb335cbfde802b7c80742f007a756619cc3"
+  }
+}

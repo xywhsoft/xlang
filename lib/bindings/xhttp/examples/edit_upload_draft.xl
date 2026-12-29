@@ -1,0 +1,91 @@
+// xl run lib/bindings/xhttp/examples/edit_upload_draft.xl
+// 复制上传草稿，在副本中合并标签、删除内部备注并换掉附件。全程不联网。
+import xhttp
+
+func prepare(xhttp.FormData draft, xhttp.HttpRequest request)
+    auto form = draft.clone()
+    try
+        assert form.setText("label", "sensor")
+        assert form.countName("label") == 1
+        assert form.remove("note") == 1 and not form.has("note")
+        assert form.setBytes(b"revision", b"2")
+        auto file = xhttp.HttpBody.copy(b"A\x00B")
+        try
+            assert form.setFileBody(b"upload", file, b"data.bin", b"application/octet-stream")
+        finally
+            file.close()
+        end
+        assert form.count == 3 and form.metadataBytes > 0
+        // 固定边界便于复现本例。上传外部内容时用 setFormDataRandom。
+        assert request.setFormData(form, xhttp.Multipart.boundary(b"draft-demo"))
+    finally
+        form.close()
+    end
+end
+
+// 读出这个小请求的正文，便于在本地检查最终发出的内容。
+func collect(xhttp.HttpBody body) as bytes
+    auto output = Buffer()
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        while true
+            c_int status = reader.nextInto(c_size(64), chunk)
+            if status == xhttp.XHTTP_BODY_EOF then break end
+            assert status == xhttp.XHTTP_BODY_DATA and output.append(chunk.copy() ?? b"")
+            chunk.release()
+        end
+        return output.toBytes()
+    finally
+        chunk.close()
+        reader.close()
+    end
+end
+
+func inspect(xhttp.FormData form)
+    assert form.countName("label") == 1 and not form.has("note")
+    auto found, size, flags, key, filename, mediaType, file = form.get(b"upload")
+    if file == null then throw RuntimeError "missing upload" end
+    try
+        assert found and size == 3 and (filename ?? b"") == b"data.bin"
+        assert (mediaType ?? b"") == b"application/octet-stream"
+        assert (file.copyView() ?? b"") == b"A\x00B"
+        println("upload", encoding.decodeUtf8(filename ?? b""), size)
+    finally
+        file.close()
+    end
+end
+
+func main(...) as int
+    auto request = xhttp.HttpRequest.open("POST", "http://localhost/readings")
+    try
+        auto draft = xhttp.FormData.open()
+        try
+            assert draft.appendText("label", "left") and draft.appendText("label", "right")
+            assert draft.appendText("note", "internal") and draft.appendText("revision", "1")
+            assert draft.appendFileBytes(b"upload", b"old", b"old.bin")
+            prepare(draft, request)
+            assert draft.has("note") and draft.countName("label") == 2
+            println("draft", draft.count, "fields")
+        finally
+            draft.close()
+        end
+
+        // 原稿和副本都已关闭，请求仍持有正文。
+        auto body = request.body()
+        if body == null then throw RuntimeError "missing request body" end
+        try
+            auto sent = xhttp.FormData.parseContentType(request.header("Content-Type") ?? b"", collect(body))
+            try
+                inspect(sent)
+            finally
+                sent.close()
+            end
+        finally
+            body.close()
+        end
+    finally
+        request.close()
+    end
+    return 0
+end

@@ -227,6 +227,7 @@ def check(xl, out, timeout, selected=None):
         "multipart-form-example": (examples / "parse_multipart_form.xl", [], "2\ntea\ncoffee"),
         "multipart-stream-example": (examples / "read_multipart_stream.xl", [], "drink\ntea"),
         "multipart-request-example": (examples / "write_multipart_request.xl", [], "/readings\nmultipart/form-data true"),
+        "multipart-draft-example": (examples / "edit_upload_draft.xl", [], "draft 5 fields\nupload data.bin 3"),
         "sse-retry": (test / "sse_retry_contract.xl", [], "xhttp Retry-After and SSE wire, parser and HTTP contracts passed"),
         "sse-retry-oom": (test / "sse_retry_failures.xl", [], "xhttp SSE parser, publication and Retry-After allocation rollback passed"),
         "read-retry-after": (examples / "read_retry_after.xl", [], STREAM_EXAMPLES["read_retry_after"]),
