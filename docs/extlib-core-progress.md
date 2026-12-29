@@ -468,6 +468,8 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 ### 已验证的源码候选
 
+[embeddings 1.7.1](../lib/bindings/embeddings/test/neighbors.xl) 修复正负项抵消导致的近邻排名错误和极小夹角处的阈值误判。查询仍逐行扫描，接近同向或反向时用单位向量的平方距离核对相似度。[24 个 Windows x64 入口](../dev/release-materials/provenance/core-data-embeddings-precision-win-x64-20261229.json)通过，JIT 和独立程序各用 200 位十进制计算核对 36 组正负相消和 96 组接近端点的分数。另复查三个真实词表、10 万行加载与查询、56 个句向量和 27 个重叠窗口。两次归档字节一致，临时目录已回收。
+
 [embeddings 1.7.0](../lib/bindings/embeddings/integration/documents.xl) 新增 `SentenceEncoder.encodeWindows`，按分词器窗口分批推理，保留原文、正文词元数和 UTF-8 字节区间。使用 MiniLM 在文件末尾命中相关片段。[Windows x64 验证](../dev/release-materials/provenance/core-data-embeddings-document-windows-win-x64-20261229.json)含 23 个入口，JIT 与独立程序分别核对 27 个多语言窗口的原文、位置和 10,368 个向量分量，另复查 56 条句向量、句对、10 万行静态词表及 vectordb 1.5.1 联测。两个构建归档字节一致，临时目录已回收。可选模型依赖未随包分发，窗口分词及输出仍占用内存。
 
 [embeddings 1.6.0](../lib/bindings/embeddings/examples/analogy.xl) 可在文本或二进制词表上直接按向量、词或类比查询近邻。使用有界堆，跳过零向量和指定排除词。[Windows x64 验证](../dev/release-materials/provenance/core-data-embeddings-neighbors-win-x64-20261229.json)包含 21 个入口。三份词表共 4,585 个词条，JIT 和独立程序各核对 120 项直查结果，另以 10 万行词表检查同分次序。用 vectordb 1.5.0 复验跨包检索和 MiniLM，单句与句对等 56 条输出分别对照 Python。两次 ZIP 一致，已回收临时目录。

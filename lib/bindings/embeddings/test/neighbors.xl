@@ -54,5 +54,22 @@ func main(...) as int
     end
     auto subset = embeddings.WordVectors("2 1\na 1\nb -1\n", vocabulary=["a"])
     assert subset.mostSimilar("a").length == 0
+
+    auto mixed = embeddings.WordVectors("5 3\nlarge 1e16 1 -1e16\nother 1 -1 5e-17\ntiny 1e-16 1 -1\nzero 1 -1 0\nbelow -1 -1e-16 1\n")
+    auto positive = mixed.nearest([1.0,1.0,1.0], 5, minScore=1e-17)
+    assert positive.length == 3
+    assert positive[0].token == "large" and positive[1].token == "tiny"
+    assert positive[2].token == "other"
+    assert math.abs(positive[0].score - 1e-16 / math.sqrt(6.0)) < 1e-31
+    assert positive[0].score == positive[1].score
+    assert mixed.nearest([1.0,1.0,1.0], 5, minScore=0.0).length == 4
+
+    auto edges = embeddings.WordVectors("5 2\nsame 1 1\naligned 3 3\nnear 1 1.0000000211\nfar -1 -1.0000000211\nopposite -3 -3\n")
+    auto exact = edges.mostSimilar("same", minScore=1.0)
+    assert exact.length == 1 and exact[0].token == "aligned"
+    auto ends = edges.nearest([1.0,1.0], 5)
+    assert ends[2].token == "near" and ends[2].score == 0.9999999999999999
+    assert ends[3].token == "far" and ends[3].score == -ends[2].score
+    assert ends[4].token == "opposite" and ends[4].score == -1.0
     return 0
 end

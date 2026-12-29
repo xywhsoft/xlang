@@ -1,7 +1,7 @@
 {
   "format": "xlang-package-1",
   "name": "embeddings",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "abiVersion": "1",
   "kind": "xlang-extlib",
   "artifact": {

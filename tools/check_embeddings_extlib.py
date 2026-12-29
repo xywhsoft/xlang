@@ -32,6 +32,10 @@ LARGE_ROWS = 100000
 def build(work):
     package = work / "extlibs/embeddings"
     shutil.copytree(BINDING, package)
+    version = json.loads((package / "xlang.package.json").read_text(encoding="utf-8"))["version"]
+    title = (package / "README.md").read_text(encoding="utf-8").splitlines()[0]
+    if title != f"# embeddings {version}":
+        raise ValueError("embeddings README and manifest versions differ")
     return archive_package(package, work)
 
 
@@ -194,6 +198,51 @@ def check_binary(path, output):
             "float32Components": count * dimensions, "weightedTokens": 3, "directQueries": 3, "directNeighbors": 24}
 
 
+def precision_reference(work):
+    """Check cancellation and very small angles against exact binary inputs in Decimal."""
+    from decimal import Decimal, localcontext
+
+    # All queries are [1, 1, 1]. Put the small component in each possible position.
+    rows = []
+    for power in (16, 20, 40, 70, 100, 150):
+        for component in (-1.0, 1.0):
+            for position in range(3):
+                row = [10.0 ** power, -(10.0 ** power)]
+                row.insert(position, component)
+                rows.append(row)
+    for sign in (1, -1):
+        for step in range(0, 48):
+            rows.append([float(sign), float(sign), sign * (1.0 + step * 1e-8)])
+    table = [f"{len(rows)} 3"]
+    scores = []
+    with localcontext() as context:
+        context.prec = 200
+        for i, row in enumerate(rows):
+            table.append(f"{i} " + " ".join(map(repr, row)))
+            values = list(map(Decimal.from_float, row))
+            score = sum(values) / (3 * sum(x*x for x in values)).sqrt()
+            scores.append(float(score))
+
+    data = json.dumps("\n".join(table) + "\n")
+    source = work / "word_precision.xl"
+    source.write_text(f"""import embeddings
+auto words = embeddings.WordVectors({data})
+array<float> scores = {json.dumps(scores)}
+auto hits = words.nearest([1.0,1.0,1.0],scores.length)
+assert hits.length == scores.length
+for hit in hits
+    int index = int(hit.token)
+    float expected = scores[index]
+    if math.abs(expected) < 0.5
+        assert math.abs(hit.score - expected) <= math.abs(expected) * 1e-15
+    else
+        assert math.abs(hit.score - expected) <= 1.1102230246251565e-16
+    end
+end
+""", encoding="utf-8")
+    return source
+
+
 def exercise(work, package, fetch):
     inputs = []
     for name, expected in INPUTS.items():
@@ -211,7 +260,7 @@ def exercise(work, package, fetch):
     outputs = {}
     reference = FIXTURES / "embeddings_reference.xl"
     large = FIXTURES / "embeddings_large.xl"
-    extra = [(reference, ""), (large, ""), (binary_test, "")]
+    extra = [(reference, ""), (large, ""), (binary_test, ""), (precision_reference(work), "")]
     samples = (package / "README.md").read_text(encoding="utf-8").split("```xlang\n")[1:]
     if not samples:
         raise ValueError("Missing embeddings README samples")
@@ -294,6 +343,7 @@ def main():
                    "full and subset loading, compensated weighted pooling and normalization",
                    "all real vectors and eight vectordb top-8 queries checked independently per mode",
                    "direct nearest, mostSimilar and analogy vs Python: 120 hits, including binary and exclusions",
+                   "200-digit Decimal reference: 36 cancellation and 96 near-parallel or antiparallel word scores",
                    "100000-row exact top-8 search with duplicate directions and lexicographic ties",
                    "100000-row subset, separate full and subset AOT process measurements"],
     }

@@ -378,23 +378,45 @@ export class WordVectors
             direction.push(part)
             length2 += part * part
         end
+        float queryLength = math.sqrt(length2)
         array<Neighbor> heap = []
         for token, row in self.rows
             if skipped.length != 0 and skipped.contains(token) then continue end
             float magnitude = vectorScale(row)
             if magnitude == 0.0 then continue end
             float dot = 0.0
+            float correction = 0.0
             float norm2 = 0.0
             int i = 0
             while i < self.width
                 float value = row[i] / magnitude
-                dot += direction[i] * value
+                // 保留小项，防止相反的大项抵消后误判为零。
+                float product = direction[i] * value
+                float next = dot + product
+                if math.abs(dot) >= math.abs(product)
+                    correction += (dot - next) + product
+                else
+                    correction += (product - next) + dot
+                end
+                dot = next
                 norm2 += value * value
                 i += 1
             end
-            float score = dot / math.sqrt(length2 * norm2)
-            if score > 1.0 then score = 1.0 end
-            if score < -1.0 then score = -1.0 end
+            float score = (dot + correction) / math.sqrt(length2 * norm2)
+            // 接近同向或反向时，用单位向量与对应端点的平方距离计算小差值。
+            if math.abs(score) > 0.999999
+                float sign = 1.0
+                if score < 0.0 then sign = -1.0 end
+                float rowLength = math.sqrt(norm2)
+                float squares = 0.0
+                i = 0
+                while i < self.width
+                    float delta = direction[i] / queryLength - sign * ((row[i] / magnitude) / rowLength)
+                    squares += delta * delta
+                    i += 1
+                end
+                score = sign * (1.0 - 0.5 * squares)
+            end
             if score >= minScore then keepNeighbor(heap, k, token, score) end
         end
         int size = heap.length
