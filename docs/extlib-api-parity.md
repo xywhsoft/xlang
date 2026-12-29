@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 MongoDB 客户端 TLS 流
+
+[MongoDB 2.70.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-tls-handshake-20261229.json)覆盖 246 个主程序，含 72 个范例。[发运网关](../lib/bindings/mongodb/examples/dispatch_gate.xl)连接本机测试网关，收到明文维护通知后保留 D-17 运单，不重试明文发送。
+
+分步与阻塞握手都检查了超时和所有权。程序单独收集本机驱动诊断，再核对 JIT 和 AOT 的输出。直接声明或适配器导入增加到 889 个，另有 61 个内联调用和 171 个待核名称。Windows 没有安装测试根证书。本轮没有验证受信任连接的成功收发。Linux 单独验收。
+
+[第 186 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-186.json)完成两轮静态检查，共 513 个范例。15 个库的 318 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,525 项，含 505 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 185 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 Jieba 分块输入的行号
 
 [Jieba 2.21.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-source-rows-20261229.json)覆盖 59 个主程序，含 20 个范例。[导入回执](../lib/bindings/jieba/examples/intake_report.xl)识别第 3 行超过 24 字节，跳过跨块的剩余内容，保留第 1 和第 4 行的有效词条。
