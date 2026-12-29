@@ -1,0 +1,241 @@
+{
+  "format": "xlang-xrt25-mqtt-counter-linux-1",
+  "platform": "linux_x64",
+  "environment": "QEMU, loopback",
+  "reference": "xrt-mqtt-forwarding-20261229.json",
+  "sourceSha256Normalized": {
+    "forward": "1fb982ba335608505fc1cf8ba70ee2d17ca849717dbc62cac814c40de0376dd6",
+    "contract": "1480666e6798a31d82e0567513b04c52c26db01c02c14d59f9438652e73bf86e",
+    "bench": "91e78985651287d1ed8ba88d432bd7d15e2589444f2e0331055cfaca6f9e6857"
+  },
+  "base": {
+    "sha256": "c105688a7074232b78b7bd7ade653e75d8aa9c473c91f9c311dea022858eb35b",
+    "bytes": 9147297,
+    "runtimeSha256": "79423bf3a53e38524745452dd02134ebb7be00646a0e79be2a702b19a4b33c99",
+    "prior": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/pass25e-480"
+  },
+  "runtimeSymbols": 69,
+  "toolchain": {
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+    "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+    "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+  },
+  "checks": 6,
+  "standalone": 24,
+  "jitDynamic": [
+    "forward",
+    "contract"
+  ],
+  "results": {
+    "bench/dynamic": {
+      "image": "8d5785d2086ec22c71036b75cae7f26783ba83c04f42193feed52636afb9b214",
+      "inputs": "f3bde120ea84ee6333c17c2ee8d5e440f40e65687801d144d2815a71236032af",
+      "provider": "190d02f29959050a8abc9532355d972ca23a7c8930a7ec3136028a0c3e824e49",
+      "runs": 2,
+      "source": "91e78985651287d1ed8ba88d432bd7d15e2589444f2e0331055cfaca6f9e6857"
+    },
+    "bench/static": {
+      "image": "6bb846248912061037f57353f80ff2256da7e9cb79901bbcd5cd329ce475b362",
+      "inputs": "2cf07349337887ba3121c0c812be75b99cc2def72fccb79c2261d0b3b178bf3b",
+      "provider": "bd5d8bbd1da115d1fa76f34001999b2a7107f9a4add83fea9bb7a9e72cb64446",
+      "runs": 2,
+      "source": "91e78985651287d1ed8ba88d432bd7d15e2589444f2e0331055cfaca6f9e6857"
+    },
+    "contract/dynamic": {
+      "image": "f95de1557d7b64f5850d3efbc928b1a92a5317fce75b7776ce70ec8bcffc5193",
+      "inputs": "eefeb67be32b2ef68109633ea57a36c630f76c9d54397e4297862f423d86aca2",
+      "provider": "190d02f29959050a8abc9532355d972ca23a7c8930a7ec3136028a0c3e824e49",
+      "runs": 2,
+      "source": "1480666e6798a31d82e0567513b04c52c26db01c02c14d59f9438652e73bf86e"
+    },
+    "contract/static": {
+      "image": "5b7ca7ba74bb9412ab52e83ab5f81947f0ba7e1dd61736a385afbc1e258e7832",
+      "inputs": "c1055e30b4e24604d9e1b5627d4c4075ad4194c09d5db0c7385ec1da48820444",
+      "provider": "bd5d8bbd1da115d1fa76f34001999b2a7107f9a4add83fea9bb7a9e72cb64446",
+      "runs": 2,
+      "source": "1480666e6798a31d82e0567513b04c52c26db01c02c14d59f9438652e73bf86e"
+    },
+    "forward/dynamic": {
+      "image": "88b394dab47939703d81703079583ae44a86e639561a745eb365589fbf1d20f8",
+      "inputs": "0ac6e2169a0d997b3ebc263903722ae27e9b1ec2ba03cda9a74ef408d7265bf4",
+      "provider": "190d02f29959050a8abc9532355d972ca23a7c8930a7ec3136028a0c3e824e49",
+      "runs": 8,
+      "source": "1fb982ba335608505fc1cf8ba70ee2d17ca849717dbc62cac814c40de0376dd6"
+    },
+    "forward/static": {
+      "image": "830455e77e041ed0334be15989f0ad7714f1dec716550b1984998d19537d62f6",
+      "inputs": "7c3898f0a58a60732023a1facc921b7c9f5dee990fd2ff1d99473ac846b963c3",
+      "provider": "bd5d8bbd1da115d1fa76f34001999b2a7107f9a4add83fea9bb7a9e72cb64446",
+      "runs": 8,
+      "source": "1fb982ba335608505fc1cf8ba70ee2d17ca849717dbc62cac814c40de0376dd6"
+    }
+  },
+  "samples": 320,
+  "infoCalls": 16384,
+  "infoCounts": [
+    "alloc",
+    "free",
+    "realloc",
+    "liveDelta",
+    "liveBytesDelta"
+  ],
+  "info": {
+    "dynamic/tcp": {
+      "medianUs": {
+        "c": 4.652889,
+        "xlang": 15.62852
+      },
+      "pairs": 8
+    },
+    "dynamic/tls": {
+      "medianUs": {
+        "c": 4.550936,
+        "xlang": 17.920719
+      },
+      "pairs": 8
+    },
+    "static/tcp": {
+      "medianUs": {
+        "c": 1.134256,
+        "xlang": 6.519854
+      },
+      "pairs": 8
+    },
+    "static/tls": {
+      "medianUs": {
+        "c": 1.134039,
+        "xlang": 7.455506
+      },
+      "pairs": 8
+    }
+  },
+  "infoUnequalPairs": [
+    [
+      "dynamic/tls",
+      1,
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        4,
+        0,
+        -3,
+        -656
+      ]
+    ],
+    [
+      "dynamic/tls",
+      2,
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        4,
+        0,
+        -3,
+        -656
+      ]
+    ],
+    [
+      "dynamic/tls",
+      4,
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        4,
+        0,
+        -3,
+        -656
+      ]
+    ],
+    [
+      "dynamic/tls",
+      6,
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        4,
+        0,
+        -3,
+        -656
+      ]
+    ],
+    [
+      "static/tls",
+      7,
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        4,
+        0,
+        -3,
+        -656
+      ]
+    ],
+    [
+      "static/tls",
+      8,
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        4,
+        0,
+        -3,
+        -656
+      ]
+    ]
+  ],
+  "scope": "The previous 899 results remain unchanged. Eight alternating pairs per transport and linkage. Server-info counts are process snapshots, including possible asynchronous activity. No timing or zero-overhead certification.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-514/assemble.py": "1c73c1bd097096cf8539af32f3df5d8d4b0ca495e6524b1dd8557bedaa9c90f2",
+    "pass25e-514/guest.py": "74fc832998074ac6a833df6148617f735711cd119ab4331ad076984d2107da62",
+    "pass25e-514/image-single.py": "45a082dd2cde15fa4bfe0888670c9949b0dfc31db94163fd219d7fb76ee104df",
+    "pass25e-514/boot-single.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-514/qualify-single.py": "a858ffd628fbff3cb8309ef2e16aa828da2eb3004fc7cb18597149e39d3cf2d1",
+    "pass25e-514/prior.json": "8cad7ad1af5575220ddb9211769e5fb1cc42f42fc9b597bb21a9e61538cefa24",
+    "pass25e-514/pinned.json": "b4a515ded8e4e80501999b186311e3eeda05b2ffc3e0f3286d3b792c967db82e",
+    "pass25e-514/vm.log": "19fdc43d9d3d07bb27c7cad9674a311915ff08d6be2155fd1121b26ff35b9741",
+    "pass25e-514/counter.json": "82415c8b8337d8854b3b68f338d436a907f0d9cc312dccc9020fc57eb04f60f8",
+    "pass25e-514/check1.log": "f1dc8c98ed0a08036324f7e2d6435f6afa206db81a7aa272b268f0501687184c"
+  },
+  "sourceSha256": {},
+  "infoCountsScope": "Each listed pair records linkage/transport, pair number, C and xlang. All five counters were zero on both sides in every unlisted pair."
+}
