@@ -1,0 +1,151 @@
+// 只在本机运行。发现书目服务，加载只读工具，卸载后按保存的选择恢复。
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+import xhttp
+
+func readPost(TcpStream peer) as string
+    auto parser = xhttp.Http1ServerExchange.open()
+    try
+        int remaining = 16384
+        while remaining > 0
+            int limit = 512
+            if remaining < limit then limit = remaining end
+            auto chunk = peer.recv(limit, 15000)
+            assert chunk.length > 0
+            remaining -= chunk.length
+            auto status, used = parser.feed(chunk)
+            assert used == c_size(chunk.length)
+            if status == xhttp.XHTTP1_SERVER_FEED_COMPLETE then
+                auto request = parser.request()
+                if request == null then throw RuntimeError "missing MCP request" end
+                try
+                    assert request.method() == "POST" and request.target() == b"/mcp"
+                    return Buffer(request.body() ?? b"").text()
+                finally
+                    request.close()
+                end
+            end
+            assert status == xhttp.XHTTP1_SERVER_FEED_MORE
+        end
+        throw RuntimeError "MCP request too large"
+    finally
+        parser.close()
+    end
+end
+
+// 模拟服务只公布一个工具。恢复选择时客户端会重新获取声明。
+func serve(TcpListener listener) as int
+    for step in range(4)
+        auto peer = listener.accept(15000)
+        try
+            var rpc = json.parse(readPost(peer))
+            string method = string(rpc["method"])
+            string fields = ""
+            if method == "server/discover" then
+                fields = `"supportedVersions":["2026-07-28"],"capabilities":{"tools":{},"resources":{}}`
+            elseif method == "tools/list" then
+                fields = `"tools":[{"name":"count","description":"Count books","inputSchema":{"type":"object","properties":{},"additionalProperties":false},"annotations":{"readOnlyHint":true,"destructiveHint":false,"openWorldHint":false}}]`
+            else
+                assert method == "resources/list"
+                fields = `"resources":[{"uri":"books://catalog","name":"catalog","mimeType":"text/plain"}]`
+            end
+            string result = `{"resultType":"complete","ttlMs":60000,"cacheScope":"private",` + fields + "}"
+            string text = `{"jsonrpc":"2.0","id":` + json.stringify(rpc["id"]) + `,"result":` + result + "}"
+            bytes body = Buffer(text).toBytes()
+            string head = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: " + string(body.length) + "\r\n\r\n"
+            assert peer.send(Buffer(head).toBytes() + body) == NetStatus.ok
+            assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+        finally
+            peer.close()
+        end
+    end
+    return 0
+end
+
+func selectTool(work.Runtime runtime, work.WorkError issue, uint64 deadline)
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto definition = work.AgentDefinition.open(config, issue, "reader", "整理书目")
+    if definition == null then throw RuntimeError issue.message end
+    config.close()
+    auto options = work.AgentOptions.open()
+    auto agent = work.Agent.openWithRuntime(runtime, definition, options, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    options.close()
+    definition.close()
+    auto saved = work.McpSelection.open()
+    try
+        assert agent.setMcpServers(array<string>["library"], -1, issue)
+        if not agent.loadMcpTool("library", "count", issue) then throw RuntimeError issue.message end
+        assert agent.findMcpSelection("library", "count", saved)
+        string wire = saved.wire
+        string signature = saved.definition
+        assert agent.unregisterTool(wire, issue) and agent.toolCount == 0
+
+        // 恢复前重新检查声明、允许的效果和模式大小。不会执行工具。
+        if not agent.restoreMcpTool(saved, work.XWORK_TOOL_EFFECT_READ_ONLY, c_size(4096), deadline, issue) then
+            throw RuntimeError issue.message
+        end
+        assert agent.mcpSelection(wire, saved) and saved.definition == signature
+        assert agent.toolCount == 1
+        println(saved.server, saved.remote, "restored", agent.toolCount)
+    finally
+        saved.close()
+        agent.close()
+        session.close()
+    end
+end
+
+func browse(string endpoint)
+    auto issue = work.WorkError.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto server = work.McpServerConfig.open()
+    server.transport = work.XWORK_MCP_TRANSPORT_STREAMABLE_HTTP
+    server.defaultToolEffects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    server.requestTimeoutMs = c_uint(15000)
+    assert server.configure("library", "书目", endpoint=endpoint)
+    auto deadline = server.deadline
+    assert runtime.registerMcpServer(server, issue)
+    server.close()
+    auto resources = work.McpJson.open()
+    try
+        if not runtime.refreshMcpServer("library", issue, deadline) then throw RuntimeError issue.message end
+        selectTool(runtime, issue, deadline)
+        if not runtime.mcpRead("library", "resources/list", "{}", resources, issue, deadline) then
+            throw RuntimeError issue.message
+        end
+        assert string.contains(resources.text ?? "", "catalog")
+        assert runtime.disconnectMcpServer("library", issue)
+        assert runtime.unregisterMcpServer("library", issue)
+    finally
+        resources.close()
+        runtime.close()
+        issue.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto worker = task.spawn(serve, listener)
+            browse("http://127.0.0.1:" + string(listener.localAddress().port) + "/mcp")
+            assert worker.waitTimeout(15000) and worker.wait()
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

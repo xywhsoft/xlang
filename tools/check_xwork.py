@@ -195,6 +195,7 @@ EXAMPLES = {
     "mcp_registry": "本地书目 false false\ntrue true\n0",
     "mcp_sources": "2 0 2\n2 0",
     "mcp_scope": "3\ntools builtin.mcp",
+    "mcp_local_catalog": "library count restored 1",
     "read_artifact": "1 read 64\n16 false\n16 true true",
     "collect_notices": "bookcase 整理完成\n0",
     "run_offline": "已完成 1 5\n2",

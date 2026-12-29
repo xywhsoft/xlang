@@ -108,6 +108,13 @@
 
 ## 管理 MCP 服务
 
+[在本机发现和恢复工具](examples/mcp_local_catalog.xl)启动临时 HTTP 服务，公布一个只读的书目统计工具。运行 `./xl run extlibs/xwork/examples/mcp_local_catalog.xl`，预期输出 `library count restored 1`。无需外部服务、模型或账号。
+
+1. 用 `refreshMcpServer` 取得工具目录，限定代理只能使用 `library`。
+2. 加载 `count`，用服务名和工具名取得选择记录，记下实际调用名和定义摘要。
+3. 卸载工具后，按只读权限和 4 KiB 的模式上限恢复选择。用调用名查回记录，确认摘要一致。
+4. 用 `mcpRead` 读取资源列表并检查书目条目。最后断开服务并注销。此例只读目录，不执行工具。
+
 54. 运行 `.\xl.exe run extlibs/xwork/examples/mcp_registry.xl`。注册一项禁用的服务，启用后仍未连接。注销后服务数量为零。
 55. 运行 `.\xl.exe run extlibs/xwork/examples/mcp_sources.xl`，输出两行 `2 0 2` 和 `2 0`。同一来源的配置可以整批替换，提交空列表移除这一来源。McpServers.take 成功后接收配置中全部数据，传入的配置恢复为默认值。
 56. 运行 `.\xl.exe run extlibs/xwork/examples/mcp_scope.xl`。代理获得 tools、load 和 fetch 三个发现工具。setMcpServers 指定代理可用的服务器，修改范围时代理必须空闲。

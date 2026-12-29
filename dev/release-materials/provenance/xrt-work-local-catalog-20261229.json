@@ -1,0 +1,87 @@
+{
+  "scope": "Windows x64. Single-process HTTP loopback for MCP discovery, tool selection, restoration and resource listing. No external service, model or tool execution. Native counters use the instrumented dynamic providers from the 900 run.",
+  "sample": {
+    "sourceSha256": "ae10dab38d579ca375a564e02e8e3a1007cde90e026bd5336436a480f54bb1d1",
+    "packages": [
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xllm",
+      "xllm-session",
+      "xwork"
+    ],
+    "archives": {
+      "xwork": "da0bf7c77dacf8c8ad2ff4c3ec6c10bd1430e55fbc241b3dd36a1056f2b422f0",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xhttp-policy": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5",
+      "xhttp-client": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335",
+      "xllm": "99e7b0ba0ef8351932e4c817950c6b96328d0c84aba6e8aaff6a96700acecec4",
+      "xllm-session": "a6c5f610a171a4fa9ae198af161c3f869eb976816751a5b96e93b8d033d31bff"
+    },
+    "binarySha256": "341a42b052bba5b501ca9fd57340aaefd34d011a962e1d334d0b283f451090e4",
+    "inputsSha256": "4b43a8c7c89b0d3bb502d12feab8fa98644dfb98f8cfa8e42de7559e1a6ee307",
+    "outputSha256": "f43ea0e3eb478f8b482ae81e9b4668cb2cf36d2e4e0b98d49376ce472ef5bb6b",
+    "helpers": {},
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xwork": {
+        "source": "ae10dab38d579ca375a564e02e8e3a1007cde90e026bd5336436a480f54bb1d1",
+        "binding": "fc88be5047971bd3d15d541f9a330406105fcf3602fd40dbafb2e346c4c41aa8",
+        "guide": "2748ed33a0b0ac524053d4b372c28cc4ef13f703749170b8348f2d04d8d16230",
+        "readme": "2955909c05c707f134aa84de510235c4a81afc9fe347a1f6639955cbaf00908c",
+        "dependencies": [],
+        "counts": {
+          "programs": 93,
+          "support": 0
+        }
+      }
+    },
+    "files": 919,
+    "support": 12,
+    "examples": 907,
+    "tests": 84
+  },
+  "requests": [
+    "server/discover",
+    "tools/list",
+    "tools/list",
+    "resources/list"
+  ],
+  "profile": "c9632a1cc66351a300974100fb859272f340963b3406a07b68b359c6f1c74b6b",
+  "additionalFunctions": {
+    "xworkRuntimeRefreshMcpServer": 1,
+    "xworkRuntimeMcpRead": 1,
+    "xworkAgentMcpSelection": 1,
+    "xworkAgentFindMcpSelection": 1,
+    "xworkAgentLoadMcpTool": 1,
+    "xworkAgentRestoreMcpTool": 1
+  },
+  "baseline": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+  "packaged": false,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "mcplesson987/validate.py": "f5c29de5118915363a0f1a092d630651ff79d71361aae059e89679108d99b4ec",
+    "mcplesson987/meter.py": "8107998279c1453ff0d498234cb868721811578fd45e6d592df34486e698dc31",
+    "mcplesson987/catalog.py": "fd4141e3607722d2042205387ebd537007a2333b0aaaa4e3c111c210b8b38d9b",
+    "mcplesson987/observe.py": "f51e73021f0911cc09eec04ae801040c17ace153881d35f19e232e527d3b8db8",
+    "mcplesson987/programs.json": "6dce2ee84e77690970a2a24d973920c49218111211da3fa6c017fa05990eab05",
+    "mcplesson987/meter1/xwork.json": "647806e2e74fd243c5a613552a464be5645153fcfa1b8ca9b83f03c48501537d",
+    "mcplesson987/try2/xwork.json": "8cff6e60f784d12afffd9d03a70684d4eecc1806e157e1fdb2f2cde45e255469",
+    "mcplesson987/guide1/checked.json": "0c00eba18232f7846334d7a0733fbc5e3bc492066d1f979e7684a7c65407c865",
+    "mcplesson987/try2.log": "5a0d6d497189713a709f3b6a9181e2d4cf67d9ee9caf77b69823b24fe52040ac",
+    "mcplesson987/meter1.log": "16aeae1187b195949d591ecdedfdd5b6419ebbd4bd8aa5bd9b23fc0f1478c2a8",
+    "mcplesson987/guide1.log": "2f2f77ad1593b3e02124072fb4c74e9d769a1d19fba75fd7ca35600f7846d939",
+    "mcplesson987/trace2.log": "8d886788b81fd54fcdf311ffc9239e7150832a1275ae5e57130224bb31ebc3f5",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "release945/trial2/inputs.json": "d06ddff74a41807b9f9d067a2154cf841d7b9661f8504b8561fa2e6994d3c00b",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467"
+  },
+  "sourceSha256": {
+    "lib/bindings/xwork/examples/mcp_local_catalog.xl": "ae10dab38d579ca375a564e02e8e3a1007cde90e026bd5336436a480f54bb1d1",
+    "lib/bindings/xwork/README.md": "b4c969e868f9c9f42a5b8d12ff6bbe120a70e58e23f947fbcca6faf81bda351a",
+    "tools/check_xwork.py": "46a1a627dc41c7742d447484b9962512376abfcedc40cd9fb5c43a5ad6a376d1",
+    "dev/extlibs/portable.lock.json": "d20b2652bf4fe6dbf4f8b49f3a18b56afa222f203512a5796783391caa72e89d"
+  }
+}
