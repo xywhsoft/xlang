@@ -45,6 +45,10 @@ async function test() {
             await page.waitForFunction(()=>document.querySelector("article img").naturalWidth===128)
             await page.selectOption("#type","copy")
             assert.equal(await page.locator("article").count(),1)
+            await page.click("#select")
+            assert.equal(await page.locator("article input:checked").count(),1)
+            await page.click("#invert")
+            assert.equal(await page.locator("article input:checked").count(),0)
             await page.check("article input")
             await page.selectOption("#type","near")
             await page.click(".compare")
@@ -54,6 +58,12 @@ async function test() {
             assert.equal(await page.locator("article").count(),3)
             await page.fill("#query","日落")
             assert.equal(await page.locator("article").count(),1)
+            await page.click("#deselect")
+            assert.equal(await page.locator("article").count(),0)
+            assert.ok(await page.isDisabled("#select"))
+            await page.selectOption("#type","all")
+            await page.click("#invert")
+            await page.selectOption("#type","pick")
             // In the selected-only view this click removes its own row.
             await page.click("article input")
             assert.equal(await page.locator("article").count(),0)
@@ -81,6 +91,7 @@ async function test() {
         assert.match(reject("collect",source,selected,failed),/格式无效/)
         assert.ok(!fs.existsSync(failed))
         assert.ok(!fs.readdirSync(folder).some(name=>name.startsWith("photo-stage-")))
+        console.log("photo selection OK")
         console.log("photo browser OK")
     } finally {
         try { if(browser)await browser.close() }

@@ -29,6 +29,7 @@ details{padding-top:18px;border-top:1px solid #d4d4cd}#tips{font-size:14px;color
 <header><small>拾影　/　LOCAL CONTACT SHEET</small><h1>选出想留下的画面</h1><p id="summary"></p></header>
 <nav><select aria-label="类型" id="type"><option value="all">全部图片</option><option value="copy">完全相同</option><option value="near">相似候选</option><option value="pick">已勾选</option></select>
 <input type="search" aria-label="按文件名搜索" id="query" placeholder="按文件名搜索">
+<button id="select">勾选当前</button><button id="deselect">取消当前</button><button id="invert">反选当前</button>
 <button id="reset">每组保留一份</button><button id="pick">下载选择清单</button></nav>
 <main><div id="visible"></div><section id="tiles"></section><p id="tips">选片不会修改原图。下载清单后用 collect 命令复制勾选的原图。相似候选需人工比较。</p>
 <details><summary id="skipped"></summary><ul id="issues"></ul></details></main>
@@ -44,12 +45,15 @@ function compare(p,other,reason){
  for(const item of [other,p]){const box=node($('pair'),'figure','');image(box,item);node(box,'figcaption',item.name+' · '+item.width+' × '+item.height)}
  dialog.showModal()
 }
+let visible=[]
 function refresh(){
+ visible=[]
  const type=$('type').value,needle=$('query').value.toLowerCase()
  $('tiles').replaceChildren();let shown=0
  for(const [i,p] of photos.entries()){
    const copy=p.duplicate>=0, near=!copy&&p.nearest>=0
    if((type==='copy'&&!copy)||(type==='near'&&!near)||(type==='pick'&&!picked.has(i))||!p.name.toLowerCase().includes(needle))continue
+   visible.push(i)
    const tile=node($('tiles'),'article','',picked.has(i)?'in':'')
    image(tile,p)
    const label=node(tile,'label',''),box=node(label,'input','')
@@ -63,8 +67,17 @@ function refresh(){
    }
    shown++
  }
+ for(const id of ['select','deselect','invert'])$(id).disabled=!shown
  $('visible').textContent=shown?'当前显示 '+shown+' 张':'没有匹配的图片'
  counter()
+}
+for(const id of ['select','deselect','invert'])$(id).onclick=()=>{
+ // Snapshot visible indices first. Removing an item may hide it from the selected-only view.
+ for(const i of visible){
+   if(id==='select'||(id==='invert'&&!picked.has(i)))picked.add(i)
+   else picked.delete(i)
+ }
+ refresh()
 }
 function counter(){$('pick').textContent='下载选择清单 · '+picked.size;$('pick').disabled=!picked.size}
 function reset(){picked.clear();photos.forEach((p,i)=>{if(p.duplicate<0)picked.add(i)});refresh()}
