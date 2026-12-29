@@ -1,0 +1,86 @@
+import "../local_http.xl" as http
+
+export func digest(bytes data) as string
+    return string.lower(codec.hexEncode(crypto.sha256(data)))
+end
+
+func slice(bytes data, int start, int count) as bytes
+    auto out = Buffer()
+    assert NetBytes(data).appendTo(out,size=count,offset=start)==count
+    return out.toBytes()
+end
+
+// Match a single HTTP byte range. Reject malformed or unsatisfied ranges before slicing.
+export class Span
+    int first = 0
+    int count = 0
+
+    create(string interval, int length)
+        if interval=="" then
+            self.count = length
+            return
+        end
+        if not string.startsWith(interval,"bytes=") then throw ValueError "expected bytes" end
+        auto pair = string.split(string.slice(interval,6),"-")
+        if pair.length!=2 then throw ValueError "one range only" end
+        int last = length-1
+        if pair[0]=="" then
+            int suffix = http.decimal(pair[1],2147483647)
+            if suffix==0 then throw ValueError "empty suffix" end
+            if suffix<length then self.first = length-suffix end
+        else
+            self.first = http.decimal(pair[0],2147483647)
+            if pair[1]!="" then last = http.decimal(pair[1],2147483647) end
+            if last>=length then last = length-1 end
+        end
+        if self.first>last then throw ValueError "range outside object" end
+        self.count = last-self.first+1
+    end
+
+    func selectBytes(bytes data) as bytes
+        return slice(data,self.first,self.count)
+    end
+end
+
+export class Upload
+    string key
+    int total
+    string filename
+    bytes data = b""
+
+    create(string folder, string route)
+        auto parts = string.split(route,"/")
+        if parts.length!=4 or parts[0]!="" or parts[1]!="files" then throw ValueError "bad route" end
+        self.key = parts[2]
+        if string.len(self.key)!=64 then throw ValueError "bad digest" end
+        for i in range(64)
+            if not string.contains("0123456789abcdef",string.slice(self.key,i,1)) then throw ValueError "bad digest" end
+        end
+        self.total = http.decimal(parts[3],2097152)
+        if self.total==0 or string(self.total)!=parts[3] then throw ValueError "bad length" end
+        self.filename = path.join(folder,self.key+"-"+string(self.total)+".bin")
+        if file.exists(self.filename) then
+            if file.size(self.filename)>uint64(self.total) then throw FileError "oversized file" end
+            self.data = file.readBytes(self.filename)
+            if self.data.length==self.total and digest(self.data)!=self.key then throw FileError "stored digest mismatch" end
+        end
+    end
+
+    func put(int offset, bytes chunk) as int
+        if offset<0 or chunk.length<1 or chunk.length>65536 or offset+chunk.length>self.total then return 400 end
+        if offset>self.data.length then return 409 end
+        if offset<self.data.length then
+            if offset+chunk.length>self.data.length then return 409 end
+            if digest(slice(self.data,offset,chunk.length))!=digest(chunk) then return 409 end
+            return 200
+        end
+        auto buffer = Buffer(self.data)
+        assert buffer.append(chunk)
+        bytes next = buffer.toBytes()
+        if next.length==self.total and digest(next)!=self.key then return 422 end
+        if not file.writeBytesAtomic(self.filename,next) then throw FileError "cannot save bytes" end
+        self.data = next
+        if next.length==self.total then return 201 end
+        return 200
+    end
+end

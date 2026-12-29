@@ -1,0 +1,59 @@
+export func page() as string
+    return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>泊箱 · 本机文件中转</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#efede9;color:#182f49;font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif}
+main{margin:8vh auto;padding:0 22px;max-width:720px}h1{font-size:36px;margin-bottom:0}small{color:#49627e;letter-spacing:2px}
+section{background:white;border-radius:16px;padding:clamp(18px,5vw,42px);margin:24px 0}
+label{display:block;border:2px dashed #afbdcc;border-radius:12px;background:#f7fafd;padding:24px;cursor:pointer}
+input{max-width:100%;margin-top:14px;font:inherit;font-size:14px}progress{accent-color:#146f68;width:100%;height:15px;margin:26px 0 8px}
+button,a{font:inherit;padding:10px 15px;border-radius:9px;border:0;cursor:pointer;color:#173955;background:#e6edf2}
+a{display:inline-block;text-decoration:none;overflow-wrap:anywhere}a[hidden]{display:none}button:disabled{opacity:.45;cursor:default}#start{background:#193f63;color:white}
+div{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}#note{color:#14635b;overflow-wrap:anywhere}p{color:#49627e}
+</style><main><small>泊箱　/　本机文件中转</small><h1>从上次的位置继续</h1><p>选择同一个文件即可续传。单个文件最大 2 MiB。</p>
+<section><label>选择文件<br><input type="file" id="file"></label>
+<progress id="bar" value="0" max="1"></progress><output id="note" role="status">等待选择文件</output>
+<div><button id="start" disabled>开始或继续</button><button id="pause" disabled>暂停</button><a id="get" hidden>下载副本</a></div></section>
+<p>每次传输 64 KiB。确认服务器进度后再发送下一段。浏览器只上传文件内容，原文件名保留在当前页面。</p></main>
+<script>
+const $=id=>document.getElementById(id),pick=$('file'),bar=$('bar'),download=$('get')
+let pause=false
+const note=text=>$('note').textContent=text
+async function hash(blob){
+ const result=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())
+ return Array.from(new Uint8Array(result),v=>v.toString(16).padStart(2,'0')).join('')
+}
+pick.onchange=()=>{
+ const f=pick.files[0],ok=!!f&&f.size>0&&f.size<=2097152
+ bar.value=0;download.hidden=true;$('start').disabled=!ok
+ note(ok?f.name+' · '+f.size+' 字节':'请选择 1 字节至 2 MiB 的文件')
+}
+$('pause').onclick=()=>{pause=true;note('正在等待本段回执…')}
+$('start').onclick=async()=>{
+ const f=pick.files[0]
+ pause=false;pick.disabled=true;$('start').disabled=true;$('pause').disabled=false;download.hidden=true
+ try{
+  const url='/files/'+await hash(f)+'/'+f.size
+  const head=await fetch(url,{method:'HEAD'})
+  if(!head.ok)throw Error('无法读取已有进度')
+  let at=Number(head.headers.get('Upload-Offset'))
+  if(!Number.isInteger(at)||at<0||at>f.size||await hash(f.slice(0,at))!==head.headers.get('Upload-Digest'))throw Error('已有分段与本地文件不同，请核对存储目录')
+  bar.max=f.size;bar.value=at
+  while(at<f.size&&!pause){
+    const end=Math.min(f.size,at+65536)
+    const res=await fetch(url,{method:'PUT',headers:{'Upload-Offset':String(at)},body:f.slice(at,end)})
+    if(!res.ok)throw Error('分段未确认，状态码 '+res.status+'，请核对后继续')
+    const data=await res.json()
+    if(data.offset<end||data.offset>f.size)throw Error('进度异常')
+    if(data.offset!==end)throw Error('其他窗口已推进，请重新读取进度')
+    at=data.offset;bar.value=at;note(at+' / '+f.size+' 字节')
+  }
+  if(at===f.size){
+    note('传输完成 · '+at+' 字节')
+    download.href=url;download.download=f.name;download.hidden=false
+  }else note('已暂停 · 已确认 '+at+' 字节')
+ }catch(e){note(e.message)}
+ finally{pick.disabled=false;$('start').disabled=false;$('pause').disabled=true}
+}
+</script></html>`
+end

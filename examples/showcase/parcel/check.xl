@@ -1,0 +1,40 @@
+import "./storage.xl" as storage
+
+func main(...) as int
+    string root = dir.temp(prefix="parcel-test-")
+    try
+        string route = "/files/"+storage.digest(b"abcdef")+"/6"
+        auto item = storage.Upload(root,route)
+        assert item.put(0,b"abc")==200
+        assert item.put(0,b"abc")==200 and item.put(1,b"x")==409
+        assert item.put(2,b"cd")==409 and item.put(4,b"e")==409
+        assert item.put(3,b"xyz")==422 and item.data.length==3
+        auto retry = storage.Upload(root,route)
+        assert retry.put(3,b"def")==201 and retry.put(3,b"def")==200
+        assert retry.put(6,b"g")==400
+        assert storage.digest(storage.Span("bytes=-2",6).selectBytes(retry.data))==storage.digest(b"ef")
+        assert storage.Span("bytes=1-99",6).count==5 and storage.Span("bytes=2-",6).count==4
+        for bad in ["bytes=-0","bytes=6-","bytes=2-1","bytes=0-1,3-5"]
+            bool failed = false
+            try
+                auto span = storage.Span(bad,6)
+                println(span.count)
+            catch e
+                failed = true
+            end
+            assert failed
+        end
+        auto missing = storage.Upload(path.join(root,"missing"),route)
+        bool refused = false
+        try
+            missing.put(0,b"abc")
+        catch e
+            refused = true
+        end
+        assert refused and missing.data.length==0
+        println("parcel model OK")
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

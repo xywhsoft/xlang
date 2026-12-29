@@ -1,0 +1,92 @@
+import "../local_http.xl" as http
+import "./storage.xl" as storage
+import "./web.xl" as web
+
+func download(TcpStream peer, storage.Upload item, string interval, bool head)
+    auto fields = http.headers("application/octet-stream")
+    fields.add("Upload-Offset",string(item.data.length))
+    fields.add("Upload-Length",string(item.total))
+    fields.add("Upload-Digest",storage.digest(item.data))
+    fields.add("Accept-Ranges","bytes")
+    fields.add("Content-Disposition","attachment; filename=parcel.bin")
+    if item.data.length!=item.total then
+        if head then
+            http.send(peer,200,fields,b"",true)
+        else
+            http.send(peer,409,fields,b"")
+        end
+        return
+    end
+    if interval=="" or head then
+        http.send(peer,200,fields,item.data,head)
+        return
+    end
+    try
+        auto span = storage.Span(interval,item.total)
+        fields.add("Content-Range",f"bytes {span.first}-{span.first+span.count-1}/{item.total}")
+        http.send(peer,206,fields,span.selectBytes(item.data))
+    catch ValueError invalid
+        fields.add("Content-Range","bytes */"+string(item.total))
+        http.send(peer,416,fields,b"")
+    end
+end
+
+func handle(TcpStream peer, string host, string folder)
+    auto request = http.Request(peer,host,65536)
+    if request.route=="/" and request.method=="GET" then
+        http.page(peer,web.page())
+        return
+    end
+    if not string.startsWith(request.route,"/files/") then
+        http.reply(peer,404,{"error":"unknown resource"})
+        return
+    end
+    auto item = storage.Upload(folder,request.route)
+    if request.method=="PUT" then
+        int offset = http.decimal(request.offset,item.total)
+        if request.total!="" and http.decimal(request.total,2097152)!=item.total then throw ValueError "length mismatch" end
+        int code = item.put(offset,request.body)
+        http.reply(peer,code,{"offset":item.data.length,"total":item.total,"complete":item.data.length==item.total})
+    elseif request.method=="HEAD" or request.method=="GET" then
+        download(peer,item,request.interval,request.method=="HEAD")
+    else
+        http.reply(peer,400,{"error":"use PUT, HEAD or GET"})
+    end
+end
+
+func main(...) as int
+    if arg.length!=4 or string(arg[1])!="serve" then
+        println("parcel serve PORT FOLDER")
+        return 2
+    end
+    int port = http.decimal(string(arg[2]),65535)
+    string folder = path.abs(string(arg[3]))
+    dir.createAll(folder)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine,TcpListenOptions(NetAddress.loopback(4,port)))
+        try
+            string host = "127.0.0.1:"+string(listener.localAddress().port)
+            println("http://"+host)
+            while true
+                auto peer = listener.accept()
+                try
+                    handle(peer,host,folder)
+                catch FileError problem
+                    http.reply(peer,500,{"error":"storage error"})
+                catch error
+                    http.reply(peer,400,{"error":"invalid upload request"})
+                finally
+                    peer.close()
+                end
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+    return 0
+end
