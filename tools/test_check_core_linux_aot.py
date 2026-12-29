@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from check_core_linux_aot import math_reference, verify_in_temp
+from core_nsq_linux import SCENARIOS, read_stats
 from check_pkg_math_extlib import expected, prepare_inputs, samples
 
 
@@ -36,6 +37,33 @@ class CleanupTests(unittest.TestCase):
                 with self.assertRaises(error):
                     verify_in_temp(SimpleNamespace(name="pcap"), root)
                 self.assertEqual([sibling], list(root.iterdir()))
+
+
+class BrokerTests(unittest.TestCase):
+    def test_reject_missing_topics_unfinished_messages_and_changed_counts(self):
+        topics = []
+        for name, (count, retries, expired) in SCENARIOS.items():
+            channel = {"message_count": count, "requeue_count": retries, "timeout_count": expired,
+                       "depth": 0, "in_flight_count": 0, "deferred_count": 0}
+            topics.append({"topic_name": name, "message_count": count, "depth": 0, "channels": [channel]})
+
+        def read(items):
+            body = json.dumps({"topics": items})
+            log.write_text(f"BEGIN-NSQ-STATS\n{body}\nEND-NSQ-STATS\n", encoding="utf-8")
+            return read_stats(log)
+
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "serial.log"
+            self.assertEqual(read(topics)["window"]["timeout_count"], 2)
+            for invalid in (topics[1:], topics + [topics[0]]):
+                with self.assertRaises(ValueError):
+                    read(invalid)
+            live = topics[-1]["channels"][0]
+            for key in live:
+                live[key] += 1
+                with self.assertRaises(ValueError):
+                    read(topics)
+                live[key] -= 1
 
 
 class MathReferenceTests(unittest.TestCase):

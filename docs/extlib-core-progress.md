@@ -355,6 +355,8 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 ### 消息通信候选
 
+[nsq 2.1.0 的 Linux x64 验证](../dev/release-materials/provenance/core-message-nsq-window-linux-x64-20261229.json)在 Windows 上交叉编译 9 个 ELF，全部在没有外部网卡的 Linux 虚拟机内执行。只启用本地回环，运行 nsqd 1.3.0。5 个主题共发布 15 条，主动重新入队 2 次，断线后超时重投 3 次，结束时积压、在途、延迟均为零。需要独立 Python 对端的 `wire.xl` 仍在 Windows 复查。运行 `python -B tools/check_core_linux_aot.py nsq --work D:/xlang-dev-materials/core-extlibs --fetch` 可复核。验证结束后删除临时编译目录、虚拟机镜像和测试服务，仅保留 JSON 记录及已有的依赖缓存。
+
 [nsq 2.1.0](../lib/bindings/nsq/examples/jobs.xl) 新增可配置的在途上限和当前消息计数，默认一次一条。允许按任务完成顺序确认、延长处理时间和重新入队。重投时核对原始 ID 与对象身份，重连或断线使原有句柄失效。[Windows x64 验证](../dev/release-materials/provenance/core-message-nsq-window-win-x64-20261229.json)共 10 个入口通过检查、JIT 和独立程序测试。真实 nsqd 1.3.0 的 10 个主题共发布 30 条，主动重新入队 4 次，断线后超时重投 6 次，最终积压、在途、延迟均为零。独立 TCP 对端复查额度调整、同 ID 替换及另有在途任务时的断线。保留一份两次构建一致的 ZIP 并回收验证目录。
 
 [zeromq 2.1.0](../lib/bindings/zeromq/examples/queues.xl) 和 [nanomsg 2.1.0](../lib/bindings/nanomsg/examples/queues.xl) 增加 `Socket.poll`，多个队列共用一次超时，按原顺序返回每个套接字的读写状态。Windows x64 各 10 个入口通过检查、JIT 和独立程序验证。[ZeroMQ 对照](../dev/release-materials/provenance/core-messages-zeromq-poll-win-x64-20261229.json)使用 PyZMQ 的 ROUTER 回复多帧消息。[nanomsg 对照](../dev/release-materials/provenance/core-messages-nanomsg-poll-win-x64-20261229.json)由独立 TCP 对端断开再重连，两者都检查首个队列空闲、第二个队列就绪。另测双向就绪、无消息、关闭、重复、容量边界和非法掩码。ZeroMQ 最多 64 个套接字，nanomsg 最多 64 个方向。两包各复用固定静态库重复构建，ZIP 字节一致。

@@ -1,0 +1,160 @@
+{
+  "name": "nsq",
+  "platform": "linux_x64",
+  "host": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "installed": false,
+  "sources": {
+    "examples/delivery.xl": "bf1b430946a339b700eb19ddfc68b0d6975d569d0b8e2176258e2692dc39b15f",
+    "examples/jobs.xl": "d693cfd98e668ed73005b36b20b68a5ed7faf0b164fc4a941548b9eb3dc7bc23",
+    "README.md": "f841e9d97f65ebf2261ff67c8511c243fbceea8e057b19f3f3e36fa8fdfbcb86",
+    "src/client.xl": "2cc7e25afa90bae7bb23d4ca2edd00cd4a4729edf8bda9111bdbdaf813d725ca",
+    "src/protocol.xl": "19e44445c99e1df0a8493503bb309d34ac5f671f4d4045a2f90a9c638feb9a8e",
+    "src/session.xl": "e566dc1dd7b5265cc4c9b4718d663fa7a877f174fe41ad9d9a85cc1e728b7d4e",
+    "test/errors.xl": "d36d9109eef878bc8710525f63dadc5ce665b02bdce63058114ce958b87edf9d",
+    "test/flow.xl": "8d22608cffd0a5bbbd81aa917f686f19ab7a16407581e17b4268282bce3314bb",
+    "test/limits.xl": "1be3c0c38f766f24ad9012a50070a286e258092a4d241a9a5e9ce8cc3c35bb55",
+    "test/window.xl": "5bdf825151a72ebddbb1654ce41603126ba751641e46a1e3cb6660e884221662",
+    "test/wire.xl": "c5812916091f9ccedf550aee69cbc37c22384d99841379f3643a8cf636d5d529",
+    "xlang.package.json": "9411e2d81f853b4ef977efa882ee6cff38a09fd8f2a71646bf5ac9cc692326d9"
+  },
+  "tests": [
+    {
+      "source": "test/cases/extlib_nsq.xl",
+      "sha256": "603db12ee698744cea40d3607148d62d034b0447d32fc976e2201590e3ff6f80",
+      "elfSha256": "11a08f23d0eb80e52b7aafeacf463a2c2fb4fb8fa5412b2fd1d999f339b556c8",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/nsq/examples/delivery.xl",
+      "sha256": "bf1b430946a339b700eb19ddfc68b0d6975d569d0b8e2176258e2692dc39b15f",
+      "elfSha256": "de4a1985bd738d786cebb410cf58cc6ef08dace15820add0e47cfafb054ff9f1",
+      "stdoutSha256": "64d0d1e306f5245017d0f43d6ba627fe1fdaeb846edd08be1180a79e563e7127"
+    },
+    {
+      "source": "extlibs/nsq/examples/jobs.xl",
+      "sha256": "d693cfd98e668ed73005b36b20b68a5ed7faf0b164fc4a941548b9eb3dc7bc23",
+      "elfSha256": "f7b746f9dfd8aa062899ce46166e60ffdc6d49c48e4cc0cb75804bc00a9898f0",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/nsq/test/errors.xl",
+      "sha256": "d36d9109eef878bc8710525f63dadc5ce665b02bdce63058114ce958b87edf9d",
+      "elfSha256": "56e55f70472740fb43ff2187c4fd6f8b381290c69bf8a70506b1652633e35653",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/nsq/test/flow.xl",
+      "sha256": "8d22608cffd0a5bbbd81aa917f686f19ab7a16407581e17b4268282bce3314bb",
+      "elfSha256": "c334d00058b924b8c45e18ca5f0d497b13f8b7ef1fbbba29a3a61f5e76f3a10c",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/nsq/test/limits.xl",
+      "sha256": "1be3c0c38f766f24ad9012a50070a286e258092a4d241a9a5e9ce8cc3c35bb55",
+      "elfSha256": "2f59995b61554213a99dcc3f73a18a04e1cd11c91a7a42d33d8f83697e3fa23a",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/nsq/test/window.xl",
+      "sha256": "5bdf825151a72ebddbb1654ce41603126ba751641e46a1e3cb6660e884221662",
+      "elfSha256": "57d09d43b84451a703c863bbc92882b68f7306b4f3ab1ed245310896fd03c7a4",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "examples/learn/extlibs/nsq/01_validate_topic_and_channel.xl",
+      "sha256": "6b7e12fb9d0c0f087cf33c41ff46bd7461ebaf47a003a48c2f709607a8c5770b",
+      "elfSha256": "fbb3802a31b0f7c935bdf4109530a1abb49298412977e3f1c9c6a7c8fff60de0",
+      "stdoutSha256": "0823bd24a3b200a27310872ca7794008d70b316ae5841675b1acf789e4169aec"
+    },
+    {
+      "source": "examples/learn/extlibs/nsq/02_check_message_identifier.xl",
+      "sha256": "7b22fc84bb549a1d20d5aa18b6ded07f743078408b465d14d6fc0ec1b0f6749f",
+      "elfSha256": "af6f85f6f1f91af2f3b77ba2fc0a24bcc2d3881638132b0b549871fe05f6721d",
+      "stdoutSha256": "b0c5121fb2d0c3c80f6aca036bd98603d6fcebe4cbcc119d3245401dbc1f3e5e"
+    }
+  ],
+  "guest": {
+    "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+    "iso": "CorePure64-16.2.iso",
+    "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+    "bootSha256": {
+      "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+      "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+    },
+    "clangSha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef"
+  },
+  "dependencies": {},
+  "builders": {
+    "check_core_linux_aot.py": "5a208679f7273c210eb4ba2da04b86b23d8330b968f5eba9c1d72711200ef7a8",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e",
+    "core_device_guest.py": "14417d3853560fb5e0397bed6321fde6d2845cbc0a9ad455629e213630cc4e4f",
+    "core_nsq_linux.py": "ed33b3d4aabbc19399734c9f0d4d5a3907911513dc92d9a142bf31ce83342caa"
+  },
+  "serialSha256": "7a8b1686af79250792d4232e4d16fd9e6996acd22b4f5be4e7aa50c56c155410",
+  "checks": [
+    "check",
+    "AOT",
+    "Linux ELF x86-64",
+    "guest exit status and byte-exact output",
+    "isolated Linux loopback nsqd, bounded in-flight messages and per-channel stats"
+  ],
+  "reference": {
+    "url": "https://s3.amazonaws.com/bitly-downloads/nsq/nsq-1.3.0.linux-amd64.go1.21.5.tar.gz",
+    "distributionSha256": "eeeb62e003ca7c514b6cb6ef1bbe9d3754f14657ef276e3ebb54b5d57bd7988a",
+    "executableSha256": "8f58d2e916e97c86933bf7465a8ed55cf619bd2020e5a8454220158e2e393154",
+    "messageTimeoutMs": 6000,
+    "excluded": [
+      "wire.xl needs the independent Python wire peer"
+    ],
+    "stats": {
+      "delivery": {
+        "message_count": 1,
+        "requeue_count": 0,
+        "timeout_count": 0,
+        "depth": 0,
+        "in_flight_count": 0,
+        "deferred_count": 0
+      },
+      "flow": {
+        "message_count": 6,
+        "requeue_count": 1,
+        "timeout_count": 1,
+        "depth": 0,
+        "in_flight_count": 0,
+        "deferred_count": 0
+      },
+      "jobs": {
+        "message_count": 2,
+        "requeue_count": 0,
+        "timeout_count": 0,
+        "depth": 0,
+        "in_flight_count": 0,
+        "deferred_count": 0
+      },
+      "limits": {
+        "message_count": 1,
+        "requeue_count": 0,
+        "timeout_count": 0,
+        "depth": 0,
+        "in_flight_count": 0,
+        "deferred_count": 0
+      },
+      "window": {
+        "message_count": 5,
+        "requeue_count": 1,
+        "timeout_count": 2,
+        "depth": 0,
+        "in_flight_count": 0,
+        "deferred_count": 0
+      }
+    }
+  },
+  "scratchRemoved": true
+}

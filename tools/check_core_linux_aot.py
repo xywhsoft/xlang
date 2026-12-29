@@ -45,6 +45,13 @@ def stage(work, name):
 def cases(package, work):
     for source, expected in fixtures(package, work):
         args = ""
+        if package.name == "nsq":
+            from core_nsq_linux import SCENARIOS
+            if source.name == "wire.xl":
+                # The independent Python wire peer runs in check_nsq_extlib.py.
+                continue
+            if source.stem in SCENARIOS:
+                args = f" 4150 {source.stem}"
         if package.name == "embeddings" and source.parent == package / "examples":
             args = " /drinks.vec"
         if package.name == "pkg.math" and source.name == "comparison.xl":
@@ -84,6 +91,10 @@ def prepare(work, package, fetch):
     tests, files, script = [], {}, [INIT]
     reference = None
     env = dict(os.environ, XLANG_SDK_ROOT=str(work / "sdk"), XLANG_PACKAGE_PATH="")
+    if package.name == "nsq":
+        from core_nsq_linux import START, broker
+        reference = broker(work, files, fetch)
+        script.append(START)
     if package.name == "dataframe":
         from check_dataframe_extlib import csv_reference
         _, reference = csv_reference(work)
@@ -136,6 +147,9 @@ def prepare(work, package, fetch):
         tests.append({"source": source.relative_to(base).as_posix(), "sha256": sha(source),
                       "elfSha256": sha(target), "stdoutSha256": hashlib.sha256(expected.encode()).hexdigest()})
         print(f"BUILT {source.name}", flush=True)
+    if package.name == "nsq":
+        from core_nsq_linux import STOP
+        script.append(STOP)
     script.extend(["echo ALL-PASSED", "poweroff -f", ""])
     files["test-init"] = "\n".join(script).encode("ascii")
     if package.name == "pcap" and not reference:
@@ -177,9 +191,9 @@ def math_reference(work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe", "pkg.math", "pcap"))
+    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe", "pkg.math", "pcap", "nsq"))
     parser.add_argument("--work", type=Path, required=True)
-    parser.add_argument("--fetch", action="store_true", help="Fetch the pinned dpkt wheel for pcap")
+    parser.add_argument("--fetch", action="store_true", help="Fetch the pinned dpkt wheel or Linux nsqd distribution")
     parser.add_argument("--vm", type=Path, default=Path("D:/linux"))
     parser.add_argument("--seven", type=Path, default=Path("C:/Program Files/7-Zip/7z.exe"))
     args = parser.parse_args()
@@ -221,6 +235,8 @@ def verify_linux(args, work):
         builders["check_pkg_math_extlib.py"] = sha(ROOT / "tools/check_pkg_math_extlib.py")
     if args.name == "pcap":
         builders["check_pcap_extlib.py"] = sha(ROOT / "tools/check_pcap_extlib.py")
+    if args.name == "nsq":
+        builders["core_nsq_linux.py"] = sha(ROOT / "tools/core_nsq_linux.py")
     qemu, guest = prepare_guest(work, args.vm.resolve(), args.seven.resolve())
     guest["clangSha256"] = sha(CLANG)
     package, sources = stage(work, args.name)
@@ -236,6 +252,9 @@ def verify_linux(args, work):
     log_hash = run(work, qemu, tests, files)
     if args.name == "pkg.math":
         reference = math_reference(work)
+    if args.name == "nsq":
+        from core_nsq_linux import read_stats
+        reference["stats"] = read_stats(work / "serial.log")
     if compiler_identity() != compiler or any(tree(PACKAGES / k) != v for k, v in sources.items()):
         raise RuntimeError("Bindings or compiler changed during verification")
     if any(sha(ROOT / "tools" / name) != expected for name, expected in builders.items()):
@@ -249,6 +268,8 @@ def verify_linux(args, work):
               "checks": ["check", "AOT", "Linux ELF x86-64", "guest exit status and byte-exact output"]}
     if reference:
         report["reference"] = reference
+    if args.name == "nsq":
+        report["checks"].append("isolated Linux loopback nsqd, bounded in-flight messages and per-channel stats")
     if args.name == "dataframe":
         report["runtimeDependencies"] = runtime
         report["checks"].append("Python CSV input and exact TSV bytes on Linux with SDK csv sources")
