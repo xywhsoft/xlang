@@ -1,0 +1,89 @@
+{
+  "platform": "win_x64",
+  "bindingsRevision": "068b54f5c1be353920e66e6f9bfdf53c544c9e04",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "compiler": "gcc (GCC) 15.2.0",
+  "target": "x86_64-w64-mingw32",
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "7124ccfccd1ce3f4ddeee90ed4cfed816590925dc07435ec516b8b766a955217",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "inventorySha256": "a9967415d434ffb4bb1cf303ca2f04f5afced5d2c95f2570907eaa4f181cfa14",
+  "kitSha256": "b42ab6cdc73aea4be2c993fa0ebe43a4a3b814e3816af26b3ac67f7ca22466fc",
+  "runtimeSha256": "b832790ba2e8a40fb36d113950af4a6e926838890e40c5dd49c0ee810de2331c",
+  "summary": {
+    "checked": {
+      "functions": 3352,
+      "inline": 42,
+      "callbacks": 118,
+      "callbackFields": 85,
+      "records": 1190,
+      "aliases": 161,
+      "enumerators": 2372,
+      "macros": 704,
+      "fields": 5375
+    },
+    "excluded": {}
+  },
+  "providerFunctions": 3307,
+  "languageConstants": {
+    "matched": 3073,
+    "missing": 0,
+    "functionMacros": 3,
+    "otherExports": 274
+  },
+  "constantAssertionsPerMode": {
+    "xacme": 38,
+    "xcron": 39,
+    "xhttp": 419,
+    "xhttp-client": 128,
+    "xhttp-policy": 255,
+    "xhttp-server": 118,
+    "ximap": 84,
+    "xjwt": 22,
+    "xllm": 122,
+    "xllm-session": 65,
+    "xmail": 74,
+    "xmqtt": 305,
+    "xoauth2": 14,
+    "xpop3": 27,
+    "xredis": 297,
+    "xrpc": 108,
+    "xrudp": 177,
+    "xsmtp": 28,
+    "xssh": 451,
+    "xtp": 72,
+    "xwork": 176,
+    "xws": 29,
+    "xws-client": 2,
+    "xws-group": 11,
+    "xws-server": 12
+  },
+  "paths": {
+    "declared": 3352,
+    "paths": 3296,
+    "shared": 4,
+    "equivalent": 9,
+    "resident": 43,
+    "untraced": 0
+  },
+  "workImagePath": [
+    "ToolOutput.setImage",
+    "xl6WorkToolSetImage",
+    "xworkToolOutputSetImage"
+  ],
+  "scope": "Same kit manifest as the Windows 926 candidate. ABI, symbol names, static references and executable constant checks only.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trial1204/audit1/abi.json": "50bbed0b3a1995eed7710847baff3614a04487976b5b5b0b45efd5e105fa9067",
+    "trial1204/audit1/edits.json": "b363d734290a6a22857cc5a8128728ebe19ac203b642b683d6f26f54d5b08d58",
+    "trial1204/audit1/kit.json": "b42ab6cdc73aea4be2c993fa0ebe43a4a3b814e3816af26b3ac67f7ca22466fc",
+    "trial1204/audit1/paths.json": "44fc1376cff28134d6b88608486d435b4582dc8939f4f15a93399c73c8a5f84b",
+    "trial1204/audit1.log": "85d54334944e67c38ebd1710580e206d8745eb80c847f118e6838b5cc1ebce97",
+    "trial1204/check_all.py": "070b265edcce4f39d29ae740124728d5e88925d574421ba7fdca212665ac5537"
+  }
+}
