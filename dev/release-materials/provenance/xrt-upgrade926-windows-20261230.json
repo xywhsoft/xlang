@@ -1,0 +1,134 @@
+{
+  "platform": "win_x64",
+  "trial": "xrt-trial926-windows-20261230.json",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "kitSha256": "b832790ba2e8a40fb36d113950af4a6e926838890e40c5dd49c0ee810de2331c",
+  "stagedSha256": "12bd5c44c2968088f64a8a12138cc63126a6f3b6ebf462ae1a83890a478b7494",
+  "originalTreeSha256": {
+    "examples": "5287943d224042f48249df52e96beafbc19f3be5e201d54a1cd7ef909de61d92",
+    "extlibs": "f0b722fd0f5eb23e1be178eae1cb9da6f1938f6dd92177a93b3b302a859ff439"
+  },
+  "original": 218,
+  "total": 224,
+  "preserved": 196,
+  "added": [
+    "xcron",
+    "xhttp-client",
+    "xhttp-policy",
+    "ximap",
+    "xjwt",
+    "xllm",
+    "xllm-session",
+    "xoauth2",
+    "xpop3",
+    "xrpc",
+    "xrudp",
+    "xsmtp",
+    "xtp",
+    "xwork",
+    "xws-client",
+    "xws-group",
+    "xws-server"
+  ],
+  "retired": [
+    "crontab",
+    "xhttp.body",
+    "xhttp.body_async",
+    "xhttp.body_codec",
+    "xhttp.body_decode",
+    "xhttp.body_file",
+    "xhttp.body_stream",
+    "xhttp.client",
+    "xhttp.form_data",
+    "xhttp.multipart",
+    "xhttp.protocol"
+  ],
+  "replaced": [
+    "xacme",
+    "xhttp",
+    "xhttp-server",
+    "xmail",
+    "xmqtt",
+    "xredis",
+    "xssh",
+    "xws"
+  ],
+  "migrated": [
+    "volc.core",
+    "volc.phone",
+    "volc.sts"
+  ],
+  "checks": {
+    "runtimeSymbols": 69,
+    "nativePackages": 24,
+    "combinedImports": 25,
+    "combinedArchives": 24,
+    "lessons": 57,
+    "skipped": 0,
+    "httpApps": [
+      "stdlib_http_client",
+      "stdlib_http_server",
+      "stdlib_http_server_app",
+      "stdlib_query",
+      "stdlib_url",
+      "url_batch_builder"
+    ],
+    "additionalChecks": [
+      "mqtt",
+      "mqtt_c",
+      "mqtt_tcp",
+      "mqtt_tcp_c",
+      "redis",
+      "redis_c",
+      "redis_live",
+      "redis_live_c",
+      "stdlib_url_c",
+      "stdlib_query_c",
+      "stdlib_http_client_c",
+      "stdlib_http_server_c"
+    ]
+  },
+  "localSdk": {
+    "before": {
+      "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+      "include/xrt.h": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d"
+    },
+    "matchedHeader": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "missing": [
+      "xl6AcmeProviderIndexV1",
+      "xl6ForeignNetDeferViewsV1",
+      "xl6NetRefFromBytesV1"
+    ],
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ]
+  },
+  "scope": "Isolated Windows migration against a copy of the two existing global directories with the matching compiler. No in-place upgrade. The 57 selected lessons are a subset of 1807.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "upgrade1210/stage1/before.json": "6d2c3c1e9f6d9c2295d8517444844489904233f9c74e601f673243d2fb476927",
+    "upgrade1210/stage1/candidate/host.json": "2f634b1ad8964131b056092f418aaf0385418d19f4d987933019992dbf25937a",
+    "upgrade1210/stage1/combined.json": "741e43698208c419ab2f0a62658c4283539e42f62723c1cdc3dcca6c22b8e0cc",
+    "upgrade1210/stage1/existing-difference.json": "daea9681b7f7573cd05eb0d6b43ff1e9d356d330ab34b00b14e15c7a6e9c26b1",
+    "upgrade1210/stage1/host.json": "2dc14974467b70a2b430907adeaff4f2f27d6b9b72cc0821c9ebec9cbd16f9db",
+    "upgrade1210/stage1/http.json": "d0a74d4125db0d6f6f75f71ff458b3377a8cf8e3c0091429fa2dd80a9cd6f1a9",
+    "upgrade1210/stage1/lessons.json": "273dec6759d013e34c5cd15681f5f51acdc040d6a9d1f4171dd4c903a7f3f011",
+    "upgrade1210/stage1/upgrade.json": "7773ae8581285d225aaf6206f9cc8d6934c8d0d83d9d042bbbd4b0b99a160476",
+    "upgrade1210/stage1/verified.json": "36c92288bb7545641cd5baa6c6dd3b5d480ac196cf9b022065e9f1344f878cf0",
+    "upgrade1210/stage1.log": "94f07cf199c7f68624beece25f4716fd8546e6cb8299179d9c504576a8e8c305",
+    "upgrade1210/verify.py": "b6daa9e8dbefd2e238acdc1faf9a2d1a4c77a2db38fd890a9ff993a6b4c11b80"
+  }
+}

@@ -10627,3 +10627,11 @@ id 17
 `tools/check_xrt_desktop.py` 现在使用与打包工具一致的源码清单，从入口递归查找依赖并保留相对目录。这样可以验证 XMQTT 的原生转发范例和共用 TLS 文件，也能处理 HTTP 客户端的子目录及跨包引用的 WebSocket 对端。发现文件缺失或源码不一致时，在启动 IDE 前报错。
 
 Windows 926 版逐例复制并核对 926 个入口及其依赖。119 个程序涉及多个文件，其中 25 个涉及跨包引用，合计覆盖 938 份源码。此处统计副本一致性，IDE 实际运行另计。68 项工具测试通过。任务结束或超时时立即回收源码副本、编译产物、临时配置和会话，验收截图和日志单独保留。见[复制检查记录](../dev/release-materials/provenance/xrt-desktop-copies926-20261230.json)。
+
+## 2026-12-30 Windows 926 版全局包迁移演练
+
+以本机运行目录的扩展包和范例为输入，在临时目录演练替换。全局包从 218 个变为 224 个。新增 17 个，替换 8 个同名包，移除 11 个旧包，迁移 3 个火山引擎包的依赖，其余 196 个包逐项保留。原始目录摘要复核通过，演练目录已清理。
+
+配套工具链核对 69 个运行时符号和 24 个原生包的 SDK，25 包联合程序通过 JIT 和独立运行。1,807 节课中选取的 57 节迁移课程全部通过，无跳过项。另通过 6 个 HTTP 应用、8 个 MQTT 和 Redis 对照以及 4 个 HTTP 系列 C 程序。
+
+本机 `release/win_x64` 的 SDK 仍与这 24 个原生包不匹配。`xl.dll` 缺少 `xl6AcmeProviderIndexV1`、`xl6ForeignNetDeferViewsV1` 和 `xl6NetRefFromBytesV1`。此前已有的 `xge_shape_ex` 要求 `_xge_native` 2.0.0、ABI 1，实际为 3.0.0、ABI 2。本次未改动这些包或安装目录。见[迁移清单及回执](../dev/release-materials/provenance/xrt-upgrade926-windows-20261230.json)。
