@@ -10,6 +10,14 @@
 
 ## 2026-12-29 进度
 
+### Windows x64 MySQL 日志校验
+
+[MySQL 2.37.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-binlog-integrity-20261229.json)覆盖 125 个主程序，含 39 个范例。静态检查、JIT 和独立 AOT 均通过。[订单审计](../lib/bindings/mysql/examples/audit_orders.xl)读取提交和停止事件，确认最后一笔提交后的文件偏移为 157。
+
+读取器遇到 CRC32 校验失败时保持原位置。用 MariaDB 命令行工具独立核对了 3 个正常样本和 2 个改动样本。两个优化级别各检查全部 181 个前缀和 180 次单字节改动。Linux 运行和真实复制仍待验收。
+
+[第 172 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-172.json)完成两轮静态检查，共 500 个范例。15 个库的 308 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,472 项，含 492 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 171 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 ImGui 水平滑块和角度控制
 
 [ImGui 2.38.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-horizontal-sliders-20261229.json)覆盖 159 个主程序，含 43 个范例。静态检查、JIT 和独立 AOT 均通过。[检查灯调节](../lib/bindings/imgui/examples/light_panel.xl)提高绿色通道，总驱动值升至 495，超过设定的 480，原预设保持不变。
