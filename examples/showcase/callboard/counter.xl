@@ -53,6 +53,24 @@ export class Counter
         return result
     end
 
+    // 只对已发号码报告排队位置，已过号不计为正在叫号。
+    func ticket(int number) as var
+        var state = self.current()
+        int called = int(state["called"])
+        string status = "waiting"
+        int ahead = 0
+        if number<=0 or number>state["issued"] then
+            status = "unknown"
+        elseif number==called then
+            status = "calling"
+        elseif number<called then
+            status = "passed"
+        else
+            ahead = number-called-1
+        end
+        return {"id":state["id"],"number":number,"status":status,"ahead":ahead}
+    end
+
     func advance(bool issue, int version) as bool
         var last = self.current()
         if last["id"]!=version then return false end

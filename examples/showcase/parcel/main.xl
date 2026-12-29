@@ -2,11 +2,12 @@ import "../local_http.xl" as http
 import "./storage.xl" as storage
 import "./web.xl" as web
 
-func download(TcpStream peer, storage.Upload item, string interval, bool head)
+func download(TcpStream peer, storage.Upload item, string interval, string ifRange, bool head)
     auto fields = http.headers("application/octet-stream")
     fields.add("Upload-Offset",string(item.data.length))
     fields.add("Upload-Length",string(item.total))
-    fields.add("Upload-Digest",storage.digest(item.data))
+    string checksum = storage.digest(item.data)
+    fields.add("Upload-Digest",checksum)
     fields.add("Accept-Ranges","bytes")
     fields.add("Content-Disposition","attachment; filename=parcel.bin")
     if item.data.length!=item.total then
@@ -17,7 +18,10 @@ func download(TcpStream peer, storage.Upload item, string interval, bool head)
         end
         return
     end
-    if interval=="" or head then
+    // 只有完整对象才有强验证器，旧文件的分段不能与当前对象拼接。
+    string tag = "\""+checksum+"\""
+    fields.add("ETag",tag)
+    if interval=="" or head or (ifRange!="" and ifRange!=tag) then
         http.send(peer,200,fields,item.data,head)
         return
     end
@@ -48,7 +52,7 @@ func handle(TcpStream peer, string host, string folder)
         int code = item.put(offset,request.body)
         http.reply(peer,code,{"offset":item.data.length,"total":item.total,"complete":item.data.length==item.total})
     elseif request.method=="HEAD" or request.method=="GET" then
-        download(peer,item,request.interval,request.method=="HEAD")
+        download(peer,item,request.interval,request.ifRange,request.method=="HEAD")
     else
         http.reply(peer,400,{"error":"use PUT, HEAD or GET"})
     end

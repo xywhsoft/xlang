@@ -1,4 +1,4 @@
-// Shared by the two loopback HTTP/1 examples. One request per connection.
+// Shared by the loopback HTTP/1 examples. One request per connection.
 export func decimal(string text, int limit) as int
     if text=="" or string.len(text)>12 then throw ValueError "missing or long number" end
     int value = 0
@@ -19,6 +19,7 @@ export class Request
     string offset
     string total
     string interval
+    string ifRange
     bytes body = b""
 
     create(TcpStream peer, string host, int maximum)
@@ -35,6 +36,7 @@ export class Request
         self.revision = head.getText("X-Revision") ?? ""
         self.offset = head.getText("Upload-Offset") ?? ""
         self.total = head.getText("Upload-Length") ?? ""
+        self.ifRange = head.getText("If-Range") ?? ""
         self.interval = head.getText("Range") ?? ""
         int count = decimal(head.getText("Content-Length") ?? "0",maximum)
         if count > 0 then

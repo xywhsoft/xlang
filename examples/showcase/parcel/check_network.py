@@ -41,6 +41,7 @@ def test(exe, work):
         print("parcel network OK",flush=True)
     with running(exe,"http",folder) as port:
         headers, empty = request("HEAD")
+        assert "ETag" not in headers
         assert not empty and headers["Upload-Offset"]=="65536"
         assert headers["Upload-Digest"]==sha256(data[:65536]).hexdigest()
         assert put(65536,data[65536:131072])["offset"]==131072
@@ -49,6 +50,14 @@ def test(exe, work):
         assert put(131072,data[131072:])["complete"]
         assert request("HEAD")[0]["Content-Length"]==str(len(data))
         assert request("GET")[1]==data
+        tag = request("HEAD")[0]["ETag"]
+        assert tag == '"' + sha256(data).hexdigest() + '"'
+        h, block = request("GET",206,Range="bytes=1-3",**{"If-Range":tag})
+        assert h["ETag"] == tag and block == data[1:4]
+        for stale in ['"old"', 'W/' + tag]:
+            h, whole = request("GET",Range="bytes=1-3",**{"If-Range":stale})
+            assert whole == data and "Content-Range" not in h
+        print("parcel validator OK",flush=True)
         h, part = request("GET",206,Range="bytes=65534-65539")
         assert h["Content-Range"]==f"bytes 65534-65539/{len(data)}" and part==data[65534:65540]
         assert request("GET",206,Range="bytes=-4")[1]==data[-4:]

@@ -60,6 +60,12 @@ class Hall
             http.page(peer,web.page())
         elseif request.method=="GET" and request.route=="/status" then
             http.reply(peer,200,self.queue.current())
+        elseif request.method=="GET" and string.startsWith(request.route,"/tickets/") then
+            int number = http.decimal(string.slice(request.route,9),999999)
+            var ticket = self.queue.ticket(number)
+            int code = 200
+            if ticket["status"]=="unknown" then code = 404 end
+            http.reply(peer,code,ticket)
         elseif request.method=="POST" and request.route in ["/issue","/next"] then
             if self.queue.advance(request.route=="/issue",http.decimal(request.revision,1999998)) then
                 var state = self.queue.current()

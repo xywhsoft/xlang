@@ -48,6 +48,8 @@ def test(exe, work):
             post("/issue", 0, 409)
             first.close()
             assert post("/issue", 1)["waiting"] == 2
+            assert request("GET","/tickets/002")==dict(id=2,number=2,status="waiting",ahead=1)
+            assert request("GET","/tickets/3",404)["status"]=="unknown"
             assert post("/next", 2)["called"] == 1
             assert event(second, 2)["waiting"] == 2 and event(second, 3)["waiting"] == 1
             with request("GET", "/events", **{"Last-Event-ID": "1"}) as resumed:
@@ -59,6 +61,8 @@ def test(exe, work):
             assert event(screen, 3)["waiting"] == 1
             post("/next", 3)
             assert event(screen, 4)["waiting"] == 0
+        assert request("GET","/tickets/1")["status"]=="passed"
+        assert request("GET","/tickets/2")["status"]=="calling"
         assert request("GET", "/status")["called"] == 2
         if os.getenv("SHOWCASE_PLAYWRIGHT"):
             print(invoke("node", Path(__file__).with_name("check_browser.cjs"), port, cwd=work))

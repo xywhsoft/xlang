@@ -15,7 +15,9 @@ footer{border-top:1px solid #507974;padding-top:18px}button{font:inherit;font-we
 <footer><span>等候人数　<b id="waiting">—</b></span><span>已发到　<b id="issued">—</b></span></footer></section>
 <div class="actions"><button id="issue" disabled>取一张号</button><button id="next" disabled>叫下一位</button></div>
 <p id="note" role="status">可以在另一个窗口打开大厅显示屏。</p>
-<small>本机演示 · 所有窗口共享一个队列。请记下取号回执，看到自己的号码时前往服务台。</small></main>
+<small>本机演示 · 所有窗口共享一个队列。请记下取号回执，看到自己的号码时前往服务台。</small>
+<p><label>跟踪号码 <input id="ticket" inputmode="numeric" maxlength="6" size="7" placeholder="如 003"></label>
+<output id="position" aria-live="polite"></output></p></main>
 <script>
 const $=id=>document.getElementById(id), events=new EventSource('/events')
 let state=null,busy=false,open=false
@@ -23,9 +25,16 @@ function buttons(){
  $('issue').disabled=busy||!open||!state||state.waiting>=100||state.issued>=999999
  $('next').disabled=busy||!open||!state||!state.waiting
 }
+function track(){
+ const raw=$('ticket').value.trim(), n=Number(raw)
+ $('position').textContent=!state||!raw?'':(!/^[0-9]{1,6}$/.test(raw)||n<1||n>state.issued)?'请核对号码':
+   n<state.called?'已经叫过':n===state.called?'请到服务台':'前面等候 '+(n-state.called-1)+' 人'
+}
+$('ticket').oninput=track
 function render(s){
  if(state&&state.id>s.id)return
  state=s
+ track()
  $('called').textContent=s.called?String(s.called).padStart(3,'0'):'—'
  $('waiting').textContent=s.waiting
  $('issued').textContent=s.issued
