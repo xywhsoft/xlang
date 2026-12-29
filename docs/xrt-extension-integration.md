@@ -10131,3 +10131,11 @@ Windows 类型检查、JIT、静态构建、独立运行和 4 次复跑通过。
 请求首选 `zh-Hant-TW`，其次是 `en`。服务端提供 `en` 和 `zh-Hant`。范例在同一份请求上核对两种结果。基本过滤选择 `en`，查找回退选择 `zh-Hant`。最终仍发送后者和 `Vary: Accept-Language`。
 
 Windows 新旧程序的输出逐字节相同。类型检查、JIT、静态构建、独立运行、4 次复跑及 64 项工具测试通过。插桩记录到 7 个此前在 900 版范例中未执行的 XRT 函数，包含内部调用。主线范例总数不变。Linux 结果另记。
+
+## 2026-12-29 Linux 899 版第三批七包运行
+
+[本批验收记录](../dev/release-materials/provenance/xrt-linux899-group3-20261229.json) · [第二批](../dev/release-materials/provenance/xrt-linux899-group2-20261229.json)
+
+XWORK 92 个、XHTTP-Server 51 个、XRUDP 35 个、XHTTP-Client 19 个、XWS 14 个、XACME 9 个和 XWS-Group 8 个程序共 228 个，全部通过 JIT、静态构建和独立运行。逐个复核编译记录、源码、独立程序与原生依赖，输出均与同版 Windows 一致。
+
+其中 10 个与起步组重叠，去重后 Linux 899 版累计通过 684 个。重跑的 10 个程序输出相同，独立程序文件摘要均与起步组不同。此处仅验证运行结果。已回收临时启动镜像及本批输入树。前一批的两处失败及后续版本另行跟踪。
