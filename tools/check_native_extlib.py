@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from threading import Lock
 import uuid
 
 
@@ -93,6 +94,26 @@ def case_outputs(work, filename):
             yield executable, Path(directory)
         finally:
             executable.unlink(missing_ok=True)
+
+
+def reporting_cases(qualify, total, stream):
+    """Emit only case names after their private output directories have closed."""
+    lock = Lock()
+    finished = 0
+
+    def report(item):
+        nonlocal finished
+        outcome = 'FAIL'
+        try:
+            result = qualify(item)
+            outcome = 'PASS'
+            return result
+        finally:
+            with lock:
+                finished += 1
+                print(f'[{finished}/{total}] {outcome} {item[0]}', file=stream, flush=True)
+
+    return report
 
 
 def qualify_parallel(qualify, cases, jobs):
@@ -235,6 +256,8 @@ def main():
     mysql_subset.add_argument('--mysql-bulk-only', action='store_true',
                               help='Require MariaDB bulk support and run only its dedicated cases')
     parser.add_argument('--timeout', type=int, default=180, help='maximum seconds for each check')
+    parser.add_argument('--progress', action='store_true',
+                        help='Report completed case names on stderr after cleanup, leaving JSON on stdout')
     parser.add_argument('--jobs', type=int, default=1, help='Concurrent FreeType, GLAD, Sciter or RocksDB cases in separate processes')
     args = parser.parse_args()
     if args.jobs < 1 or (args.jobs != 1 and args.name not in ('rocksdb', 'glad', 'sciter', 'freetype')):
@@ -2582,12 +2605,13 @@ def main():
                 raise RuntimeError(f'{source} opened a different database path')
             return case, inspect_imports(case, executable)
 
+        execute = reporting_cases(qualify, len(cases), sys.stderr) if args.progress else qualify
         if args.jobs > 1:
             if len({executable_name(case).casefold() for case in cases}) != len(cases):
                 raise RuntimeError('Concurrent cases need unique executable names and database paths')
-            completed = qualify_parallel(qualify, cases, args.jobs)
+            completed = qualify_parallel(execute, cases, args.jobs)
         else:
-            completed = map(qualify, cases.items())
+            completed = map(execute, cases.items())
         for case, imports in completed:
             if imports is not None:
                 target, record = imports

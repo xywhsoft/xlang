@@ -1,14 +1,43 @@
 import unittest
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
 
 from check_native_extlib import (
-    apply_mysql_tls_profile, case_outputs, mysql_tls_profile, qualify_parallel, storage_budget_result,
+    apply_mysql_tls_profile, case_outputs, mysql_tls_profile, qualify_parallel, reporting_cases, storage_budget_result,
 )
 
 
 class NativeQualificationTests(unittest.TestCase):
+    def test_progress_after_cleanup(self):
+        output = StringIO()
+        with TemporaryDirectory() as directory:
+            work = Path(directory)
+
+            def qualify(item):
+                with case_outputs(work, 'sample.exe') as (exe, data):
+                    exe.write_bytes(b'partial')
+                    (data / 'private').write_bytes(b'fixture')
+                    self.assertFalse(output.getvalue())
+                    raise RuntimeError('diagnostic')
+
+            report = reporting_cases(qualify, 1, output)
+            with self.assertRaisesRegex(RuntimeError, 'diagnostic'):
+                report(('test/sample.xl', 'expected output'))
+            self.assertEqual(list(work.iterdir()), [])
+            self.assertEqual(output.getvalue(), '[1/1] FAIL test/sample.xl\n')
+
+    def test_parallel_progress_preserves_results_and_counts(self):
+        output = StringIO()
+        cases = {f'test/{i}.xl': i for i in range(12)}
+        report = reporting_cases(lambda item: item, len(cases), output)
+        self.assertEqual(qualify_parallel(report, cases, 3), list(cases.items()))
+        lines = output.getvalue().splitlines()
+        self.assertEqual([row.split(' PASS ')[0] for row in lines],
+                         [f'[{i}/12]' for i in range(1, 13)])
+        self.assertCountEqual([row.split(' PASS ')[1] for row in lines], cases.keys())
+
     def test_case_outputs_release_program_and_database_siblings(self):
         with TemporaryDirectory() as directory:
             work = Path(directory)
