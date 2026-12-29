@@ -4,6 +4,7 @@ extern "xl_bson_storage_capacity" @header("mongodb_binding_abi.h") @no_raise fun
 extern "xl_bson_storage_used" @header("mongodb_binding_abi.h") @no_raise func _storageUsed(point storage) as c_int
 extern "xl_bson_storage_required" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _storageRequired(point storage, _Bson fields) as int64
 extern "xl_bson_storage_reserve" @header("mongodb_binding_abi.h") @no_raise func _storageReserve(point storage, c_int capacity) as bool
+extern "xl_bson_storage_trim" @header("mongodb_binding_abi.h") @no_raise func _storageTrim(point storage, c_int minimum) as bool
 extern "xl_bson_storage_append" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _storageAppend(point storage, _Bson fields) as bool
 extern "xl_bson_storage_clear" @header("mongodb_binding_abi.h") @no_raise func _storageClear(point storage)
 extern "xl_bson_storage_copy" @header("mongodb_binding_abi.h") @no_raise func _storageCopy(point storage, _Bson out) as c_int
@@ -55,6 +56,15 @@ export class BsonBuffer
         point storage = self.checked()
         if capacity < 5 or capacity > 2147483647 then throw ValueError "Invalid BSON buffer capacity" end
         if not _storageReserve(storage, c_int(capacity)) then throw RuntimeError "Cannot grow BSON buffer" end
+    end
+
+    // Keep the entire current document and optionally some spare space.
+    func trim(int minimum=5) as int
+        point storage = self.checked()
+        if minimum < 5 or minimum > 2147483647 then throw ValueError "Invalid BSON buffer minimum" end
+        int previous = int(_storageCapacity(storage))
+        if not _storageTrim(storage, c_int(minimum)) then throw RuntimeError "Cannot shrink BSON buffer" end
+        return previous - int(_storageCapacity(storage))
     end
 
     func required(Document fields) as int

@@ -1,0 +1,39 @@
+import mongodb
+
+func main(...)
+    auto buffer = mongodb.BsonBuffer(16)
+    auto before = buffer.toBytes()
+    for bad in [-1, 0, 4, 2147483648]
+        bool rejected = false
+        try
+            buffer.trim(bad)
+        catch ValueError error
+            rejected = true
+        end
+        assert rejected and buffer.capacity() == 16 and buffer.toBytes() == before
+    end
+    auto source = mongodb.Document()
+    source.appendString("box", "0123456789")
+    bool blocked = false
+    try
+        buffer.tryAppend(source, func(int old, int needed) as int
+            buffer.trim()
+            return needed
+        end)
+    catch RuntimeError error
+        blocked = true
+    end
+    assert blocked and buffer.capacity() == 16 and buffer.toBytes() == before
+    assert buffer.trim() == 11
+    buffer.close()
+    bool expired = false
+    try
+        buffer.trim(128)
+    catch RuntimeError error
+        expired = true
+    end
+    assert expired
+    buffer.close()
+    source.close()
+    println("BSON buffer trim limits and callback guard ok")
+end

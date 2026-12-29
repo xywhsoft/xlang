@@ -1,0 +1,38 @@
+import mongodb
+
+func main(...)
+    auto field = mongodb.Document()
+    field.appendBinary("slot", b"A\0B")
+    auto buffer = mongodb.BsonBuffer(4096)
+    assert buffer.tryAppend(field)
+    auto saved = buffer.snapshot()
+    auto original = buffer.toBytes()
+    assert buffer.trim(2147483647) == 0 and buffer.capacity() == 4096
+    assert buffer.trim(128) == 3968 and buffer.capacity() == 128
+    int used = original.length
+    assert buffer.trim() == 128 - used
+    assert buffer.capacity() == used and buffer.used() == used
+    assert buffer.trim() == 0 and buffer.toBytes() == original
+    assert not buffer.tryAppend(field)
+    assert buffer.tryAppend(field, func(int current, int needed) as int
+        assert current == used and needed == 2 * used - 5
+        return needed + 128
+    end)
+    assert buffer.trim() == 128
+    auto two = field.copy()
+    two.concat(field)
+    assert buffer.snapshot().equal(two)
+    buffer.clear()
+    assert buffer.trim() == 2 * used - 10
+    assert buffer.used() == 5 and buffer.capacity() == 5
+    assert buffer.toBytes() == mongodb.Document().toBytes()
+    buffer.reserve(used)
+    assert buffer.tryAppend(field)
+    buffer.close()
+    two.close()
+    field.close()
+    assert saved.toBytes() == original
+    assert saved.requireField("slot").asBinary() == b"A\0B"
+    saved.close()
+    println("BSON buffer exact shrink and reuse ok")
+end

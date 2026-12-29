@@ -582,6 +582,83 @@ static void test_stream_initiator(void)
     xl_mongo_monitor_close(diagnostics);
 }
 
+static void test_buffer_ownership(void)
+{
+    assert(!xl_bson_storage_new(4));
+    for (int i = 1; i <= 2; ++i) {
+        fail_next = i;
+        assert(!xl_bson_storage_new(32) && !fail_next);
+    }
+    bson_t fields = BSON_INITIALIZER;
+    bson_t snapshot = BSON_INITIALIZER;
+    assert(BSON_APPEND_INT32(&fields, "units", 9));
+    MongoBsonStorage *storage = xl_bson_storage_new(5);
+    assert(storage && xl_bson_storage_used(storage) == 5);
+    assert(xl_bson_storage_required(storage, &fields) == fields.len);
+    assert(!xl_bson_storage_append(storage, &fields));
+    assert(!xl_bson_storage_append(storage, storage->document));
+    assert(xl_bson_storage_reserve(storage, (int)fields.len));
+    assert(xl_bson_storage_append(storage, &fields));
+    assert(!memcmp(storage->bytes, bson_get_data(&fields), fields.len));
+    assert(bson_get_data(storage->document) == storage->bytes);
+
+    uint8_t *previous = storage->bytes;
+    fail_next = 1;
+    assert(!xl_bson_storage_reserve(storage, 1024) && !fail_next);
+    assert(storage->bytes == previous && storage->capacity == fields.len);
+    assert(bson_equal(storage->document, &fields));
+    assert(xl_bson_storage_reserve(storage, 1024));
+    assert(bson_get_data(storage->document) == storage->bytes);
+    assert(bson_equal(storage->document, &fields));
+    assert(!xl_bson_storage_copy(storage, &snapshot));
+    assert(!xl_bson_storage_trim(NULL, 5) && !xl_bson_storage_trim(storage, 4));
+    assert(xl_bson_storage_trim(storage, INT_MAX) && storage->capacity == 1024);
+    for (int i = 0; i < 32; ++i) {
+        previous = storage->bytes;
+        fail_next = 1;
+        assert(xl_bson_storage_trim(storage, 1024) && fail_next == 1);
+        assert(!xl_bson_storage_trim(storage, 5) && !fail_next);
+        assert(storage->bytes == previous && storage->capacity == 1024);
+        assert(bson_equal(storage->document, &snapshot));
+        assert(xl_bson_storage_trim(storage, 64) && storage->capacity == 64);
+        assert(xl_bson_storage_trim(storage, 5) && storage->capacity == snapshot.len);
+        assert(bson_get_data(storage->document) == storage->bytes);
+        assert(!xl_bson_storage_append(storage, &fields));
+        assert(bson_equal(storage->document, &snapshot));
+        assert(xl_bson_storage_reserve(storage, 1024));
+        assert(bson_equal(storage->document, &fields));
+    }
+    // The SDK allocator aborts on OOM. Exercise only valid sizes here,
+    // independently of the fallible caller allocation path above.
+    size_t size = 5;
+    uint8_t *bytes = bson_array_alloc0(size, sizeof(*bytes));
+    assert(bytes && !memcmp(bytes, (uint8_t[5]){0}, 5));
+    bytes[0] = 5;
+    bson_t *sdk = bson_new_from_buffer(&bytes, &size, bson_realloc_ctx, NULL);
+    assert(sdk && bson_concat(sdk, &fields) && size >= fields.len);
+    assert(bson_equal(sdk, &snapshot));
+    bytes = bson_realloc(bytes, fields.len);
+    size = fields.len;
+    assert(bson_get_data(sdk) == bytes && bson_equal(sdk, &snapshot));
+    bytes = bson_realloc_ctx(bytes, 1024, NULL);
+    size = 1024;
+    assert(bson_equal(sdk, storage->document));
+    bson_destroy(sdk);
+    bson_zero_free(bytes, size);
+
+    xl_bson_storage_clear(storage);
+    assert(xl_bson_storage_used(storage) == 5 && xl_bson_storage_capacity(storage) == 1024);
+    assert(xl_bson_storage_trim(storage, 5) && storage->capacity == 5);
+    assert(!xl_bson_storage_append(storage, &fields));
+    assert(xl_bson_storage_reserve(storage, (int)fields.len));
+    assert(xl_bson_storage_append(storage, &fields));
+    xl_bson_storage_destroy(storage);
+    assert(bson_equal(&fields, &snapshot));
+    bson_destroy(&fields);
+    bson_destroy(&snapshot);
+    puts("MongoDB caller-owned BSON storage rollback ok");
+}
+
 #ifdef XL_MONGO_TEST_POOL_ONLY
 int main(int argc, char **argv)
 {
@@ -593,6 +670,11 @@ int main(int argc, char **argv)
     if (argc == 2 && !strcmp(argv[1], "--reset")) {
         test_process_reset();
         puts("MongoDB client generations and SDK cursor errors ok");
+        return 0;
+    }
+    if (argc == 2 && !strcmp(argv[1], "--storage")) {
+        assert(mongo_initialize());
+        test_buffer_ownership();
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--readers")) {
@@ -636,45 +718,6 @@ static int grid_test_excess(void *user, void *target, int limit)
     (void)user;
     (void)target;
     return limit + 1;
-}
-
-static void test_buffer_ownership(void)
-{
-    assert(!xl_bson_storage_new(4));
-    for (int i = 1; i <= 2; ++i) {
-        fail_next = i;
-        assert(!xl_bson_storage_new(32) && !fail_next);
-    }
-    bson_t fields = BSON_INITIALIZER;
-    bson_t snapshot = BSON_INITIALIZER;
-    assert(BSON_APPEND_INT32(&fields, "units", 9));
-    MongoBsonStorage *storage = xl_bson_storage_new(5);
-    assert(storage && xl_bson_storage_used(storage) == 5);
-    assert(xl_bson_storage_required(storage, &fields) == fields.len);
-    assert(!xl_bson_storage_append(storage, &fields));
-    assert(!xl_bson_storage_append(storage, storage->document));
-    assert(xl_bson_storage_reserve(storage, (int)fields.len));
-    assert(xl_bson_storage_append(storage, &fields));
-    assert(!memcmp(storage->bytes, bson_get_data(&fields), fields.len));
-    assert(bson_get_data(storage->document) == storage->bytes);
-
-    uint8_t *previous = storage->bytes;
-    fail_next = 1;
-    assert(!xl_bson_storage_reserve(storage, 1024) && !fail_next);
-    assert(storage->bytes == previous && storage->capacity == fields.len);
-    assert(bson_equal(storage->document, &fields));
-    assert(xl_bson_storage_reserve(storage, 1024));
-    assert(bson_get_data(storage->document) == storage->bytes);
-    assert(bson_equal(storage->document, &fields));
-    assert(!xl_bson_storage_copy(storage, &snapshot));
-    xl_bson_storage_clear(storage);
-    assert(xl_bson_storage_used(storage) == 5 && xl_bson_storage_capacity(storage) == 1024);
-    assert(xl_bson_storage_append(storage, &fields));
-    xl_bson_storage_destroy(storage);
-    assert(bson_equal(&fields, &snapshot));
-    bson_destroy(&fields);
-    bson_destroy(&snapshot);
-    puts("MongoDB caller-owned BSON storage rollback ok");
 }
 
 static void test_wire_transfer(void)

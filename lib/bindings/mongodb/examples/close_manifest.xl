@@ -1,0 +1,26 @@
+import mongodb
+
+// Keep a small reusable buffer between loading bays. A completed shipment
+// stays readable after the buffer has been handed to the next shift.
+func main(...)
+    auto buffer = mongodb.BsonBuffer(4096)
+    auto cargo = mongodb.Document()
+    cargo.appendString("bay", "D4")
+    cargo.appendInt32("units", c_int(28))
+    assert buffer.tryAppend(cargo)
+    auto dispatch = buffer.snapshot()
+    cargo.close()
+    buffer.clear()
+    int released = buffer.trim(64)
+    assert released == 4032 and buffer.capacity() == 64
+    auto next = mongodb.Document()
+    next.appendString("bay", "D5")
+    assert buffer.tryAppend(next)
+    assert buffer.snapshot().equal(next)
+    next.close()
+    buffer.close()
+    assert dispatch.requireField("bay").asString() == "D4"
+    assert dispatch.requireField("units").asInt32() == 28
+    dispatch.close()
+    println("D4 dispatched 28 units, 64 bytes retained for D5")
+end

@@ -316,6 +316,10 @@ def main():
                           'test/key_byte_errors.xl': 'MongoDB invalid field spans preserve cursor ok',
                           'test/text_ranges.xl': 'MongoDB bounded regex and decimal input ok',
                           'examples/scan_lot.xl': 'Lot 0042 price 12.50'})
+        if 'test/buffer_trim.xl' in metadata['coverage']['tests']:
+            cases.update({'test/buffer_trim.xl': 'BSON buffer exact shrink and reuse ok',
+                          'test/buffer_trim_errors.xl': 'BSON buffer trim limits and callback guard ok',
+                          'examples/close_manifest.xl': 'D4 dispatched 28 units, 64 bytes retained for D5'})
         if 'test/bson_archive.xl' in metadata['coverage']['tests']:
             cases.update({'test/bson_archive.xl': 'MongoDB preflight counts and archive lifecycle ok',
                           'test/bson_archive_errors.xl': 'MongoDB archive field errors and saved offset ok',

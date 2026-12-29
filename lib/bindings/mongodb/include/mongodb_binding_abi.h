@@ -78,6 +78,7 @@ int xl_bson_storage_capacity(void *);
 int xl_bson_storage_used(void *);
 int64_t xl_bson_storage_required(void *, const bson_t *);
 bool xl_bson_storage_reserve(void *, int);
+bool xl_bson_storage_trim(void *, int);
 bool xl_bson_storage_append(void *, const bson_t *);
 void xl_bson_storage_clear(void *);
 int xl_bson_storage_copy(void *, bson_t *);

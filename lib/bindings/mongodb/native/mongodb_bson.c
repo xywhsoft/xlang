@@ -405,20 +405,36 @@ API int64_t xl_bson_storage_required(void *handle, const bson_t *fields)
     return (int64_t)xl_bson_storage_used(handle) + fields->len - 5;
 }
 
-API bool xl_bson_storage_reserve(void *handle, int capacity)
+static bool storage_resize(MongoBsonStorage *storage, size_t capacity)
 {
-    MongoBsonStorage *storage = handle;
-    if (!storage || capacity < 5) return false;
-    if ((size_t)capacity <= storage->capacity) return true;
+    if (capacity < storage->document->len) return false;
+    if (capacity == storage->capacity) return true;
     // The pinned driver assumes its reallocator always succeeds. Allocate
     // first, then publish the replacement only after a successful copy.
-    uint8_t *next = calloc((size_t)capacity, 1);
+    uint8_t *next = calloc(capacity, 1);
     if (!next) return false;
     memcpy(next, storage->bytes, storage->document->len);
     free(storage->bytes);
     storage->bytes = next;
-    storage->capacity = (size_t)capacity;
+    storage->capacity = capacity;
     return true;
+}
+
+API bool xl_bson_storage_reserve(void *handle, int capacity)
+{
+    MongoBsonStorage *storage = handle;
+    if (!storage || capacity < 5) return false;
+    return (size_t)capacity <= storage->capacity || storage_resize(storage, (size_t)capacity);
+}
+
+API bool xl_bson_storage_trim(void *handle, int minimum)
+{
+    MongoBsonStorage *storage = handle;
+    if (!storage || minimum < 5) return false;
+    if ((size_t)minimum >= storage->capacity) return true;
+    size_t wanted = storage->document->len;
+    if (wanted < (size_t)minimum) wanted = (size_t)minimum;
+    return storage_resize(storage, wanted);
 }
 
 API bool xl_bson_storage_append(void *handle, const bson_t *fields)
