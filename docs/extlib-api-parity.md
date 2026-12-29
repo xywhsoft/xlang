@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 ImGui 重复控件与布局
+
+[ImGui 2.40.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-item-layout-20261229.json)覆盖 171 个主程序，含 45 个范例。静态检查、JIT 和独立 AOT 均通过。[装箱工作台](../lib/bindings/imgui/examples/packing_rows.xl)为同名按钮设置独立的订单标识。回放一次按下和释放后，仅第二份订单计入 9 件。
+
+隔离桌面另行验证 6 个程序。分组、整数与字符串键、临时宽度支持嵌套。抛错和切换上下文后恢复原窗口栈。三行共取 6 个像素样本，验证临时加宽只作用于中间一行。原生绘图和分配失败回归覆盖两个优化级别。其他图形驱动及 Linux 运行结果另计。
+
+[第 180 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-180.json)完成两轮静态检查，共 507 个范例。15 个库的 312 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,504 项，含 499 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 179 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 签收单归档
 
 [MongoDB 2.68.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bson-archive-20261229.json)覆盖 239 个主程序，含 70 个范例。静态检查、JIT 和独立 AOT 均通过。[签收对账](../lib/bindings/mongodb/examples/count_receipts.xl)先核对清单，再逐条处理，得到 16 件可入库和 2 件破损。
