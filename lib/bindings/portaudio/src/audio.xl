@@ -15,6 +15,10 @@ extern "xl_pa_info" @header("xl_portaudio.h") @no_raise func _info(_Context ctx,
 extern "xl_pa_error" @header("xl_portaudio.h") @no_raise func _error(c_int code) as string
 extern "xl_pa_supports" @header("xl_portaudio.h") @no_raise func _supports(_Context ctx, c_int id, c_int input, c_int rate, c_int channels) as c_int
 extern "xl_pa_open" @header("xl_portaudio.h") @no_raise func _open(_Context ctx, c_int id, c_int input, c_int rate, c_int channels, c_int block) as _Stream?
+extern "xl_pa_queue" @header("xl_portaudio.h") @no_raise func _queue(_Context ctx, c_int id, c_int rate, c_int channels, c_int block, c_int capacity) as _Stream?
+extern "xl_pa_enqueue" @header("xl_portaudio.h") @no_raise @c_span(1,"const char*","size_t") func _enqueue(_Stream stream, bytes data) as c_int
+extern "xl_pa_queue_value" @header("xl_portaudio.h") @no_raise func _queueValue(_Stream stream, c_int field) as c_longlong
+extern "xl_pa_drain" @header("xl_portaudio.h") @no_raise func _drain(_Stream stream, c_int timeoutMs) as c_int
 extern "xl_pa_close" @header("xl_portaudio.h") @no_raise func _close(_Stream? stream) as c_int
 extern "xl_pa_start" @header("xl_portaudio.h") @no_raise func _start(_Stream stream) as c_int
 extern "xl_pa_stop" @header("xl_portaudio.h") @no_raise func _stop(_Stream stream, c_int abort) as c_int
@@ -152,6 +156,95 @@ export class Stream
     end
 end
 
+// One application thread enqueues complete PCM16 blocks. The device consumes
+// them via the native PortAudio callback without entering the xlang runtime.
+export class QueuedOutput
+    private _Stream? handle
+    private int channelCount
+    private int sampleRate
+    private int capacityFrames
+
+    create(_Stream? stream, int channels, int rate, int capacity)
+        if stream == null then throw RuntimeError "Cannot open queued audio output" end
+        self.handle = stream
+        self.channelCount = channels
+        self.sampleRate = rate
+        self.capacityFrames = capacity
+    end
+
+    destroy()
+        _close(self.handle)
+        self.handle = null
+    end
+
+    private func checked() as _Stream
+        auto stream = self.handle
+        if stream == null then throw RuntimeError "Audio output queue is closed" end
+        return stream
+    end
+
+    func close()
+        auto stream = self.handle
+        self.handle = null
+        checkedStatus(_close(stream))
+    end
+
+    func channels() as int
+        return self.channelCount
+    end
+
+    func rate() as int
+        return self.sampleRate
+    end
+
+    func capacity() as int
+        return self.capacityFrames
+    end
+
+    func start()
+        checkedStatus(_start(self.checked()))
+    end
+
+    func active() as bool
+        return checkedStatus(_active(self.checked())) == 1
+    end
+
+    func abort()
+        checkedStatus(_stop(self.checked(), c_int(1)))
+    end
+
+    func drain(int timeoutMs = 5000) as bool
+        auto stream = self.checked()
+        if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Invalid queue timeout" end
+        return checkedStatus(_drain(stream, c_int(timeoutMs))) == 1
+    end
+
+    func tryWrite(bytes pcm) as bool
+        auto stream = self.checked()
+        int stride = self.channelCount * 2
+        if pcm.length < stride or pcm.length % stride != 0 or pcm.length > stride * self.capacityFrames
+            throw ValueError "Expected complete PCM16 frames fitting the output queue"
+        end
+        return checkedStatus(_enqueue(stream, pcm)) == 1
+    end
+
+    func queued() as int
+        return int(_queueValue(self.checked(), c_int(0)))
+    end
+
+    func available() as int
+        return int(_queueValue(self.checked(), c_int(1)))
+    end
+
+    func consumed() as int
+        return int(_queueValue(self.checked(), c_int(2)))
+    end
+
+    func silenceFrames() as int
+        return int(_queueValue(self.checked(), c_int(3)))
+    end
+end
+
 export class Audio
     private _Context? handle
 
@@ -231,6 +324,25 @@ export class Audio
         end
         auto stream = _open(ctx, c_int(id), c_int(direction), c_int(hz), c_int(channels), c_int(block))
         return Stream(stream, channels, hz, input)
+    end
+
+    func openQueuedOutput(int device=-1, int rate=0, int channels=2, int block=512, int capacity=8192) as QueuedOutput
+        auto ctx = self.checked()
+        int id = device
+        if id == -1
+            id = self.defaultOutput()
+            if id < 0 then throw RuntimeError "No default audio output" end
+        end
+        int hz = rate
+        if hz == 0 then hz = self.device(id).defaultRate end
+        if channels < 1 or channels > 256 or block < 1 or block > 65536 or capacity < block then
+            throw ValueError "Invalid audio output queue parameters"
+        end
+        if capacity > 4194304 / channels or not self.supports(id, hz, channels) then
+            throw ValueError "Unsupported audio format or queue capacity"
+        end
+        auto stream = _queue(ctx, c_int(id), c_int(hz), c_int(channels), c_int(block), c_int(capacity))
+        return QueuedOutput(stream, channels, hz, capacity)
     end
 
     func openOutput(int device=-1, int rate=0, int channels=2, int block=512) as Stream

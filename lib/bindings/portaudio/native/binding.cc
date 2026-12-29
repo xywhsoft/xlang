@@ -1,5 +1,6 @@
 #include <portaudio.h>
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <memory>
@@ -7,6 +8,7 @@
 #include <vector>
 
 #include "xl_portaudio.h"
+#include "output_ring.h"
 
 namespace {
 // Initialization is reference counted by PortAudio. Opening a stream takes an
@@ -33,6 +35,7 @@ struct xl_pa_stream {
     int channels = 0;
     bool input = false;
     std::vector<int16_t> buffer;
+    std::unique_ptr<OutputRing> ring;
 };
 
 xl_pa_context *xl_pa_init() {
@@ -82,20 +85,59 @@ int xl_pa_supports(xl_pa_context *, int id, int input, int rate, int channels) {
            Pa_IsFormatSupported(input ? &p : nullptr, input ? nullptr : &p, rate) == paFormatIsSupported;
 }
 
-xl_pa_stream *xl_pa_open(xl_pa_context *, int id, int input, int rate, int channels, int block) {
+static int render(const void *, void *output, unsigned long frames,
+                  const PaStreamCallbackTimeInfo *, PaStreamCallbackFlags, void *userdata) {
+    static_cast<OutputRing *>(userdata)->render(output, frames);
+    return paContinue;
+}
+
+static xl_pa_stream *open_stream(int id, int input, int rate, int channels, int block, int capacity) {
     std::lock_guard<std::mutex> guard(config_lock);
     PaStreamParameters p{};
     if (!parameters(p, id, input, channels) || block < 1 || block > 65536) return nullptr;
     auto stream = std::unique_ptr<xl_pa_stream>(new (std::nothrow) xl_pa_stream());
-    if (!stream || Pa_Initialize() != paNoError) return nullptr;
+    if (!stream) return nullptr;
+    if (capacity) {
+        if (input || capacity < block || size_t(capacity) > max_samples / channels) return nullptr;
+        try {
+            stream->ring = std::make_unique<OutputRing>(capacity, channels);
+        } catch (...) { return nullptr; }
+    }
+    if (Pa_Initialize() != paNoError) return nullptr;
     stream->input = input != 0;
     stream->channels = channels;
     if (Pa_OpenStream(&stream->handle, input ? &p : nullptr, input ? nullptr : &p,
-                      rate, block, paDitherOff, nullptr, nullptr) != paNoError) {
+                      rate, block, paDitherOff, stream->ring ? render : nullptr, stream->ring.get()) != paNoError) {
         Pa_Terminate();
         return nullptr;
     }
     return stream.release();
+}
+
+xl_pa_stream *xl_pa_open(xl_pa_context *, int id, int input, int rate, int channels, int block) {
+    return open_stream(id, input, rate, channels, block, 0);
+}
+
+xl_pa_stream *xl_pa_queue(xl_pa_context *, int id, int rate, int channels, int block, int capacity) {
+    if (capacity <= 0) return nullptr;
+    return open_stream(id, 0, rate, channels, block, capacity);
+}
+
+int xl_pa_enqueue(xl_pa_stream *s, const char *data, size_t size) {
+    if (!s || !s->ring || !data || !size || size > max_samples * 2 || size % (2 * s->channels))
+        return paBadBufferPtr;
+    return s->ring->enqueue(data, size / (2 * s->channels)) ? 1 : 0;
+}
+
+long long xl_pa_queue_value(xl_pa_stream *s, int field) {
+    if (!s || !s->ring) return paBadStreamPtr;
+    switch (field) {
+    case 0: return s->ring->pending();
+    case 1: return s->ring->available();
+    case 2: return s->ring->consumed();
+    case 3: return s->ring->padded();
+    default: return paInternalError;
+    }
 }
 
 int xl_pa_close(xl_pa_stream *s) {
@@ -113,8 +155,27 @@ int xl_pa_start(xl_pa_stream *s) {
 }
 
 int xl_pa_stop(xl_pa_stream *s, int abort) {
-    if (Pa_IsStreamStopped(s->handle) == 1) return paNoError;
-    return abort ? Pa_AbortStream(s->handle) : Pa_StopStream(s->handle);
+    const int stopped = Pa_IsStreamStopped(s->handle);
+    if (stopped < 0) return stopped;
+    int status = paNoError;
+    if (!stopped) status = abort ? Pa_AbortStream(s->handle) : Pa_StopStream(s->handle);
+    if (abort && s->ring && status == paNoError) s->ring->discard();
+    return status;
+}
+
+// Poll on the caller thread only. A timeout leaves the stream running.
+// Once the ring is empty, let PortAudio finish any pending device buffers.
+int xl_pa_drain(xl_pa_stream *s, int timeout_ms) {
+    if (!s || !s->ring || timeout_ms < 0) return paBadStreamPtr;
+    const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+    while (s->ring->pending()) {
+        const int active = Pa_IsStreamActive(s->handle);
+        if (active <= 0) return active < 0 ? active : paStreamIsStopped;
+        if (std::chrono::steady_clock::now() >= end) return 0;
+        Pa_Sleep(2);
+    }
+    const int result = xl_pa_stop(s, 0);
+    return result == paNoError ? 1 : result;
 }
 
 int xl_pa_active(xl_pa_stream *s) { return Pa_IsStreamActive(s->handle); }

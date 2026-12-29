@@ -1,0 +1,15 @@
+import portaudio
+
+// Prefill a short silent block without blocking the producer on the device.
+auto audio = portaudio.Audio()
+auto output = audio.openQueuedOutput()
+audio.close()
+try
+    bytes silence = string.bytes(string.repeat("\0", 4096))
+    assert output.tryWrite(silence)
+    output.start()
+    assert output.drain(10000)
+    assert output.consumed() == 1024
+finally
+    output.close()
+end

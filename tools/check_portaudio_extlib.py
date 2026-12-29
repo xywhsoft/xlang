@@ -39,7 +39,7 @@ def link_package(work, cxx):
              BINDING / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "portaudio", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "portaudio", "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/legacy.xl", "src/audio.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -68,7 +68,8 @@ def build(work, args):
             result = subprocess.run(step, cwd=work, stdout=log, stderr=subprocess.STDOUT, timeout=900,
                                     env=dict(os.environ, SOURCE_DATE_EPOCH="946684800"))
         if result.returncode:
-            raise RuntimeError(f"PortAudio build failed. See {log.name}")
+            tail = Path(log.name).read_text(encoding="utf-8", errors="replace")[-2000:]
+            raise RuntimeError(f"PortAudio build failed: {tail}")
     return link_package(work, args.cxx)
 
 
@@ -93,7 +94,7 @@ def exercise(work, package):
     def prepare(case, source):
         if source.name == "devices.xl":
             return ["--silent"]
-        if source.name in ("output.xl", "wasapi.xl"):
+        if source.name in ("output.xl", "wasapi.xl", "queue.xl"):
             cases[source.name] = case
             (case / "silence.s16le").write_bytes(bytes(2048))
             return lambda mode: [mode + ".txt"]
@@ -102,7 +103,12 @@ def exercise(work, package):
     tests = verify(package, package / "native" / LIBRARY, work, prepare=prepare)
     results = {}
     for mode in ("jit", "aot"):
-        results[mode] = {"default": measured(cases["output.xl"], mode),
+        info = (cases["queue.xl"] / f"{mode}.txt").read_text(encoding="utf-8")
+        api, rate, consumed, silence = map(int, info.split())
+        if api not in (2, 13) or rate < 1000 or consumed != 2563 or silence < 509:
+            raise ValueError("Incorrect callback consumption or silence padding")
+        results[mode] = {"queued": {"hostApi": api, "rate": rate, "consumed": consumed, "silenceFrames": silence},
+                         "default": measured(cases["output.xl"], mode),
                          "wasapi": measured(cases["wasapi.xl"], mode, optional=True)}
     return tests, results
 
@@ -129,6 +135,11 @@ def main():
                 ("check_portaudio_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py")}
     if not 1 <= args.jobs <= 32:
         parser.error("Choose 1 to 32 compiler jobs")
+    cmake = command(["cmake", "--version"], work).splitlines()[0]
+    command([args.cxx, "-std=c++17", "-O2", "-static", "-Wall", "-Wextra", "-Werror",
+             BINDING / "native/test_ring.cc", "-o", "test-ring.exe"], work)
+    command([work / "test-ring.exe"], work)
+    print("PASS native FIFO and two-thread stereo queue", flush=True)
     archive, package = build(work, args)
     tests, reference = exercise(work, package)
     report = {
@@ -137,11 +148,13 @@ def main():
         "upstream": {"version": VERSION, "sha256": DIGEST},
         "cc": command([args.cc, "--version"], work).splitlines()[0],
         "cxx": command([args.cxx, "--version"], work).splitlines()[0],
-        "cmake": command(["cmake", "--version"], work).splitlines()[0],
+        "cmake": cmake,
         "native": tree(package / "native"), "builders": builders,
         "reference": reference,
         "checks": ["check", "JIT", "AOT", "device enumeration, output format, actual PCM16 silence and stream time",
                    "stop and drain, restart and abort, stream survives context close, optional WASAPI output",
+                   "native 4096-step FIFO comparison and 100003 stereo frames across two threads",
+                   "callback output, queue backpressure, silence padding, drain, restart and discard",
                    "invalid device, partial frame, wrong direction, stopped write and closed handles"],
     }
     if args.verify_rebuild:

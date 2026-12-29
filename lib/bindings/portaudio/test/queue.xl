@@ -1,0 +1,83 @@
+import portaudio
+
+func main(...) as int
+    auto audio = portaudio.Audio()
+    auto device = audio.device(audio.defaultOutput())
+    try
+        audio.openQueuedOutput(-1, 0, 2, 512, 511)
+        assert false
+    catch ValueError caught
+    end
+    try
+        audio.openQueuedOutput(-1, 0, 2, 512, 4294967808)
+        assert false
+    catch ValueError caught
+    end
+
+    auto out = audio.openQueuedOutput(device.id, 0, 2, 512, 2051)
+    audio.close()
+    try
+        bytes block = string.bytes(string.repeat("\0", 2048))
+        bytes small = string.bytes(string.repeat("\0", 12))
+        assert out.channels() == 2 and out.rate() == device.defaultRate
+        assert out.capacity() == 2051 and out.available() == 2051
+        assert not out.active() and out.queued() == 0 and out.consumed() == 0
+        try
+            out.tryWrite(b"abc")
+            assert false
+        catch ValueError caught
+        end
+        try
+            out.tryWrite(string.bytes(string.repeat("\0", 8208)))
+            assert false
+        catch ValueError caught
+        end
+        try
+            out.drain(-1)
+            assert false
+        catch ValueError caught
+        end
+        assert out.tryWrite(block)
+        try
+            out.drain(0)
+            assert false
+        catch RuntimeError caught
+        end
+        out.abort()
+        assert out.queued() == 0 and out.consumed() == 0
+        int i = 0
+        while i < 4
+            assert out.tryWrite(block)
+            i += 1
+        end
+        assert out.available() == 3 and not out.tryWrite(block)
+        assert out.tryWrite(small)
+        assert out.queued() == 2051 and out.available() == 0 and not out.tryWrite(small)
+        out.start()
+        assert out.drain(15000)
+        assert not out.active() and out.queued() == 0
+        assert out.consumed() == 2051 and out.available() == 2051
+        assert out.silenceFrames() >= 509
+
+        // Restart on a frame boundary that is not a multiple of the callback size.
+        out.start()
+        assert out.tryWrite(block)
+        assert out.drain(15000)
+        assert out.consumed() == 2563
+        string info = string(device.api) + " " + string(out.rate()) + " " + string(out.consumed())
+        assert file.writeText(string(arg[1]), info + " " + string(out.silenceFrames()))
+        out.start()
+        assert out.tryWrite(small)
+        out.abort()
+        assert not out.active() and out.queued() == 0
+    finally
+        out.close()
+    end
+    out.close()
+    try
+        out.queued()
+        assert false
+    catch RuntimeError caught
+    end
+    return 0
+end

@@ -1,0 +1,143 @@
+{
+  "name": "portaudio",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/devices.xl": "fd274e3728f1459c12c9ff028bdc8aa4127f35222bafe85a12d093ad5c8b20d4",
+    "examples/queued.xl": "62a90a133f3817ed43e30c4bf4f1b1fd053f006d342426d6520f0591dcdff4a8",
+    "include/xl_portaudio.h": "cfa63482f9c42ac85412959572e5eabc6906857b935c4f7bbd0722740841b1ce",
+    "native/binding.cc": "e40137e396d3d35ab5a15b74c440dd8ef3a04f0341afaa2296cca58c367fd33e",
+    "native/output_ring.h": "4aac695661ebeb19153de516ffe67aa5fd3326c49d31bda45ffdf97223124016",
+    "native/test_ring.cc": "1d0e7781f55a8e1c5c0dc8d16f4bb5c20ea6e7a739bda3603e84e808ebe7a0d3",
+    "README.md": "0f91ab53d15b0ef6933d6768ab14cd46a331ab406fa46f056389ec9d197e7bd7",
+    "src/audio.xl": "696b3c5284facd6dcd4cd9e1d313a91422ee8a7715b14de1dff63f32f1d8793c",
+    "src/legacy.xl": "7bde870a7bb42efa8e8bfa1563b6ad1cb58677b12f6915c09561539f3efcfc3e",
+    "test/errors.xl": "057176cb9890f17af1d4fbc5900df5631a2ef1c93019d179202c71483386a7f2",
+    "test/output.xl": "2cf0f4e114de934f00bf5b0e75a036d494bc5ebbb6229a14677fdf6532378b81",
+    "test/queue.xl": "f9e8e74d2db9c0b1465090732af2e7bb957e19b478f877143dbfa99861a1e65d",
+    "test/wasapi.xl": "7164064fb391dd3b52fe4ca8e12292af06c16f6c8a16aef76324b0cf84281e68"
+  },
+  "tests": [
+    {
+      "source": "extlib_portaudio.xl",
+      "sha256": "aa7b8cb2d289d5968eefafc72c3505b0559b22abcb612899461cccc44c17be00"
+    },
+    {
+      "source": "devices.xl",
+      "sha256": "fd274e3728f1459c12c9ff028bdc8aa4127f35222bafe85a12d093ad5c8b20d4"
+    },
+    {
+      "source": "queued.xl",
+      "sha256": "62a90a133f3817ed43e30c4bf4f1b1fd053f006d342426d6520f0591dcdff4a8"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "057176cb9890f17af1d4fbc5900df5631a2ef1c93019d179202c71483386a7f2"
+    },
+    {
+      "source": "output.xl",
+      "sha256": "2cf0f4e114de934f00bf5b0e75a036d494bc5ebbb6229a14677fdf6532378b81"
+    },
+    {
+      "source": "queue.xl",
+      "sha256": "f9e8e74d2db9c0b1465090732af2e7bb957e19b478f877143dbfa99861a1e65d"
+    },
+    {
+      "source": "wasapi.xl",
+      "sha256": "7164064fb391dd3b52fe4ca8e12292af06c16f6c8a16aef76324b0cf84281e68"
+    },
+    {
+      "source": "01_count_frame_bytes.xl",
+      "sha256": "58ffa5b4fe859fdc6d40f1da91e21b6099fb83748243e1c8a7e60a8e8a6b86ee"
+    },
+    {
+      "source": "02_check_sample_rate_table.xl",
+      "sha256": "a86d75444e825e011d737c148f156f3bfb467c07516a1bfcd9a4b37890f6e5e8"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-portaudio-vdlv626y/portaudio-win_x64-9kmpqc2h/portaudio-win_x64.zip",
+  "archiveSha256": "cc35772e32b5a41b416f3f1ca9370cd82bfe4af0865792efc25d4f6e70e2ebc0",
+  "upstream": {
+    "version": "19.7.0",
+    "sha256": "5af29ba58bbdbb7bbcefaaecc77ec8fc413f0db6f4c4e286c40c3e1b83174fa0"
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "cxx": "g++ (GCC) 15.2.0",
+  "cmake": "cmake version 3.31.6",
+  "native": {
+    "xlang_portaudio.dll": "b9a432331b7e3f39e9156b22a9744a6d42febe7727ef8dddea44dbf7a9344cc5"
+  },
+  "builders": {
+    "check_portaudio_extlib.py": "59792255734fd55d996309f38837e7299885b172b314a9901c7ad258ebdfb32e",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "reference": {
+    "jit": {
+      "queued": {
+        "hostApi": 2,
+        "rate": 44100,
+        "consumed": 2563,
+        "silenceFrames": 1533
+      },
+      "default": {
+        "hostApi": 2,
+        "rate": 44100,
+        "frames": 16384,
+        "seconds": 0.491071,
+        "interruptions": 0
+      },
+      "wasapi": {
+        "hostApi": 13,
+        "rate": 48000,
+        "frames": 16384,
+        "seconds": 2.659585,
+        "interruptions": 0
+      }
+    },
+    "aot": {
+      "queued": {
+        "hostApi": 2,
+        "rate": 44100,
+        "consumed": 2563,
+        "silenceFrames": 1533
+      },
+      "default": {
+        "hostApi": 2,
+        "rate": 44100,
+        "frames": 16384,
+        "seconds": 0.490718,
+        "interruptions": 0
+      },
+      "wasapi": {
+        "hostApi": 13,
+        "rate": 48000,
+        "frames": 16384,
+        "seconds": 3.29666,
+        "interruptions": 0
+      }
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "device enumeration, output format, actual PCM16 silence and stream time",
+    "stop and drain, restart and abort, stream survives context close, optional WASAPI output",
+    "native 4096-step FIFO comparison and 100003 stereo frames across two threads",
+    "callback output, queue backpressure, silence padding, drain, restart and discard",
+    "invalid device, partial frame, wrong direction, stopped write and closed handles",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-portaudio-vdlv626y/portaudio-win_x64-repeat-it243ykh/portaudio-win_x64.zip",
+    "archiveSha256": "cc35772e32b5a41b416f3f1ca9370cd82bfe4af0865792efc25d4f6e70e2ebc0"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/cc35772e32b5a41b416f3f1ca9370cd82bfe4af0865792efc25d4f6e70e2ebc0.zip"
+}
