@@ -192,6 +192,48 @@ class CounterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no dynamic profile"):
             calls.run_group("xl", "missing", [], self.root, self.root, {}, 1)
 
+    def test_scratch_is_removed_per_lesson_even_on_interrupt(self):
+        for outcome in ("ok", "bad", "timeout", "cancel"):
+            with self.subTest(outcome=outcome):
+                root = self.root / outcome
+                source = root / "extlibs/pkg/examples"
+                source.mkdir(parents=True)
+                lessons = [(source / f"{n}.xl", "ok") for n in range(2)]
+                for path, _ in lessons:
+                    path.touch()
+                seen = []
+
+                def execute(args, *, cwd, env, timeout, **kwargs):
+                    self.assertFalse(any(path.exists() for path in seen))
+                    self.assertEqual(cwd.parent, root / "pkg" / str(len(seen)))
+                    self.assertEqual({Path(env[k]) for k in ("TMPDIR", "TMP", "TEMP")}, {cwd})
+                    seen.append(cwd)
+                    (cwd / "out").mkdir()
+                    (cwd / "out/temp.o").touch()
+                    (Path(env["GCOV_PREFIX"]) / "sample.gcda").touch()
+                    if len(seen) == 2:
+                        if outcome == "cancel":
+                            raise KeyboardInterrupt
+                        if outcome == "timeout":
+                            raise calls.subprocess.TimeoutExpired(args, timeout)
+                    return calls.subprocess.CompletedProcess(args, int(len(seen) == 2 and outcome == "bad"),
+                                                             b"ok", b"")
+
+                with patch.object(calls.subprocess, "run", side_effect=execute), \
+                        patch.object(calls, "collect_hits", return_value={"pkg": {}}):
+                    args = (root / "xl", "pkg", lessons, self.root, root, {}, 30)
+                    if outcome == "ok":
+                        calls.run_group(*args)
+                    else:
+                        error = {"bad": ValueError, "timeout": calls.subprocess.TimeoutExpired,
+                                 "cancel": KeyboardInterrupt}[outcome]
+                        with self.assertRaises(error):
+                            calls.run_group(*args)
+                self.assertEqual(len(seen), 2)
+                self.assertFalse(any(path.exists() for path in seen))
+                self.assertEqual((root / "pkg/0/stdout").read_bytes(), b"ok")
+                self.assertTrue((root / "pkg/counters/sample.gcda").is_file())
+
     def test_runner_checks_dynamic_linkage_and_output(self):
         lesson = self.root / "extlibs/a/examples/run.xl"
         lesson.parent.mkdir(parents=True)

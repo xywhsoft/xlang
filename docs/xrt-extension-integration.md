@@ -10665,3 +10665,9 @@ Windows 926 版逐例复制并核对 926 个入口及其依赖。119 个程序�
 ~~~powershell
 python tools/check_xrt_desktop.py --runtime $runtime --out $proof --lesson xtp/interop/ws_write.xl --fixed-frames 3600 --timeout 420
 ~~~
+
+## 2026-12-30 统计原生调用时逐例回收编译文件
+
+`tools/check_xrt_calls.py` 将每次 JIT 的工作目录和临时目录放在一起，程序返回、超时或中断时立即清理。包级计数器、程序标准输出和错误输出独立保存，仍能用于重新核对调用统计。
+
+Windows 下通过 30 项工具测试。用带计数器的 XCRON 和 XLLM 动态库各运行两个 926 版范例，输出均与预期一致。两份原生计数文件重复读取所得的函数计数相同，程序目录只保留两份输出文件。[验证记录](../dev/release-materials/provenance/xrt-call-cleanup-20261230.json)

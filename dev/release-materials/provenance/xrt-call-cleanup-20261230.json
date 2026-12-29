@@ -1,0 +1,41 @@
+{
+  "platform": "win_x64",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "tests": 30,
+  "cases": {
+    "xllm": [
+      "classify_stream_failure",
+      "estimate_text"
+    ],
+    "xcron": [
+      "describe_local",
+      "reuse_callback"
+    ]
+  },
+  "scope": "Test-only dynamic JIT providers, four installed 926 example sources. Checked expected output, positive native hits and a second read of isolated counters. No claim of release binary or full call coverage.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "coverage1213/quick.py": "c2e5310b2c7845566a893af9c9da2d9217590f9efd01b909cddc310f25ee0012",
+    "coverage1213/smoke1.log": "8ec4aa180f33b71ad716a4e41eb84d603e914c967901ec3f993a1a6c5056c514",
+    "coverage1213/trial5/inputs.json": "09129243a156d2430c15835c6d820743c78b82043b8ddf2a35f7c33d454a1793",
+    "coverage1213/smoke1/tests.log": "cdb7d34dacf0a6cc0bb6060142ab6b2a4553f8f96ac73062d4f4db1d8378859b",
+    "coverage1213/smoke1/xcron/counters/xcron-hosted.gcda": "2ff1f91ce46ab5c5f7f42cdb8fc11ad083ef7a8c433bced31a8856a854a28480",
+    "coverage1213/smoke1/xcron/counts.json": "d0a622db0364e72385a4a1fdac9eafb8e376d9f7a52c9586d7fb5a4cdba5c105",
+    "coverage1213/smoke1/xcron/describe_local/stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "coverage1213/smoke1/xcron/describe_local/stdout": "e4add31e0f0d884b1a7ba39f4dbcb95efd67a11b98e36f52a4e5e69f72c3f8bc",
+    "coverage1213/smoke1/xcron/reuse_callback/stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "coverage1213/smoke1/xcron/reuse_callback/stdout": "58cc99c1a939a3e8f573d211f2f555459ad89bf4610ccdf079b50a30a28a75d6",
+    "coverage1213/smoke1/xcron.json": "62d69b432c8c201070fedee0bfaeef93f60d0d9967d144de174d87c009a8390a",
+    "coverage1213/smoke1/xllm/classify_stream_failure/stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "coverage1213/smoke1/xllm/classify_stream_failure/stdout": "f4fa0e16f8acd311b8a7e49919403d36fa1beeda37aeb7446a90181323675e5c",
+    "coverage1213/smoke1/xllm/counters/xllm-hosted.gcda": "654dc263a644d14bf86cbe679edfa0039e5982209a8faaf57f18b1afde9d1caf",
+    "coverage1213/smoke1/xllm/counts.json": "63e2b9953afc558282162cdf8540e61d793d6e559dfc98be5a7fc5d9e252aac0",
+    "coverage1213/smoke1/xllm/estimate_text/stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "coverage1213/smoke1/xllm/estimate_text/stdout": "7b90b6c82d45cab1f3b5f170e4b90c5545cd08cf90f6e6c28877b72e54da852b",
+    "coverage1213/smoke1/xllm.json": "e00d1d542f3d2451fa999848929695a83ce03a282711eb5538f5c4dc63daf374"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_calls.py": "61abc62dbad15c719341f10be9bf1e749078acc150648fec9f789c193891d518",
+    "tools/test_check_xrt_calls.py": "8f0ffdd3e717f2d388a718445c3547d06e821f71e3f31c32950e81ada0751d2a"
+  }
+}

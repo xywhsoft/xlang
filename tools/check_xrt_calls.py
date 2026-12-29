@@ -250,8 +250,11 @@ def run_group(xl, name, lessons, stage, out, notes, timeout, *, contracts=False)
         key = path.stem if contracts else example_key(Path(xl).parent / "extlibs" / name / "examples", path)
         target = work / key
         target.mkdir(parents=True)
-        run = subprocess.run([xl, "run", path, "--native-linkage", "dynamic"], cwd=target, env=env,
-                             timeout=timeout, capture_output=True)
+        # Keep counters and captured output for the join, never a compiler workspace per lesson.
+        with TemporaryDirectory(dir=target, prefix="task-") as scratch:
+            active = dict(env, TMPDIR=scratch, TEMP=scratch, TMP=scratch)
+            run = subprocess.run([xl, "run", path, "--native-linkage", "dynamic"], cwd=Path(scratch),
+                                 env=active, timeout=timeout, capture_output=True)
         (target / "stdout").write_bytes(run.stdout)
         (target / "stderr").write_bytes(run.stderr)
         if (run.returncode or run.stdout.decode("utf8").replace("\r\n", "\n").strip() != expected
