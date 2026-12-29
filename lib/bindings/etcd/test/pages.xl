@@ -1,0 +1,80 @@
+import etcd
+
+func main(...) as int
+    int port = int(arg[1])
+    auto reader = etcd.Client(port=port, timeoutMs=30000)
+    auto writer = etcd.Client(port=port, timeoutMs=30000)
+    try
+        bytes prefix = b"\xfe\xff"
+        array<bytes> keys = [prefix, prefix + b"a", prefix + b"a\0", prefix + b"a\0\0", prefix + b"\xff"]
+        for key in keys
+            writer.put(key, key)
+        end
+        writer.put(b"\xff", b"outside")
+        auto scan = reader.scanPrefix(prefix, 2)
+        assert scan.revision() == 0 and scan.remaining() == -1
+        auto first = scan.nextPage()
+        int revision = scan.revision()
+        assert revision > 0 and scan.remaining() == 3
+        assert first.length == 2 and first[0].key == keys[0] and first[1].key == keys[1]
+
+        // 在第一、二页之间写入、更新、删除。后续页面仍属于原快照。
+        writer.put(prefix + b"b", b"new")
+        writer.put(keys[2], b"changed")
+        assert writer.remove(keys[4]) == 1
+        auto second = scan.nextPage()
+        assert second.length == 2 and second[0].key == keys[2] and second[0].value == keys[2]
+        assert second[1].key == keys[3] and scan.remaining() == 1 and scan.revision() == revision
+        auto last = scan.nextPage()
+        assert last.length == 1 and last[0].key == keys[4] and scan.remaining() == 0
+        assert scan.nextPage().length == 0
+
+        auto history = reader.scanRange(keys[1], keys[4], 1, revision)
+        for i in range(1,4)
+            auto page = history.nextPage()
+            assert page.length == 1 and page[0].value == keys[i] and history.revision() == revision
+        end
+        assert history.nextPage().length == 0
+        assert writer.removePrefix(prefix) == 5
+        auto empty = reader.scanPrefix(prefix)
+        assert empty.nextPage().length == 0 and empty.remaining() == 0 and empty.revision() > revision
+        assert writer.remove(b"\xff") == 1
+
+        writer.put(b"\xff\xff", b"first")
+        writer.put(b"\xff\xff\0", b"last")
+        auto unbounded = reader.scanPrefix(b"\xff\xff", 1)
+        assert unbounded.nextPage()[0].value == b"first"
+        assert unbounded.nextPage()[0].value == b"last"
+        assert unbounded.nextPage().length == 0
+        assert writer.removePrefix(b"\xff\xff") == 2
+        for limit in [0,-1]
+            try
+                reader.scanPrefix(prefix, limit)
+                assert false, "invalid page size"
+            catch ValueError caught
+            end
+        end
+        try
+            reader.scanRange(prefix, b"")
+            assert false, "missing upper bound"
+        catch ValueError caught
+        end
+        try
+            reader.scanPrefix(prefix, revision=-1)
+            assert false, "negative revision"
+        catch ValueError caught
+        end
+        auto pending = reader.scanPrefix(prefix)
+        reader.close()
+        assert scan.nextPage().length == 0
+        try
+            pending.nextPage()
+            assert false, "closed client"
+        catch RuntimeError caught
+        end
+    finally
+        reader.close()
+        writer.close()
+    end
+    return 0
+end

@@ -29,7 +29,16 @@ export class Client
             if page.count > 1 or page.more then throw IOError "Unexpected etcd single key response" end
             if page.count == 1 and page.entries[0].key != key then throw IOError "Unexpected etcd key" end
         end
+        checkRangePage(page, key, rangeEnd, revision)
         return page
+    end
+
+    func scanPrefix(bytes prefix, int pageSize=128, int revision=0) as RangeCursor
+        return RangeCursor(self, prefix, prefixEnd(prefix), pageSize, revision)
+    end
+
+    func scanRange(bytes key, bytes rangeEnd, int pageSize=128, int revision=0) as RangeCursor
+        return RangeCursor(self, key, rangeEnd, pageSize, revision)
     end
 
     func get(bytes key, int revision=0) as KeyValue?

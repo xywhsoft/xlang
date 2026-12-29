@@ -100,8 +100,11 @@ def ctl(exe, port, *args, value=None):
 
 
 TXN = ["lost", "short", "extra", "header", "conflict", "type", "mixed", "delete-count", "ok"]
+PAGES = ["empty", "before", "upper", "reverse", "duplicate", "first",
+         "old-header", "future-value", "count", "replay", "last"]
 FAULTS = ["unavailable", "missing", "badjson", "content", "revision", "base64", "other",
-          "count", "truncated", "invalid", "version", "duplicate", "no-retry", *("txn-" + k for k in TXN), "absent"]
+          "count", "truncated", "invalid", "version", "duplicate", "no-retry", *("txn-" + k for k in TXN), "absent",
+          *("scan-" + page for page in PAGES)]
 
 
 class BadResponse(BaseHTTPRequestHandler):
@@ -144,11 +147,50 @@ class BadResponse(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def scan(self, obj):
+        # Each error must leave the same cursor position for the next caller attempt.
+        step = len(self.server.seen) % len(FAULTS) - (len(FAULTS) - len(PAGES))
+        if not 0 <= step < len(PAGES):
+            self.send_error(400)
+            return
+        scenario = PAGES[step]
+        revision = 9007199254740993
+        first = step < 6
+        expected = {"key": "cA==" if first else "cGEA", "range_end": "cQ==", "limit": "2",
+                    "sort_order": "ASCEND", "sort_target": "KEY"}
+        if not first:
+            expected["revision"] = str(revision)
+        if obj != expected:
+            self.send_error(400)
+            return
+        self.server.seen.append("scan-" + scenario)
+        keys = {"empty": [], "before": [b"o"], "upper": [b"q"], "reverse": [b"pb", b"pa"],
+                "duplicate": [b"p", b"p"], "replay": [b"pa"]}.get(scenario)
+        if keys is None:
+            keys = [b"p", b"pa"] if first else [b"pa\0"]
+        header = revision if first else revision + 7
+        if scenario == "old-header":
+            header = revision - 1
+        modified = revision + 1 if scenario == "future-value" else 2
+        rows = [{"key": base64.b64encode(key).decode(), "create_revision": "1", "mod_revision": str(modified),
+                 "version": "2"} for key in keys]
+        total = 3 if first else 2 if scenario == "count" else 1
+        raw = json.dumps({"header": {"revision": str(header)}, "count": str(total), "more": total > len(rows),
+                          "kvs": rows}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
     def do_POST(self):
         data = self.rfile.read(int(self.headers["Content-Length"]))
         if self.path == "/v3/kv/txn":
             return self.transaction(json.loads(data))
-        encoded = json.loads(data)["key"]
+        obj = json.loads(data)
+        if self.path == "/v3/kv/range" and "range_end" in obj:
+            return self.scan(obj)
+        encoded = obj["key"]
         key = base64.b64decode(encoded, validate=True).decode("ascii")
         if self.path == "/v3/kv/put" and key == "no-retry":
             self.server.seen.append(key)
@@ -284,8 +326,13 @@ def exercise(work, package, args):
         cli = exe.with_name("etcdctl.exe" if WINDOWS else "etcdctl")
         fixture.update(etcdSha256=sha(exe), etcdctlSha256=sha(cli))
     EXPECTED["etcd"]["examples/publish.xl"] = "published\n"
+    EXPECTED["etcd"]["examples/scan.xl"] = "2\n"
 
     def prepare(case, source):
+        if source.name == "pages.xl":
+            return [str(port)]
+        if source.name == "scan.xl":
+            return [str(port), "/config/jit/"]
         if source.name == "responses.xl":
             return [str(peer.server_address[1])]
         if source.name == "register.xl":
@@ -371,6 +418,7 @@ def main():
                    "binary keys, empty values, past revisions and prefix pagination under concurrent change",
                    "conditional create and update, rejected stale write, lease grant, revoke and rejected reuse",
                    "multi-key transactions, conflict, mixed put/delete, stale lease, etcdctl commit revisions",
+                   "paged ranges, binary prefix snapshots, concurrent insert/update/delete and retry after bad pages",
                    "malformed HTTP responses, wrong keys, invalid metadata, lost write reply without retry"],
     }
     if args.verify_rebuild:

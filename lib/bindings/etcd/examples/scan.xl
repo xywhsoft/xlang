@@ -1,0 +1,18 @@
+import etcd
+
+// 逐页处理指定前缀下的键，内存中只需要保留当前页。
+func main(...) as int
+    auto client = etcd.Client(port=int(arg[1]), timeoutMs=30000)
+    try
+        auto scan = client.scanPrefix(string.bytes(string(arg[2])), pageSize=1)
+        int total = 0
+        while scan.remaining() != 0
+            auto page = scan.nextPage()
+            total += page.length
+        end
+        println(total)
+    finally
+        client.close()
+    end
+    return 0
+end

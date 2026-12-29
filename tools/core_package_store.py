@@ -123,10 +123,12 @@ def model_options(store, name, transformer):
     return (["--transformer"] if transformer else []) + ["--tokenizers", archive]
 
 
-def run_check(store, name, inputs, fetch=False, sdk=None, input_root=None, transformer=False):
+def run_check(store, name, inputs, fetch=False, sdk=None, input_root=None, transformer=False,
+              linux_server=None):
     """Run a single-package Windows checker with isolated scratch space, retaining only ZIP and receipt."""
     names, _ = inventory(PROGRESS.read_text(encoding="utf-8-sig"))
     require(name in names, "Expected a package from the core inventory")
+    require(linux_server is None or name in ("etcd", "minio"), "--linux-server needs etcd or minio")
     tool, selection = checker(name)
     require(tool.is_file(), f"No checker for {name}")
     tool_hash = sha(tool)
@@ -140,6 +142,8 @@ def run_check(store, name, inputs, fetch=False, sdk=None, input_root=None, trans
         env = dict(os.environ, TMP=str(tmp), TEMP=str(tmp), TMPDIR=str(tmp))
         cmd = [sys.executable, "-B", "-u", tool, *selection, "--work", work, "--verify-rebuild"]
         cmd.extend(model_options(store, name, transformer))
+        if linux_server is not None:
+            cmd.extend(["--linux-server", linux_server.resolve()])
         if fetch:
             cmd.append("--fetch")
         subprocess.run(cmd, env=env, cwd=ROOT, check=True)
@@ -185,9 +189,12 @@ def main():
     parser.add_argument("--input", action="append", type=Path, default=[], help="Cached file for the checker's downloads/")
     parser.add_argument("--input-root", type=Path, help="Copy selected --input files relative to this downloads directory")
     parser.add_argument("--transformer", action="store_true", help="Include embeddings MiniLM verification")
+    parser.add_argument("--linux-server", type=Path, help="Use the isolated QEMU server for etcd or minio")
     parser.add_argument("--sdk", type=Path, help="Trusted installed package-cache/<key> containing checksums.json")
     parser.add_argument("--fetch", action="store_true")
     args = parser.parse_args()
+    if args.collect and args.linux_server is not None:
+        parser.error("--linux-server needs --check")
     store = args.store.resolve()
     if store.is_relative_to(ROOT):
         parser.error("Choose a package store outside the repository")
@@ -195,7 +202,8 @@ def main():
     if args.collect:
         collect(store, args.preview)
     else:
-        run_check(store, args.check, args.input, args.fetch, args.sdk, args.input_root, args.transformer)
+        run_check(store, args.check, args.input, args.fetch, args.sdk, args.input_root, args.transformer,
+                  args.linux_server)
 
 
 if __name__ == "__main__":

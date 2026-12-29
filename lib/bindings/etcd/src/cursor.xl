@@ -1,0 +1,65 @@
+// 键用无符号字节序比较，不能转换成以 NUL 结尾的文本。
+func keyBefore(bytes left, bytes right) as bool
+    int i = 0
+    while i < left.length and i < right.length
+        if left[i] != right[i] then return left[i] < right[i] end
+        i += 1
+    end
+    return left.length < right.length
+end
+
+func checkRangePage(RangeResult page, bytes start, bytes upper, int revision)
+    if page.more and page.entries.length == 0 then throw IOError "Empty etcd page with more results" end
+    if revision > page.revision then throw IOError "Stale etcd range header" end
+    bool bounded = upper.length != 0 and upper != b"\0"
+    bytes previous = b""
+    for row in page.entries
+        if not keyBefore(previous, row.key) or keyBefore(row.key, start)
+            throw IOError "Unordered etcd keys or key before range"
+        end
+        if bounded and not keyBefore(row.key, upper) then throw IOError "Key outside etcd range" end
+        if revision != 0 and row.modRevision > revision then throw IOError "Key newer than requested snapshot" end
+        previous = row.key
+    end
+end
+
+export class RangeCursor
+    private Client client
+    private bytes start
+    private bytes upper
+    private int limit
+    private int snapshot
+    private int left = -1
+
+    create(Client client, bytes key, bytes rangeEnd, int pageSize=128, int revision=0)
+        if pageSize < 1 or revision < 0 then throw ValueError "Invalid etcd scan options" end
+        if key.length == 0 or rangeEnd.length == 0 or key.length + rangeEnd.length > 3145728
+            throw ValueError "Invalid etcd scan bounds"
+        end
+        self.client = client
+        self.start = key
+        self.upper = rangeEnd
+        self.limit = pageSize
+        self.snapshot = revision
+    end
+
+    func revision() as int
+        return self.snapshot
+    end
+
+    func remaining() as int
+        return self.left
+    end
+
+    // 先校验整页和剩余数量。请求失败后重试仍使用原来的起点和快照。
+    func nextPage() as array<KeyValue>
+        if self.left == 0 then return [] end
+        auto page = self.client.getRange(self.start, self.upper, self.limit, self.snapshot)
+        if self.left >= 0 and page.count != self.left then throw IOError "Inconsistent etcd snapshot count" end
+        int count = page.entries.length
+        if page.more then self.start = page.entries[count - 1].key + b"\0" end
+        if self.snapshot == 0 then self.snapshot = page.revision end
+        self.left = page.count - count
+        return page.entries
+    end
+end

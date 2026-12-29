@@ -29,6 +29,30 @@ func main(...) as int
             [etcd.Change(b"a", b""), etcd.Change(b"b", null)])
         assert accepted.succeeded and accepted.deleted == 1 and accepted.revision == 9007199254740994
         assert client.get(b"absent") == null
+        auto cursor = client.scanRange(b"p", b"q", 2)
+        for reason in ["empty", "before", "upper", "reverse", "duplicate"]
+            try
+                cursor.nextPage()
+                assert false, "invalid first page " + reason
+            catch IOError caught
+                assert cursor.revision() == 0 and cursor.remaining() == -1
+            end
+        end
+        auto first = cursor.nextPage()
+        assert first.length == 2 and first[1].key == b"pa" and cursor.remaining() == 1
+        assert cursor.revision() == 9007199254740993
+        for reason in ["old-header", "future-value", "count", "replay"]
+            try
+                cursor.nextPage()
+                assert false, "invalid continuation " + reason
+            catch IOError caught
+                assert cursor.revision() == 9007199254740993 and cursor.remaining() == 1
+            end
+        end
+        auto second = cursor.nextPage()
+        assert second.length == 1 and second[0].key == b"pa\0"
+        assert cursor.revision() == 9007199254740993 and cursor.remaining() == 0
+        assert cursor.nextPage().length == 0
     finally
         client.close()
     end

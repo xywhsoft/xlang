@@ -107,6 +107,21 @@ class StoreTests(unittest.TestCase):
                     self.assertFalse(self.work.exists())
                     self.assertEqual(set(self.store.iterdir()), {self.source, self.marker})
 
+    def test_forward_linux_server_only_to_supported_checkers(self):
+        def fail(command, **kwargs):
+            self.check_invocation(command, **kwargs)
+            self.assertEqual(command[command.index("--linux-server") + 1], self.marker.resolve())
+            raise subprocess.CalledProcessError(1, command)
+
+        with patch.object(packages.subprocess, "run", side_effect=fail):
+            for name in ("etcd", "minio"):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    packages.run_check(self.store, name, [self.source], linux_server=self.marker)
+                self.assertFalse(self.work.exists())
+            with self.assertRaisesRegex(ValueError, "linux-server"):
+                packages.run_check(self.store, "sox", [], linux_server=self.marker)
+        self.assertEqual(set(self.store.iterdir()), {self.source, self.marker})
+
     def test_failed_check_cleans_only_owned_work(self):
         def fail(command, **kwargs):
             self.check_invocation(command, **kwargs)
