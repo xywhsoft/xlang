@@ -1,0 +1,61 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(32, 32, "Texture region state", false)
+    auto gl = window.api()
+    auto names = glad.Memory(20)
+    auto value = glad.Memory(4)
+    auto image = window.uploadRgba8(3, 1, b"LEFT" + b"MID!" + b"LAST")
+    names.writeUInt(0, image)
+    gl.glActiveTexture(glad.GL_TEXTURE1)
+    gl.glGenTextures(1, names.pointer(4))
+    gl.glBindTexture(glad.GL_TEXTURE_2D, names.readUInt(4))
+    gl.glGenBuffers(1, names.pointer(8))
+    gl.glBindBuffer(glad.GL_PIXEL_PACK_BUFFER, names.readUInt(8))
+    gl.glGenFramebuffers(2, names.pointer(12))
+    gl.glBindFramebuffer(glad.GL_READ_FRAMEBUFFER, names.readUInt(12))
+    gl.glBindFramebuffer(glad.GL_DRAW_FRAMEBUFFER, names.readUInt(16))
+    gl.glReadBuffer(glad.GL_NONE)
+    gl.glPixelStorei(glad.GL_PACK_ALIGNMENT, 8)
+    gl.glPixelStorei(glad.GL_PACK_SKIP_ROWS, 2)
+    gl.glPixelStorei(glad.GL_PACK_ROW_LENGTH, 12)
+    gl.glPixelStorei(glad.GL_PACK_SKIP_PIXELS, 1)
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    auto other = glad.Context(32, 24, "Other context", false)
+    try
+        other.clear(0, 0, 1)
+        auto data = window.readTextureRegionRgba8(image, 1, 0, 1, 1, 4)
+        assert data == b"MID!"
+        gl.glGetIntegerv(glad.GL_ACTIVE_TEXTURE, value.pointer())
+        assert value.readUInt() == glad.GL_TEXTURE1
+        gl.glGetIntegerv(glad.GL_TEXTURE_BINDING_2D, value.pointer())
+        assert value.readUInt() == names.readUInt(4)
+        gl.glGetIntegerv(glad.GL_PIXEL_PACK_BUFFER_BINDING, value.pointer())
+        assert value.readUInt() == names.readUInt(8)
+        gl.glGetIntegerv(glad.GL_READ_FRAMEBUFFER_BINDING, value.pointer())
+        assert value.readUInt() == names.readUInt(12)
+        gl.glGetIntegerv(glad.GL_DRAW_FRAMEBUFFER_BINDING, value.pointer())
+        assert value.readUInt() == names.readUInt(16)
+        gl.glGetIntegerv(glad.GL_READ_BUFFER, value.pointer())
+        assert value.readUInt() == glad.GL_NONE
+        gl.glGetIntegerv(glad.GL_PACK_ALIGNMENT, value.pointer())
+        assert value.readInt() == 8
+        gl.glGetIntegerv(glad.GL_PACK_SKIP_ROWS, value.pointer())
+        assert value.readInt() == 2
+        gl.glGetIntegerv(glad.GL_PACK_ROW_LENGTH, value.pointer())
+        assert value.readInt() == 12
+        gl.glGetIntegerv(glad.GL_PACK_SKIP_PIXELS, value.pointer())
+        assert value.readInt() == 1
+        assert gl.glGetError() == glad.GL_NO_ERROR
+        assert other.readBackRgba8(0, 0, 1, 1, 4) == b"\0\0\xff\xff"
+    finally
+        gl.glDeleteFramebuffers(2, names.pointer(12))
+        gl.glDeleteBuffers(1, names.pointer(8))
+        gl.glDeleteTextures(2, names.pointer())
+        names.close()
+        value.close()
+        other.close()
+        window.close()
+    end
+    println("GLAD region pack state and split framebuffers ok")
+end

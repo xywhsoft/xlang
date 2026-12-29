@@ -276,6 +276,34 @@ end)
   [嵌套测试](test/render_texture_nesting.xl)验证切换上下文和异常后的 mip 层级。
   [错误测试](test/render_texture_errors.xl)检查无效名称、未定义层级以及出错后的重试。
 
+## 从纹理中只读取一个矩形
+
+[检查货位](examples/inspect_slot.xl)把 C1 标记为已装箱，再用 4 字节预算读取一个像素。
+整张状态图有 48 字节。程序将从上向下编号的货架行换算成纹理坐标。
+运行 `xl run examples/inspect_slot.xl` 会输出 `C1 packed, 4 bytes read from a 48-byte shelf`。
+
+```xlang
+auto slot = window.readTextureRegionRgba8(shelf, 2, 2, 1, 1, 4)
+```
+
+- `readTextureRegionRgba8(texture, x, y, width, height, maxBytes, level=0, topDown=true)`
+  读取二维 RGBA8 纹理的一个 mip 层级。坐标以该层级左下角为原点。默认先返回所选区域的顶行，
+  `topDown=false` 先返回底行。行与行之间没有填充。结果为独立的 `cbytes`，关闭窗口后仍可读取。
+- 预算约束返回的像素数，每像素 4 字节，最多 2147483647 字节。只分配矩形所需的读取缓冲区。
+  矩形必须完整落在该层级内，宽高均为正。预算不足、没有定义层级或格式不符时抛出 `ValueError`。
+  操作开始前已有的 OpenGL 错误、驱动错误和内存不足会导致 `RuntimeError`。
+- 支持时使用 [glGetTextureSubImage](https://registry.khronos.org/OpenGL/extensions/ARB/ARB_get_texture_sub_image.txt)。
+  缺少该入口时临时创建读取帧缓冲并调用 `glReadPixels`。两条路径都借用纹理，
+  恢复之前的绑定、像素打包参数和打包缓冲区。读取过程不切换绘制帧缓冲。
+- [区域和层级](test/texture_region.xl)验证行方向和数据寿命。
+  [状态检查](test/texture_region_state.xl)分别绑定读写帧缓冲和像素缓冲区，
+  [边界测试](test/texture_region_errors.xl)覆盖预算、越界、已删除的纹理以及错误后的重试。
+
+[驱动分支测试](test/texture_region_native.c)需使用构建候选包时同一份 GLAD MX 头文件，
+并链接该包的 `xlang_glad` 适配器。测试独占一个隐藏上下文，在有直接读取入口时先验证它，
+再暂时移除这个上下文中的入口，核对帧缓冲读取的结果和状态，最后恢复入口。
+该操作只用于单线程验证。不要修改其他上下文或共享的函数表。
+
 ## 读取窗口图像
 
 [标签预览](examples/label_preview.xl)先画出十段黑白条纹，再截取一行，逐像素核对扫描结果。窗口可以隐藏，仍需要可用的 OpenGL 显示环境。

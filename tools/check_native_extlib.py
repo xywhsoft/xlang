@@ -879,6 +879,11 @@ def main():
                           'test/render_texture_nesting.xl': 'GLAD nested mip passes and context recovery ok',
                           'test/render_texture_errors.xl': 'GLAD texture pass validation and retry ok',
                           'examples/aisle_preview.xl': '2 aisles open, 1 reserved, window unchanged'})
+        if 'test/texture_region.xl' in metadata['coverage']['tests']:
+            cases.update({'test/texture_region.xl': 'GLAD bounded texture region, mip rows and ownership ok',
+                          'test/texture_region_state.xl': 'GLAD region pack state and split framebuffers ok',
+                          'test/texture_region_errors.xl': 'GLAD texture region bounds and retry ok',
+                          'examples/inspect_slot.xl': 'C1 packed, 4 bytes read from a 48-byte shelf'})
         if 'test/mapped_bytes.xl' in metadata['coverage']['tests']:
             cases.update({'test/mapped_bytes.xl': 'GLAD mapped bytes and copy bindings ok',
                           'test/mapped_errors.xl': 'GLAD mapped range guards and recovery ok',

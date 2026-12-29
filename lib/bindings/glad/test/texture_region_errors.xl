@@ -1,0 +1,60 @@
+import glad
+
+func reject(glad.Context window, c_uint texture, int x, int y, int width, int height, int budget, int level=0)
+    bool refused = false
+    try
+        window.readTextureRegionRgba8(texture, x, y, width, height, budget, level)
+    catch ValueError
+        refused = true
+    end
+    assert refused
+end
+
+func main(...)
+    auto window = glad.Context(24, 24, "Region errors", false)
+    auto gl = window.api()
+    auto name = glad.Memory(4)
+    auto image = window.uploadRgba8(2, 1, b"abcdefgh")
+    name.writeUInt(0, image)
+    reject(window, 0, 0, 0, 1, 1, 4)
+    reject(window, image, 0, 0, 1, 1, 4, -1)
+    reject(window, image, 0, 0, 1, 1, 4, 1)
+    reject(window, image, 0, 0, 1, 1, 4, 2147483648)
+    reject(window, image, 0, 0, 2, 1, 7)
+    reject(window, image, 1, 0, 2, 1, 8)
+    for n in [-1, 2147483647, 4294967296]
+        reject(window, image, n, 0, 1, 1, 4)
+        reject(window, image, 0, n, 1, 1, 4)
+    end
+    for n in [-1, 0, 9223372036854775807]
+        reject(window, image, 0, 0, n, 1, 2147483648)
+        reject(window, image, 0, 0, 1, n, 2147483648)
+    end
+    gl.glPixelStorei(glad.GL_PACK_ALIGNMENT, 3)
+    bool pending = false
+    try
+        window.readTextureRegionRgba8(image, 0, 0, 1, 1, 4)
+    catch RuntimeError
+        pending = true
+    end
+    assert pending and gl.glGetError() == glad.GL_NO_ERROR
+    assert window.readTextureRegionRgba8(image, 1, 0, 1, 1, 4) == b"efgh"
+    gl.glDeleteTextures(1, name.pointer())
+    reject(window, image, 0, 0, 1, 1, 4)
+    gl.glGenTextures(1, name.pointer())
+    gl.glBindTexture(glad.GL_TEXTURE_2D, name.readUInt())
+    gl.glTexImage2D(glad.GL_TEXTURE_2D, 0, c_int(glad.GL_R8), 1, 1, 0, glad.GL_RED, glad.GL_UNSIGNED_BYTE, glad.bufferOffset(0))
+    reject(window, name.readUInt(), 0, 0, 1, 1, 4)
+    gl.glDeleteTextures(1, name.pointer())
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    name.close()
+    window.close()
+    bool closed = false
+    try
+        window.readTextureRegionRgba8(image, 0, 0, 1, 1, 4)
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    println("GLAD texture region bounds and retry ok")
+end

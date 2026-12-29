@@ -694,6 +694,102 @@ static void check_targets(xl_gl_context *owner)
     }
 }
 
+/* The mock texture is INT_MAX by 2. Only the final two texels fit the budget. */
+static int region_mode, region_attaches, region_deletes, region_reads;
+
+static void GLAD_API_PTR region_bind(GLenum key, GLuint name)
+{
+    assert(key == GL_READ_FRAMEBUFFER);
+    if (name == 55 && region_mode == 1) error = GL_INVALID_OPERATION;
+    else fbo = (GLint)name;
+}
+
+static void GLAD_API_PTR region_attach(GLenum key, GLenum where, GLenum kind, GLuint name, GLint level)
+{
+    assert(key == GL_READ_FRAMEBUFFER && fbo == 55 && where == GL_COLOR_ATTACHMENT0);
+    assert(kind == GL_TEXTURE_2D && name == 77 && level == 1);
+    ++region_attaches;
+    if (region_mode == 2) error = GL_INVALID_OPERATION;
+}
+
+static GLenum GLAD_API_PTR region_status(GLenum key)
+{
+    assert(key == GL_READ_FRAMEBUFFER && fbo == 55);
+    return region_mode == 3 ? GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT : GL_FRAMEBUFFER_COMPLETE;
+}
+
+static void GLAD_API_PTR region_delete(GLsizei count, const GLuint *names)
+{
+    assert(count == 1 && *names == 55 && fbo == 10);
+    ++region_deletes;
+    if (region_mode == 4) error = GL_INVALID_OPERATION;
+}
+
+static void GLAD_API_PTR region_pixels(GLint x, GLint y, GLsizei w, GLsizei h,
+                                       GLenum format, GLenum type, void *ptr)
+{
+    assert(x == INT_MAX - 1 && !y && w == 1 && h == 2 && ptr);
+    assert(type == GL_UNSIGNED_BYTE && format == GL_RGBA && texture == 77);
+    assert(!pack && source == GL_FRONT && values[0] == 1);
+    for (int i = 1; i < 7; ++i) assert(!values[i]);
+    ++region_reads;
+    if (region_mode == 5) error = GL_INVALID_OPERATION;
+    else memcpy(ptr, "abcdEFGH", 8);
+}
+
+#if defined(GL_VERSION_4_5) || defined(GL_ARB_get_texture_sub_image)
+static void GLAD_API_PTR region_direct(GLuint name, GLint level, GLint x, GLint y, GLint z,
+                                       GLsizei w, GLsizei h, GLsizei depth, GLenum format, GLenum type,
+                                       GLsizei size, void *ptr)
+{
+    assert(name == 77 && level == 1 && !z && depth == 1 && size == 8 && fbo == 10);
+    region_pixels(x, y, w, h, format, type, ptr);
+}
+#endif
+
+static void check_regions(xl_gl_context *c)
+{
+    GladGLContext *gl = &c->gl;
+    gl->GenFramebuffers = target_generate;
+    gl->BindFramebuffer = region_bind;
+    gl->FramebufferTexture2D = region_attach;
+    gl->CheckFramebufferStatus = region_status;
+    gl->ReadPixels = region_pixels;
+    gl->DeleteFramebuffers = region_delete;
+    const GLint original[] = {8, 99, 3, 2, 21, 7, 1};
+    read_mode = 2;
+    void *pixels = c;
+    assert(xl_gl_read_region_rgba(c, 77, 1, INT_MAX, 0, 1, 2, 8, 1, &pixels) == -1 && !pixels);
+    assert(xl_gl_read_region_rgba(c, 77, 1, 0, 0, 1, 2, 7, 1, &pixels) == -1 && !pixels);
+    assert(xl_gl_read_region_rgba(c, 77, 1, 0, 0, INT_MAX, 2, INT_MAX, 1, &pixels) == -1 && !pixels);
+    assert(xl_gl_read_region_rgba(c, 77, 1, 0, 0, 0, 2, 8, 1, &pixels) == -1 && !pixels);
+    assert(!region_reads && !region_attaches && !region_deletes);
+    for (int direct = 0; direct <= 1; ++direct) {
+#if defined(GL_VERSION_4_5) || defined(GL_ARB_get_texture_sub_image)
+        gl->GetTextureSubImage = direct ? region_direct : NULL;
+#else
+        if (direct) break;
+#endif
+        for (region_mode = 0; region_mode <= 8; ++region_mode) {
+            if (direct && region_mode < 5) continue;
+            target_mode = region_mode == 0 ? 3 : 0;
+            fail_after = region_mode == 6;
+            region_attaches = region_deletes = region_reads = 0;
+            int status = xl_gl_read_region_rgba(c, 77, 1, INT_MAX - 1, 0, 1, 2, 8, region_mode == 7, &pixels);
+            assert(status == (region_mode < 6 ? -3 : region_mode == 6 ? 0 : 1));
+            assert(!error && !fail_after && texture == 9 && fbo == 10 && pack == 20);
+            assert(source == GL_FRONT && !memcmp(original, values, sizeof(values)));
+            assert(region_deletes == (!direct && region_mode >= 1 && region_mode != 6));
+            assert(region_attaches == (!direct && region_mode >= 2 && region_mode != 6));
+            assert(region_reads == (region_mode >= 4 && region_mode != 6));
+            if (status == 1) {
+                assert(pixels && !memcmp(pixels, region_mode == 7 ? "EFGHabcd" : "abcdEFGH", 8));
+                free(pixels);
+            } else assert(!pixels);
+        }
+    }
+}
+
 int main(void)
 {
     GLFWwindow window = {1}, other = {2};
@@ -707,6 +803,7 @@ int main(void)
     check_update(&c);
     check_targets(&c);
     check_texture_read(&c);
+    check_regions(&c);
     c.gl.DebugMessageCallback = install;
     c.gl.GetPointerv = get_pointer;
     c.gl.IsEnabled = state;

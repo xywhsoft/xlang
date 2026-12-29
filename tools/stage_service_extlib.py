@@ -386,7 +386,7 @@ def main():
                         'sciter': '2.45.1', 'webview': '2.17.0', 'mysql': '2.39.0', 'glad': '2.1.7',
                         'imgui': '2.41.0', 'mongodb': '2.72.0', 'jieba': '2.21.0'}
     if args.name == 'glad' and glad_version == '4.6':
-        default_versions['glad'] = ('2.18.0' if glad_profile == 'compatibility' else
+        default_versions['glad'] = ('2.19.0' if glad_profile == 'compatibility' else
                                     '2.7.6' if len(glad_extensions) == 619 else
                                     '2.4.8' if glad_extensions else '2.3.8')
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
@@ -680,6 +680,8 @@ def main():
                                               'examples/material_check.xl',
                                               'test/render_texture.xl', 'test/render_texture_errors.xl',
                                               'test/render_texture_nesting.xl', 'examples/aisle_preview.xl',
+                                              'test/texture_region.xl', 'test/texture_region_errors.xl',
+                                              'test/texture_region_state.xl', 'examples/inspect_slot.xl',
                                               'test/mapped_bytes.xl', 'test/mapped_errors.xl', 'examples/lane_buffer.xl',
                                               'test/uniform_blocks.xl', 'test/uniform_block_errors.xl',
                                               'examples/status_palette.xl',

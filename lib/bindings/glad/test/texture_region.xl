@@ -1,0 +1,35 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(48, 32, "Read texture regions", false)
+    auto gl = window.api()
+    auto name = glad.Memory(4)
+    bytes a = b"abcd"
+    bytes b = b"\0\xff\0\x80"
+    bytes c = b"1234"
+    bytes d = b"\x80\x81\0\0"
+    // Each two-by-two block has a constant color, also after mip generation.
+    bytes top = a + a + b + b
+    bytes lower = c + c + d + d
+    auto image = window.uploadRgba8(4, 4, top + top + lower + lower)
+    name.writeUInt(0, image)
+    auto center = window.readTextureRegionRgba8(image, 1, 1, 2, 2, 16)
+    try
+        assert bytes(center) == a + b + c + d
+        assert bytes(window.readTextureRegionRgba8(image, 1, 1, 2, 2, 16, 0, false)) == c + d + a + b
+        assert bytes(window.readTextureRegionRgba8(image, 3, 0, 1, 1, 4)) == d
+        assert bytes(window.readTextureRegionRgba8(image, 0, 3, 1, 1, 2147483648)) == a
+        gl.glBindTexture(glad.GL_TEXTURE_2D, image)
+        gl.glGenerateMipmap(glad.GL_TEXTURE_2D)
+        assert bytes(window.readTextureRegionRgba8(image, 1, 0, 1, 2, 8, 1)) == b + d
+        window.updateRgba8(image, 1, 1, 1, 1, b"NEW!")
+        assert window.readTextureRegionRgba8(image, 1, 1, 1, 1, 4) == b"NEW!"
+        assert gl.glGetError() == glad.GL_NO_ERROR
+    finally
+        gl.glDeleteTextures(1, name.pointer())
+        name.close()
+        window.close()
+    end
+    assert bytes(center) == a + b + c + d
+    println("GLAD bounded texture region, mip rows and ownership ok")
+end

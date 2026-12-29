@@ -1,0 +1,28 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(32, 24, "Inspect one slot", false)
+    auto gl = window.api()
+    auto owner = glad.Memory(4)
+    bytes empty = b"\0\x80\0\xff"
+    bytes packed = b"\xff\x80\0\xff"
+    bytes row = empty + empty + empty + empty
+    auto shelf = window.uploadRgba8(4, 3, row + row + row)
+    owner.writeUInt(0, shelf)
+    try
+        // Shelf rows are numbered from the top, texture rows from the bottom.
+        int column = 3
+        int rowNumber = 1
+        window.updateRgba8(shelf, column - 1, 3 - rowNumber, 1, 1, packed)
+        auto slot = window.readTextureRegionRgba8(shelf, column - 1, 3 - rowNumber, 1, 1, 4)
+        if bytes(slot) == packed then
+            println("C1 packed, 4 bytes read from a 48-byte shelf")
+        else
+            println("C1 empty")
+        end
+    finally
+        gl.glDeleteTextures(1, owner.pointer())
+        owner.close()
+        window.close()
+    end
+end
