@@ -1,4 +1,4 @@
-# dataframe 1.5.0
+# dataframe 1.6.0
 
 面向能放入内存的文本记录。可直接读写 CSV、TSV，或从数据库和业务代码逐行构造。分隔文件读写使用运行目录的 `csv` 1.0.0。
 
@@ -162,10 +162,37 @@ assert sales.value(0,"order") == "W"
 - offset 从 0 开始，limit 为 -1 时取剩余全部行。limit 为 0 或起点在末尾之后时返回保留列名的空表。空排序键列表、同列重复、列不存在、offset 为负或 limit 小于 -1 会报错。
 - 先校验全部排序列，再对行号做稳定归并排序，最后截取页面。输入有 n 行、k 个排序键时，最多做 O(k × n × log n) 次字段比较，额外保存 O(k × n) 个字段引用和已解析数值。即使只取一页也需要校验其他行的数值。
 
+## 时间序列与分组窗口
+
+`Frame.window(column, operation, output, periods=1, minPeriods=-1, ddof=1, partitionBy=null)` 返回追加一列的新表。按输入顺序计算，保留原表所有行。处理时间序列时，先按时间排好序。下面的两个测站交错采样，各自独立计算。
+
+```xlang
+import dataframe
+
+auto readings = dataframe.Frame(["station", "value"])
+readings.append(["北", "18"])
+readings.append(["南", "30"])
+readings.append(["北", "22"])
+readings.appendNullable(["南", null])
+readings.append(["北", "24"])
+auto rolling = readings.window("value", "rolling_mean", "average", 2, partitionBy=["station"])
+assert rolling.isMissing(0, "average") and rolling.isMissing(3, "average")
+assert rolling.value(2, "average") == "20" and rolling.value(4, "average") == "23"
+auto changes = rolling.window("value", "diff", "change", partitionBy=["station"])
+assert changes.value(2, "change") == "4" and changes.value(4, "change") == "2"
+assert readings.columns().length == 2 and changes.count() == 5
+```
+
+- `partitionBy` 是分组列名列表，省略或空列表表示全表一个分组。同一组内按出现次序计数。分组键保留缺失值与空字符串的区别。输出列名须非空且未使用。
+- `rolling_mean`、`rolling_sum`、`rolling_std` 使用当前行和之前至多 `periods - 1` 行。缺失值占窗口位置，计算时跳过。默认需有 `periods` 个有效值，可把 `minPeriods` 设为 1 到窗口宽度之间的整数。数量不足时输出缺失。标准差以有效数量减去 `ddof` 为分母，默认 1 表示样本标准差，0 表示总体标准差。分母不为正时输出缺失。
+- `cumsum`、`cumprod`、`cummin`、`cummax` 从组内第一行开始累计。遇到缺失值时该行保留缺失，后续继续计算。这四项使用默认的 `periods=1`。
+- `shift` 返回相隔 `periods` 行的原始文本。正数表示之前的行，负数表示之后的行，0 表示当前行。`diff` 用当前值减去参照值。`pct_change` 返回差值与参照值之比，例如从 10 到 12 返回 0.2 对应的浮点数。参照值为零时变化率缺失。越界或缺少所需值时结果缺失。
+- 数值运算只接受有限数，结果按 17 位有效数字写入。滚动窗口按块合并前缀和后缀统计量，每行参与常数次累计。分组和结果索引的额外空间随行数线性增长。结果表还需要复制原始行。
+
 ## 验收
 
 运行 `python -B tools/check_core_extlibs.py --suite dataframe` 检查源码、教学范例、订单与库存、[缺失值](test/missing.xl)、[连接](test/joins.xl)、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。[排序测试](test/order.xl)检查空表、并列、缺失、非法输入和分页边界。[分组测试](test/aggregate.xl)检查缺失键、文本去重、空表、补偿求和与异常。SQLite 对照覆盖全表和多列汇总、单键与复合键连接、笛卡尔积和多列排序，逐行比较次序及内容。
 
-运行 `python -B tools/check_dataframe_extlib.py --work E:/xlang-dev-materials/core-extlibs --verify-rebuild` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文五段 xlang 示例，比较两次构建摘要并生成验收记录。
+运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check dataframe` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文六段 xlang 示例，比较两次构建摘要并生成验收记录。验证结束后自动清理临时目录。窗口测试用 Python 在全表和复合分组上按原始数据逐窗重算，JIT 和独立程序各核对 4,710 个结果。
 
 另用 Python 的 `csv` 模块生成 2,051 行带 BOM 的输入，逐字段核对 JIT 和 AOT 导出的 TSV，并比对完整字节。包括 293 个缺失值、空字符串、逗号、双引号、制表符、内嵌换行和大于 64 KiB 的字段。

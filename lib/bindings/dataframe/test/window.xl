@@ -1,0 +1,100 @@
+import dataframe
+
+auto series = dataframe.Frame(["sensor","x"])
+for cell in ["1","2","3","4","5"]
+    series.append(["A",cell])
+end
+auto sample = series.window("x","rolling_std","sd",3)
+assert sample.isMissing(1,"sd") and sample.value(4,"sd") == "1"
+auto population = series.window("x","rolling_std","sd",2,1,0)
+assert population.value(0,"sd") == "0" and population.value(3,"sd") == "0.5"
+auto yearly = series.window("x","rolling_sum","total",9999,1)
+assert yearly.value(4,"total") == "15"
+assert series.window("x","shift","copy",0).value(3,"copy") == "4"
+assert series.window("x","diff","lead",-1).value(2,"lead") == "-1"
+assert series.window("x","pct_change","delta").value(2,"delta") == "0.5"
+assert series.window("x","cumprod","product").value(4,"product") == "120"
+assert series.window("x","cummin","low").value(4,"low") == "1"
+assert series.window("x","cummax","high").value(4,"high") == "5"
+
+auto gaps = dataframe.Frame(["k","s","x"])
+gaps.appendNullable([null,"","2"])
+gaps.append(["","","0"])
+gaps.appendNullable([null,"",null])
+gaps.append(["","","4"])
+gaps.appendNullable([null,"","7"])
+gaps.append(["","\0","-3"])
+auto totals = gaps.window("x","cumsum","sum",partitionBy=["k","s"])
+assert totals.isMissing(2,"sum") and totals.value(4,"sum") == "9"
+assert totals.value(3,"sum") == "4" and totals.value(5,"sum") == "-3"
+auto ratios = gaps.window("x","pct_change","r",partitionBy=["k","s"])
+assert ratios.isMissing(3,"r") and ratios.isMissing(4,"r")
+auto means = gaps.window("x","rolling_mean","m",2,1,partitionBy=["k","s"])
+assert means.value(2,"m") == "2" and means.value(4,"m") == "7"
+auto labels = gaps.window("s","shift","label",-1)
+assert labels.value(4,"label") == "\0" and labels.isMissing(5,"label")
+assert gaps.count() == 6 and gaps.columns().length == 3
+
+auto large = dataframe.Frame(["x"])
+for x in ["10000000000000000","1","-10000000000000000","3","6","9"]
+    large.append([x])
+end
+auto sums = large.window("x","rolling_sum","v",3)
+assert sums.value(2,"v") == "1" and sums.value(5,"v") == "18"
+assert large.window("x","rolling_std","v",3).value(5,"v") == "3"
+auto level = dataframe.Frame(["x"])
+for x in ["1000000000000000","1000000000000001","1000000000000002","1000000000000003"]
+    level.append([x])
+end
+assert level.window("x","rolling_std","v",3).value(3,"v") == "1"
+auto extreme = dataframe.Frame(["x"])
+extreme.append(["1e308"])
+extreme.append(["-1e308"])
+assert extreme.window("x","pct_change","v").value(1,"v") == "-2"
+try
+    extreme.window("x","diff","v")
+    assert false
+catch ValueError caught
+end
+
+auto empty = dataframe.Frame(["x"])
+assert empty.window("x","rolling_mean","a",2).count() == 0
+for operation in ["unknown","sum",""]
+    try
+        empty.window("x",operation,"z")
+        assert false
+    catch ValueError caught
+    end
+end
+try
+    empty.window("x","shift","x")
+    assert false
+catch ValueError caught
+end
+try
+    empty.window("x","shift","m",partitionBy=["x","x"])
+    assert false
+catch ValueError caught
+end
+try
+    series.window("sensor","cumsum","z")
+    assert false
+catch ValueError caught
+end
+try
+    empty.window("x","rolling_mean","z",2,3)
+    assert false
+catch ValueError caught
+end
+try
+    empty.window("x","rolling_std","z",2,1,-1)
+    assert false
+catch ValueError caught
+end
+for width in [0,-1,2147483648]
+    try
+        empty.window("x","rolling_sum","z",width)
+        assert false
+    catch ValueError caught
+    end
+end

@@ -650,6 +650,23 @@ export class Frame
         return self.orderBy([SortKey(name,numeric,descending,nullsFirst)])
     end
 
+    // Compute in partition order, retaining the original order and row count.
+    func window(string column, string operation, string output, int periods=1,
+                int minPeriods=-1, int ddof=1, array<string>? partitionBy=null) as Frame
+        auto names = self.columns()
+        names.push(output)
+        auto result = Frame(names)
+        array<int> keys = []
+        if partitionBy != null then keys = self.indexes(partitionBy) end
+        auto values = windowValues(self.rows, keys, self.nullableColumn(column), operation, periods, minPeriods, ddof)
+        for i, row in self.rows
+            auto fields = copyNullable(row)
+            fields.push(values[i])
+            result.rows.push(fields)
+        end
+        return result
+    end
+
     // Emit one summary per key in the order of first appearance.
     func aggregate(array<string> keys, array<Measure> measures) as Frame
         if measures.length == 0 then throw ValueError "Expected at least one aggregate" end

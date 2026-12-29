@@ -1,0 +1,14 @@
+import dataframe
+
+auto readings = dataframe.Frame(["station", "value"])
+readings.append(["北", "18"])
+readings.append(["南", "30"])
+readings.append(["北", "22"])
+readings.appendNullable(["南", null])
+readings.append(["北", "24"])
+auto rolling = readings.window("value", "rolling_mean", "average", 2, partitionBy=["station"])
+assert rolling.isMissing(0, "average") and rolling.isMissing(3, "average")
+assert rolling.value(2, "average") == "20" and rolling.value(4, "average") == "23"
+auto changes = rolling.window("value", "diff", "change", partitionBy=["station"])
+assert changes.value(2, "change") == "4" and changes.value(4, "change") == "2"
+assert readings.columns().length == 2 and changes.count() == 5

@@ -1,7 +1,7 @@
 {
   "format": "xlang-package-1",
   "name": "dataframe",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "abiVersion": "1",
   "kind": "xlang-extlib",
   "artifact": {
@@ -9,6 +9,7 @@
     "xlSources": [
       "src/dataframe.xl",
       "src/aggregate.xl",
+      "src/window.xl",
       "src/delimited.xl"
     ],
     "cSources": []

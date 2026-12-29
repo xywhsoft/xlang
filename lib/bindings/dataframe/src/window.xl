@@ -1,0 +1,196 @@
+// Keep the mean relative to the first observation to preserve small deviations.
+class WindowState
+    int count = 0
+    float origin = 0.0
+    float meanOffset = 0.0
+    float squares = 0.0
+    Total total
+
+    create()
+        self.total = Total()
+    end
+
+    func add(string? cell, bool variance)
+        if cell == null then return end
+        float value = number(cell)
+        self.count += 1
+        if variance
+            if self.count == 1 then self.origin = value end
+            float offset = value - self.origin
+            float delta = offset - self.meanOffset
+            self.meanOffset += delta / float(self.count)
+            self.squares += delta * (offset - self.meanOffset)
+        else
+            self.total.add(value)
+        end
+    end
+
+    func snapshot() as WindowState
+        auto result = WindowState()
+        result.count = self.count
+        result.origin = self.origin
+        result.meanOffset = self.meanOffset
+        result.squares = self.squares
+        result.total.sum = self.total.sum
+        result.total.correction = self.total.correction
+        return result
+    end
+
+    func combined(WindowState other, string operation, int minimum, int ddof) as string?
+        int count = self.count + other.count
+        if count < minimum then return null end
+        if operation == "rolling_std"
+            if count <= ddof then return null end
+            float squares = self.squares + other.squares
+            if self.count > 0 and other.count > 0
+                float delta = (other.origin - self.origin) + (other.meanOffset - self.meanOffset)
+                squares += delta * delta * (float(self.count) * float(other.count) / float(count))
+            end
+            return windowText(math.sqrt(squares / float(count - ddof)))
+        end
+        auto sum = Total()
+        sum.add(self.total.sum)
+        sum.add(self.total.correction)
+        sum.add(other.total.sum)
+        sum.add(other.total.correction)
+        float value = sum.result()
+        if operation == "rolling_mean" then value /= float(count) end
+        return windowText(value)
+    end
+end
+
+func windowText(float value) as string
+    if not math.isFinite(value) then throw ValueError "Window result out of range" end
+    return float.format(value, ".17g")
+end
+
+// Split the partition into blocks of width rows. A trailing window joins
+// a suffix of the previous block to the current prefix, without subtracting
+// expired values from a running variance or rescanning the entire window.
+func rollingValues(array<string?> cells, array<int> rows, array<string?> output,
+                   string operation, int width, int minimum, int ddof)
+    bool variance = operation == "rolling_std"
+    auto empty = WindowState()
+    int start = 0
+    while start < rows.length
+        array<WindowState> suffixes = []
+        if start > 0
+            auto suffix = WindowState()
+            for k in range(1, width)
+                suffix.add(cells[rows[start - k]], variance)
+                suffixes.push(suffix.snapshot())
+            end
+        end
+        auto prefix = WindowState()
+        int size = rows.length - start
+        if size > width then size = width end
+        for k in range(size)
+            int index = rows[start + k]
+            prefix.add(cells[index], variance)
+            auto prior = empty
+            if start > 0 and k < width - 1 then prior = suffixes[width - k - 2] end
+            output[index] = prefix.combined(prior, operation, minimum, ddof)
+        end
+        start += size
+    end
+end
+
+func cumulativeValues(array<string?> cells, array<int> rows, array<string?> output, string operation)
+    auto sum = Total()
+    float value = 1.0
+    bool seen = false
+    for index in rows
+        string? cell = cells[index]
+        if cell == null then continue end
+        float x = number(cell)
+        if operation == "cumsum"
+            sum.add(x)
+            value = sum.result()
+        elseif operation == "cumprod"
+            value *= x
+        elseif not seen or (operation == "cummax" and x > value) or (operation == "cummin" and x < value)
+            value = x
+        end
+        seen = true
+        output[index] = windowText(value)
+    end
+end
+
+func shiftedValues(array<string?> cells, array<int> rows, array<string?> output,
+                   string operation, int periods)
+    for i, index in rows
+        int other = i - periods
+        if other < 0 or other >= rows.length then continue end
+        string? prior = cells[rows[other]]
+        if operation == "shift"
+            output[index] = prior
+            continue
+        end
+        string? current = cells[index]
+        if current == null or prior == null then continue end
+        float previous = number(prior)
+        float value = number(current)
+        float difference = value - previous
+        if operation == "pct_change"
+            if previous == 0.0 then continue end
+            if math.isFinite(difference)
+                difference /= previous
+            else
+                difference = value / previous - 1.0
+            end
+        end
+        output[index] = windowText(difference)
+    end
+end
+
+func windowValues(array<array<string?>> data, array<int> keys, array<string?> cells, string operation,
+                  int periods, int minPeriods, int ddof) as array<string?>
+    bool rolling = operation == "rolling_sum" or operation == "rolling_mean" or operation == "rolling_std"
+    bool cumulative = operation == "cumsum" or operation == "cumprod" or operation == "cummax" or operation == "cummin"
+    if not rolling and not cumulative and operation != "shift" and operation != "diff" and operation != "pct_change"
+        throw ValueError "Unknown window operation " + operation
+    end
+    if periods < -2147483647 or periods > 2147483647 or (cumulative and periods != 1)
+        throw ValueError "Invalid window periods"
+    end
+    if rolling
+        if minPeriods == -1 then minPeriods = periods end
+        if minPeriods < 1 or minPeriods > periods then throw ValueError "Invalid rolling window" end
+    elseif minPeriods != -1
+        throw ValueError "minPeriods requires a rolling window"
+    end
+    if ddof < 0 or ddof > 2147483647 or (operation != "rolling_std" and ddof != 1)
+        throw ValueError "Invalid window degrees of freedom"
+    end
+
+    array<string?> output = []
+    dict<int> positions = {}
+    array<array<int>> partitions = []
+    array<int> allRows = []
+    if keys.length == 0 then partitions.push(allRows) end
+    for i, row in data
+        string? missing = null
+        output.push(missing)
+        int part = 0
+        if keys.length != 0
+            string token = textValue(keyOf(row, keys, true), null)
+            if not positions.contains(token)
+                positions[token] = partitions.length
+                array<int> nextRows = []
+                partitions.push(nextRows)
+            end
+            part = positions[token]
+        end
+        partitions[part].push(i)
+    end
+    for rows in partitions
+        if rolling
+            rollingValues(cells, rows, output, operation, periods, minPeriods, ddof)
+        elseif cumulative
+            cumulativeValues(cells, rows, output, operation)
+        else
+            shiftedValues(cells, rows, output, operation, periods)
+        end
+    end
+    return output
+end

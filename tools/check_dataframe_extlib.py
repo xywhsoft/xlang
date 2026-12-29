@@ -137,6 +137,81 @@ def sql_reference(work):
 EXCHANGE = ROOT / "tools/fixtures/dataframe_delimited.xl"
 
 
+def window_reference(work):
+    """Recompute each result from the source slice, independent of the block algorithm."""
+    import math
+    import statistics
+
+    rng = random.Random(8512)
+    keys = [(None, ""), ("", ""), ("茶", "绿"), ("a", ":b"), ("a:", "b"), ("x\0y", "z")]
+    records = [(*rng.choice(keys), rng.choice([None, None, -3, -1, 0, 0.125, 0.5, 2, 4])) for _ in range(157)]
+    cases = [
+        ("rolling_sum", 4, 4, 1), ("rolling_mean", 7, 2, 1), ("rolling_std", 6, 2, 1),
+        ("rolling_std", 5, 1, 0), ("rolling_mean", 200, 1, 1), ("rolling_sum", 1, 1, 1),
+        *((op, 1, -1, 1) for op in ("cumsum", "cumprod", "cummin", "cummax")),
+        ("shift", 2, -1, 1), ("shift", -3, -1, 1), ("diff", 2, -1, 1),
+        ("pct_change", -1, -1, 1), ("pct_change", 1, -1, 1),
+    ]
+
+    def value(values, i, op, width, minimum, ddof):
+        current = values[i]
+        if op.startswith("rolling_"):
+            sample = [x for x in values[max(0, i - width + 1):i + 1] if x is not None]
+            if len(sample) < minimum:
+                return None
+            if op == "rolling_std":
+                return statistics.stdev(sample) if ddof else statistics.pstdev(sample)
+            return (math.fsum if op == "rolling_sum" else statistics.mean)(sample)
+        if op.startswith("cum"):
+            if current is None:
+                return None
+            operation = {"cumsum": math.fsum, "cumprod": math.prod, "cummin": min, "cummax": max}[op]
+            return operation(x for x in values[:i + 1] if x is not None)
+        previous = values[i - width] if 0 <= i - width < len(values) else None
+        if op == "shift":
+            return previous
+        if current is None or previous is None:
+            return None
+        if op == "diff":
+            return current - previous
+        return current / previous - 1 if previous else None
+
+    lines = ['import dataframe', '',
+             'func compare(dataframe.Frame result, string reference)',
+             '    auto expected = string.split(reference, ",")',
+             '    assert result.count() == expected.length',
+             '    for i, item in expected',
+             '        if item == "-"',
+             '            assert result.isMissing(i,"out")',
+             '        else',
+             '            auto ok, want = float.tryParse(item)',
+             '            auto valid, got = float.tryParse(result.value(i,"out"))',
+             '            assert ok and valid and math.abs(got - want) <= 1e-12 * (1.0 + math.abs(want))',
+             '        end', '    end', 'end', '',
+             'auto a = dataframe.Frame(["station","category","x"])']
+    for a, b, x in records:
+        literal = json.dumps([a, b, None if x is None else str(x)], ensure_ascii=False).replace("\\u0000", "\\0")
+        lines.append(f"a.appendNullable({literal})")
+    for partitioned in (False, True):
+        groups = {}
+        for i, (a, b, x) in enumerate(records):
+            groups.setdefault((a, b) if partitioned else (), []).append(i)
+        keys_arg = ', ["station","category"]' if partitioned else ''
+        for op, width, minimum, ddof in cases:
+            expected = ["-"] * len(records)
+            for rows in groups.values():
+                values = [records[j][2] for j in rows]
+                for index, j in enumerate(rows):
+                    number = value(values, index, op, width, minimum, ddof)
+                    if number is not None:
+                        expected[j] = format(number, ".17g")
+            lines.append(f'compare(a.window("x", "{op}", "out", {width}, {minimum}, {ddof}{keys_arg}), '
+                         f'"{",".join(expected)}")')
+    source = work / "reference_windows.xl"
+    source.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    return source, {"rows": len(records), "cases": len(cases) * 2, "cellsPerMode": len(records) * len(cases) * 2}
+
+
 def csv_reference(work):
     """Use Python's csv reader and writer for both dialects and all independent field values."""
     values = ["", "茶", "a,b", 'x"y', "内\n换行", "行\r\n列", "a\tb", "🙂", "e\u0301", 'a,\t"b"\r\nc']
@@ -187,7 +262,8 @@ def main():
     archive, package = build(work)
     fixture, expected, counts = sql_reference(work)
     rows, csv_info = csv_reference(work)
-    extra = [(fixture, expected), (EXCHANGE, "")]
+    windows, window_info = window_reference(work)
+    extra = [(fixture, expected), (EXCHANGE, ""), (windows, "")]
     samples = (package / "README.md").read_text(encoding="utf-8").split("```xlang\n")[1:]
     if not samples:
         raise ValueError("Missing README examples")
@@ -216,10 +292,12 @@ def main():
     report = {
         "name": "dataframe", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
-        "reference": {"sqlite": sqlite3.sqlite_version, "rows": counts, "totalRowsPerMode": sum(counts.values())},
+        "reference": {"sqlite": sqlite3.sqlite_version, "rows": counts, "totalRowsPerMode": sum(counts.values()),
+                      "windows": window_info},
         "builders": builders, "csv": csv_info, "dependencies": {"csv": sdk},
         "checks": ["check", "JIT", "AOT", "legacy statistics and orders, README examples",
                    "Python CSV input, exact TSV bytes and field values, missing marker collision and file rollback",
+                   "ten window operations vs Python on whole input and compound partitions",
                    "SQLite stable text, numeric and multiple sort keys with null placement, offset and limit",
                    "SQLite count, distinct, sum, mean and extrema for global, single and compound groups",
                    "SQLite ordered result comparison for one and two keys and a cross join",
