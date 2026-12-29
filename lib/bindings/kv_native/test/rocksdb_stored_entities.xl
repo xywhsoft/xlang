@@ -1,0 +1,44 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto writer = rocksdb.open(path, exclusive=true)
+    auto labels = writer.createColumnFamily("labels")
+    writer.putEntity(b"item", [rocksdb.WideColumn(b"", b"ok"), rocksdb.WideColumn(b"bin", b"F3")], labels)
+    writer.flush(family=labels)
+    labels.close()
+    writer.close()
+
+    auto db, families = rocksdb.openColumnFamiliesReadOnly(path, ["default", "labels"])
+    auto copy = db.getEntity(b"item", families[1])
+    if copy == null then throw RuntimeError "Missing stored columns" end
+    assert copy.length == 2 and copy[0].value == b"ok" and copy[1].value == b"F3"
+    assert db.getEntity(b"item") == null
+    bool refused = false
+    try
+        db.putEntity(b"item", [rocksdb.WideColumn(b"", b"invalid")], families[1])
+    catch RuntimeError
+        refused = true
+    end
+    assert refused
+    for family in families
+        family.close()
+    end
+    db.close()
+
+    auto again, columns = rocksdb.openColumnFamilies(path, ["default", "labels"], createIfMissing=false)
+    auto original = again.getEntity(b"item", columns[1])
+    if original == null then throw RuntimeError "Record changed on read only open" end
+    assert original.length == 2 and original[0].value == b"ok" and original[1].value == b"F3"
+    columns[1].put(b"item", b"checked")
+    auto plain = again.getEntity(b"item", columns[1])
+    if plain == null then throw RuntimeError "Missing plain overwrite" end
+    assert plain.length == 1 and plain[0].name == b"" and plain[0].value == b"checked"
+    for family in columns
+        family.close()
+    end
+    again.close()
+    assert copy[1].value == b"F3"
+    println("RocksDB stored wide rows and read only rejection ok")
+end

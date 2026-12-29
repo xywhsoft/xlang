@@ -292,6 +292,7 @@ OFFLINE = {
         'gate_refresh': 'N12 ready at gate 06',
         'dispatch_seal': 'Seal N12, 12 kg loaded',
         'dock_locks': 'A17 held by truck-1, truck-2 booked B03, 0 locks left',
+        'inbound_labels': 'IN-31 received 12 pieces at C7',
         'parcel_record': 'P-17 loaded on B03, 1250 grams',
         'shift_inventory': 'A17 opened with 18 units, handed over 23',
         'choose_dock': 'A17 truck-1, B03 truck-2',

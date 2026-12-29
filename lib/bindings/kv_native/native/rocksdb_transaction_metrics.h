@@ -26,6 +26,13 @@ typedef struct XlWideEntry {
     size_t name_size, value_size;
 } XlWideEntry;
 
+int xl_db_put_entity(rocksdb_t *db, rocksdb_column_family_handle_t *column, const rocksdb_writeoptions_t *options,
+                     const char *key, size_t length, const XlWideEntry *items, size_t count,
+                     int *code, int *subcode, void **detail);
+int xl_db_read_entity(rocksdb_t *db, rocksdb_column_family_handle_t *column, const rocksdb_readoptions_t *options,
+                      const char *key, size_t length,
+                      int (*append)(void *, const char *, size_t, const char *, size_t), void *context,
+                      int *code, int *subcode, void **detail);
 int xl_txn_put_entity(rocksdb_transaction_t *txn, rocksdb_t *db, rocksdb_column_family_handle_t *column,
                       const char *key, size_t length, const XlWideEntry *items, size_t count, int untracked,
                       int *code, int *subcode, void **detail);

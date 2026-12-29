@@ -1,0 +1,47 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.open(path, exclusive=true)
+    auto family = db.createColumnFamily("bins")
+    auto settings = rocksdb.WriteOptions()
+    settings.setSync(true)
+    auto cells = [rocksdb.WideColumn(b"z", b"third"), rocksdb.WideColumn(b"", b"old"),
+        rocksdb.WideColumn(b"a\0b", b"x\0y"), rocksdb.WideColumn(b"a", b"")]
+    db.putEntity(b"p\0A", cells, options=settings)
+    assert cells[0].name == b"z" and cells[1].name == b""
+    cells[1].value = b"changed"
+    db.putEntity(b"p\0A", [rocksdb.WideColumn(b"zone", b"3")], family, settings)
+    settings.close()
+    auto snap = db.snapshot()
+    assert (db.get(b"p\0A") ?? b"missing") == b"old"
+    assert db.getEntity(b"p") == null and db.getEntity(b"p\0") == null
+    db.putEntity(b"p\0A", [rocksdb.WideColumn(b"", b"new")])
+    auto updated = db.getEntity(b"p\0A")
+    if updated == null then throw RuntimeError "Missing current value" end
+    assert updated.length == 1 and updated[0].value == b"new"
+    auto before = db.getEntity(b"p\0A", snapshot=snap)
+    if before == null then throw RuntimeError "Missing previous value" end
+    assert before.length == 4 and before[0].name == b"" and before[0].value == b"old"
+    assert before[1].name == b"a" and before[1].value == b""
+    assert before[2].name == b"a\0b" and before[2].value == b"x\0y"
+    assert before[3].name == b"z" and before[3].value == b"third"
+    db.putEntity(b"p\0A", [rocksdb.WideColumn(b"zone", b"5")], family)
+    auto zone = db.getEntity(b"p\0A", family, snap)
+    if zone == null then throw RuntimeError "Missing bin" end
+    assert zone.length == 1 and zone[0].name == b"zone" and zone[0].value == b"3"
+    db.remove(b"p\0A")
+    assert db.getEntity(b"p\0A") == null
+    db.put(b"", b"\0")
+    auto simple = db.getEntity(b"")
+    if simple == null then throw RuntimeError "Missing plain record" end
+    assert simple.length == 1 and simple[0].name == b"" and simple[0].value == b"\0"
+    db.putEntity(b"", [rocksdb.WideColumn(b"n", b"")])
+    assert (db.get(b"") ?? b"absent") == b""
+    family.close()
+    snap.close()
+    db.close()
+    assert before[2].value == b"x\0y" and zone[0].value == b"3"
+    println("RocksDB database wide columns and snapshots ok")
+end

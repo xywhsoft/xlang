@@ -1,0 +1,27 @@
+import rocksdb
+
+func requiredField(array<rocksdb.WideColumn> fields, bytes name) as string
+    for field in fields
+        if field.name == name then return Buffer(field.value).text() end
+    end
+    throw RuntimeError "Incomplete label"
+end
+
+// 生成到货标签。普通查询只需读取状态，打印时还需要库位和件数。
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.open(path, exclusive=true)
+    try
+        db.putEntity(b"IN-31", [rocksdb.WideColumn(b"", b"received"),
+            rocksdb.WideColumn(b"pieces", b"12"), rocksdb.WideColumn(b"bin", b"C7")])
+        assert (db.get(b"IN-31") ?? b"") == b"received"
+        auto row = db.getEntity(b"IN-31")
+        if row == null then throw RuntimeError "Missing shipment" end
+        string pieces = requiredField(row, b"pieces")
+        string location = requiredField(row, b"bin")
+        println("IN-31 received " + pieces + " pieces at " + location)
+    finally
+        db.close()
+    end
+end

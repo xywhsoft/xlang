@@ -144,13 +144,23 @@ def check_transaction_metrics(package, platform, implementation):
             if len(re.findall(column, code)) != 1:
                 raise ValueError('Expected the pinned RocksDB column handle layout in db/c.cc')
             result['checkedColumnLayout'] = True
-        if 'func _txnEntity(' in source:
+        if 'func _txnEntity(' in source or 'func _dbGetEntity(' in source:
             read_options = (r'struct rocksdb_readoptions_t\s*\{\s*ReadOptions\s+rep\s*;'
                             r'(?:\s*//[^\n]*)?\s*Slice\s+upper_bound\s*;\s*Slice\s+lower_bound\s*;'
                             r'\s*Slice\s+timestamp\s*;\s*Slice\s+iter_start_ts\s*;\s*\};')
             if len(re.findall(read_options, code)) != 1:
                 raise ValueError('Expected the pinned RocksDB read options layout in db/c.cc')
             result['checkedReadOptionsLayout'] = True
+        if 'func _dbGetEntity(' in source or 'func _dbPutEntity(' in source:
+            handle = r'struct rocksdb_t\s*\{\s*DB\s*\*\s*rep\s*;\s*\};'
+            if len(re.findall(handle, code)) != 1:
+                raise ValueError('Expected the pinned RocksDB database handle layout in db/c.cc')
+            result['checkedBaseDatabaseLayout'] = True
+        if 'func _dbPutEntity(' in source:
+            options = r'struct rocksdb_writeoptions_t\s*\{\s*WriteOptions\s+rep\s*;\s*\};'
+            if len(re.findall(options, code)) != 1:
+                raise ValueError('Expected the pinned RocksDB write options layout in db/c.cc')
+            result['checkedWriteOptionsLayout'] = True
         result['checkedHandleLayout'] = True
     return result
 

@@ -673,6 +673,32 @@ across all its aliases. The integration harness runs `test/rocksdb_restart.xl`
 in separate writer and recovery processes and interrupts the writer after
 its WAL has been synced.
 
+### 在普通数据库中读写整条到货记录
+
+[打印到货标签](examples/inbound_labels.xl)将状态、件数和库位写到同一个运单号下。
+运行前把 `XLANG_KV_PATH` 设为尚未创建的目录。旧程序仍可用 `get` 读取状态，
+标签程序用 `getEntity` 一次取回所有列，打印 `IN-31 received 12 pieces at C7`。
+
+```xl
+db.putEntity(b"IN-31", [rocksdb.WideColumn(b"", b"received"),
+    rocksdb.WideColumn(b"pieces", b"12"), rocksdb.WideColumn(b"bin", b"C7")])
+auto fields = db.getEntity(b"IN-31")
+if fields == null then throw RuntimeError "Missing shipment" end
+```
+
+- `Database.putEntity(key, fields, family=null, options=null)` 通过 SDK 的 `DB::PutEntity`
+  整行替换，省略的列会消失。传入 `WriteOptions` 可为本次写入设置同步选项。
+  输入字段按名称的原始字节排序，调用方数组的顺序保持不变。重名时抛出 `ValueError`。
+- `Database.getEntity(key, family=null, snapshot=null)` 只返回完整键匹配的记录。
+  键不存在时返回 `null`。普通键值读作一个空列名及对应的值。返回的数组及各字段都是副本，
+  关闭数据库后仍可使用。列族和快照必须来自当前数据库。
+- 默认使用默认列族。空列名表示普通 `get` 对应的值。没有空列名时，普通 `get`
+  读取为空字节串。再次调用普通 `put` 会覆盖整条记录。
+- Windows 和 Linux 绑定通过短期迭代器的 `columns()` 读取全行，定位后核对键，
+  每次读取都会新建迭代器。这条路径没有直接调用 `DB::GetEntity`。
+  TTL 数据库的普通值包含额外时间戳，两个新方法在这种数据库上都会抛出 `ValueError`。
+  需要事务隔离或更新锁时，使用下面的事务方法。
+
 ### 按列保存包裹记录
 
 [包裹出库](examples/parcel_record.xl)用同一个键保存状态、重量和路线。
@@ -683,9 +709,8 @@ its WAL has been synced.
 ```xl
 auto fields = tx.getEntityForUpdate(b"P-17")
 if fields == null then throw RuntimeError "Parcel not found" end
-for field in fields
-    if field.name == b"" then field.value = b"loaded" end
-end
+if fields.length == 0 or fields[0].name != b"" then throw RuntimeError "Missing parcel status" end
+fields[0].value = b"loaded"
 tx.putEntity(b"P-17", fields)
 ```
 

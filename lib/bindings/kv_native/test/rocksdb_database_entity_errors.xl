@@ -1,0 +1,89 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.open(path, exclusive=true)
+    auto other = rocksdb.open(path + "-other", exclusive=true)
+    auto family = other.defaultColumnFamily()
+    auto snap = other.snapshot()
+    auto fields = [rocksdb.WideColumn(b"", b"keep"), rocksdb.WideColumn(b"area", b"3")]
+    db.putEntity(b"k", fields)
+    int rejected = 0
+    try
+        db.putEntity(b"k", [rocksdb.WideColumn(b"a\0", b"first"), rocksdb.WideColumn(b"", b"lost"),
+            rocksdb.WideColumn(b"a\0", b"again")])
+    catch ValueError
+        rejected += 1
+    end
+    try
+        db.putEntity(b"k", fields, family)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        db.getEntity(b"k", family)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        db.getEntity(b"k", snapshot=snap)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 4
+    family.close()
+    snap.close()
+    other.close()
+    auto options = rocksdb.WriteOptions()
+    options.close()
+    try
+        db.putEntity(b"k", fields, options=options)
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        db.getEntity(b"k", snapshot=snap)
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        db.putEntity(b"k", fields, family)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 7
+    auto saved = db.getEntity(b"k")
+    if saved == null then throw RuntimeError "Lost previous row" end
+    assert saved.length == 2 and saved[0].value == b"keep" and saved[1].value == b"3"
+    db.close()
+    try
+        db.getEntity(b"k")
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        db.putEntity(b"k", fields)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 9
+    auto config = rocksdb.Options()
+    config.setCreateIfMissing(true)
+    auto timed = rocksdb.openWithTtl(path + "-ttl", config, 3600)
+    timed.put(b"k", b"ordinary")
+    try
+        timed.putEntity(b"k", fields)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        timed.getEntity(b"k")
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 11 and (timed.get(b"k") ?? b"missing") == b"ordinary"
+    timed.close()
+    config.close()
+    println("RocksDB database wide column validation and closed handles ok")
+end

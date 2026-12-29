@@ -11,7 +11,7 @@
 #include <rocksdb/utilities/write_batch_with_index.h>
 #include <rocksdb/version.h>
 
-// The two pinned db/c.cc files use one pointer per opaque handle. Borrow it here.
+// Borrow the SDK handles and inline options using the two pinned db/c.cc layouts.
 // Only use this layout with the exact headers and runtime checked at staging.
 #ifdef _WIN32
 static_assert(ROCKSDB_MAJOR == 11 && ROCKSDB_MINOR == 1 && ROCKSDB_PATCH == 1);
@@ -20,6 +20,8 @@ static_assert(ROCKSDB_MAJOR == 9 && ROCKSDB_MINOR == 11 && ROCKSDB_PATCH == 2);
 #endif
 
 using ROCKSDB_NAMESPACE::Transaction;
+struct rocksdb_t { ROCKSDB_NAMESPACE::DB *rep; };
+struct rocksdb_writeoptions_t { ROCKSDB_NAMESPACE::WriteOptions rep; };
 struct rocksdb_transactiondb_t { ROCKSDB_NAMESPACE::TransactionDB *rep; };
 struct rocksdb_transaction_t { Transaction *rep; };
 struct rocksdb_column_family_handle_t {
@@ -138,6 +140,77 @@ extern "C" int xl_txn_write_mode(rocksdb_transaction_t *handle, rocksdb_column_f
     }
 }
 
+static bool make_wide_columns(const XlWideEntry *items, size_t count, ROCKSDB_NAMESPACE::WideColumns &columns)
+{
+    using namespace ROCKSDB_NAMESPACE;
+    columns.reserve(count);
+    for (size_t i = 0; i < count; ++i) {
+        const auto &item = items[i];
+        columns.emplace_back(Slice(item.data, item.name_size), Slice(item.data + item.name_size, item.value_size));
+    }
+    // Reject duplicates before acquiring locks or advancing a deferred snapshot.
+    std::sort(columns.begin(), columns.end(), [](const WideColumn &a, const WideColumn &b) {
+        return a.name().compare(b.name()) < 0;
+    });
+    for (size_t i = 1; i < count; ++i)
+        if (columns[i - 1].name() == columns[i].name()) return false;
+    return true;
+}
+
+static int read_wide_columns(ROCKSDB_NAMESPACE::Iterator *it, const ROCKSDB_NAMESPACE::Slice &k,
+                             int (*append)(void *, const char *, size_t, const char *, size_t), void *context,
+                             int *code, int *subcode, void **detail)
+{
+    if (!it) return 0;
+    it->Seek(k);
+    const auto status = it->status();
+    if (!status.ok()) return write_result(status, code, subcode, detail);
+    if (!it->Valid() || it->key() != k) return 2;
+    for (const auto &entry : it->columns()) {
+        int result = append(context, entry.name().data(), entry.name().size(),
+                            entry.value().data(), entry.value().size());
+        if (result != 1) return result;
+    }
+    return 1;
+}
+
+extern "C" int xl_db_put_entity(rocksdb_t *db, rocksdb_column_family_handle_t *column,
+                                const rocksdb_writeoptions_t *options, const char *key, size_t length,
+                                const XlWideEntry *items, size_t count, int *code, int *subcode, void **detail)
+{
+    using namespace ROCKSDB_NAMESPACE;
+    if (!db || !db->rep || !options || (count && !items)) return 0;
+    try {
+        auto *cf = column ? column->rep : db->rep->DefaultColumnFamily();
+        if (!cf) return 0;
+        WideColumns columns;
+        if (!make_wide_columns(items, count, columns)) return -1;
+        const Status status = db->rep->PutEntity(options->rep, cf, Slice(key ? key : "", length), columns);
+        return write_result(status, code, subcode, detail);
+    } catch (...) {
+        return 0;
+    }
+}
+
+extern "C" int xl_db_read_entity(rocksdb_t *db, rocksdb_column_family_handle_t *column,
+                                 const rocksdb_readoptions_t *options, const char *key, size_t length,
+                                 int (*append)(void *, const char *, size_t, const char *, size_t), void *context,
+                                 int *code, int *subcode, void **detail)
+{
+    using namespace ROCKSDB_NAMESPACE;
+    if (!db || !db->rep || !options || !append) return 0;
+    try {
+        auto *cf = column ? column->rep : db->rep->DefaultColumnFamily();
+        if (!cf) return 0;
+        ReadOptions read = options->rep;
+        read.total_order_seek = true;
+        std::unique_ptr<Iterator> it(db->rep->NewIterator(read, cf));
+        return read_wide_columns(it.get(), Slice(key ? key : "", length), append, context, code, subcode, detail);
+    } catch (...) {
+        return 0;
+    }
+}
+
 extern "C" int xl_txn_put_entity(rocksdb_transaction_t *txn, rocksdb_t *db, rocksdb_column_family_handle_t *column,
                                  const char *key, size_t length, const XlWideEntry *items, size_t count, int untracked,
                                  int *code, int *subcode, void **detail)
@@ -146,17 +219,7 @@ extern "C" int xl_txn_put_entity(rocksdb_transaction_t *txn, rocksdb_t *db, rock
     if (!txn || !txn->rep || !db || (column && !column->rep) || (count && !items)) return 0;
     try {
         WideColumns columns;
-        columns.reserve(count);
-        for (size_t i = 0; i < count; ++i) {
-            const auto &item = items[i];
-            columns.emplace_back(Slice(item.data, item.name_size), Slice(item.data + item.name_size, item.value_size));
-        }
-        // Reject duplicates before acquiring locks or advancing a deferred snapshot.
-        std::sort(columns.begin(), columns.end(), [](const WideColumn &a, const WideColumn &b) {
-            return a.name().compare(b.name()) < 0;
-        });
-        for (size_t i = 1; i < count; ++i)
-            if (columns[i - 1].name() == columns[i].name()) return -1;
+        if (!make_wide_columns(items, count, columns)) return -1;
 
         std::unique_ptr<rocksdb_column_family_handle_t, decltype(&rocksdb_column_family_handle_destroy)>
             owner(column ? nullptr : rocksdb_get_default_column_family_handle(db), rocksdb_column_family_handle_destroy);
@@ -194,17 +257,7 @@ extern "C" int xl_txn_read_entity(rocksdb_transaction_t *txn, rocksdb_t *db, roc
             if (!status.ok()) return write_result(status, code, subcode, detail);
         }
         std::unique_ptr<Iterator> it(txn->rep->GetIterator(options->rep, column->rep));
-        if (!it) return 0;
-        it->Seek(k);
-        const auto status = it->status();
-        if (!status.ok()) return write_result(status, code, subcode, detail);
-        if (!it->Valid() || it->key() != k) return 2;
-        for (const auto &entry : it->columns()) {
-            int result = append(context, entry.name().data(), entry.name().size(),
-                                entry.value().data(), entry.value().size());
-            if (result != 1) return result;
-        }
-        return 1;
+        return read_wide_columns(it.get(), k, append, context, code, subcode, detail);
     } catch (...) {
         return 0;
     }

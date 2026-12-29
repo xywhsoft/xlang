@@ -59,6 +59,8 @@ extern "xl_rocksdb_wide_close" @header("rocksdb_transactions_abi.h") @no_raise f
 extern "xl_rocksdb_wide_add" @header("rocksdb_transactions_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _wideAdd(point row, bytes name, bytes value) as c_int
 extern "xl_rocksdb_wide_count" @header("rocksdb_transactions_abi.h") @no_raise func _wideCount(point row) as c_size
 extern "xl_rocksdb_wide_part" @header("rocksdb_transactions_abi.h") @no_raise @c_output(3) @c_output_view(3,"bytes") func _widePart(point row, c_size index, c_int value) as bytes
+extern "xl_rocksdb_put_entity" @header("rocksdb_transactions_abi.h") @no_raise @c_span(4,"const char*","size_t") @c_outputs(-1,6,7,8) func _dbPutEntity(point db, point column, point row, _WriteNative? settings, bytes key) as (c_int,c_int,c_int,point)
+extern "xl_rocksdb_get_entity" @header("rocksdb_transactions_abi.h") @no_raise @c_span(4,"const char*","size_t") @c_outputs(-1,6,7,8) func _dbGetEntity(point db, point column, point row, point snapshot, bytes key) as (c_int,c_int,c_int,point)
 extern "xl_rocksdb_txn_entity" @header("rocksdb_transactions_abi.h") @no_raise @c_span(5,"const char*","size_t") @c_outputs(-1,7,8,9) func _txnEntity(point handle, point column, point row, c_int mode, c_int snapshot, bytes key) as (c_int,c_int,c_int,point)
 
 export const int TXN_STARTED = 0
@@ -84,7 +86,24 @@ export class WideColumn
     end
 end
 
+func _storeWideColumns(point row, array<WideColumn> fields)
+    for field in fields
+        c_int copied = _wideAdd(row, field.name, field.value)
+        if copied == -2 then throw ValueError "RocksDB wide row exceeds the record size limit" end
+        if copied != 1 then throw RuntimeError "Unable to copy RocksDB wide column" end
+    end
+end
+
+func _copyWideColumns(point row) as array<WideColumn>
+    array<WideColumn> fields = []
+    for i in range(int(_wideCount(row)))
+        fields.append(WideColumn(_widePart(row, c_size(i), c_int(0)), _widePart(row, c_size(i), c_int(1))))
+    end
+    return fields
+end
+
 func _checkEntity(c_int result, c_int code, c_int subcode, point detail)
+    if result == -3 then throw ValueError "RocksDB wide columns are unavailable on TTL databases" end
     if result == -1 then throw ValueError "Duplicate RocksDB wide column name" end
     if result == -2 then throw ValueError "RocksDB wide row exceeds the record size limit" end
     if result == 0 then throw RuntimeError "Unable to transfer RocksDB wide row" end
@@ -641,11 +660,7 @@ export class Transaction
         point row = _wideCreate()
         if row == null then throw RuntimeError "Unable to allocate RocksDB wide row" end
         try
-            for field in fields
-                c_int copied = _wideAdd(row, field.name, field.value)
-                if copied == -2 then throw ValueError "RocksDB wide row exceeds the record size limit" end
-                if copied != 1 then throw RuntimeError "Unable to copy RocksDB wide column" end
-            end
+            _storeWideColumns(row, fields)
             auto result, code, subcode, detail = _txnEntity(handle, column, row, mode, c_int(0), key)
             _checkEntity(result, code, subcode, detail)
         finally
@@ -670,11 +685,7 @@ export class Transaction
             auto result, code, subcode, detail = _txnEntity(handle, column, row, mode, c_int(snapshot), key)
             _checkEntity(result, code, subcode, detail)
             if result == 2 then return null end
-            array<WideColumn> fields = []
-            for i in range(int(_wideCount(row)))
-                fields.append(WideColumn(_widePart(row, c_size(i), c_int(0)), _widePart(row, c_size(i), c_int(1))))
-            end
-            return fields
+            return _copyWideColumns(row)
         finally
             _wideClose(row)
         end

@@ -23,6 +23,10 @@ XL_ROCKS_API void xl_rocksdb_wide_close(void *row);
 XL_ROCKS_API int xl_rocksdb_wide_add(void *row, const char *name, size_t name_size, const char *value, size_t value_size);
 XL_ROCKS_API size_t xl_rocksdb_wide_count(void *row);
 XL_ROCKS_API void xl_rocksdb_wide_part(void *row, size_t index, int value, xbytesview *out);
+XL_ROCKS_API int xl_rocksdb_put_entity(void *handle, void *column, void *row, rocksdb_writeoptions_t *options,
+                                      const char *key, size_t length, int *code, int *subcode, void **detail);
+XL_ROCKS_API int xl_rocksdb_get_entity(void *handle, void *column, void *row, void *view,
+                                      const char *key, size_t length, int *code, int *subcode, void **detail);
 XL_ROCKS_API int xl_rocksdb_txn_entity(void *handle, void *column, void *row, int mode, int snapshot,
                                       const char *key, size_t length, int *code, int *subcode, void **detail);
 XL_ROCKS_API int xl_rocksdb_txn_pop_savepoint(void *handle);

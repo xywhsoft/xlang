@@ -21,6 +21,38 @@
         _raise(_merge(self.checkedHandle(), null, key, operand))
     end
 
+    func putEntity(bytes key, array<WideColumn> fields, ColumnFamily? family = null, WriteOptions? options = null)
+        point db = self.checkedHandle()
+        point column = _transactionColumn(db, family)
+        _WriteNative? settings = null
+        if options != null then settings = options._handle() end
+        point row = _wideCreate()
+        if row == null then throw RuntimeError "Unable to allocate RocksDB wide row" end
+        try
+            _storeWideColumns(row, fields)
+            auto result, code, subcode, detail = _dbPutEntity(db, column, row, settings, key)
+            _checkEntity(result, code, subcode, detail)
+        finally
+            _wideClose(row)
+        end
+    end
+
+    func getEntity(bytes key, ColumnFamily? family = null, Snapshot? snapshot = null) as array<WideColumn>?
+        point db = self.checkedHandle()
+        point column = _transactionColumn(db, family)
+        point view = _indexedSnapshot(db, snapshot)
+        point row = _wideCreate()
+        if row == null then throw RuntimeError "Unable to allocate RocksDB wide row" end
+        try
+            auto result, code, subcode, detail = _dbGetEntity(db, column, row, view, key)
+            _checkEntity(result, code, subcode, detail)
+            if result == 2 then return null end
+            return _copyWideColumns(row)
+        finally
+            _wideClose(row)
+        end
+    end
+
     func getWith(ReadOptions options, bytes key, ColumnFamily? family = null) as cbytes?
         point db = self.checkedHandle()
         return _readValue(_getWith(db, options._forRead(db), _transactionColumn(db, family), key))

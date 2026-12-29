@@ -242,6 +242,52 @@ void xl_rocksdb_wide_part(void *row, size_t index, int value, xbytesview *out)
     *out = (xbytesview){(const unsigned char *)(size ? start : ""), size};
 }
 
+static int wide_fits_record(const XlWideRow *fields, size_t length)
+{
+    /* Up to two varint32 lengths per field, format tags, column count
+     * and the enclosing record. The pinned SDKs both use 64-bit size_t. */
+    return fields->bytes + 10 * fields->count + length + 32 <= UINT32_MAX;
+}
+
+int xl_rocksdb_put_entity(void *handle, void *column, void *row, rocksdb_writeoptions_t *options,
+                          const char *key, size_t length, int *code, int *subcode, void **detail)
+{
+    XlKvDatabase *db = handle;
+    XlRocksFamily *family = column;
+    XlWideRow *fields = row;
+    if (!code || !subcode || !detail) return 0;
+    *code = *subcode = 0;
+    *detail = NULL;
+    /* Never write through a transaction database's unlocked base handle. */
+    if (!db || db->transaction_db || db->optimistic_db || !fields || (!key && length) ||
+        (family && (!family->native || family->database != db))) return 0;
+    /* DBWithTTL adds a timestamp to plain values. A wide row cannot be
+     * forwarded to its base database as an ordinary, timestamped Put. */
+    if (db->with_ttl) return -3;
+    if (length > UINT32_MAX || !wide_fits_record(fields, length)) return -2;
+    return xl_db_put_entity(db->database, family ? family->native : NULL, options ? options : db->write_options,
+                            key, length, fields->items, fields->count, code, subcode, detail);
+}
+
+int xl_rocksdb_get_entity(void *handle, void *column, void *row, void *view,
+                          const char *key, size_t length, int *code, int *subcode, void **detail)
+{
+    XlKvDatabase *db = handle;
+    XlRocksFamily *family = column;
+    XlRocksSnapshot *snapshot = view;
+    XlWideRow *fields = row;
+    if (!code || !subcode || !detail) return 0;
+    *code = *subcode = 0;
+    *detail = NULL;
+    if (!db || !fields || fields->count || (!key && length) || length > UINT32_MAX ||
+        (snapshot && (!snapshot->native || snapshot->database != db)) ||
+        (family && (!family->native || family->database != db))) return 0;
+    if (db->with_ttl) return -3;
+    return xl_db_read_entity(db->database, family ? family->native : NULL,
+                             snapshot ? snapshot->options : db->read_options, key, length,
+                             xl_rocksdb_wide_add, row, code, subcode, detail);
+}
+
 int xl_rocksdb_txn_entity(void *handle, void *column, void *row, int mode, int snapshot,
                           const char *key, size_t length, int *code, int *subcode, void **detail)
 {
@@ -256,9 +302,7 @@ int xl_rocksdb_txn_entity(void *handle, void *column, void *row, int mode, int s
     rocksdb_column_family_handle_t *cf = family ? family->native : NULL;
     if (mode == 3 || mode == 4) {
         if (snapshot) return 0;
-        /* Bound the encoded entity, including up to two varint32 lengths
-         * per field, format tags, column count and the enclosing record. */
-        if (fields->bytes + 10 * fields->count + length + 32 > UINT32_MAX) return -2;
+        if (!wide_fits_record(fields, length)) return -2;
         return xl_txn_put_entity(txn->native, txn->db->database, cf, key, length, fields->items, fields->count,
                                  mode == 4, code, subcode, detail);
     }

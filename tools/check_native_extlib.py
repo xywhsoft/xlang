@@ -1452,6 +1452,11 @@ def main():
             cases.update({'test/rocksdb_lock_owners.xl': 'RocksDB shared and exclusive lock owners ok',
                           'test/rocksdb_lock_limits.xl': 'RocksDB lock budgets and lifecycle ok',
                           'examples/dock_locks.xl': 'A17 held by truck-1, truck-2 booked B03, 0 locks left'})
+        if 'test/rocksdb_database_entities.xl' in metadata['coverage']['tests']:
+            cases.update({'test/rocksdb_database_entities.xl': 'RocksDB database wide columns and snapshots ok',
+                          'test/rocksdb_database_entity_errors.xl': 'RocksDB database wide column validation and closed handles ok',
+                          'test/rocksdb_stored_entities.xl': 'RocksDB stored wide rows and read only rejection ok',
+                          'examples/inbound_labels.xl': 'IN-31 received 12 pieces at C7'})
         if 'test/rocksdb_entities.xl' in metadata['coverage']['tests']:
             cases.update({'test/rocksdb_entities.xl': 'RocksDB wide rows, snapshots and savepoints ok',
                           'test/rocksdb_entity_errors.xl': 'RocksDB wide column names, ownership and state checks ok',

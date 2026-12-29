@@ -34,6 +34,56 @@ static void *open_columns(const char *path, int optimistic)
 }
 
 #ifdef XL_ROCKSDB_TRANSACTION_METRICS
+static void test_database_rows(const char *path)
+{
+    const char *names[] = {"default", "notes"};
+    void *op = xl_rocksdb_columns_open(path, 0, 0, 0, 0, 0, names, 2);
+    assert(op);
+    XlKvDatabase *db = xl_rocksdb_columns_database(op);
+    XlRocksFamily *notes = xl_rocksdb_columns_take(op, 1);
+    assert(db && notes);
+    xl_rocksdb_columns_dispose(op);
+    int code = 1, subcode = 2;
+    void *detail = db;
+    void *row = xl_rocksdb_wide_create();
+    assert(row && xl_rocksdb_wide_add(row, NULL, 0, "A\0B", 3) == 1);
+    for (int n = 0; n < 4; ++n)
+        assert(xl_rocksdb_wide_add(row, "abcd" + n, 1, NULL, 0) == 1);
+    assert(!xl_rocksdb_put_entity(db, notes, row, NULL, NULL, 1, &code, &subcode, &detail));
+    assert(!code && !subcode && !detail);
+    assert(xl_rocksdb_put_entity(db, notes, row, NULL, "w", SIZE_MAX, &code, &subcode, &detail) == -2);
+    assert(xl_rocksdb_put_entity(db, notes, row, NULL, "w", 1, &code, &subcode, &detail) == 1);
+    assert(!code && !subcode && !detail);
+    assert(!xl_rocksdb_get_entity(db, notes, row, NULL, "w", 1, &code, &subcode, &detail));
+    xl_rocksdb_wide_close(row);
+    void *view = xl_rocksdb_snapshot_create(db);
+    assert(view);
+    row = xl_rocksdb_wide_create();
+    assert(row && xl_rocksdb_wide_add(row, NULL, 0, "new", 3) == 1);
+    assert(xl_rocksdb_put_entity(db, notes, row, db->write_options, "w", 1, &code, &subcode, &detail) == 1);
+    assert(!code && !subcode && !detail);
+    xl_rocksdb_wide_close(row);
+    for (int i = 1; i <= 8; ++i) {
+        row = xl_rocksdb_wide_create();
+        assert(row);
+        fail_at = i <= 7 ? i : 0;
+        int result = xl_rocksdb_get_entity(db, notes, row, view, "w", 1, &code, &subcode, &detail);
+        assert(!fail_at && !code && !subcode && !detail);
+        if (i <= 7) {
+            assert(result == 0);
+        } else {
+            xbytesview part;
+            assert(result == 1 && xl_rocksdb_wide_count(row) == 5);
+            xl_rocksdb_wide_part(row, 0, 1, &part);
+            assert(part.Size == 3 && !memcmp(part.Data, "A\0B", 3));
+        }
+        xl_rocksdb_wide_close(row);
+    }
+    xl_rocksdb_snapshot_close(view);
+    xl_rocksdb_family_close(notes);
+    xl_rocksdb_close(db);
+}
+
 static void test_wide_rows(XlKvDatabase *db, XlRocksFamily *family)
 {
     int code, subcode;
@@ -67,6 +117,8 @@ static void test_wide_rows(XlKvDatabase *db, XlRocksFamily *family)
     assert(xl_rocksdb_wide_add(row, NULL, 0, "s", 1) == 1);
     void *tx = xl_rocksdb_txn_begin(db, 0, 0, 0, -1, 50, 0, 1);
     assert(tx);
+    assert(!xl_rocksdb_put_entity(db, family, row, NULL, "w", 1, &code, &subcode, &detail));
+    assert(!code && !subcode && !detail);
     assert(!xl_rocksdb_txn_entity(tx, family, row, 3, 0, NULL, 1, &code, &subcode, &detail));
     assert(!code && !subcode && !detail);
     assert(xl_rocksdb_txn_entity(tx, family, row, 3, 0, "w", 1, &code, &subcode, &detail) == 1);
@@ -386,6 +438,9 @@ int main(void)
     assert(path && copy);
     exercise(path, 0);
     exercise(copy, 1);
+#ifdef XL_ROCKSDB_TRANSACTION_METRICS
+    test_database_rows(copy);
+#endif
     recovered_size = sizeof(XlRocksTransaction);
     check_recovery_allocations(path);
     puts("RocksDB transaction allocation and release ok");

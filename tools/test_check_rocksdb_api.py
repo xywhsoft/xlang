@@ -13,7 +13,7 @@ else:
 
 
 class TransactionLayout(unittest.TestCase):
-    def check_source(self, declaration, *, with_entities=True):
+    def check_source(self, declaration, *, with_entities=True, db_mode=''):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / 'src/rocksdb_transactions.xl'
@@ -21,6 +21,8 @@ class TransactionLayout(unittest.TestCase):
             states = ('STARTED', 'AWAITING_PREPARE', 'PREPARED', 'AWAITING_COMMIT',
                       'COMMITTED', 'AWAITING_ROLLBACK', 'ROLLED_BACK', 'LOCKS_STOLEN')
             text = ''.join(f'export const int TXN_{name} = {i}\n' for i, name in enumerate(states))
+            if db_mode:
+                text += f'func _db{db_mode}Entity()\n'
             if with_entities:
                 text += 'func _txnEntity()\n'
             source.write_text(text, encoding='utf-8')
@@ -40,6 +42,23 @@ class TransactionLayout(unittest.TestCase):
                     declaration.replace('Slice timestamp;', ''), declaration.replace('upper_bound', 'lower_bound')):
             with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, 'read options layout'):
                 self.check_source(bad)
+
+    def test_database_entity_layouts(self):
+        db = 'struct rocksdb_t { DB* rep; };\n'
+        write = 'struct rocksdb_writeoptions_t { WriteOptions rep; };'
+        read = self.check_source(db + 'struct rocksdb_readoptions_t { ReadOptions rep; Slice upper_bound; '
+                                 'Slice lower_bound; Slice timestamp; Slice iter_start_ts; };',
+                                 with_entities=False, db_mode='Get')
+        self.assertTrue(read['checkedBaseDatabaseLayout'])
+        self.assertNotIn('checkedWriteOptionsLayout', read)
+        result = self.check_source(db + write, with_entities=False, db_mode='Put')
+        self.assertTrue(result['checkedBaseDatabaseLayout'] and result['checkedWriteOptionsLayout'])
+        for bad in ('', db * 2, db.replace('*', ''), db.replace('DB*', 'TransactionDB*')):
+            with self.subTest(db=bad), self.assertRaisesRegex(ValueError, 'database handle layout'):
+                self.check_source(bad + write, with_entities=False, db_mode='Put')
+        for bad in ('', write * 2, write.replace(' rep', '* rep'), write.replace('rep;', 'rep; int extra;')):
+            with self.subTest(options=bad), self.assertRaisesRegex(ValueError, 'write options layout'):
+                self.check_source(db + bad, with_entities=False, db_mode='Put')
 
     def test_previous_transaction_packages(self):
         self.assertNotIn('checkedReadOptionsLayout', self.check_source('', with_entities=False))
