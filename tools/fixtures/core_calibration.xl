@@ -1,0 +1,37 @@
+// 先校正设备时钟，再按每次采样生效的校准值编码。全程离线。
+import ntp
+import dataframe
+import influxdb
+
+func replay(string source, string remote) as ntp.Observation
+    int start = 1700000000000000000
+    string header = "2402" + string.repeat("00",22)
+    bytes wire = codec.hexDecode(header + "e8fe6f8000000000" + remote + remote)
+    return ntp.Observation(source,ntp.Sample(wire,start,start + 250000000))
+end
+
+auto clock = ntp.Consensus([replay("东","e8fe6f8040000000"),replay("南","e8fe6f8060000000"),
+                            replay("西","e8fe6f8800000000")])
+assert clock.excluded.length == 1 and clock.excluded[0] == "西"
+assert clock.offsetNs == 187500000
+
+// 读数相差一纳秒，恰好跨越新校准的生效时刻。另一个站点的记录不能混入。
+auto readings = dataframe.Frame(["site","at","raw"])
+for local in [1700000000250000000,1700000000249999999]
+    readings.append(["北",string(local + clock.offsetNs),"2100"])
+end
+readings.append(["南","1700000000437500000","900"])
+auto history = dataframe.Frame(["site","start","adjust"])
+history.append(["北",string(influxdb.parseTimeNs("2023-11-15T06:13:20.4375+08:00")),"3"])
+history.append(["北",string(influxdb.parseTimeNs("2023-11-14T22:13:20Z")),"-2"])
+history.append(["南",string(influxdb.parseTimeNs("2023-11-14T22:13:20Z")),"1"])
+auto corrected = readings.asOfJoin(history,"at","start",by=["site"],tolerance=1000000000)
+
+for i in range(corrected.count())
+    assert not corrected.isMissing(i,"adjust")
+    int value = int(corrected.value(i,"raw")) + int(corrected.value(i,"adjust"))
+    auto point = influxdb.Point("temperature",int(corrected.value(i,"at")))
+    point.tag("site",corrected.value(i,"site"))
+    point.intField("centidegrees",value)
+    println(point.encode())
+end

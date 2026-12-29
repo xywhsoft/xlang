@@ -22,6 +22,7 @@ QUEUES = ROOT / "tools/fixtures/core_queues.xl"
 DIAGNOSTICS = ROOT / "tools/fixtures/core_diagnostics.xl"
 READING_PACK = ROOT / "tools/fixtures/core_reading_pack.xl"
 OBSERVABILITY = ROOT / "tools/fixtures/core_observability.xl"
+CALIBRATION = ROOT / "tools/fixtures/core_calibration.xl"
 MANIFEST = "xlang.package.json"
 
 
@@ -289,7 +290,7 @@ def verify_preview(work, store):
     compiler = compiler_identity()
     tools = (Path(__file__).resolve(), ROOT / "tools/check_core_progress.py", ROOT / "tools/check_ml_extlibs.py",
              ROOT / "tools/check_core_extlibs.py", WORKFLOW, MEASUREMENTS, ARTICLES, AUDIO, QUEUES, DIAGNOSTICS,
-             READING_PACK, OBSERVABILITY)
+             READING_PACK, OBSERVABILITY, CALIBRATION)
     builders = {p.relative_to(ROOT).as_posix(): sha(p) for p in tools}
     packages, specs, snapshots, entries = stage(work, store)
     extlibs = work / "extlibs"
@@ -320,6 +321,11 @@ def verify_preview(work, store):
     reading_pack["reference"] = {"lxml": lxml.__version__, "pypdf": pypdf.__version__, "reportlab": reportlab.Version}
     observability = run_workflow(work, env, packages, dependencies, OBSERVABILITY,
                                  ("opentelemetry", "prometheus"), "订单 7 超过半秒 2\n")
+    calibration = run_workflow(work, env, packages, dependencies, CALIBRATION,
+                               ("ntp", "dataframe", "influxdb"),
+                               "temperature,site=北 centidegrees=2103i 1700000000437500000\n"
+                               "temperature,site=北 centidegrees=2098i 1700000000437499999\n"
+                               "temperature,site=南 centidegrees=901i 1700000000437500000\n", runtime=("csv",))
     require(compiler_identity() == compiler and all(sha(ROOT / k) == v for k, v in builders.items()),
             "Compiler or verification tools changed")
     require(all(snapshot(extlibs / k) == v for k, v in snapshots.items()), "Preview changed during verification")
@@ -328,9 +334,9 @@ def verify_preview(work, store):
               "builders": builders, "packages": packages, "runtimeDependencies": dependencies,
               "workflow": workflow, "measurements": measurements, "articles": articles, "audio": audio, "queues": queues,
               "priorTestEntries": entries, "diagnostics": diagnostics, "readingPack": reading_pack,
-              "observability": observability,
+              "observability": observability, "calibration": calibration,
               "checks": ["retained packages" if store else "archive pairs",
-                         "grouped imports and manifest origins", "eight workflows checked in JIT and AOT"]}
+                         "grouped imports and manifest origins", "nine workflows checked in JIT and AOT"]}
     return report
 
 

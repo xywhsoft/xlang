@@ -85,6 +85,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 验证目录和成品归档
 
+[句向量与传感器时间校准更新后的联测](../dev/release-materials/provenance/core-stored-packages-calibration-win-x64-20261230.json)复核 Windows x64 的 59 份候选归档、591 个既有测试入口的记录和 7 个 SDK 依赖。本轮更新 embeddings、dataframe、ntp 和 influxdb。按组核对导入来源后，用 JIT 与独立程序重跑九个跨库范例。[设备时间校准](../tools/fixtures/core_calibration.xl)重放三个时间源的应答，剔除偏差过大的来源。使用估计偏差修正设备时间，以站点和生效时间关联校准记录，核对两条仅相隔一纳秒的读数分别使用新旧校准值，最后比较三行 InfluxDB 行协议。范例离线执行，真实数据库读写见 influxdb 单包记录。
+
 [云原生与运维更新后的联测](../dev/release-materials/provenance/core-stored-packages-ops-win-x64-20261230.json)核对 59 个 Windows x64 候选、7 个 SDK 依赖和 581 个既有测试入口的记录。相较上一次更新了 Docker、Kubernetes、OpenTelemetry、Prometheus、Vault 五个归档。分组检查导入来源后，八个跨库范例的 JIT 和独立程序均已通过。[订单耗时范例](../tools/fixtures/core_observability.xl)将同一批数据分别写入 OTLP 和 OpenMetrics，逐桶比较累计数量，并将两条耗时超过半秒的预警关联回对应请求。使用 `--verify-only`，验证后已回收解包目录。
 
 [备份、多表写入和书签更新后的联测](../dev/release-materials/provenance/core-stored-packages-backups-win-x64-20261230.json)复核 59 个 Windows x64 候选归档、571 个既有测试入口的记录以及 7 个 SDK 依赖。与上次联测相比，更新了 `lmdb`、`tdengine` 和 `neo4j`。分 12 组导入并核对来源，再用 JIT 和独立程序运行七个跨库范例。传感器范例通过新版 LMDB 写入原始数据和汇总表，重新打开数据库后核对两张表。其他数据库的真实读写见各自的单包记录。本次使用 `--verify-only`，结束后删除解包目录。
@@ -150,7 +152,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 2026-12-30 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。各包的适用环境、外部依赖与未验证功能仍需逐项核对。候选包未安装到正式运行目录。
 
-- Windows x64 已核对全部候选的归档和导入来源。饮品检索、传感器汇总、文章检索、音频处理、订单分流、采样偏差、文档交接和订单耗时八个跨库范例均通过 JIT 与独立程序验证。
+- Windows x64 已核对全部候选的归档和导入来源。饮品检索、传感器汇总、文章检索、音频处理、订单分流、采样偏差、文档交接、订单耗时和设备时间校准九个跨库范例均通过 JIT 与独立程序验证。
 - Linux x64 的隔离虚拟机已验证 `dataframe`、`embeddings`、`nsq`、`ntp`、`pcap`、`pkg.math`、`pptx`、`prometheus` 和 `vectordb` 共 112 个入口。另有 50 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
 - [数据库与存储候选](#数据库与存储候选)的最新范例如下。访问服务的范例可能会读写数据，请按各包说明使用独立测试环境。
 
