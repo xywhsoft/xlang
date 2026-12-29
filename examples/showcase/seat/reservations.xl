@@ -24,6 +24,7 @@ export class Calendar
         self.data = store.Store(filename)
         try
             self.data.exec("CREATE TABLE IF NOT EXISTS booking(ref TEXT PRIMARY KEY,day TEXT NOT NULL,desk TEXT NOT NULL,slot TEXT NOT NULL,guest TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1)",[])
+            self.data.exec("CREATE TABLE IF NOT EXISTS moves(ref TEXT PRIMARY KEY REFERENCES booking(ref),old_ref TEXT NOT NULL UNIQUE REFERENCES booking(ref))",[])
             self.data.exec("CREATE UNIQUE INDEX IF NOT EXISTS occupied ON booking(day,slot,desk) WHERE active=1",[])
         catch error
             self.data.close()
@@ -78,14 +79,40 @@ export class Calendar
         return 201
     end
 
-    func update(var input, bool cancel=false) as int
+    // Create the replacement before releasing the old desk. A conflict changes neither row.
+    private func relocate(var input, string code) as int
+        if not (input["from"] is string) or not (input["desk"] is string) then throw ValueError "请提供原单号和新座位" end
+        string previous = string(input["from"])
+        checkCode(previous)
+        string desk = string(input["desk"])
+        if code==previous or not (desk in ["A1","A2","A3","B1","B2","B3"]) then throw ValueError "请使用新单号和有效座位" end
+        string existing = self.data.scalar("SELECT desk FROM booking WHERE ref=?",code)
+        if existing!="" then
+            if existing!=desk or self.data.scalar("SELECT old_ref FROM moves WHERE ref=?",code)!=previous then return 409 end
+            if self.data.scalar("SELECT ref FROM booking WHERE active=1 AND ref=?",code)=="" then return 410 end
+            return 200
+        end
+        string origin = self.data.scalar("SELECT desk FROM booking WHERE ref=?",previous)
+        if origin=="" then return 404 end
+        if self.data.scalar("SELECT ref FROM booking WHERE active=1 AND ref=?",previous)=="" then return 410 end
+        if origin==desk then throw ValueError "请选择其他座位" end
+        self.data.exec("INSERT OR IGNORE INTO booking(ref,day,desk,slot,guest) SELECT ?,day,?,slot,guest FROM booking WHERE ref=? AND active=1",[code,desk,previous])
+        if self.data.scalar("SELECT ref FROM booking WHERE ref=?",code)=="" then return 409 end
+        self.data.exec("INSERT INTO moves(ref,old_ref) VALUES(?,?)",[code,previous])
+        self.data.exec("UPDATE booking SET active=0 WHERE ref=?",[previous])
+        return 201
+    end
+
+    func update(var input, bool cancel=false, bool moving=false) as int
         if not (input is dict) or not (input["ref"] is string) then throw ValueError "请提供单号" end
         string code = string(input["ref"])
         checkCode(code)
         self.data.exec("BEGIN IMMEDIATE",[])
         try
             int status = 200
-            if cancel then
+            if moving then
+                status = self.relocate(input,code)
+            elseif cancel then
                 if self.data.scalar("SELECT ref FROM booking WHERE ref=?",code) == "" then
                     status = 404
                 else

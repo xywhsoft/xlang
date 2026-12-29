@@ -29,6 +29,16 @@ func main(...) as int
             assert reopened.update(item)==410
             assert reopened.update(competitor)==201
             assert reopened.day("2028-02-29")["bookings"][0]["ref"]=="r2"
+            assert reopened.update({"ref":"alt","day":"2028-02-29","slot":"am","desk":"A2","guest":"周"})==201
+            assert reopened.update({"ref":"r3","from":"r2","desk":"A2"},false,true)==409
+            assert reopened.update(competitor)==200
+            var move = {"ref":"r3","from":"r2","desk":"B2"}
+            assert reopened.update(move,false,true)==201 and reopened.update(move,false,true)==200
+            assert reopened.update({"ref":"r3","from":"alt","desk":"B2"},false,true)==409
+            assert reopened.update(competitor)==410
+            assert reopened.update({"ref":"r4","from":"r2","desk":"A1"},false,true)==410
+            assert reopened.update({"ref":"r3"},true)==200 and reopened.update(move,false,true)==410
+            println("seat move OK")
             println("seat calendar OK")
         finally
             reopened.close()

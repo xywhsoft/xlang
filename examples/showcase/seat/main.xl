@@ -4,7 +4,7 @@ import "./reservations.xl" as reservations
 import "./web.xl" as web
 
 // An order number names one operation, including retries after a lost response.
-func change(xweb.Context ctx, reservations.Calendar calendar, bool cancel)
+func change(xweb.Context ctx, reservations.Calendar calendar, bool cancel, bool moving=false)
     ctx.header("Cache-Control","no-store")
     if string.lower(string.trim(string.split(ctx.contentType,";")[0])) != "application/json" then
         ctx.json({"error":"请发送 JSON"},415)
@@ -14,7 +14,7 @@ func change(xweb.Context ctx, reservations.Calendar calendar, bool cancel)
         string text = encoding.decodeUtf8(ctx.body)
         if not json.valid(text) then throw ValueError "无效 JSON" end
         var input = json.parse(text)
-        int code = calendar.update(input,cancel)
+        int code = calendar.update(input,cancel,moving)
         if code == 409 then
             ctx.json({"error":"该时段已被预约，或单号已用于另一请求"},409)
         elseif code == 410 then
@@ -51,6 +51,9 @@ func serve(string filename, int port)
             end)
             worker.route(host.router,"POST","/api/reserve",func(xweb.Context ctx)
                 change(ctx,calendar,false)
+            end)
+            worker.route(host.router,"POST","/api/move",func(xweb.Context ctx)
+                change(ctx,calendar,false,true)
             end)
             worker.route(host.router,"POST","/api/cancel",func(xweb.Context ctx)
                 change(ctx,calendar,true)
