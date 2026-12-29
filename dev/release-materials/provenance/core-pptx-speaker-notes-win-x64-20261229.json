@@ -1,0 +1,172 @@
+{
+  "name": "pptx",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/briefing.xl": "16d8f419f0e8bab44a3c4c9733ca8853364d0797f1e6e134ab1cecad4158a6ec",
+    "examples/harvest.xl": "b1be8e80301f5ac0c91d51059df8a2a18e271c0c6fbdf98931bc3bc9519e7fc2",
+    "examples/table.xl": "f5e3a75417573f196706916f2be2689b9dce29a3baf92e70e3eca47e9cea2a54",
+    "README.md": "02b5eca9fd70d8b9409861e86f3ee9546fc41bdf297232176a4ee1a8e0d56b77",
+    "src/legacy.xl": "3ed73897b7de8e490bb607756805bc8d23e1cb88e1d93bf003261291c0f48d06",
+    "src/parts.xl": "7ad1b6ee9f5c42296405af5c183196da467c5f1ef3c3524991f637f78fb1701a",
+    "src/presentation.xl": "f38441f3e47a2213172e24b433eb28b92fb4ae0d7b27e4b6cda1c55372a5cd76",
+    "src/slide.xl": "fa2b7ae92405cf4bd21a92cf97acb90056e677756e82d80645cf1540eba1e923",
+    "test/errors.xl": "f1970e65d47e081a358c680ea9939677b78134cdafea5675bb85ab1439921bba",
+    "test/notes.xl": "f9365b1c57e6af9e9a10acebf787166e3202fda4d680e380022c77c74d9c6bca",
+    "test/roundtrip.xl": "1342b0dc368a039cfedf53cb0ad77423e51519e3c4fd83bceec87893dae1db32",
+    "xlang.package.json": "d96e0b0d61e7cbc6a495329b2a5142097c0068c0ffc79e833cb26f3a4a7b5f4b"
+  },
+  "tests": [
+    {
+      "source": "extlib_pptx.xl",
+      "sha256": "e752b2c6c8a7d376a66c8bae1a0e5c5189dc9724d459bcdcfa3b770490260b8c"
+    },
+    {
+      "source": "briefing.xl",
+      "sha256": "16d8f419f0e8bab44a3c4c9733ca8853364d0797f1e6e134ab1cecad4158a6ec"
+    },
+    {
+      "source": "harvest.xl",
+      "sha256": "b1be8e80301f5ac0c91d51059df8a2a18e271c0c6fbdf98931bc3bc9519e7fc2"
+    },
+    {
+      "source": "table.xl",
+      "sha256": "f5e3a75417573f196706916f2be2689b9dce29a3baf92e70e3eca47e9cea2a54"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "f1970e65d47e081a358c680ea9939677b78134cdafea5675bb85ab1439921bba"
+    },
+    {
+      "source": "notes.xl",
+      "sha256": "f9365b1c57e6af9e9a10acebf787166e3202fda4d680e380022c77c74d9c6bca"
+    },
+    {
+      "source": "roundtrip.xl",
+      "sha256": "1342b0dc368a039cfedf53cb0ad77423e51519e3c4fd83bceec87893dae1db32"
+    },
+    {
+      "source": "01_convert_shape_position.xl",
+      "sha256": "e0956f1a4c96c048f67ff664375a0d1a6a9d7cc8096460af0ebd65d3d62a488b"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-pptx-awd1latj/pptx-win_x64-jafqifbr/pptx-win_x64.zip",
+  "archiveSha256": "15407fb1617338f1d07062dc4f59ae3b1229efe0bd1cbd508545d34e70f0f84f",
+  "reference": {
+    "python-pptx": "1.0.2",
+    "lxml": "6.1.1",
+    "outputs": {
+      "briefing.xl/jit": {
+        "sha256": "3c1653d1ebb6269740d0397a2ea8d5fbcda402f0700e0e758c0f28c175e1b003",
+        "slides": 3,
+        "validatedXmlParts": 10,
+        "editableNotesOnPages": [
+          1,
+          3
+        ]
+      },
+      "briefing.xl/aot": {
+        "sha256": "abbaf70ba1d7eecbed85e4eacc5ee8b370b4eff0120f7923cc592112f1607a66",
+        "slides": 3,
+        "validatedXmlParts": 10,
+        "editableNotesOnPages": [
+          1,
+          3
+        ]
+      },
+      "harvest.xl/jit": {
+        "sha256": "0f67a0dddbc0cd55b336c50c450dd8166634679903da8feb52ad0875d5bb41ef",
+        "slides": 1,
+        "validatedXmlParts": 5
+      },
+      "harvest.xl/aot": {
+        "sha256": "c9ed350d28bff9073ee4ad20a55fd4cf86f0d89075b34b09bfd5380d409c3a03",
+        "slides": 1,
+        "validatedXmlParts": 5
+      },
+      "table.xl/jit": {
+        "sha256": "5207f21550de4d73fa4f517d259e0b80b9006f55e91d24e66590c3d864f4a8db",
+        "slides": 1,
+        "validatedXmlParts": 5,
+        "editableTables": 2,
+        "cells": 12
+      },
+      "table.xl/aot": {
+        "sha256": "ee97593edb0d0c4782ab0d6d191bd7f8daecbdd1f5336b0df8130b6037cc685d",
+        "slides": 1,
+        "validatedXmlParts": 5,
+        "editableTables": 2,
+        "cells": 12
+      },
+      "notes.xl/jit": {
+        "sha256": "cfdd7eecab395689d699f32de4710a7bf6a0256173f47b14bf31a29d7e5fac85",
+        "slides": 3,
+        "validatedXmlParts": 9,
+        "editableNotesOnPages": [
+          2
+        ]
+      },
+      "notes.xl/aot": {
+        "sha256": "48e440e09febb37daaecbfc08fcddbb0dbb946ffc87485c6187967515ae2de85",
+        "slides": 3,
+        "validatedXmlParts": 9,
+        "editableNotesOnPages": [
+          2
+        ]
+      },
+      "roundtrip.xl/jit": {
+        "sha256": "d402f7c21589f70560a0804a041cba465de343195dccbdb4c886c2bec0e5749e",
+        "slides": 3,
+        "validatedXmlParts": 7
+      },
+      "roundtrip.xl/aot": {
+        "sha256": "aa2b02d81f46b365577caa97bbd62fea2c11e6e32e85f63b32b126cff0dc5d3d",
+        "slides": 3,
+        "validatedXmlParts": 7
+      }
+    },
+    "schema": "ECMA-376-4_5th_edition_december_2016.zip",
+    "sha256": "bd25da1109f73762356596918bf5ff8b74a1331642dba5f1c1d1dfc6bed34ecd"
+  },
+  "builders": {
+    "check_pptx_extlib.py": "d28f8444b1fa4dadc4a71ecce9ad6043c5ae61cf3320a6e6b1d79bd48eb415a9",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "runtime": {
+    "zip": {
+      "version": "1.0.0",
+      "treeSha256": "ada2bb85df73381c298fc3de3f65b65f8409f397b93a0a0cfa57a10875ec7b48"
+    },
+    "_libzip": {
+      "version": "1.11.4",
+      "treeSha256": "506340bc7d03192f9cc49bc03545e4a068f4b4345b17e9d05c9ae7667ff1e5aa"
+    },
+    "_zlib": {
+      "version": "1.3.2",
+      "treeSha256": "591bf82299d4d9a27816fc39a63a3959217e31254b485015172ca2c57db25b9a"
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "ZIP integrity, part reachability, XML schema and relationship references",
+    "independent readback of Unicode paragraphs, colors, font, geometry, positions and image bytes",
+    "editable DrawingML tables, header and cell styles, exact grid dimensions and independent editing",
+    "editable notes, sparse pages, slide and master relationships, clearing notes, portrait preview",
+    "invalid content and bounds, default overwrite prevention and explicit replacement",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-pptx-awd1latj/pptx-win_x64-repeat-mrcroius/pptx-win_x64.zip",
+    "archiveSha256": "15407fb1617338f1d07062dc4f59ae3b1229efe0bd1cbd508545d34e70f0f84f"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/15407fb1617338f1d07062dc4f59ae3b1229efe0bd1cbd508545d34e70f0f84f.zip"
+}

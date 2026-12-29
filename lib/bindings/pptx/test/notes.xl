@@ -1,0 +1,54 @@
+import pptx
+
+func main(...) as int
+    auto deck = pptx.Presentation(360, 640)
+    auto first = deck.addSlide()
+    first.addText("正文", 20, 20, 240, 50)
+    int initial = first.payloadSize()
+    assert first.notes() == "" and first.notesXML() == ""
+    first.setNotes("稍后清除")
+    assert first.payloadSize() > initial
+    assert deck.encode().length > 0
+    first.setNotes("")
+    assert first.payloadSize() == initial and first.notesXML() == ""
+    deck.save(string(arg[1]) + ".cleared.pptx")
+
+    auto slide = deck.addSlide()
+    slide.setNotes("旧值")
+    bytes image = file.readBytes(string(arg[2]))
+    slide.addPNG(image, 20, 100, 300, 200)
+    slide.addPNG(image, 20, 320, 150, 100)
+    string raw = "\r\n  中文 ☕ & <标签> '甲' \"乙\"  \r中间\t两列\n"
+    slide.setNotes(raw)
+    string normalized = "\n  中文 ☕ & <标签> '甲' \"乙\"  \n中间\t两列\n"
+    assert slide.notes() == normalized
+    assert not slide.slideXML().contains("标签")
+    int size = slide.payloadSize()
+    slide.setNotes(raw)
+    assert slide.payloadSize() == size
+
+    array<string> lines = []
+    for i in range(1000)
+        lines.push("x")
+    end
+    string limit = string.join(lines, "\n")
+    auto last = deck.addSlide()
+    last.setNotes(limit)
+    assert last.notes() == limit
+    last.setNotes("")
+    assert last.payloadSize() == 0
+    string large = "x"
+    for i in range(20)
+        large = large + large
+    end
+    for invalid in [large + "x", "a\0b", "a\x01b", limit + "\r\n"]
+        try
+            slide.setNotes(invalid)
+            assert false, "invalid notes"
+        catch ValueError caught
+        end
+        assert slide.notes() == normalized and slide.payloadSize() == size
+    end
+    deck.save(string(arg[1]))
+    return 0
+end

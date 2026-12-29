@@ -25,13 +25,15 @@ export class Presentation
     func encode() as bytes
         if self.slides.length == 0 then throw ValueError "No slides to save" end
         int used = 0
-        for slide in self.slides
+        array<int> notedPages = []
+        for i, slide in self.slides
+            if slide.notes() != "" then notedPages.push(i + 1) end
             used += slide.payloadSize()
             if used > 134217728 then throw ValueError "Presentation exceeds size limit" end
         end
         auto archive = zip.create()
         try
-            archive.add("[Content_Types].xml", contentTypes(self.count()))
+            archive.add("[Content_Types].xml", contentTypes(self.count(), notedPages))
             archive.add("_rels/.rels", relationships(relationship(1, "officeDocument", "ppt/presentation.xml")))
             archive.add("ppt/theme/theme1.xml", themePart())
             archive.add("ppt/slideMasters/slideMaster1.xml", masterPart())
@@ -53,13 +55,28 @@ export class Presentation
                     refs.push(relationship(j + 2, "image", "../" + path))
                     j += 1
                 end
+                if slide.notes() != ""
+                    string notesName = "notesSlide" + string(i + 1) + ".xml"
+                    refs.push(relationship(j + 2, "notesSlide", "../notesSlides/" + notesName))
+                    archive.add("ppt/notesSlides/" + notesName, slide.notesXML())
+                    string back = relationship(1, "notesMaster", "../notesMasters/notesMaster1.xml") + relationship(2, "slide", "../slides/" + fileName)
+                    archive.add("ppt/notesSlides/_rels/" + notesName + ".rels", relationships(back))
+                end
                 archive.add("ppt/slides/_rels/" + fileName + ".rels", relationships(string.join(refs, "")))
                 links.push(relationship(i + 2, "slide", "slides/slide" + string(i + 1) + ".xml"))
                 ids.push("<p:sldId id='" + string(256 + i) + "' r:id='rId" + string(i + 2) + "'/>")
             end
+            string notesList = ""
+            if notedPages.length > 0
+                int rel = self.count() + 2
+                links.push(relationship(rel, "notesMaster", "notesMasters/notesMaster1.xml"))
+                notesList = "<p:notesMasterIdLst><p:notesMasterId r:id='rId" + string(rel) + "'/></p:notesMasterIdLst>"
+                archive.add("ppt/notesMasters/notesMaster1.xml", notesMasterPart(self.width, self.height))
+                archive.add("ppt/notesMasters/_rels/notesMaster1.xml.rels", relationships(relationship(1, "theme", "../theme/theme1.xml")))
+            end
             archive.add("ppt/_rels/presentation.xml.rels", relationships(string.join(links, "")))
             string xml = "<p:presentation" + namespaces() + "><p:sldMasterIdLst><p:sldMasterId id='2147483648' r:id='rId1'/></p:sldMasterIdLst>"
-            xml = xml + "<p:sldIdLst>" + string.join(ids, "") + "</p:sldIdLst><p:sldSz cx='" + string(self.width * 12700) + "' cy='" + string(self.height * 12700) + "'/>"
+            xml = xml + notesList + "<p:sldIdLst>" + string.join(ids, "") + "</p:sldIdLst><p:sldSz cx='" + string(self.width * 12700) + "' cy='" + string(self.height * 12700) + "'/>"
             archive.add("ppt/presentation.xml", xml + "<p:notesSz cx='6858000' cy='9144000'/></p:presentation>")
             return archive.finish().toBytes()
         finally

@@ -1,0 +1,16 @@
+import pptx
+
+func main(...) as int
+    auto deck = pptx.Presentation()
+    auto first = deck.addSlide("F3F7F5")
+    first.addText("秋茶交接会", 54, 140, 840, 68, 40, "125342", true)
+    first.setNotes("先核对产地与采收日期。\n\n请分拣员确认 <一号> & <二号> 批次。")
+    auto second = deck.addSlide()
+    second.addText("分拣明细", 54, 60, 840, 56, 32)
+    second.addTable([["产地", "鲜叶（公斤）"], ["北坡", "120"], ["溪畔", "85"]], 54, 150, 852, 236)
+    auto last = deck.addSlide()
+    last.addText("共计 205 公斤", 54, 180, 840, 80, 40, "125342", true)
+    last.setNotes("请仓管复核总重量。\r\n签收后留存单据。")
+    deck.save(string(arg[1]))
+    return 0
+end

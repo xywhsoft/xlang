@@ -18,6 +18,7 @@ import pptx
 from lxml import etree
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import PP_ALIGN
+from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 
 from check_ml_extlibs import (PLATFORM, ROOT, XL, archive_package, compiler_identity, download,
                               sha, tree, verify)
@@ -182,6 +183,63 @@ def inspect_tables(path, validators):
     return {"sha256": sha(path), "slides": 1, "validatedXmlParts": count, "editableTables": 2, "cells": 12}
 
 
+def inspect_notes(path, validators, example):
+    count = check_parts(path, validators)
+    deck = pptx.Presentation(path)
+    expected = (["先核对产地与采收日期。\n\n请分拣员确认 <一号> & <二号> 批次。", None,
+                 "请仓管复核总重量。\n签收后留存单据。"] if example else
+                [None, "\n  中文 ☕ & <标签> '甲' \"乙\"  \n中间\t两列\n", None])
+    if len(deck.slides) != 3 or count != 8 + sum(text is not None for text in expected):
+        raise ValueError("Unexpected slide or notes count")
+    if example:
+        if deck.slides[1].shapes[1].table.cell(2, 1).text != "85":
+            raise ValueError("Lost the table between two annotated slides")
+    else:
+        cleared = Path(str(path) + ".cleared.pptx")
+        if check_parts(cleared, validators) != 5 or pptx.Presentation(cleared).slides[0].has_notes_slide:
+            raise ValueError("Clearing the last note should remove all notes parts")
+        pics = deck.slides[1].shapes
+        if len(pics) != 2 or any(pic.image.blob != sample_png() for pic in pics):
+            raise ValueError("Notes relationship collided with image")
+    master = deck.part.part_related_by(RT.NOTES_MASTER)
+    master_xml = etree.fromstring(master.blob)
+    ns = {"p": "http://schemas.openxmlformats.org/presentationml/2006/main",
+          "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+          "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
+    rid, = etree.fromstring(deck.part.blob).xpath("//p:notesMasterId/@r:id", namespaces=ns)
+    if deck.part.related_part(rid) is not master or master.part_related_by(RT.THEME) is None:
+        raise ValueError("Unlinked notes master or theme")
+    image, body = master_xml.xpath("//p:sp/p:spPr/a:xfrm", namespaces=ns)
+    iw, ih = (int(image[1].get(k)) for k in ("cx", "cy"))
+    if abs(iw * deck.slide_height - ih * deck.slide_width) >= 12700 * max(deck.slide_width, deck.slide_height):
+        raise ValueError("Distorted notes preview")
+    if int(image[0].get("y")) + ih > int(body[0].get("y")):
+        raise ValueError("Notes overlap the slide thumbnail")
+    for slide, text in zip(deck.slides, expected):
+        if slide.has_notes_slide != (text is not None):
+            raise ValueError("Notes attached to incorrect slide")
+        if text is None:
+            continue
+        notes = slide.notes_slide
+        if notes.part.part_related_by(RT.SLIDE) is not slide.part or notes.part.part_related_by(RT.NOTES_MASTER) is not master:
+            raise ValueError("Incorrect slide or master back-reference")
+        if notes.notes_text_frame.text != text or len(notes.notes_text_frame.paragraphs) != len(text.split("\n")):
+            raise ValueError(f"Notes changed: {notes.notes_text_frame.text!r}")
+        visible = etree.fromstring(slide.part.blob).xpath("//a:t/text()", namespaces=ns)
+        if any(line and line in visible for line in text.splitlines()):
+            raise ValueError("Speaker notes appeared on the slide")
+        notes.notes_text_frame.text += "\n已核对"
+    stream = io.BytesIO()
+    deck.save(stream)
+    stream.seek(0)
+    edited = pptx.Presentation(stream)
+    texts = [s.notes_slide.notes_text_frame.text if s.has_notes_slide else None for s in edited.slides]
+    if texts != [text + "\n已核对" if text else None for text in expected]:
+        raise ValueError("Notes could not be edited independently")
+    return {"sha256": sha(path), "slides": 3, "validatedXmlParts": count,
+            "editableNotesOnPages": [i for i, text in enumerate(expected, 1) if text]}
+
+
 def runtime_identity():
     results = {}
     for name in ("zip", "_libzip", "_zlib"):
@@ -202,9 +260,9 @@ def exercise(work, package, validators):
     outputs = {}
 
     def prepare(case, source):
-        if source.name not in ("harvest.xl", "roundtrip.xl", "table.xl"):
+        if source.name not in ("harvest.xl", "roundtrip.xl", "table.xl", "briefing.xl", "notes.xl"):
             return []
-        example = source.name != "roundtrip.xl"
+        example = source.name not in ("roundtrip.xl", "notes.xl")
         if not example:
             (case / "sample.png").write_bytes(sample_png())
 
@@ -215,10 +273,17 @@ def exercise(work, package, validators):
         return arguments
 
     tests = verify(package, None, work, prepare=prepare)
-    if len(outputs) != 6:
+    if len(outputs) != 10:
         raise ValueError("Missing JIT or AOT outputs")
-    return tests, {key: inspect_tables(p, validators) if key.startswith("table.xl/") else inspect(p, validators, ex)
-                   for key, (p, ex) in outputs.items()}
+    records = {}
+    for key, (path, example) in outputs.items():
+        if key.startswith("table.xl/"):
+            records[key] = inspect_tables(path, validators)
+        elif key.startswith(("briefing.xl/", "notes.xl/")):
+            records[key] = inspect_notes(path, validators, example)
+        else:
+            records[key] = inspect(path, validators, example)
+    return tests, records
 
 
 def main():
@@ -253,6 +318,7 @@ def main():
         "checks": ["check", "JIT", "AOT", "ZIP integrity, part reachability, XML schema and relationship references",
                    "independent readback of Unicode paragraphs, colors, font, geometry, positions and image bytes",
                    "editable DrawingML tables, header and cell styles, exact grid dimensions and independent editing",
+                   "editable notes, sparse pages, slide and master relationships, clearing notes, portrait preview",
                    "invalid content and bounds, default overwrite prevention and explicit replacement"],
     }
     if args.verify_rebuild:

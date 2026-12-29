@@ -11,7 +11,7 @@ func contentType(string path, string kind) as string
     return "<Override PartName='/ppt/" + path + "' ContentType='application/vnd.openxmlformats-officedocument." + kind + "+xml'/>"
 end
 
-func contentTypes(int count) as string
+func contentTypes(int count, array<int> notedPages) as string
     array<string> parts = ["<Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'>",
         "<Default Extension='rels' ContentType='application/vnd.openxmlformats-package.relationships+xml'/>",
         "<Default Extension='xml' ContentType='application/xml'/>", "<Default Extension='png' ContentType='image/png'/>",
@@ -24,6 +24,12 @@ func contentTypes(int count) as string
         parts.push(contentType("slides/slide" + string(i) + ".xml", "presentationml.slide"))
         i += 1
     end
+    if notedPages.length > 0
+        parts.push(contentType("notesMasters/notesMaster1.xml", "presentationml.notesMaster"))
+        for page in notedPages
+            parts.push(contentType("notesSlides/notesSlide" + string(page) + ".xml", "presentationml.notesSlide"))
+        end
+    end
     return string.join(parts, "") + "</Types>"
 end
 
@@ -35,9 +41,13 @@ func shapeTree(string shapes) as string
     return "<p:spTree><p:nvGrpSpPr><p:cNvPr id='1' name=''/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>" + shapes + "</p:spTree>"
 end
 
+func colorMap() as string
+    return "<p:clrMap bg1='lt1' tx1='dk1' bg2='lt2' tx2='dk2' accent1='accent1' accent2='accent2' accent3='accent3' accent4='accent4' accent5='accent5' accent6='accent6' hlink='hlink' folHlink='folHlink'/>"
+end
+
 func masterPart() as string
     string xml = "<p:sldMaster" + namespaces() + "><p:cSld>" + shapeTree("") + "</p:cSld>"
-    xml = xml + "<p:clrMap bg1='lt1' tx1='dk1' bg2='lt2' tx2='dk2' accent1='accent1' accent2='accent2' accent3='accent3' accent4='accent4' accent5='accent5' accent6='accent6' hlink='hlink' folHlink='folHlink'/>"
+    xml = xml + colorMap()
     return xml + "<p:sldLayoutIdLst><p:sldLayoutId id='2147483649' r:id='rId1'/></p:sldLayoutIdLst></p:sldMaster>"
 end
 
@@ -60,4 +70,39 @@ func themePart() as string
     string effect = "<a:effectStyle><a:effectLst/></a:effectStyle>"
     xml = xml + "<a:fmtScheme name='Default'><a:fillStyleLst>" + fill + fill + fill + "</a:fillStyleLst><a:lnStyleLst>" + stroke + stroke + stroke + "</a:lnStyleLst>"
     return xml + "<a:effectStyleLst>" + effect + effect + effect + "</a:effectStyleLst><a:bgFillStyleLst>" + fill + fill + fill + "</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>"
+end
+
+// 备注页按索引继承母版中幻灯片缩略图与备注正文的位置。
+func notesPlaceholder(int id, string kind, string properties, string body="") as string
+    string key = string(id)
+    string nv = "<p:cNvPr id='" + key + "' name='" + kind + "'/><p:cNvSpPr><a:spLocks noGrp='1'/></p:cNvSpPr>"
+    nv = nv + "<p:nvPr><p:ph type='" + kind + "' idx='" + key + "'/></p:nvPr>"
+    return "<p:sp><p:nvSpPr>" + nv + "</p:nvSpPr><p:spPr>" + properties + "</p:spPr>" + body + "</p:sp>"
+end
+
+func notesArea(int x, int y, int width, int height) as string
+    string offset = "<a:off x='" + string(x * 12700) + "' y='" + string(y * 12700) + "'/>"
+    string bounds = "<a:ext cx='" + string(width * 12700) + "' cy='" + string(height * 12700) + "'/>"
+    return "<a:xfrm>" + offset + bounds + "</a:xfrm>" + geometry("rect")
+end
+
+func notesMasterPart(int width, int height) as string
+    // 540 × 720 磅的备注纸，缩略图在上方区域等比居中。
+    int w = 432
+    int h = 252
+    if width * h > height * w
+        h = int(height * w / width)
+    else
+        w = int(width * h / height)
+    end
+    string image = notesArea(int((540 - w) / 2), int((360 - h) / 2), w, h)
+    string shapes = notesPlaceholder(2, "sldImg", image) + notesPlaceholder(3, "body", notesArea(54, 342, 432, 324))
+    string xml = "<p:notesMaster" + namespaces() + "><p:cSld>" + shapeTree(shapes) + "</p:cSld>" + colorMap()
+    return xml + "<p:notesStyle><a:lvl1pPr><a:defRPr sz='1200'/></a:lvl1pPr></p:notesStyle></p:notesMaster>"
+end
+
+func notesPart(string body) as string
+    string shapes = notesPlaceholder(2, "sldImg", "") + notesPlaceholder(3, "body", "", body)
+    string xml = "<p:notes" + namespaces() + "><p:cSld>" + shapeTree(shapes) + "</p:cSld>"
+    return xml + "<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>"
 end

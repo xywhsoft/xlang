@@ -1,6 +1,13 @@
-func xmlText(string value) as string
+func xmlText(string value, bool multiline=false) as string
     if string.byteLen(value) > 1048576 or value.contains("￾") or value.contains("￿") then throw ValueError "Invalid XML text" end
+    int count = 1
+    int previous = 0
     for c in string.bytes(value)
+        if multiline and (c == 13 or (c == 10 and previous != 13))
+            count += 1
+            if count > 1000 then throw ValueError "Too many text paragraphs" end
+        end
+        previous = c
         if c < 32 and c != 9 and c != 10 and c != 13 then throw ValueError "Invalid XML control character" end
     end
     string text = string.replace(value, "&", "&amp;")
@@ -40,9 +47,8 @@ func paragraphs(string text, string font, int size, string color, bool bold, str
     string style = "<a:rPr lang='zh-CN' sz='" + string(size * 100) + "'"
     if bold then style = style + " b='1'" end
     style = style + ">" + solid(color) + "<a:latin typeface='" + typeface + "'/><a:ea typeface='" + typeface + "'/></a:rPr>"
-    string cleaned = string.replace(string.replace(xmlText(text), "\r\n", "\n"), "\r", "\n")
+    string cleaned = string.replace(string.replace(xmlText(text, true), "\r\n", "\n"), "\r", "\n")
     auto lines = string.split(cleaned, "\n")
-    if lines.length > 1000 then throw ValueError "Too many text paragraphs" end
     array<string> result = ["<p:txBody><a:bodyPr wrap='square' lIns='0' tIns='0' rIns='0' bIns='0' anchor='t'><a:noAutofit/></a:bodyPr><a:lstStyle/>"]
     if cell then result[0] = "<a:txBody><a:bodyPr/><a:lstStyle/>" end
     for line in lines
@@ -79,6 +85,8 @@ export class Slide
     private array<string> shapes = []
     private array<bytes> pictures = []
     private int used = 0
+    private string speakerNotes = ""
+    private string notesPartXML = ""
 
     create(int width, int height, string background)
         self.width = width
@@ -197,6 +205,29 @@ export class Slide
         xml = xml + "<p:blipFill><a:blip r:embed='rId" + rel + "'/><a:stretch><a:fillRect/></a:stretch></p:blipFill>"
         self.appendShape(xml + "<p:spPr>" + self.transform(x, y, width, height) + geometry("rect") + "</p:spPr></p:pic>", image.length)
         self.pictures.push(image)
+    end
+
+    // 先完成校验和编码，再替换旧备注并更新页面预算。
+    func setNotes(string text)
+        string xml = ""
+        string cleaned = ""
+        if text != ""
+            xml = notesPart(paragraphs(text, "Microsoft YaHei", 12, "182835", false, "left"))
+            cleaned = string.replace(string.replace(text, "\r\n", "\n"), "\r", "\n")
+        end
+        int updated = self.used - string.byteLen(self.notesPartXML) + string.byteLen(xml)
+        if updated > 33554432 then throw ValueError "Slide exceeds size limit" end
+        self.used = updated
+        self.speakerNotes = cleaned
+        self.notesPartXML = xml
+    end
+
+    func notes() as string
+        return self.speakerNotes
+    end
+
+    func notesXML() as string
+        return self.notesPartXML
     end
 
     func payloadSize() as int
