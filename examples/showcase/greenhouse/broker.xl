@@ -1,6 +1,16 @@
 import xmqtt as mqtt
 import "./topics.xl" as topics
 
+// 当前 xmqtt 便捷解码器未暴露 UNSUBSCRIBE。单独处理它的两字节内剩余长度。
+func unsubscribeSize(bytes data) as int
+    int size = int(data[1])
+    if size<128 then return 2+size end
+    if data.length<3 then return 0 end
+    int high = int(data[2])
+    if high==0 or high>=128 then throw ValueError "invalid remaining length" end
+    return 3+size-128+high*128
+end
+
 class Device
     TcpStream peer
     string name = ""
@@ -10,6 +20,7 @@ class Device
     Buffer pending = Buffer()
     int size = 0
     bool active = true
+    bool unsub = false
 
     create(TcpStream peer)
         self.peer = peer
@@ -43,6 +54,38 @@ class Device
         for row in store.selectTopics(granted)
             self.send(mqtt.publishFrame(0,string(row["topic"]),string(row["value"]),0,true))
         end
+    end
+
+    // 完整解析所有过滤器后统一移除。其他覆盖同一主题的订阅仍有效。
+    func unsubscribe(bytes data)
+        int pos = 2
+        if int(data[1])>=128 then pos = 3 end
+        if self.name=="" or pos+2>=data.length then throw ValueError "missing unsubscribe id" end
+        int id = int(data[pos])*256+int(data[pos+1])
+        if id==0 then throw ValueError "zero packet id" end
+        pos += 2
+        array<string> removed = []
+        while pos<data.length
+            if pos+2>data.length or removed.length>=16 then throw ValueError "invalid filter list" end
+            int size = int(data[pos])*256+int(data[pos+1])
+            pos += 2
+            if size==0 or pos+size>data.length then throw ValueError "truncated filter" end
+            auto chunk = Buffer()
+            assert NetBytes(data).appendTo(chunk,size=size,offset=pos)==size
+            string filter = encoding.decodeUtf8(chunk.toBytes())
+            if not topics.accepts(filter,true) then throw ValueError "invalid filter" end
+            removed.push(filter)
+            pos += size
+        end
+        array<string> keep = []
+        for filter in self.filters
+            if not (filter in removed) then keep.push(filter) end
+        end
+        self.filters = keep
+        auto ack = Buffer()
+        assert ack.appendByte(176) and ack.appendByte(2)
+        assert ack.appendByte(int(id/256)) and ack.appendByte(id%256)
+        self.send(ack)
     end
 
     func forward(string topic, string value)
@@ -119,14 +162,24 @@ class House
         if block.length==0 then sender.active = false end
         for i in range(block.length)
             assert sender.pending.appendByte(int(block[i]))
-            if sender.size==0 and sender.pending.length>=2 then sender.size = mqtt.frameSize(sender.pending) end
+            if sender.pending.length==1 then sender.unsub = int(block[i])==162 end
+            if sender.size==0 and sender.pending.length>=2 then
+                if sender.unsub then
+                    sender.size = unsubscribeSize(sender.pending.toBytes())
+                else
+                    sender.size = mqtt.frameSize(sender.pending)
+                end
+            end
             if sender.size>4096 or sender.pending.length>4096 then throw ValueError "packet too large" end
             if sender.size!=0 and sender.pending.length==sender.size then
-                var data = mqtt.parseFrame(sender.pending)
+                if sender.unsub then
+                    sender.unsubscribe(sender.pending.toBytes())
+                else
+                    self.processPacket(sender,mqtt.parseFrame(sender.pending))
+                end
                 sender.pending.clear()
                 sender.size = 0
                 sender.last = time.monotonic()
-                self.processPacket(sender,data)
                 if not sender.active then return end
             end
         end

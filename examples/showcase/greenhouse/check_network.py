@@ -69,6 +69,24 @@ def test(exe,work):
             assert frame(screen)==packet(0x30,field(topic)+b"215")
             screen.sendall(packet(0xc0))
             assert frame(screen)==packet(0xd0)  # two matching filters, one publication
+            cancel = packet(0xa2,word(305)+field(b"house/+/temp"))
+            screen.sendall(cancel[:3])
+            screen.sendall(cancel[3:])
+            assert frame(screen)==packet(0xb0,word(305))
+            sensor.sendall(packet(0x30,field(topic)+b"216"))
+            assert frame(screen)==packet(0x30,field(topic)+b"216")  # still matches north/#
+            screen.sendall(packet(0xa2,word(306)+field(b"house/north/#")+field(topic)))
+            assert frame(screen)==packet(0xb0,word(306))
+            sensor.sendall(packet(0x32,field(topic)+word(44)+b"217"))
+            assert frame(sensor)==packet(0x40,word(44))
+            screen.sendall(packet(0xc0))
+            assert frame(screen)==packet(0xd0)
+            assert subscribe(screen,topic)==packet(0x90,word(301)+bytes(1))
+            assert frame(screen)==packet(0x31,field(topic)+b"215")
+            with connect(port,b"invalid") as invalid:
+                invalid.sendall(packet(0xa2,word(0)+field(topic)))
+                assert invalid.recv(1)==b""
+            print("unsubscribe OK",flush=True)
             with connect(port,b"late") as late:
                 assert subscribe(late,b"outside/#")==packet(0x90,word(301)+b"\x80")
                 assert subscribe(late,b"house/#")==packet(0x90,word(301)+b"\0")
