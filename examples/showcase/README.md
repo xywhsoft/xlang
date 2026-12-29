@@ -15,6 +15,27 @@
 | 09 | [同页 · 实时协作看板](board/README.md) | 用两个窗口同步分配、推进和完成卡片，验证旧版本冲突与持久化 | Windows x64 与 Chrome 已验收 |
 | 10 | [拾影 · 本地图像整理](photodesk/README.md) | 离线对照副本和近似图，勾选后导出原图，保留源目录 | Windows x64 与 Chrome 已验收 |
 | 11 | [纸舟 · 离线文档发布](press/README.md) | 检查 Markdown 章节和链接，发布单文件手册，全文搜索、翻页和打印 | Windows x64 与 Chrome 已验收 |
+| 12 | [留席 · 阅览室预约服务](seat/README.md) | 用两个窗口预约同一座位，核对冲突、重复提交、取消与持久化 | Windows x64 与 Chrome 已验收 |
+| 13 | [接力 · TCP 任务队列](dispatch/README.md) | 多客户端长连接派发任务，断线重投、确认并重启读取回执 | Windows x64 独立程序已验收 |
+| 14 | [雨尺 · UDP 多站雨量采集](weatherhub/README.md) | 多发送端采集、去重、识别缺测、滚动统计和重启恢复 | Windows x64 独立程序已验收 |
+
+## 第三期 · 网络服务
+
+[网络服务学习路线](NETWORK.md)列出七个本机服务的端口、协议、关键源码和实验步骤。从标准库开始可选雨尺与接力，从 xs 与 xweb 开始可选留席与沿岸。所有监听地址都限于本机。
+
+| 已有项目 | 本期改进 |
+| --- | --- |
+| 表镜 | 分批导出筛选后的 JSON Lines，保留列序与前导零 |
+| 沿岸 | 按编号读取公开文章 JSON，区分未发布、改稿和下架 |
+| 墨页 | 取回上次提问及所附摘录，保护草稿，等待手动重发 |
+| 签收簿 | 按复核原因汇总，点击原始行号定位明细 |
+| 月笺 | 按剩余天数计算每天可用金额，包含闰日和跨年边界 |
+| 脉冲台 | 显示每个探针最长的连续高低电平样本数 |
+| 潮灯邮路 | 连续撤销与重做，改道后清空旧航步 |
+| 工尺 | inventory 核对遗漏、重复登记及缺失源码 |
+| 同页 | 以一条 WebSocket 消息领取待办，核对版本并广播 |
+| 拾影 | 本机 HTTP 选片预览，限定只读页面和编号缩略图 |
+| 纸舟 | HTTP 手册预览、HEAD 与 ETag 条件请求 |
 
 ## 第二期验收
 
@@ -57,7 +78,7 @@ if ($LASTEXITCODE -ne 0) { throw "XLens build failed" }
 
 沿岸、墨页和签收簿需要各自的依赖。月笺、脉冲台和潮灯邮路的构建脚本还会准备字体、器件或游戏素材。启动命令和数据位置见上表的项目链接。
 
-## 新应用快速上手
+## 第二期新应用快速上手
 
 在仓库根目录运行同页，在两个窗口打开控制台打印的本机网址。新建一张卡片并在另一个窗口推进它。按 Ctrl+C 停止，工作文件保留在 $work 目录。拾影和纸舟可在另一个 PowerShell 窗口单独运行。
 
@@ -108,13 +129,15 @@ foreach ($app in "photodesk","press") {
 $py = ".\release\win_x64\toolchains\apk\python\python.exe"
 $verify = ".\examples\showcase\verify.py"
 & $py -I -B -X utf8 $verify --only dbdesk xlens
-# 仅验证本期新应用
-& $py -I -B -X utf8 $verify --only board photodesk press
+# 仅验证第三期三个新应用
+& $py -I -B -X utf8 $verify --only seat dispatch weatherhub
+# 验证全部七个本机网络服务
+& $py -I -B -X utf8 $verify --network
 ~~~
 
 全部工程还要准备以下本机依赖，脚本不会安装软件或下载模型。
 
-- 按[沿岸说明](journal/README.md)准备课程锁定的包。需要 Node.js、Playwright 模块和本机 Chrome 或 Edge。浏览器路径可通过 XCDP_BROWSER 指定，模块路径通过 --playwright 指定。
+- 留席和沿岸均需按[沿岸说明](journal/README.md)准备课程锁定的包。需要 Node.js、Playwright 模块和本机 Chrome 或 Edge。浏览器路径可通过 XCDP_BROWSER 指定，模块路径通过 --playwright 指定。
 - 同页、拾影和纸舟的浏览器回归也需要 Node.js、Playwright 和 Chrome 或 Edge。使用预览成品时无需 Node.js。拾影需要 SDK 中的 stb_image、stb_image_resize2、stb_image_write 和 imagehash。纸舟需要 md4c。
 - 按[签收簿说明](office/README.md)设置 OFFICE_PYTHON，指向已安装 pypdf 的解释器。另需 SDK 中的 RapidOCR 模型与 xbot.web。
 - 月笺使用 gcc.exe 编译隔离剪贴板测试，并使用 SDK 中的 Android 工具链。默认重新生成调试 APK。也可以传入 --apk 和已有 APK 的路径，检查指定包。
@@ -130,4 +153,4 @@ $apk = Get-ChildItem .\build\showcase\ledger\Yuejian-*.apk | Sort-Object LastWri
 & $py -I -B -X utf8 $verify --only ledger --apk $apk.FullName
 ~~~
 
-退出码 0 代表选中项目都通过。终端首尾会显示系统临时目录下的 `xlang-showcase-<随机编号>.json` 路径。文件记录每个步骤的退出码、预期标记、缺失标记、耗时与输入文件摘要。脚本比较每项测试前后的源码摘要和整轮执行前后的 xl.exe、xlc.dll、xlangs.exe 摘要，发现变化会判定失败。sameDemo2Inputs 表示所用游戏依赖是否与验收清单一致。androidDeviceTested 固定为 false，设备复测另按[月笺步骤](ledger/README.md)进行。签收簿还会逐行比对复核工作簿和 JSON 报告，检查完毕即清理本轮样单。
+退出码 0 代表选中项目都通过。终端首尾会显示系统临时目录下的 `xlang-showcase-<随机编号>.json` 路径。文件记录每个步骤的退出码、预期标记、缺失标记、耗时与输入文件摘要。selected 列出本轮选中工程，runnerStable 表示验收脚本前后是否一致。脚本比较每项测试前后的源码摘要和整轮执行前后的 xl.exe、xlc.dll、xlangs.exe 摘要，发现变化会判定失败。sameDemo2Inputs 表示所用游戏依赖是否与验收清单一致。androidDeviceTested 固定为 false，设备复测另按[月笺步骤](ledger/README.md)进行。签收簿还会逐行比对复核工作簿和 JSON 报告，检查完毕即清理本轮样单。

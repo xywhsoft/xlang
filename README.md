@@ -6,7 +6,7 @@
 
 [Learn xlang with runnable examples](examples/learn/README.md) (Chinese).
 
-Explore [eleven xlang applications](examples/showcase/README.md) with build instructions and tests. The latest examples include a real-time WebSocket board, a local photo organizer, and a single-file Markdown publisher.
+Explore [fourteen xlang applications](examples/showcase/README.md) with build instructions and tests. The [local network service guide](examples/showcase/NETWORK.md) covers HTTP reservations, WebSocket collaboration, a TCP task queue, UDP rainfall reports, and other working examples.
 
 Use [Clang cross compilation](docs/clang-targets.md) for Windows x64, Linux x64 and Android ARM64. Run `xl sdk list` to inspect local toolchains.
 
