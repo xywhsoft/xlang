@@ -1,0 +1,90 @@
+import ncnn
+
+func reject(ncnn.Model model, dict<ncnn.Input> inputs, array<string>? outputs=null)
+    try
+        model.inferMany(inputs, outputs)
+        assert false, "invalid input or output selection"
+    catch ValueError caught
+    end
+end
+
+func main(...) as int
+    auto model = ncnn.Model("7767517\n6 8\nInput left 0 1 lhs 0=3 1=1 2=2\nInput right 0 1 rhs 0=3 1=1 2=2\nSplit split_a 1 2 lhs la lb\nSplit split_b 1 2 rhs ra rb\nBinaryOp add 2 1 la ra sum 0=0\nBinaryOp subtract 2 1 lb rb delta 0=1\n")
+    auto names = model.inputNames()
+    assert names.length == 2 and names[0] == "lhs" and names[1] == "rhs"
+    assert model.inputName() == "lhs" and model.inputName(1) == "rhs"
+    for i in [-1, 2, 4294967296]
+        try
+            model.inputName(i)
+            assert false, "bad input index"
+        catch ValueError caught
+        end
+    end
+    array<float> x = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
+    auto a = ncnn.Input(x, 3, 1, 2)
+    auto wrong = ncnn.Input(x, 2, 1, 3)
+    reject(model, {"lhs": a})
+    reject(model, {"lhs": a, "invalid": a})
+    reject(model, {"lhs": a, "rhs": wrong})
+    reject(model, {"lhs": a, "rhs": a}, [])
+    reject(model, {"lhs": a, "rhs": a}, ["sum", "sum"])
+    reject(model, {"lhs": a, "rhs": a}, ["sum", "la"])
+    try
+        model.infer(x, 3, 1, 2, "sum")
+        assert false, "single-input API"
+    catch ValueError caught
+    end
+    try
+        ncnn.Input(b"short", 1)
+        assert false, "byte length"
+    catch ValueError caught
+    end
+    try
+        ncnn.Input(x, 2, 1, 2)
+        assert false, "element count"
+    catch ValueError caught
+    end
+    try
+        ncnn.Input([1.0e40], 1)
+        assert false, "outside float32"
+    catch ValueError caught
+    end
+    auto invalid = ncnn.Input(b"\x00\x00\x80\x7f" + b"12345678901234567890", 3, 1, 2)
+    reject(model, {"lhs": a, "rhs": invalid})
+
+    auto data = Buffer()
+    for step in range(32)
+        array<float> left = []
+        array<float> right = []
+        for i in range(6)
+            left.push(float((i * 7 + step * 5) % 41 - 20) / 4.0)
+            right.push(float((i * 13 + step * 3) % 37 - 18) / 8.0)
+        end
+        auto first = ncnn.Input(left, 3, 1, 2)
+        auto second = ncnn.Input(right, 3, 1, 2)
+        auto pair = model.inferMany({"rhs": second, "lhs": first})
+        assert pair.length == 2 and pair["sum"].channels() == 2 and pair["delta"].count() == 6
+        auto packed = pair["sum"].bytesF32()
+        assert packed.length == 24 and data.append(packed) and data.append(pair["delta"].bytesF32())
+        pair["sum"].close()
+        pair["delta"].close()
+        auto restored = model.inferMany({"lhs": ncnn.Input(packed, 3, 1, 2), "rhs": first}, ["delta"])
+        assert restored.length == 1
+        for i in range(6)
+            assert restored["delta"].value(i) == right[i]
+        end
+        restored["delta"].close()
+    end
+    auto last = model.inferMany({"lhs": a, "rhs": a})
+    model.close()
+    assert last["sum"].value(5) == 10.0 and last["delta"].value(3) == 0.0
+    last["sum"].close()
+    last["delta"].close()
+    try
+        model.inferMany({"lhs": a, "rhs": a})
+        assert false, "closed model"
+    catch RuntimeError caught
+    end
+    assert file.writeBytesAtomic(string(arg[1]), data.toBytes())
+    return 0
+end

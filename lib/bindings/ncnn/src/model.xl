@@ -6,6 +6,18 @@ extern "xl_ncnn_output*" class _Output @header("xl_ncnn.h") @lifetime("caller")
     native point handle
 end
 
+extern "xl_ncnn_request*" class _Request @header("xl_ncnn.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_ncnn_inputs" @header("xl_ncnn.h") @no_raise func _inputCount(_Model model) as c_int
+extern "xl_ncnn_input_at" @header("xl_ncnn.h") @no_raise func _inputAt(_Model model, c_int index) as string
+extern "xl_ncnn_begin" @header("xl_ncnn.h") @no_raise func _begin(_Model model) as _Request?
+extern "xl_ncnn_put" @header("xl_ncnn.h") @no_raise @c_span(2,"const char*","size_t") func _putBytes(_Request request, string name, bytes data, c_int width, c_int height, c_int channels) as c_int
+extern "xl_ncnn_put_values" @header("xl_ncnn.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const float*","value") func _putValues(_Request request, string name, array<c_float> data, int count, c_int width, c_int height, c_int channels) as c_int
+extern "xl_ncnn_get" @header("xl_ncnn.h") @no_raise func _get(_Request request, string output) as _Output?
+extern "xl_ncnn_end" @header("xl_ncnn.h") @no_raise func _end(_Request? request)
+
 extern "xl_ncnn_load" @header("xl_ncnn.h") @no_raise @c_span(1,"const char*","size_t") func _load(string param, bytes weights) as _Model?
 extern "xl_ncnn_close" @header("xl_ncnn.h") @no_raise func _close(_Model? model)
 extern "xl_ncnn_input" @header("xl_ncnn.h") @no_raise func _input(_Model model) as string
@@ -84,6 +96,68 @@ export class Output
     end
 end
 
+func elementCount(int width, int height, int channels) as int
+    if width < 1 or width > 16777216 or height < 0 or channels < 0 or (height == 0 and channels > 0)
+        throw ValueError "Invalid input dimensions"
+    end
+    int count = width
+    for extent in [height, channels]
+        if extent > 0
+            if extent > 16777216 / count then throw ValueError "ncnn input too large" end
+            count *= extent
+        end
+    end
+    return count
+end
+
+func packValues(array<float> values) as array<c_float>
+    array<c_float> data = []
+    for value in values
+        if not math.isFinite(value) or math.abs(value) > 3.4028234663852886e38 then throw ValueError "Expected finite float32 input" end
+        data.push(c_float(value))
+    end
+    return data
+end
+
+// 浮点数组在构造时转换一次。紧凑的小端 F32 字节可以直接传给原生层。
+export class Input
+    private array<c_float> packed = []
+    private bytes raw = b""
+    private int width
+    private int height
+    private int channels
+
+    create(array<float> values, int width, int height=0, int channels=0)
+        if elementCount(width, height, channels) != values.length then throw ValueError "Wrong ncnn element count" end
+        self.width = width
+        self.height = height
+        self.channels = channels
+        self.packed = packValues(values)
+    end
+
+    create(bytes data, int width, int height=0, int channels=0)
+        if elementCount(width, height, channels) * 4 != data.length then throw ValueError "Wrong ncnn byte count" end
+        self.width = width
+        self.height = height
+        self.channels = channels
+        self.raw = data
+    end
+
+    func _supply(_Request request, string name) as bool
+        if self.raw.length > 0
+            return int(_putBytes(request, name, self.raw, c_int(self.width), c_int(self.height), c_int(self.channels))) != 0
+        end
+        return int(_putValues(request, name, self.packed, self.packed.length,
+            c_int(self.width), c_int(self.height), c_int(self.channels))) != 0
+    end
+end
+
+func closePartial(dict<Output> outputs)
+    for name, item in outputs
+        item.close()
+    end
+end
+
 export class Model
     private _Model? handle
 
@@ -92,7 +166,7 @@ export class Model
             throw ValueError "Invalid ncnn model data"
         end
         auto handle = _load(parameters, weights)
-        if handle == null then throw ValueError "Cannot load single-input ncnn model" end
+        if handle == null then throw ValueError "Cannot load ncnn model" end
         self.handle = handle
     end
 
@@ -112,8 +186,19 @@ export class Model
         return model
     end
 
-    func inputName() as string
-        return _input(self.checked())
+    func inputName(int index=0) as string
+        auto model = self.checked()
+        if index < 0 or index >= int(_inputCount(model)) then throw ValueError "Invalid ncnn input index" end
+        return _inputAt(model, c_int(index))
+    end
+
+    func inputNames() as array<string>
+        auto model = self.checked()
+        array<string> names = []
+        for i in range(int(_inputCount(model)))
+            names.push(_inputAt(model, c_int(i)))
+        end
+        return names
     end
 
     func outputNames() as array<string>
@@ -130,23 +215,51 @@ export class Model
 
     func infer(array<float> values, int width, int height=0, int channels=0, string output="") as Output
         auto model = self.checked()
-        if width < 1 or width > 16777216 or height < 0 or channels < 0 or (height == 0 and channels > 0)
-            throw ValueError "Invalid input dimensions"
+        if int(_inputCount(model)) != 1 then throw ValueError "Use inferMany for multiple inputs" end
+        int count = elementCount(width, height, channels)
+        if count != values.length or output.contains("\0") then throw ValueError "Invalid ncnn input or output name" end
+        return Output(_infer(model, packValues(values), count, c_int(width), c_int(height), c_int(channels), output))
+    end
+
+    // 同一批输出共用提取器，返回的每个 Output 独立持有结果。
+    func inferMany(dict<Input> inputs, array<string>? outputs=null) as dict<Output>
+        auto model = self.checked()
+        auto names = self.inputNames()
+        if inputs.length != names.length then throw ValueError "Expected all ncnn inputs" end
+        for name in names
+            if not inputs.contains(name) then throw ValueError "Missing ncnn input " + name end
         end
-        int count = width
-        for extent in [height, channels]
-            if extent > 0
-                if extent > 16777216 / count then throw ValueError "ncnn input too large" end
-                count *= extent
+        auto selected = self.outputNames()
+        if outputs != null
+            dict<int> available = {}
+            for name in selected
+                available[name] = 1
+            end
+            selected = outputs
+            if selected.length == 0 then throw ValueError "Expected ncnn output names" end
+            for name in selected
+                if not available.contains(name) then throw ValueError "Unknown or duplicate ncnn output " + name end
+                available.remove(name)
             end
         end
-        if count != values.length or output.contains("\0") then throw ValueError "Invalid ncnn input or output name" end
-        array<c_float> data = []
-        for value in values
-            if not math.isFinite(value) or math.abs(value) > 3.4028234663852886e38 then throw ValueError "Expected finite float32 input" end
-            data.push(c_float(value))
+
+        dict<Output> result = {}
+        auto request = _begin(model)
+        if request == null then throw RuntimeError "Unable to create ncnn extractor" end
+        bool complete = false
+        try
+            for name in names
+                if not inputs[name]._supply(request, name) then throw ValueError "Invalid ncnn tensor for " + name end
+            end
+            for name in selected
+                result[name] = Output(_get(request, name))
+            end
+            complete = true
+        finally
+            _end(request)
+            if not complete then closePartial(result) end
         end
-        return Output(_infer(model, data, count, c_int(width), c_int(height), c_int(channels), output))
+        return result
     end
 end
 

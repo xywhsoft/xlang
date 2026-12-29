@@ -37,7 +37,7 @@ def compile_ncnn(work, args):
         cmd += ["-G", "MinGW Makefiles"]
     for step in [cmd, ["cmake", "--build", "build", "--parallel", str(args.jobs)]]:
         with (work / "compile.log").open("ab") as log:
-            result = subprocess.run(step, cwd=work, stdout=log, stderr=subprocess.STDOUT, timeout=2700,
+            result = subprocess.run(step, cwd=work, stdout=log, stderr=subprocess.STDOUT, timeout=5400,
                                     env=dict(os.environ, SOURCE_DATE_EPOCH="946684800"))
         if result.returncode:
             raise RuntimeError(f"ncnn build failed. See {log.name}")
@@ -65,7 +65,7 @@ def link_package(work, cxx, archive):
              BINDING / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "ncnn", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "ncnn", "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/legacy.xl", "src/model.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -133,6 +133,20 @@ def compare(path):
     return {"values": len(actual), "maxAbsoluteError": max(errors), "sha256": sha(path)}
 
 
+def compare_pairs(path):
+    # The fractions are exact binary numbers. Include every element in both
+    # channels to detect a swapped input or ncnn's internal channel padding.
+    values = []
+    for step in range(32):
+        left = [((i * 7 + step * 5) % 41 - 20) / 4 for i in range(6)]
+        right = [((i * 13 + step * 3) % 37 - 18) / 8 for i in range(6)]
+        values.extend(a + b for a, b in zip(left, right))
+        values.extend(a - b for a, b in zip(left, right))
+    if path.read_bytes() != struct.pack(f"<{len(values)}f", *values):
+        raise ValueError(f"{path} differs from the paired sum and difference")
+    return {"values": len(values), "sha256": sha(path)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, required=True)
@@ -156,17 +170,19 @@ def main():
     if not 1 <= args.jobs <= 32:
         parser.error("Choose 1 to 32 compiler jobs")
     archive, package = build(work, args)
-    runs = []
+    runs = {}
 
     def prepare(case, source):
         if source.name == "inference.xl":
             write_model(case)
-            runs.append(case)
+        if source.name == "inference.xl" or (source.name == "multi.xl" and source.parent.name == "test"):
+            runs[source.stem] = case
             return lambda mode: [f"{mode}.bin"]
         return []
 
     tests = verify(package, package / "native" / LIBRARY, work, prepare=prepare)
-    case, = runs
+    case = runs["inference"]
+    pairs = {mode: compare_pairs(runs["multi"] / f"{mode}.bin") for mode in ("jit", "aot")}
     outputs = {mode: compare(case / f"{mode}.bin") for mode in ("jit", "aot")}
     report = {
         "name": "ncnn", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
@@ -177,9 +193,10 @@ def main():
         "cmake": command(["cmake", "--version"], work).splitlines()[0],
         "native": tree(package / "native"), "builders": builders,
         "reference": {"parameters": sha(case / "卷积.param"), "weights": sha(case / "卷积.bin"),
-                      "images": 24, "outputs": outputs},
+                      "images": 24, "outputs": outputs, "inputPairs": 32, "pairedOutputs": pairs},
         "checks": ["check", "JIT", "AOT", "ncnn CPU graph with generated param and float32 model files",
                    "convolution with two 3x3 channels, split, ReLU, dense classification, Softmax",
+                   "named inputs, shared extractor, exact two-channel addition and subtraction, compact F32 round trip",
                    "truncation, wrong dimensions and output names, failed calls, close and output lifetime"],
     }
     if args.verify_rebuild:

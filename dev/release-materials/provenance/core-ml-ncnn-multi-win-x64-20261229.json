@@ -1,0 +1,113 @@
+{
+  "name": "ncnn",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/pair.xl": "21b9f457662977d43769227deaa8fd4f4d0e78d7a148064981564426b61f0226",
+    "examples/probabilities.xl": "a66372d365903ac0eb8c7a3d494e35329fd0f2544b985be26924a06c5bf6df3d",
+    "include/xl_ncnn.h": "6ca79b8804f5b3cf06e6e493d7f0d42c442e4059a5a24ae04eefe0d14216aba0",
+    "native/binding.cc": "689a51d18f0fc9b2a219e0586583ee34c5347324710c537f42ab232f1af919d5",
+    "README.md": "2292462484e61c284f0d89a7d1c8c18a65b52de6795bf7e3d8f62778dae14875",
+    "src/legacy.xl": "e954fba18a8a9d084a288be62db5be39bdad1fc9b1ecdb448e7efea5a9783a0d",
+    "src/model.xl": "d34205a427e209921e2b46d886c318aa256a347968d0103d69753524c5e0c5c2",
+    "test/errors.xl": "7d6be603065299e56db4e02e28036535dfe293242f1de1757b5b65867ed769e5",
+    "test/inference.xl": "6bbaa7851ee0d5205951b2751687a28c3220d29a84493586281d47056bcec71d",
+    "test/multi.xl": "431059f56737aa4874d92b157eaa7d68edef1fe66632649dc7c8e5a1b3a9e750"
+  },
+  "tests": [
+    {
+      "source": "extlib_ncnn.xl",
+      "sha256": "5ce407049fd77a0f8e7c26921b03772bffe5b26102a608b9560338ab787808c1"
+    },
+    {
+      "source": "pair.xl",
+      "sha256": "21b9f457662977d43769227deaa8fd4f4d0e78d7a148064981564426b61f0226"
+    },
+    {
+      "source": "probabilities.xl",
+      "sha256": "a66372d365903ac0eb8c7a3d494e35329fd0f2544b985be26924a06c5bf6df3d"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "7d6be603065299e56db4e02e28036535dfe293242f1de1757b5b65867ed769e5"
+    },
+    {
+      "source": "inference.xl",
+      "sha256": "6bbaa7851ee0d5205951b2751687a28c3220d29a84493586281d47056bcec71d"
+    },
+    {
+      "source": "multi.xl",
+      "sha256": "431059f56737aa4874d92b157eaa7d68edef1fe66632649dc7c8e5a1b3a9e750"
+    },
+    {
+      "source": "01_follow_image_width.xl",
+      "sha256": "6990add484dae025c99a9da74fb017b829715e7218277146c7d393d14bedd172"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-ncnn-k9w32jds/ncnn-win_x64-303xybln/ncnn-win_x64.zip",
+  "archiveSha256": "3a9155a523de03e642d4b6eabba502291053fef5d56022cda3de04b198e229d9",
+  "upstream": {
+    "version": "20261020",
+    "sha256": "968d8d8e65ccadc803322f8238736176e0f9c929fcf484895f58a63e6b227127"
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "cxx": "g++ (GCC) 15.2.0",
+  "cmake": "cmake version 3.31.6",
+  "native": {
+    "xlang_ncnn.dll": "d010ec8c0f269e1fd0a1e1712c95bfa6a71437b43204d2fb143a028bb86449a4"
+  },
+  "builders": {
+    "check_ncnn_extlib.py": "873a7362c9ebc22dbfad40f675e2bff2e1d6bcaa2e42d45abce969694ced7a3b",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "reference": {
+    "parameters": "3f2f8fe9253d3df35f52bc994eb762f2cda45e8e923007b40f18334146cc6d4d",
+    "weights": "f61b5cf3bd4191ee3354760354e9fca71d5212bee5fe61f0f9173cca46f089f7",
+    "images": 24,
+    "outputs": {
+      "jit": {
+        "values": 504,
+        "maxAbsoluteError": 4.1563004593569985e-08,
+        "sha256": "3fed56f1718c4582c28645fe02f8a8b7bed66804b77198e1f6db0888253a4ebf"
+      },
+      "aot": {
+        "values": 504,
+        "maxAbsoluteError": 4.1563004593569985e-08,
+        "sha256": "3fed56f1718c4582c28645fe02f8a8b7bed66804b77198e1f6db0888253a4ebf"
+      }
+    },
+    "inputPairs": 32,
+    "pairedOutputs": {
+      "jit": {
+        "values": 384,
+        "sha256": "ba47833faa9a46d99f98ac8133018d6c9de85648f11a6df0ef59416aee9e4d64"
+      },
+      "aot": {
+        "values": 384,
+        "sha256": "ba47833faa9a46d99f98ac8133018d6c9de85648f11a6df0ef59416aee9e4d64"
+      }
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "ncnn CPU graph with generated param and float32 model files",
+    "convolution with two 3x3 channels, split, ReLU, dense classification, Softmax",
+    "named inputs, shared extractor, exact two-channel addition and subtraction, compact F32 round trip",
+    "truncation, wrong dimensions and output names, failed calls, close and output lifetime",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-ncnn-k9w32jds/ncnn-win_x64-repeat-_81efqhs/ncnn-win_x64.zip",
+    "archiveSha256": "3a9155a523de03e642d4b6eabba502291053fef5d56022cda3de04b198e229d9"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/3a9155a523de03e642d4b6eabba502291053fef5d56022cda3de04b198e229d9.zip"
+}

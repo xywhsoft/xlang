@@ -39,6 +39,11 @@ func main(...) as int
         assert probs.rank() == 1 and probs.count() == 3
         assert math.abs(probs.value(0) + probs.value(1) + probs.value(2) - 1.0) < 0.00001
         assert data.append(features.bytesF32()) and data.append(probs.bytesF32())
+        auto both = model.inferMany({"pixels": ncnn.Input(input, 4, 4, 1)}, ["prob", "raw"])
+        assert both["raw"].bytesF32() == features.bytesF32()
+        assert both["prob"].bytesF32() == probs.bytesF32()
+        both["raw"].close()
+        both["prob"].close()
         features.close()
         probs.close()
         step += 1

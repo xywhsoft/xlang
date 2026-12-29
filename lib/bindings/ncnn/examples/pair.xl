@@ -1,0 +1,20 @@
+import ncnn
+
+func main(...) as int
+    auto net = ncnn.Model("7767517\n6 8\nInput left 0 1 lhs 0=3 1=1 2=2\nInput right 0 1 rhs 0=3 1=1 2=2\nSplit split_a 1 2 lhs la lb\nSplit split_b 1 2 rhs ra rb\nBinaryOp add 2 1 la ra sum 0=0\nBinaryOp subtract 2 1 lb rb delta 0=1\n")
+    auto a = ncnn.Input([1.0,2.0,3.0,4.0,5.0,6.0], 3, 1, 2)
+    auto b = ncnn.Input([6.0,5.0,4.0,3.0,2.0,1.0], 3, 1, 2)
+    auto result = net.inferMany({"rhs":b,"lhs":a})
+    assert result.length == 2 and result["sum"].value(4) == 7.0
+    assert result["delta"].value(0) == -5.0 and result["delta"].value(5) == 5.0
+    auto c = ncnn.Input(result["sum"].bytesF32(),3,1,2)
+    auto again = net.inferMany({"lhs":c,"rhs":a}, ["delta"])
+    assert again.length == 1 and again["delta"].value(4) == 2.0
+    // 同一通道的三个像素连续存储，通道之间不包含填充字节。
+    assert result["sum"].bytesF32().length == 24
+    result["sum"].close()
+    result["delta"].close()
+    again["delta"].close()
+    net.close()
+    return 0
+end

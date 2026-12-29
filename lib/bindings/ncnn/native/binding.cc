@@ -5,6 +5,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include "xl_ncnn.h"
@@ -37,29 +38,48 @@ bool finite_values(const float *data, size_t n) {
 
 struct xl_ncnn_model {
     ncnn::Net net;
-    int w = 0, h = 0, c = 0;
+    struct Shape { int w = 0, h = 0, c = 0; };
+    std::vector<Shape> shapes;
 
-    // Extractor::input accepts arbitrary sizes, including ones that don't
-    // match a fixed Input layer. Check declared axes before execution.
-    bool input_shape(const char *param) {
+    // ncnn reports input names in Input-layer order. Preserve that order and
+    // check each declared shape before handing any user data to the extractor.
+    bool input_shapes(const char *param) {
+        const auto &names = net.input_names();
         std::istringstream lines(param);
         std::string line;
+        std::unordered_set<std::string> seen;
         while (std::getline(lines, line)) {
             std::istringstream tokens(line);
             std::string type, name, blob, token;
             int bottoms = 0, tops = 0;
             if (!(tokens >> type) || type != "Input") continue;
             if (!(tokens >> name >> bottoms >> tops >> blob) || bottoms != 0 || tops != 1 ||
-                blob != net.input_names()[0]) return false;
+                shapes.size() >= names.size() || blob != names[shapes.size()] ||
+                !seen.insert(blob).second) return false;
+            Shape shape;
             while (tokens >> token) {
-                if (token.compare(0, 2, "0=") == 0) w = std::stoi(token.substr(2));
-                if (token.compare(0, 2, "1=") == 0) h = std::stoi(token.substr(2));
-                if (token.compare(0, 2, "2=") == 0) c = std::stoi(token.substr(2));
+                if (token.compare(0, 2, "0=") == 0) shape.w = std::stoi(token.substr(2));
+                if (token.compare(0, 2, "1=") == 0) shape.h = std::stoi(token.substr(2));
+                if (token.compare(0, 2, "2=") == 0) shape.c = std::stoi(token.substr(2));
                 if (token.compare(0, 3, "11=") == 0 && std::stoi(token.substr(3)) != 0) return false;
             }
-            return true;
+            shapes.push_back(shape);
         }
-        return false;
+        return !shapes.empty() && shapes.size() == names.size();
+    }
+};
+
+struct xl_ncnn_request {
+    xl_ncnn_model *model;
+    ncnn::Extractor extractor;
+    std::vector<bool> supplied;
+    size_t inputs = 0;
+    int input_budget = max_values, output_budget = max_values;
+
+    xl_ncnn_request(xl_ncnn_model *owner, bool multiple)
+        : model(owner), extractor(owner->net.create_extractor()), supplied(owner->shapes.size()) {
+        // Keep intermediate blobs available for other output branches.
+        if (multiple) extractor.set_light_mode(false);
     }
 };
 
@@ -78,8 +98,8 @@ xl_ncnn_model *xl_ncnn_load(const char *param, const char *weights, size_t size)
         net.opt.use_fp16_storage = false;
         net.opt.use_fp16_arithmetic = false;
         net.opt.use_bf16_storage = false;
-        if (net.load_param_mem(param) != 0 || net.input_names().size() != 1 ||
-            net.output_names().empty() || !model->input_shape(param)) return nullptr;
+        if (net.load_param_mem(param) != 0 || net.output_names().empty() ||
+            !model->input_shapes(param)) return nullptr;
         Reader reader(weights, size);
         if (net.load_model(reader) != 0 || !reader.consumed()) return nullptr;
         return model.release();
@@ -95,38 +115,77 @@ const char *xl_ncnn_name(xl_ncnn_model *model, int index) {
     return index >= 0 && size_t(index) < names.size() ? names[index] : "";
 }
 
-xl_ncnn_output *xl_ncnn_infer(xl_ncnn_model *model, const float *data, int count,
-                              int width, int height, int channels, const char *output) {
-    if (width < 1 || width > max_values || height < 0 || channels < 0 || (channels && !height)) return nullptr;
+int xl_ncnn_inputs(xl_ncnn_model *model) { return int(model->shapes.size()); }
+const char *xl_ncnn_input_at(xl_ncnn_model *model, int index) {
+    const auto &names = model->net.input_names();
+    return index >= 0 && size_t(index) < names.size() ? names[index] : "";
+}
+
+xl_ncnn_request *xl_ncnn_begin(xl_ncnn_model *model) {
+    try { return new xl_ncnn_request(model, true); }
+    catch (...) { return nullptr; }
+}
+
+void xl_ncnn_end(xl_ncnn_request *request) { delete request; }
+
+int xl_ncnn_put(xl_ncnn_request *request, const char *name, const char *data, size_t bytes,
+                int width, int height, int channels) {
+    if (!data || !name || width < 1 || width > max_values || height < 0 || channels < 0 ||
+        (channels && !height)) return 0;
     const int h = height ? height : 1;
     const int c = channels ? channels : 1;
-    if (h > max_values / width || c > max_values / (width * h) || count != width * h * c) return nullptr;
-    if ((model->w > 0 && model->w != width) || (model->h > 0 && model->h != height) ||
-        (model->c > 0 && model->c != channels) || !finite_values(data, count)) return nullptr;
+    if (h > max_values / width || c > request->input_budget / (width * h) ||
+        bytes != size_t(width * h * c) * sizeof(float)) return 0;
+    const auto &names = request->model->net.input_names();
+    size_t slot = 0;
+    while (slot < names.size() && std::strcmp(names[slot], name) != 0) ++slot;
+    if (slot == names.size() || request->supplied[slot]) return 0;
+    const auto &shape = request->model->shapes[slot];
+    if ((shape.w > 0 && shape.w != width) || (shape.h > 0 && shape.h != height) ||
+        (shape.c > 0 && shape.c != channels)) return 0;
     try {
-        const auto &names = model->net.output_names();
-        const char *target = nullptr;
-        if (!*output && names.size() == 1) target = names.front();
-        for (const char *name : names) if (std::strcmp(name, output) == 0) target = name;
-        if (!target) return nullptr;
-
         ncnn::Mat in;
         if (channels) in.create(width, height, channels);
         else if (height) in.create(width, height);
         else in.create(width);
-        if (in.empty()) return nullptr;
-        // In a three-dimensional Mat each channel may end with alignment padding.
+        if (in.empty()) return 0;
+        // Byte arrays need not be aligned. Validate using the aligned copy
+        // and skip ncnn's internal channel padding on both input and output.
+        const size_t plane = size_t(width) * h;
         for (int q = 0; q < c; ++q) {
             void *dest = channels ? in.channel(q).data : in.data;
-            std::memcpy(dest, data + q * width * h, size_t(width * h) * sizeof(float));
+            std::memcpy(dest, data + q * plane * sizeof(float), plane * sizeof(float));
+            if (!finite_values(static_cast<const float *>(dest), plane)) return 0;
         }
-        auto extractor = model->net.create_extractor();
+        if (request->extractor.input(name, in) != 0) return 0;
+        request->supplied[slot] = true;
+        ++request->inputs;
+        request->input_budget -= width * h * c;
+        return 1;
+    } catch (...) { return 0; }
+}
+
+int xl_ncnn_put_values(xl_ncnn_request *request, const char *name, const float *data, int count,
+                       int width, int height, int channels) {
+    return count > 0 && count <= max_values &&
+           xl_ncnn_put(request, name, reinterpret_cast<const char *>(data), size_t(count) * sizeof(float),
+                       width, height, channels);
+}
+
+xl_ncnn_output *xl_ncnn_get(xl_ncnn_request *request, const char *output) {
+    if (request->inputs != request->supplied.size() || !output) return nullptr;
+    try {
+        const auto &names = request->model->net.output_names();
+        const char *target = nullptr;
+        if (!*output && names.size() == 1) target = names.front();
+        for (const char *name : names) if (std::strcmp(name, output) == 0) target = name;
+        if (!target) return nullptr;
         ncnn::Mat out;
-        if (extractor.input(xl_ncnn_input(model), in) != 0 || extractor.extract(target, out) != 0 ||
+        if (request->extractor.extract(target, out) != 0 ||
             out.empty() || out.dims < 1 || out.dims > 3 || out.elempack != 1 || out.elemsize != 4u)
             return nullptr;
         if (out.w < 1 || out.h < 1 || out.c < 1 || out.h > max_values / out.w ||
-            out.c > max_values / (out.w * out.h)) return nullptr;
+            out.c > request->output_budget / (out.w * out.h)) return nullptr;
         auto result = std::make_unique<xl_ncnn_output>();
         result->dims = out.dims;
         result->w = out.w;
@@ -139,7 +198,18 @@ xl_ncnn_output *xl_ncnn_infer(xl_ncnn_model *model, const float *data, int count
             std::memcpy(result->values.data() + plane * q, src, plane * sizeof(float));
         }
         if (!finite_values(result->values.data(), result->values.size())) return nullptr;
+        request->output_budget -= int(result->values.size());
         return result.release();
+    } catch (...) { return nullptr; }
+}
+
+xl_ncnn_output *xl_ncnn_infer(xl_ncnn_model *model, const float *data, int count,
+                              int width, int height, int channels, const char *output) {
+    if (xl_ncnn_inputs(model) != 1) return nullptr;
+    try {
+        xl_ncnn_request request(model, false);
+        if (!xl_ncnn_put_values(&request, xl_ncnn_input(model), data, count, width, height, channels)) return nullptr;
+        return xl_ncnn_get(&request, output);
     } catch (...) { return nullptr; }
 }
 
