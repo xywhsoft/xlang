@@ -9929,3 +9929,17 @@ python tools/check_xrt_bench.py --xl $xl --out $results --package xjwt --pairs 7
 Linux x86-64 虚拟机完成 XSSH 146 例、XMAIL 30 例、XHTTP-Policy 25 例、XCRON 12 例、XWS-Client 和 XWS-Server 各 8 例。共 229 个程序，逐个验证 JIT、独立编译与运行，核对编译输入、程序文件和对应静态库的哈希。全部输出与同版 Windows 一致。两侧 911 份范例及辅助源码也逐字节一致。
 
 这批和同一安装输入的前 40 个程序重叠 11 例，去重后共 258 例。重复的 11 例运行结果一致，独立程序哈希均有差异。此处只计入 899 版。已清理本批虚拟机的临时启动镜像，保留原始运行记录。
+
+## 2026-12-29 范例运行默认清理
+
+[批量运行工具](../tools/check_xrt_sample_runs.py) · [默认与续验模式的验证](../dev/release-materials/provenance/xrt-sample-cleanup-default-20261229.json)
+
+命令行和 Python 的 `run_samples` 现在默认逐例清理。以下命令在每个程序结束时删除它的编译目录。结果目录只保留 `report.json`，其中记录预期检查、实际输出及构建文件的哈希。原来的 `--report-only` 写法仍有效。
+
+```powershell
+python tools/check_xrt_sample_runs.py --stage stage --out sample-results --reviewed
+```
+
+只有还要复核原始编译文件时才指定 `--keep-checkpoints`，把这次输出放在临时目录中。下一步用 `--resume-from` 指向它，复核结束后立即清理临时目录。读取旧检查点不会修改其内容，也不会把旧程序复制到报告目录。
+
+61 项工具测试通过。Windows 实测 XJWT 默认清理，XHTTP-Policy 生成临时检查点后复用一次。两次正式输出目录都只含报告，续验临时目录已经删除。

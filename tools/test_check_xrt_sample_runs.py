@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from check_xrt_sample_runs import CASES, digest, run_samples
+from check_xrt_sample_runs import CASES, digest, main, run_samples
 from xrt_example_practice import PRACTICE, exercises
 
 
@@ -293,7 +293,7 @@ class SampleRunTests(unittest.TestCase):
             return result
 
         with patch("check_xrt_sample_runs.subprocess.run", side_effect=build) as proc:
-            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"]))
+            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"], report_only=False))
             inputs = self.out / "xwork/inputs.json"
             saved = self.out / "xwork/passed.json"
             data = json.loads(inputs.read_bytes())
@@ -308,10 +308,19 @@ class SampleRunTests(unittest.TestCase):
             self.assertEqual(proc.call_count, 3)
             self.assertEqual(json.loads((fresh / "report.json").read_bytes())["reused"], 0)
 
-    def test_report_only_keeps_hashes_and_removes_build(self):
+    def test_cli_cleans_by_default_even_when_resuming(self):
+        args = ["--stage", str(self.stage), "--out", str(self.out), "--resume-from", "prior"]
+        with patch("check_xrt_sample_runs.run_samples", return_value=True) as run:
+            for flags, expected in (([], True), (["--report-only"], True), (["--keep-checkpoints"], False)):
+                with self.subTest(flags=flags):
+                    self.assertEqual(main(args + flags), 0)
+                    self.assertIs(run.call_args.kwargs["report_only"], expected)
+                    self.assertEqual(run.call_args.kwargs["resume_from"], [Path("prior")])
+
+    def test_default_keeps_hashes_and_removes_build(self):
         self.staged_kit()
         with patch("check_xrt_sample_runs.subprocess.run", side_effect=self.sample_command):
-            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"], report_only=True))
+            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"]))
         self.assertEqual(list(self.out.iterdir()), [self.out / "report.json"])
         data = json.loads((self.out / "report.json").read_bytes())
         self.assertTrue(data["reportOnly"])
@@ -338,7 +347,7 @@ class SampleRunTests(unittest.TestCase):
     def test_report_only_does_not_delete_reused_inputs(self):
         self.staged_kit()
         with patch("check_xrt_sample_runs.subprocess.run", side_effect=self.sample_command):
-            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"]))
+            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"], report_only=False))
         files = {p: digest(p) for p in self.out.rglob("*") if p.is_file()}
         fresh = self.stage / "summary"
         with patch("check_xrt_sample_runs.subprocess.run") as proc:
@@ -352,7 +361,7 @@ class SampleRunTests(unittest.TestCase):
     def test_resume_after_interruption_without_a_final_report(self):
         self.staged_kit()
         with patch("check_xrt_sample_runs.subprocess.run", side_effect=self.sample_command):
-            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"]))
+            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"], report_only=False))
         recorded = (self.out / "xwork/passed.json").read_bytes()
         (self.out / "report.json").unlink()
         fresh = self.stage / "next"
@@ -369,7 +378,7 @@ class SampleRunTests(unittest.TestCase):
     def test_resume_rechecks_checkpoint_image_and_inputs(self):
         self.staged_kit()
         with patch("check_xrt_sample_runs.subprocess.run", side_effect=self.sample_command) as proc:
-            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"]))
+            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"], report_only=False))
             first = self.out / "xwork"
             saved = first / "passed.json"
             checkpoint = json.loads(saved.read_bytes())
@@ -416,7 +425,7 @@ class SampleRunTests(unittest.TestCase):
             return result
 
         with patch("check_xrt_sample_runs.subprocess.run", side_effect=changed) as proc:
-            self.assertFalse(run_samples(self.stage, self.out, 1, packages=["xwork"]))
+            self.assertFalse(run_samples(self.stage, self.out, 1, packages=["xwork"], report_only=False))
             self.assertEqual(proc.call_count, 2)
             self.assertFalse((self.out / "xwork/passed.json").exists())
         with patch("check_xrt_sample_runs.subprocess.run", side_effect=self.sample_command) as proc:

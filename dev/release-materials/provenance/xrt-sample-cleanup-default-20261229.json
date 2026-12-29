@@ -1,0 +1,40 @@
+{
+  "platform": "Windows x64",
+  "trial": "xrt-trial901-r2-20261229.json",
+  "toolTests": 61,
+  "defaultProgram": {
+    "example": "require_issuer_and_audience",
+    "jit": "example-service",
+    "inputSha256": "73f6b46e9a548fbc463637d883685175a4410a247ff62913596a5a7e5bb56583",
+    "imageSha256": "b3595c8a464869705b9173dfe8161dd78241780b0406c008a34f9bb478a2433c",
+    "archiveSha256": "5a753d1658ea783388fdb4bee925b04880a270eb956ac17d62fe549be591ea23",
+    "aot": "example-service"
+  },
+  "resumeProgram": {
+    "example": "find_uncached_bytes",
+    "jit": "request bytes 0 1\nrequest bytes 5 9",
+    "inputSha256": "71c6946b03e1919ec61958165a8db830056a841fe95023e8ac4d40a62f2295e6",
+    "imageSha256": "ddd9d2ef6b5964b016ec0ed773ed3508e6921616e18ca3d036eeb1dc8fbf1916",
+    "archiveSha256": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5",
+    "aot": "request bytes 0 1\nrequest bytes 5 9"
+  },
+  "reused": 1,
+  "storage": "Only the two final run reports and the review record are needed. Temporary build and resume directories removed.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "sample906/tests2.log": "4bbba2e08501abdabc8cb066a39b75fd160496be942b812b0496df9fd0c31961",
+    "sample906/check1.log": "57f3023cad8e18c1f3c341c99f97b2453b3dfe94b39a2e8a9b6ef327ae09bfed",
+    "sample906/cli.py": "d3b0c0be8dcd72dcf7bd5a904a134010d4ddc13803b16bd1e2dc986e0d4bed79",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "sample906/check1/standard.log": "d5d6126e108d4527ae35c38d54aa74be2fb6a755968a1c9c633b60ac53dd522c",
+    "sample906/check1/standard/report.json": "b14e16c438f2aa3b60b661265b9d673b2b2f98bdcd8475398e016b5eb3b16433",
+    "sample906/check1/review.log": "6e852bb64850e40cda5e425fe567010e173db4dd8d813ef30c4b673c4db2a072",
+    "sample906/check1/review.json": "c49412fc4fca2b5bbbd2aed4a248c44dd94be3f226c978e3dec49c2f883922e3",
+    "sample906/check1/reuse.log": "5e77d9f0cabc5648fda929bc1880b60ed09279c13c20caf2a4fdff9f656aae03",
+    "sample906/check1/reuse/report.json": "09d9c17d9ba796cd265610c90ad46a61c0a0e388917bb5a31d4db9c15ec5d9f8"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_sample_runs.py": "3f51aa40076abc365ab228f6b4a68dec7c05d7836b223e540b4cd8d09743ae89",
+    "tools/test_check_xrt_sample_runs.py": "024f65aa854617042be2214ceca322afa2de60a9c69db182622749fbe0906297"
+  }
+}

@@ -130,7 +130,7 @@ def reuse_case(roots, identity, key, package, lesson, static, stem, expected):
 
 
 def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False, reviewed=False,
-                resume_from=(), report_only=False):
+                resume_from=(), report_only=True):
     if practice and reviewed:
         raise ValueError("choose either practice or reviewed programs")
     if jobs < 1 or timeout < 1:
@@ -258,13 +258,16 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False,
     return passed == len(cases)
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", type=Path, required=True, help="output of check_xrt_examples.py")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--jobs", type=int, default=3)
-    parser.add_argument("--report-only", action="store_true",
-                        help="keep report.json and discard each new build immediately, without new resume checkpoints")
+    storage = parser.add_mutually_exclusive_group()
+    storage.add_argument("--report-only", action="store_true", default=True,
+                         help="discard each build immediately and keep only report.json (default)")
+    storage.add_argument("--keep-checkpoints", dest="report_only", action="store_false",
+                         help="keep builds temporarily for a follow-up verification with --resume-from")
     parser.add_argument("--resume-from", type=Path, action="append", default=[],
                         help="reuse verified kit results from this prior output directory, repeat for more runs")
     group = parser.add_mutually_exclusive_group()
@@ -275,7 +278,7 @@ if __name__ == "__main__":
     parser.add_argument("--package", action="append", choices=sorted(CASES), dest="packages",
                         help="rerun only this package from the full stage, repeat for more packages")
     parser.add_argument("--timeout", type=int, default=240, help="seconds per command (default 240)")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.jobs < 1 or args.timeout < 1:
         parser.error("--jobs and --timeout must be positive")
     if args.packages and len(set(args.packages)) != len(args.packages):
@@ -283,4 +286,8 @@ if __name__ == "__main__":
     ok = run_samples(args.stage.resolve(), args.out.resolve(), args.jobs,
                      timeout=args.timeout, packages=args.packages, practice=args.practice, reviewed=args.reviewed,
                      resume_from=args.resume_from, report_only=args.report_only)
-    raise SystemExit(0 if ok else 1)
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
