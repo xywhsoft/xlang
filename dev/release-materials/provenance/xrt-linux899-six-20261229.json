@@ -1,0 +1,408 @@
+{
+  "platform": "linux_x64",
+  "scope": "First Linux x64 group using the original 899 trial. Exact same installation inputs as the 40 earlier starters. Counts exclude later revisions.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "stage": "xrt-parity-linux-stages-20261229.json",
+  "trial": "xrt-trial899-linux-20261229.json",
+  "identity": {
+    "distribution": "6e71255664448fe45ec7bbe4fc2bd3e946c5382f674e8f6443c5b0cda6cc6ae5",
+    "extlibsSha256": "8bb9cb4fde32f678b649fd7d3dd0fea06ce21a436f0f6a0cc6e0d68f045cd53f",
+    "host": {
+      "compilerLibrarySha256": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+      "librarySha256": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+      "nativePackages": 24,
+      "platform": "linux_x64",
+      "runtimeSymbols": {
+        "xl6AcmeAccountPemV1": [
+          "xacme"
+        ],
+        "xl6AcmeCleanupPendingV1": [
+          "xacme"
+        ],
+        "xl6AcmeCleanupV1": [
+          "xacme"
+        ],
+        "xl6AcmeClientControlV1": [
+          "xacme"
+        ],
+        "xl6AcmeClientCreateV1": [
+          "xacme"
+        ],
+        "xl6AcmeConfigCreateV1": [
+          "xacme"
+        ],
+        "xl6AcmeConfigEngineV1": [
+          "xacme"
+        ],
+        "xl6AcmeDropV1": [
+          "xacme"
+        ],
+        "xl6AcmeGrantRenewedV1": [
+          "xacme"
+        ],
+        "xl6AcmeGrantTakeV1": [
+          "xacme"
+        ],
+        "xl6AcmeIssueV1": [
+          "xacme"
+        ],
+        "xl6AcmeObtainV1": [
+          "xacme"
+        ],
+        "xl6AcmeProviderCallV1": [
+          "xacme"
+        ],
+        "xl6AcmeProviderCapsV1": [
+          "xacme"
+        ],
+        "xl6AcmeProviderCountV1": [
+          "xacme"
+        ],
+        "xl6AcmeProviderCreateV1": [
+          "xacme"
+        ],
+        "xl6AcmeProviderCustomV1": [
+          "xacme"
+        ],
+        "xl6AcmeProviderIdV1": [
+          "xacme"
+        ],
+        "xl6AcmeProviderIndexV1": [
+          "xacme"
+        ],
+        "xl6AcmeProviderRegistryIdV1": [
+          "xacme"
+        ],
+        "xl6AcmeProviderValidateV1": [
+          "xacme"
+        ],
+        "xl6AcmeStoreListDomainsV1": [
+          "xacme"
+        ],
+        "xl6AcmeStoreLoadV1": [
+          "xacme"
+        ],
+        "xl6AcmeStoreNeedRenewV1": [
+          "xacme"
+        ],
+        "xl6AcmeStoreSaveV1": [
+          "xacme"
+        ],
+        "xl6ArrayErasedReadV1": [
+          "xhttp-server"
+        ],
+        "xl6ArrayErasedSizeV1": [
+          "xhttp-server"
+        ],
+        "xl6BufferHandlePolicyV1Get": [
+          "xhttp-server",
+          "xws"
+        ],
+        "xl6CallbackFailureRecordV1": [
+          "xhttp-server",
+          "xredis",
+          "xrudp",
+          "xssh",
+          "xws-client",
+          "xws-server"
+        ],
+        "xl6CancellationTokenHandlePolicyV1Get": [
+          "xhttp-client",
+          "xllm",
+          "xmqtt",
+          "xssh",
+          "xws-group"
+        ],
+        "xl6ErrorScopeBegin": [
+          "xhttp-client",
+          "xhttp-server",
+          "xoauth2",
+          "xredis",
+          "xrudp",
+          "xssh",
+          "xws-client",
+          "xws-server"
+        ],
+        "xl6ErrorScopeEnd": [
+          "xhttp-client",
+          "xhttp-server",
+          "xoauth2",
+          "xredis",
+          "xrudp",
+          "xssh",
+          "xws-client",
+          "xws-server"
+        ],
+        "xl6ExecutionResourceEnterV1": [
+          "xhttp-client",
+          "xhttp-server",
+          "xmqtt",
+          "xredis",
+          "xrudp",
+          "xssh"
+        ],
+        "xl6ExecutionResourceLeaveV1": [
+          "xhttp-client",
+          "xhttp-server",
+          "xmqtt",
+          "xredis",
+          "xrudp",
+          "xssh"
+        ],
+        "xl6ExecutionResourceReleaseV1": [
+          "xmqtt",
+          "xredis"
+        ],
+        "xl6ExecutionResourceRetainV1": [
+          "xmqtt",
+          "xredis"
+        ],
+        "xl6ForeignDataSnapshotV1": [
+          "xacme"
+        ],
+        "xl6ForeignNetClientVisitV1": [
+          "xhttp-client",
+          "xhttp-server",
+          "xllm",
+          "xmqtt",
+          "xoauth2",
+          "xredis",
+          "xssh"
+        ],
+        "xl6ForeignNetDeferViewsV1": [
+          "xhttp-server"
+        ],
+        "xl6ForeignTcpVisitV1": [
+          "xmqtt",
+          "xssh",
+          "xtp"
+        ],
+        "xl6ForeignViewCallBeginV1": [
+          "xllm",
+          "xmqtt"
+        ],
+        "xl6ForeignViewCallEndV1": [
+          "xllm",
+          "xmqtt"
+        ],
+        "xl6ForeignViewCloseV1": [
+          "xmqtt"
+        ],
+        "xl6ForeignViewNativePinV1": [
+          "xllm"
+        ],
+        "xl6ForeignViewNativeUnpinV1": [
+          "xllm"
+        ],
+        "xl6ForeignViewOwnershipV1": [
+          "xllm"
+        ],
+        "xl6FsFileHandlePolicyV1Get": [
+          "xmqtt"
+        ],
+        "xl6FsRootHandlePolicyV1Get": [
+          "xhttp-server"
+        ],
+        "xl6HostXrtResolveV1": [
+          "xcron",
+          "xhttp",
+          "xhttp-client",
+          "xhttp-policy",
+          "xhttp-server",
+          "ximap",
+          "xjwt",
+          "xllm",
+          "xllm-session",
+          "xmail",
+          "xmqtt",
+          "xoauth2",
+          "xpop3",
+          "xredis",
+          "xrpc",
+          "xrudp",
+          "xsmtp",
+          "xssh",
+          "xtp",
+          "xwork",
+          "xws",
+          "xws-client",
+          "xws-group",
+          "xws-server"
+        ],
+        "xl6NativeHandleAccessBeginV1": [
+          "xhttp-client",
+          "xhttp-server",
+          "xllm",
+          "xmqtt",
+          "xredis",
+          "xrudp",
+          "xssh",
+          "xws",
+          "xws-group"
+        ],
+        "xl6NativeHandleAccessEndV1": [
+          "xhttp-client",
+          "xhttp-server",
+          "xllm",
+          "xmqtt",
+          "xredis",
+          "xrudp",
+          "xssh",
+          "xws",
+          "xws-group"
+        ],
+        "xl6NetAddressHandlePolicyV1Get": [
+          "xhttp-server",
+          "xmqtt",
+          "xredis"
+        ],
+        "xl6NetAddressListHandlePolicyV1Get": [
+          "xhttp-server",
+          "xmqtt",
+          "xredis"
+        ],
+        "xl6NetBytesHandlePolicyV1Get": [
+          "xhttp-server",
+          "xws"
+        ],
+        "xl6NetEngineHandlePolicyV1Get": [
+          "xmqtt",
+          "xredis",
+          "xrudp"
+        ],
+        "xl6NetProxyHandlePolicyV1Get": [
+          "xhttp-client"
+        ],
+        "xl6NetRefFromBytesV1": [
+          "xhttp-server",
+          "xws",
+          "xws-group"
+        ],
+        "xl6NetResolverHandlePolicyV1Get": [
+          "xhttp-client",
+          "xmqtt",
+          "xredis",
+          "xssh"
+        ],
+        "xl6TaskNativeBeginV1": [
+          "xhttp-server"
+        ],
+        "xl6TaskNativeEndV1": [
+          "xhttp-server"
+        ],
+        "xl6TaskPoolHandlePolicyV1Get": [
+          "xhttp-server"
+        ],
+        "xl6TlsIdentityHandlePolicyV1Get": [
+          "xmqtt",
+          "xredis"
+        ],
+        "xl6TlsServerContextHandlePolicyV1Get": [
+          "xhttp-server",
+          "xmqtt"
+        ],
+        "xl6TlsStreamOptionsHandlePolicyV1Get": [
+          "xhttp-server",
+          "xmqtt"
+        ],
+        "xl6X509StoreSnapshotHandlePolicyV1Get": [
+          "xllm"
+        ],
+        "xrtAcmeStoreLoadAccount": [
+          "xacme"
+        ],
+        "xrtAcmeStoreLoadCert": [
+          "xacme"
+        ],
+        "xrtAcmeStoreLoadCertCa": [
+          "xacme"
+        ],
+        "xrtFree": [
+          "xacme"
+        ]
+      },
+      "sdkXrtHeaderSha256": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+      "synchronousCallbackSymbols": [
+        "xl6SyncCallbackBeginV1",
+        "xl6SyncCallbackBeginDirectV1"
+      ]
+    },
+    "packages": [
+      "xssh",
+      "xmail",
+      "xhttp-policy",
+      "xcron",
+      "xws-client",
+      "xws-server"
+    ],
+    "review": "90135cf13c602a430cd0e11682b9e659498d06aea8143ecf072eb957ce65954c",
+    "runtime": "79423bf3a53e38524745452dd02134ebb7be00646a0e79be2a702b19a4b33c99",
+    "sourceIndex": "d13494e2efc96b5beb1c462b9b9a90728939741b1c55abc4b01bdb7d7f639373",
+    "toolchain": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+      "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+      "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+      "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+    }
+  },
+  "selected": {
+    "xssh": 146,
+    "xmail": 30,
+    "xhttp-policy": 25,
+    "xcron": 12,
+    "xws-client": 8,
+    "xws-server": 8
+  },
+  "passed": 229,
+  "failed": [],
+  "archives": {
+    "xssh": "c41d3f32e0294c14cc6b877bc2bff296cd558ac7004b863ea0910be2f1fa312a",
+    "xmail": "0348d36ec6cc066249925867c2294252bc2c41be85f7b5e772c990be83104b64",
+    "xhttp-policy": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1",
+    "xcron": "4c6737ba111e97bf77039a8f73612bbb151b07f024f4aa6728a8b23484ff02b0",
+    "xws-client": "a6c20a0687fd5aa9e273d13672dc116a1588cd6e06db0f448ed3be188d9a0582",
+    "xws-server": "f863f6fd75a3a9b3f3323b641c9c8bb331d1a657825f9cd5f90dd62936cbebbd"
+  },
+  "uniqueProgramsWithStarters": 258,
+  "repeated": [
+    "xcron/local_schedule",
+    "xhttp-policy/cookie_snapshot",
+    "xmail/list_part_ranges",
+    "xmail/locate_part",
+    "xssh/service_packet",
+    "xws-client/check_subprotocol",
+    "xws-client/connect_synchronously",
+    "xws-client/inspect_result",
+    "xws-client/verify_upgrade",
+    "xws-server/check_subprotocol",
+    "xws-server/route_by_room"
+  ],
+  "repeatedBinaryMatches": 0,
+  "windows": {
+    "sourceFiles": 911,
+    "outputs": 229,
+    "stage": "release683/stage/report.json",
+    "execution": "release683/runs1/report.json"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-485/launch.py": "f0e81f93ec9d323c42ef8b2067ed489b3d35ae2c99e6097c50c096df63c298ef",
+    "pass25e-485/guest.py": "4e2e2ffa523ca310a096689953b0f5feef11ce0fe4022c2768154c8267226b72",
+    "pass25e-485/qualify-single.py": "6aebaf0655b5eff9cbe19cb73c44c5948a90f0746cbfdaad6a96265af4bd58de",
+    "pass25e-485/prior.json": "8cad7ad1af5575220ddb9211769e5fb1cc42f42fc9b597bb21a9e61538cefa24",
+    "pass25e-485/prior.tar.gz": "c105688a7074232b78b7bd7ade653e75d8aa9c473c91f9c311dea022858eb35b",
+    "pass25e-485/pinned.json": "7757b8d4ca4a0466b1eb6c418c5ce5701113928a8e9f2a9e7c70d87f05608fa4",
+    "pass25e-485/review.json": "be93289a442a4e48014267565b2ff11c43aa926ff2de93901c48fad09d871ec5",
+    "pass25e-485/vm.log": "7650c337a28add3d047b5101d3672746f755e5bdc35be309908e3e9f236059ba",
+    "pass25e-485/check1.log": "a27e1975f10f041f36b977c4edb18d885a7f26af92340657a00b10c3e554e4d5",
+    "pass25e-485/build-guest.log": "3d38c2c1fff6745d219c4059d9c3bd14dac711f30e9006202c9d35732c87827f",
+    "pass25e-485/verified.json": "3bd9c763dda9e9bf90773d194321d7b4489b84399bcad34c2480e843e173a9a8",
+    "pass25e-485/cleared-overlay.json": "3ff75d49fbaab1ebd2cb7f25a461d24cf54217b5fdcc35d35c74c9263fdfe59f",
+    "pass25e-480/inputs/sources.json": "d13494e2efc96b5beb1c462b9b9a90728939741b1c55abc4b01bdb7d7f639373",
+    "release683/runs1/report.json": "1438fbe9e2f361e6dfaf72c2e3b4e41fb6c46b65e7e37c87fc7e0712bd34fef6",
+    "release683/stage/report.json": "972081c8f9054d7db5a6d477f0192838104d431b35db8bb550acad0d1faf3151"
+  },
+  "sourceSha256": {}
+}

@@ -9921,3 +9921,11 @@ python tools/check_xrt_bench.py --xl $xl --out $results --package xjwt --pairs 7
 比较安装包和仓库中的范例时，检查器现在对两侧的 CRLF 都转换为 LF。过去只有仓库一侧执行了转换，导致检出方式变化后，内容相同的 `follow_redirect.xl` 被误报为过期。单独的回车、字节顺序标记、末尾换行和正文的变化仍会被检出。归档清单和编译输入继续对实际字节计算 SHA-256。
 
 在第二版的 913 个范例及辅助文件中替换 41 个已修改文件后，25 个包均通过源码核对。其中 403 个文件会触发原检查器的单向换行问题。范例检查、归档和运行工具共 51 项测试通过。
+
+## 2026-12-29 Linux 899 版首批六包完整运行
+
+[程序清单与核对记录](../dev/release-materials/provenance/xrt-linux899-six-20261229.json) · [此前的 40 个程序](../dev/release-materials/provenance/xrt-linux899-starters-20261229.json)
+
+Linux x86-64 虚拟机完成 XSSH 146 例、XMAIL 30 例、XHTTP-Policy 25 例、XCRON 12 例、XWS-Client 和 XWS-Server 各 8 例。共 229 个程序，逐个验证 JIT、独立编译与运行，核对编译输入、程序文件和对应静态库的哈希。全部输出与同版 Windows 一致。两侧 911 份范例及辅助源码也逐字节一致。
+
+这批和同一安装输入的前 40 个程序重叠 11 例，去重后共 258 例。重复的 11 例运行结果一致，独立程序哈希均有差异。此处只计入 899 版。已清理本批虚拟机的临时启动镜像，保留原始运行记录。
