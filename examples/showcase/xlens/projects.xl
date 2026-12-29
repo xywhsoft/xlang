@@ -128,6 +128,21 @@ export class Project
         return {"project":self.name,"xlang":xlFiles,"c":cFiles,"lines":total,"nonblank":nonblank,"files":rows}
     end
 
+    // 比较的是登记源码的原始字节，换行或 BOM 变化也要显示。
+    func fingerprints() as var
+        if self.inventory()["ok"] != true then throw ValueError "请先用 inventory 修正工程登记" end
+        var result = {}
+        for name in self.listed
+            if not (string.lower(path.ext(name)) in [".xl",".c"]) then continue end
+            string filename = child(self.root,name)
+            if file.size(filename)>uint64(8388608) then throw ValueError "文件超过 8 MiB  "+name end
+            string key = string.replace(path.rel(self.root,filename),"\\","/")
+            if path.sep()=="\\" then key = string.lower(key) end
+            result[key] = codec.hexEncode(crypto.sha256(file.readBytes(filename)))
+        end
+        return result
+    end
+
     // List candidate source files independently of the compiler's import graph.
     func inventory() as var
         string folder = self.root
@@ -201,4 +216,27 @@ export class Project
         self.listed.push(filename)
         return backup
     end
+end
+
+// 两边先分别核对清单，不能把漏登记误报为源码删除。
+export func compare(Project before, Project after) as var
+    var left = before.fingerprints()
+    var right = after.fingerprints()
+    array<string> added = []
+    array<string> removed = []
+    array<string> changed = []
+    int same = 0
+    for key in left
+        if not (key in right) then
+            removed.push(string(key))
+        elseif left[key]!=right[key] then
+            changed.push(string(key))
+        else
+            same += 1
+        end
+    end
+    for key in right
+        if not (key in left) then added.push(string(key)) end
+    end
+    return {"added":added,"removed":removed,"changed":changed,"unchanged":same,"manifestChanged":before.raw!=after.raw}
 end

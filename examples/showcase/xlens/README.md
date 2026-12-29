@@ -107,3 +107,7 @@ SDK 0.8.0 将直接传给 xlcAddSourceFile 的 .xlp 解析成表达式，因此�
 ## 工程源码统计
 
 运行 `xlens stats 工程.xlp`，JSON 列出每个已登记的 `.xl` 和 `.c` 文件、总行数、非空行数和两种语言的文件数。CRLF 和 LF 等价，文件末尾换行不多算一行，注释计入非空行。统计沿用 inventory 的范围，不读取生成目录。先核对登记，缺失、重复或漏登时返回 2，避免把不完整的数字当成项目总量。
+
+## 第五期 · 比较两份工程
+
+运行 xlens compare 旧版/project.xlp 新版/project.xlp，查看 added、removed、changed 以及未变化的文件数 unchanged。两边清单必须通过 inventory，未登记的文件不会被误报成已删除。相对路径统一用 /，Windows 忽略路径大小写，按原始字节的 SHA-256 比较每个不超过 8 MiB 的 .xl、.c 文件。manifestChanged 单独比较解码后的清单文本；未比较外部依赖或资源文件。

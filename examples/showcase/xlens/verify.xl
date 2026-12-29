@@ -60,6 +60,24 @@ class Driver
         println("project OK")
     end
 
+    func compare()
+        string mirror = path.join(path.dir(self.root),"对照工程")
+        self.call(["new",mirror,"山茶"])
+        string other = path.join(mirror,"project.xlp")
+        var same = json.parse(self.call(["compare",self.spec,self.spec]))
+        assert same["unchanged"]==4 and same["manifestChanged"]==false
+        assert file.writeText(path.join(mirror,"main.xl"),"// new version")
+        self.call(["add",other,"delta"])
+        var delta = json.parse(self.call(["compare",self.spec,other]))
+        assert delta["manifestChanged"] and delta["unchanged"]==1
+        assert delta["added"].length==1 and delta["added"][0]=="delta.xl"
+        assert delta["changed"].length==1 and delta["changed"][0]=="main.xl"
+        assert delta["removed"].length==2
+        assert file.writeText(path.join(mirror,"lost.c"),"int lost;")
+        self.call(["compare",self.spec,other],2)
+        println("project compare OK")
+    end
+
     func inventory()
         string initial = file.readText(self.spec)
         var report = json.parse(self.call(["inventory",self.spec]))
@@ -208,6 +226,7 @@ func main(...) as int
     try
         auto driver = Driver(path.abs(string(arg[1])),path.abs(string(arg[2])),path.join(folder,"中文 工程 #2"))
         driver.project()
+        driver.compare()
         driver.inventory()
         driver.batch()
         driver.checks()
