@@ -1,0 +1,46 @@
+{
+  "scope": "GCC initial symbol table parser. Both host probes verified. Linux guest interrupted after the probe, no full Linux trace claimed.",
+  "sourceSha256": {
+    "tools/check_xrt_surfaces.py": "a20faf1992e00f08a9dc5820234a53e0950aa5cc132380df32f122c7f09c268a",
+    "tools/test_check_xrt_surfaces.py": "1e5265fbfbd7be915360d1508e2b703b94aa63fe95c3a7cd4a4acf381dcf18a7"
+  },
+  "previousSha256": {
+    "tools/check_xrt_surfaces.py": "3cdb5b01b40d3c84b96d31cd585c501a0b2567a21b173c520639edaa17649d69",
+    "tools/test_check_xrt_surfaces.py": "a2d1c19cfbacacbb5bcda8e94fdca1d7014b0b014863aa9ec3dcbf3034863ddd"
+  },
+  "windows": {
+    "compiler": "gcc (GCC) 15.2.0",
+    "tests": 9,
+    "unchangedUnits": 159,
+    "packages": 25,
+    "summary": {
+      "declared": 3352,
+      "equivalent": 9,
+      "paths": 3296,
+      "resident": 43,
+      "shared": 4,
+      "untraced": 0
+    },
+    "kitSha256": "5945cc6d5595154e1ebcf47ba30f8fbca0038a2c69987dc9dccbcfa5cb6b8d42"
+  },
+  "linux": {
+    "compiler": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "tests": 9,
+    "previousParser": "ValueError",
+    "entry": [
+      "unit.c:inner"
+    ]
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trace1184/win1/probe.json": "511c5c5b87372503cd67c2bec5dd2487e075c0b3b89a3d24f49189df09f0c739",
+    "trace1184/win1/paths.json": "1277e11ad7451808ad1c481fb317485a956c3918c96d68b6abfd14ff4c990eac",
+    "trace1184/win1/compare.json": "fd1098d1c781f1c10f41ccc0ede6db4c55c98ee2d97897f8498aea7cf88df10f",
+    "trace1184/verify.py": "5c4d30b93b5a6b33fa008243338c563b1bb9e0f7dcc166d2c2044e49f7508e25",
+    "trace1184/win1.log": "1f1c95e5ef302cc71242caca26df874eddb245cfe207cd6d0846c5b8cf28eb96",
+    "trace1184/win1.err": "26c1e3735f06c8c1693f1b3a41a8cbfa90e427d5362bbed8ca25cd4a9cf06a5b",
+    "trace1184/replayed.json": "b3b61540e9d56ed5c6d0e9a046d8e3d7dc3de481c0ac53ea0687e193bb65dd5c",
+    "pass25e-536/vm.log": "b5c3a69b9d2a3db5948db93f89a4a46f5df02426210dafacca48ce37a42f35fc",
+    "pass25e-536/guest.py": "4c3046c71ee894a5bb36feda082ab3a093ea56550ce783f3df77520d07a67d2d"
+  }
+}

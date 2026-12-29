@@ -38,6 +38,18 @@ class SurfaceTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 unit_graph(value, "bad.c")
 
+    def test_optional_node_addresses_do_not_change_links(self):
+        graph = graph_text(("entry", True, "inner/1", "cleanup/2 (addr)"),
+                           ("inner", False, "cleanup/2", ""), ("cleanup", True, "", ""))
+        decorated = graph.replace("(entry)", "(entry) @0x7f030ab1").replace(
+            "(inner)", "(inner) @0xC0DE  ").replace("(cleanup)", "(cleanup) @0x42")
+        expected = {"entry": {"unit.c:inner", "cleanup"}, "unit.c:inner": {"cleanup"},
+                    "cleanup": set()}
+        self.assertEqual(unit_graph(graph, "unit.c"), expected)
+        self.assertEqual(unit_graph(decorated, "unit.c"), expected)
+        with self.assertRaises(ValueError):
+            unit_graph(decorated.replace("@0xC0DE", "@0xnot-an-address"), "unit.c")
+
     def test_constructor_and_named_cleanup(self):
         public, graph = entries({"src.xl": '''
 extern "releaseOwned" func _release(point p)

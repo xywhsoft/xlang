@@ -18,7 +18,9 @@ from check_xrt_package_inputs import BINDINGS, audit, digest, member, read
 from inventory_xrt_extlibs import BASELINE, collect
 
 
-SYMBOL = re.compile(r"(?m)^([^\s/]+)/([0-9]+) \([^\n]*\)[ \t]*$")
+# Some versions append the compiler's node address. Edges use symbol
+# numbers, so only the name and number belong in the graph.
+SYMBOL = re.compile(r"(?m)^([^\s/]+)/([0-9]+) \([^\n]*\)(?:[ \t]+@0x[0-9A-Fa-f]+)?[ \t]*$")
 EDGE = re.compile(r"([^\s/]+)/([0-9]+)(?!\d)")
 SESSION_ALIASES = {"xllmEstimateTextTokens", "xllmEstimateMessageTokens"}
 WS_ATTACH = {"xrtWsConnAttach", "xrtWsConnAttachTls"}
