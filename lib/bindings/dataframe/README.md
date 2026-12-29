@@ -1,4 +1,4 @@
-# dataframe 1.8.0
+# dataframe 1.9.0
 
 面向能放入内存的文本记录。可直接读写 CSV、TSV，或从数据库和业务代码逐行构造。分隔文件读写使用运行目录的 `csv` 1.0.0。
 
@@ -84,6 +84,26 @@ assert result.value(2, "sku") == "lemon"
 | `cross` | 用 `crossJoin(right, maxRows=-1)` 或空键列表调用，按左行、右行顺序输出全部组合 |
 
 连接会在内存中生成全部结果。预计行数较大时可设非负 `maxRows`，超过上限抛出 ValueError，不返回部分结果。默认 -1 表示不设上限。
+
+## 合并多批数据并去重
+
+两家店的订单号可能相同。合并补录文件时，按店名和订单号保留最后一次出现的记录。
+
+```xlang
+import dataframe
+
+auto first = dataframe.parseCsv("店名,订单,金额\n南店,A,20\n北店,A,8\n")
+auto second = dataframe.parseCsv("订单,金额,店名,备注\nA,22,南店,更正\nB,5,南店,\n")
+auto joined = first.concat(second, "outer")
+auto current = joined.dropDuplicates(["店名","订单"], keep="last")
+assert current.count() == 3 and current.isMissing(0,"备注")
+assert current.value(1,"金额") == "22" and current.value(2,"备注") == ""
+```
+
+- `concat(other, how="strict", maxCells=-1)` 按列名对齐，先放本表的行，再放另一张表的行。默认要求列名集合相同，允许列顺序不同。`outer` 保留所有列，在本表列之后按顺序追加新列，无法对应的值填 null。`inner` 只保留共有列，按本表列序排列。没有共有列时不能使用 `inner`。非负的 maxCells 限制输出行数乘列数，超限抛出 `ValueError`。
+- `duplicated(keys=null, keep="first")` 给出与原始行对应的布尔数组。true 表示该行会被 `dropDuplicates` 删除。省略 keys 时比较所有列，也可以指定一组非空且不重复的列名。按原始文本比较，`"01"` 和 `"1"` 分开计，缺失值相互匹配，空字符串另算。
+- `dropDuplicates(keys=null, keep="first")` 返回新表。每组取第一行、最后一行或整组删除分别使用 `first`、`last`、`none`，只有一条的记录始终保留。结果按保留行在原表中的位置排列。若要取时间最新的记录，请先按时间升序排列。
+- 原表不变。合并时列序相同的行共享内部只读数据。去重逐行构造键，需要为不同的键保存行号，并为每行保存一个标记。
 
 ## 表和分组
 
@@ -232,9 +252,9 @@ assert readings.columns().length == 2 and changes.count() == 5
 
 ## 验收
 
-运行 `python -B tools/check_core_extlibs.py --suite dataframe` 检查源码、教学范例、订单与库存、[缺失值](test/missing.xl)、[连接](test/joins.xl)、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。[排序测试](test/order.xl)检查空表、并列、缺失、非法输入和分页边界。[分组测试](test/aggregate.xl)检查缺失键、文本去重、空表、补偿求和与异常。[长宽表测试](test/reshape.xl)覆盖含缺失值的复合键、重复单元格、输出限制及往返。[排名测试](test/rank.xl)检查并列、单行组、空表、重复键、非法输入和缺失值。SQLite 对照使用 151 行记录，按全表、单列分组与复合分组分别计算五种排名，逐行核对 2,265 个结果。其余 SQLite 对照覆盖全表和多列汇总、单键与复合键连接、笛卡尔积和多列排序，逐行比较次序及内容。
+运行 `python -B tools/check_core_extlibs.py --suite dataframe` 检查源码、教学范例、订单与库存、[缺失值](test/missing.xl)、[连接](test/joins.xl)、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。[排序测试](test/order.xl)检查空表、并列、缺失、非法输入和分页边界。[分组测试](test/aggregate.xl)检查缺失键、文本去重、空表、补偿求和与异常。[长宽表测试](test/reshape.xl)覆盖含缺失值的复合键、重复单元格、输出限制及往返。[排名测试](test/rank.xl)检查并列、单行组、空表、重复键、非法输入和缺失值。SQLite 对照使用 151 行记录，按全表、单列分组与复合分组分别计算五种排名，逐行核对 2,265 个结果。[合并和去重测试](test/duplicates.xl)覆盖重排列、空表、复合键、嵌入的零字节、三种保留方式和输出限制。另用 SQLite 的 UNION ALL 与分组窗口核对合并行、重复标记和保留顺序。其余 SQLite 对照覆盖全表和多列汇总、单键与复合键连接、笛卡尔积和多列排序，逐行比较次序及内容。
 
-运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check dataframe` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文七段 xlang 示例，比较两次构建摘要并生成验收记录。验证结束后自动清理临时目录。窗口测试用 Python 在全表和复合分组上按原始数据逐窗重算，JIT 和独立程序各核对 4,710 个结果。
+运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check dataframe` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文八段 xlang 示例，比较两次构建摘要并生成验收记录。验证结束后自动清理临时目录。窗口测试用 Python 在全表和复合分组上按原始数据逐窗重算，JIT 和独立程序各核对 4,710 个结果。
 
 Python 还将打乱顺序的 907 条测量记录按二元组建表，逐字段核对 126 行宽表、1,134 行长表和跳过缺失值的 793 行长表。
 

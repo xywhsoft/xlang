@@ -383,6 +383,90 @@ export class Frame
         return result
     end
 
+    // 每一列只解析一次位置。列的顺序相同时直接共享不可变行。
+    private func appendAligned(Frame source)
+        array<int> order = []
+        bool aligned = self.headers.length == source.headers.length
+        for i, name in self.headers
+            int pos = -1
+            if source.positions.contains(name) then pos = source.positions[name] end
+            if pos != i then aligned = false end
+            order.push(pos)
+        end
+        for row in source.rows
+            if aligned
+                self.rows.push(row)
+                continue
+            end
+            array<string?> values = []
+            for pos in order
+                if pos < 0
+                    values.push(null)
+                else
+                    values.push(row[pos])
+                end
+            end
+            self.rows.push(values)
+        end
+    end
+
+    // 按列名对齐两张表，依次保留两边的所有行。
+    func concat(Frame other, string how="strict", int maxCells=-1) as Frame
+        if how != "strict" and how != "inner" and how != "outer" then throw ValueError "Invalid concat mode" end
+        if maxCells < -1 then throw ValueError "Invalid cell limit" end
+        array<string> names = []
+        for name in self.headers
+            if how == "outer" or other.positions.contains(name) then names.push(name) end
+        end
+        if how == "strict" and (names.length != self.headers.length or names.length != other.headers.length)
+            throw ValueError "Concat requires matching columns"
+        end
+        if how == "outer"
+            for name in other.headers
+                if not self.positions.contains(name) then names.push(name) end
+            end
+        end
+        if names.length == 0 then throw ValueError "No shared columns" end
+        if maxCells >= 0 and self.count() + other.count() > maxCells / names.length
+            throw ValueError "Concat cell limit exceeded"
+        end
+        Frame result = Frame(names)
+        result.appendAligned(self)
+        result.appendAligned(other)
+        return result
+    end
+
+    // keep 指定重复组中保留哪一行。标记与原始行号一一对应。
+    func duplicated(array<string>? keys=null, string keep="first") as array<bool>
+        if keep != "first" and keep != "last" and keep != "none" then throw ValueError "Invalid duplicate policy" end
+        array<int> selected = []
+        if keys == null
+            selected = self.indexes(self.headers)
+        else
+            selected = self.indexes(keys)
+        end
+        if selected.length == 0 then throw ValueError "Expected duplicate keys" end
+        dict<int> seen = {}
+        array<bool> flags = []
+        for i, row in self.rows
+            string key = textValue(keyOf(row, selected, true), null)
+            bool found = seen.contains(key)
+            if found and keep != "first" then flags[seen[key]] = true end
+            flags.push(found and keep != "last")
+            if not found or keep == "last" then seen[key] = i end
+        end
+        return flags
+    end
+
+    func dropDuplicates(array<string>? keys=null, string keep="first") as Frame
+        auto flags = self.duplicated(keys, keep)
+        Frame result = Frame(self.headers)
+        for i, row in self.rows
+            if not flags[i] then result.rows.push(row) end
+        end
+        return result
+    end
+
     func dropMissing(array<string> names) as Frame
         if names.length == 0 then throw ValueError "Expected columns for dropMissing" end
         auto selected = self.indexes(names)

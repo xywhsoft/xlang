@@ -51,6 +51,41 @@ def sql_reference(work):
         db.execute("CREATE TABLE b(y TEXT, part TEXT, r TEXT, k TEXT)")
         db.executemany("INSERT INTO a VALUES(?,?,?,?)", left)
         db.executemany("INSERT INTO b VALUES(?,?,?,?)", right)
+        # Give each side a stable ordinal independent of the key values.
+        db.execute("CREATE TEMP VIEW combined AS "
+                   "SELECT 0 AS batch, rowid AS pos, k, part, l, x, NULL AS y, NULL AS r FROM a "
+                   "UNION ALL SELECT 1, rowid, k, part, NULL, NULL, y, r FROM b")
+        lines.extend(['auto combined = a.concat(b, "outer")', 'auto common = a.concat(b, "inner")'])
+        for mode, expr, cols in (
+                ("outer", "combined", "k, part, l, x, y, r"),
+                ("inner", "common", "k, part"),
+                ("strict", 'a.select(["k","part"]).concat(b.select(["part","k"]))', "k, part")):
+            rows = db.execute(f"SELECT {cols} FROM combined ORDER BY batch, pos").fetchall()
+            label = f"concat-{mode}"
+            counts[label] = len(rows)
+            lines += [f'println("{label}")', f"dump({expr})"]
+            expected.append(label)
+            expected.extend("|".join("-" if v is None else v.encode().hex() for v in row) for row in rows)
+
+        for group, columns, keys, table, fields in (
+                ("single", "k", '["k"]', "combined", "k, part, l, x, y, r"),
+                ("pair", "k, part", '["k","part"]', "combined", "k, part, l, x, y, r"),
+                ("row", "k, part", "null", "common", "k, part")):
+            for keep, method in (("first", "row_number()"), ("last", "row_number()"), ("none", "count(*)")):
+                order = {"first": " ORDER BY batch, pos", "last": " ORDER BY batch DESC, pos DESC",
+                         "none": ""}[keep]
+                rows = db.execute(f"SELECT {fields}, {method} OVER (PARTITION BY {columns}{order}) "
+                                  "FROM combined ORDER BY batch, pos").fetchall()
+                label = f"duplicates-{group}-{keep}"
+                lines.extend([f'println("{label}")', f'for flag in {table}.duplicated({keys},"{keep}")',
+                              '    println(int(flag))', 'end', f'dump({table}.dropDuplicates({keys},"{keep}"))'])
+                expected.append(label)
+                expected.extend("1" if row[-1] > 1 else "0" for row in rows)
+                kept = [row[:-1] for row in rows if row[-1] == 1]
+                expected.extend("|".join("-" if v is None else v.encode().hex() for v in row) for row in kept)
+                counts[label + "-flags"] = len(rows)
+                counts[label + "-kept"] = len(kept)
+
         for keys_used in (["k"], ["k", "part"]):
             # In the single-key test, remove the second 'part' column to avoid a name collision.
             single = len(keys_used) == 1
@@ -360,6 +395,7 @@ def main():
                    "SQLite rank, dense_rank, row_number, percent_rank and cume_dist in original row order",
                    "SQLite stable text, numeric and multiple sort keys with null placement, offset and limit",
                    "SQLite count, distinct, sum, mean and extrema for global, single and compound groups",
+                   "SQLite UNION ALL, row_number and count vs aligned concatenation, duplicate flags and retained rows",
                    "SQLite ordered result comparison for one and two keys and a cross join",
                    "nullable projection, grouping, dropping, forward/backward fill, mean, zero and interpolation",
                    "duplicate keys and row limits, null, empty string, NUL, Unicode and column errors"],

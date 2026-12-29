@@ -1,0 +1,92 @@
+import dataframe
+
+func badKeys(dataframe.Frame table, array<string> keys, string keep="first")
+    try
+        table.dropDuplicates(keys, keep)
+        assert false, "invalid keys or policy"
+    catch ValueError caught
+    end
+end
+
+func badConcat(dataframe.Frame a, dataframe.Frame b, string how, int limit=-1)
+    try
+        a.concat(b, how, limit)
+        assert false, "invalid concatenation"
+    catch ValueError caught
+    end
+end
+
+auto old = dataframe.Frame(["name","id","value"])
+old.appendNullable(["茶",null,"a"])
+old.append(["茶","","b"])
+old.append(["茶","42","c"])
+auto latest = dataframe.Frame(["value","id","name"])
+latest.appendNullable(["d",null,"茶"])
+latest.append(["e","42","茶"])
+latest.append(["e","42","茶"])
+auto rows = old.concat(latest, maxCells=18)
+assert rows.count() == 6 and rows.isMissing(3,"id")
+assert string.join(rows.columns(),",") == "name,id,value"
+assert string.join(rows.column("value"),"") == "abcdee"
+assert rows.dropDuplicates().count() == 5
+assert rows.dropDuplicates(keep="none").count() == 4
+array<string> keys = ["id","name"]
+assert string.join(rows.dropDuplicates(keys).column("value"),"") == "abc"
+assert string.join(rows.dropDuplicates(keys,"last").column("value"),"") == "bde"
+assert string.join(rows.dropDuplicates(keys,"none").column("value"),"") == "b"
+auto first = rows.duplicated(keys)
+auto last = rows.duplicated(keys,"last")
+auto all = rows.duplicated(keys,"none")
+for i in range(6)
+    assert first[i] == (i >= 3)
+    assert last[i] == (i == 0 or i == 2 or i == 4)
+    assert all[i] == (i != 1)
+end
+first[0] = true
+assert not rows.duplicated(keys)[0]
+assert rows.dropDuplicates(["name"], "none").count() == 0
+
+auto extra = dataframe.Frame(["id","field"])
+extra.append(["",""])
+extra.appendNullable(["55",null])
+auto outer = old.concat(extra,"outer",20)
+assert string.join(outer.columns(),",") == "name,id,value,field"
+assert outer.count() == 5 and outer.isMissing(2,"field")
+assert outer.isMissing(3,"name") and outer.value(3,"field") == ""
+assert outer.value(4,"id") == "55" and outer.isMissing(4,"value")
+auto inner = old.concat(extra,"inner",5)
+assert string.join(inner.columns(),",") == "id"
+assert inner.isMissing(0,"id") and inner.value(3,"id") == ""
+assert inner.dropDuplicates().count() == 4
+auto empty = dataframe.Frame(["id"])
+assert empty.concat(empty, maxCells=0).count() == 0
+assert empty.duplicated().length == 0 and empty.dropDuplicates().count() == 0
+auto both = old.concat(old)
+auto copied = both.nullableRow(3)
+copied[0] = "changed"
+old.append(["茶","22","f"])
+assert both.count() == 6 and both.value(3,"name") == "茶"
+assert old.value(0,"name") == "茶" and latest.count() == 3 and rows.count() == 6
+
+auto tricky = dataframe.Frame(["k","s"])
+tricky.append(["a:","b"])
+tricky.append(["a",":b"])
+tricky.append(["a\0","b"])
+tricky.append(["a","\0b"])
+tricky.appendNullable([null,""])
+tricky.appendNullable(["",null])
+tricky.append(["1","1"])
+tricky.append(["01","1"])
+assert tricky.dropDuplicates().count() == 8
+assert tricky.concat(tricky).dropDuplicates(keep="none").count() == 0
+badKeys(empty,[])
+badKeys(empty,["missing"])
+badKeys(rows,["id","id"])
+badKeys(rows,["id"],"all")
+badConcat(empty,extra,"strict")
+badConcat(extra,empty,"strict")
+badConcat(empty,dataframe.Frame(["k"]),"inner")
+badConcat(old,latest,"union")
+badConcat(old,latest,"strict",-2)
+badConcat(old,latest,"strict",20)
+badConcat(extra,latest,"outer",19)
