@@ -10,8 +10,8 @@ input{max-width:100%;margin-top:14px;font:inherit;font-size:14px}progress{accent
 button,a{font:inherit;padding:10px 15px;border-radius:9px;border:0;cursor:pointer;color:#173955;background:#e6edf2}
 a{display:inline-block;text-decoration:none;overflow-wrap:anywhere}a[hidden]{display:none}button:disabled{opacity:.45;cursor:default}#start{background:#193f63;color:white}
 div{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}#note{color:#14635b;overflow-wrap:anywhere}p{color:#49627e}
-</style><main><small>泊箱　/　本机文件中转</small><h1>从上次的位置继续</h1><p>选择同一个文件即可续传。单个文件最大 2 MiB。</p>
-<section><label>选择文件<br><input type="file" id="file"></label>
+</style><main><small>泊箱　/　本机文件中转</small><h1>从上次的位置继续</h1><p>重新选择原文件即可续传，上限&nbsp;2&nbsp;MiB。</p>
+<section><label>本地文件<br><input type="file" id="file"></label>
 <progress id="bar" value="0" max="1"></progress><output id="note" role="status">等待选择文件</output>
 <div><button id="start" disabled>开始或继续</button><button id="pause" disabled>暂停</button><a id="get" hidden>下载副本</a></div></section>
 <p>每次传输 64 KiB。确认服务器进度后再发送下一段。浏览器只上传文件内容，原文件名保留在当前页面。</p></main>
@@ -53,7 +53,7 @@ $('start').onclick=async()=>{
     download.href=url;download.download=f.name;download.hidden=false
   }else note('已暂停 · 已确认 '+at+' 字节')
  }catch(e){note(e.message)}
- finally{pick.disabled=false;$('start').disabled=false;$('pause').disabled=true}
+ finally{pick.disabled=false;$('start').disabled=!download.hidden;$('pause').disabled=true}
 }
 </script></html>`
 end

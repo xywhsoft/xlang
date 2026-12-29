@@ -15,7 +15,7 @@ footer{border-top:1px solid #507974;padding-top:18px}button{font:inherit;font-we
 <footer><span>等候人数　<b id="waiting">—</b></span><span>已发到　<b id="issued">—</b></span></footer></section>
 <div class="actions"><button id="issue" disabled>取一张号</button><button id="next" disabled>叫下一位</button></div>
 <p id="note" role="status">可以在另一个窗口打开大厅显示屏。</p>
-<small>本机演示 · 所有窗口共享一个队列。取号后请记住下方回执，按顺序等候。</small></main>
+<small>本机演示 · 所有窗口共享一个队列。请记下取号回执，看到自己的号码时前往服务台。</small></main>
 <script>
 const $=id=>document.getElementById(id), events=new EventSource('/events')
 let state=null,busy=false,open=false

@@ -22,6 +22,7 @@ async function test(){
         await page.click('#start')
         await page.waitForSelector('#get')
         assert.equal(puts,3)
+        assert.ok(await page.isDisabled('#start'))
         const [download]=await Promise.all([page.waitForEvent('download'),page.click('#get')])
         assert.deepEqual(fs.readFileSync(await download.path()),sample.buffer)
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
