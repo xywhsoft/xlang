@@ -28,7 +28,7 @@ label{display:block;margin-top:14px}input,select{width:100%;margin:5px 0}#remove
 <body><header><section><b class="logo">同页</b><span id="connection" role="status">连接中</span></section></header>
 <main><div class="line"><h1>项目看板</h1><button id="create" class="primary" disabled>＋ 新建卡片</button></div>
 <div class="bar"><small id="progress">正在同步</small><div class="track"><i id="fill"></i></div><small id="revision"></small></div>
-<label>领取人<input id="claimant" maxlength="16" placeholder="填写姓名后，点击未分配待办上的「领取」" autocomplete="off"></label>
+<label>领取人<input id="claimant" maxlength="16" placeholder="填写姓名，再点领取或转交" autocomplete="off"></label>
 <p id="message" role="alert"></p><div id="board"></div>
 <small>只在本机开放 · 打开另一个窗口即可协同操作 · 修改自动保存在服务端</small></main>
 <dialog><form id="editor"><div class="line"><h2 id="heading">新建卡片</h2><button type="button" id="cancel">取消</button></div>
@@ -80,6 +80,11 @@ function render(data){
        const owner=$('claimant').value.trim()
        if(!owner){error('先填写领取人');$('claimant').focus();return}
        send({op:'claim',owner,id:row.id,version:row.version})
+     }
+     if(i===1&&row.owner)add(foot,'button','转交','handoff').onclick=()=>{
+       const owner=$('claimant').value.trim()
+       if(!owner){error('先填写领取人');$('claimant').focus();return}
+       send({op:'handoff',id:row.id,version:row.version,owner})
      }
      if(i===1&&row.owner)add(foot,'button','退回待领','release').onclick=()=>send({op:'release',id:row.id,version:row.version})
      if(i>0)add(foot,'button','← '+labels[i-1],'prev').onclick=()=>move(i-1)

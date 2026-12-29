@@ -102,6 +102,15 @@ async function test() {
         await left.locator("#todo .owner").filter({hasText:"未分配"}).waitFor()
         assert.equal(JSON.parse(fs.readFileSync(filename,"utf8")).cards[0].version,3)
         assert.deepEqual(errors,[])
+        await right.click("#todo .claim")
+        await left.locator("#doing .owner").filter({hasText:"云"}).waitFor()
+        await left.fill("#claimant","小雨")
+        await left.click("#doing .handoff")
+        await right.locator("#doing .owner").filter({hasText:"小雨"}).waitFor()
+        const moved = JSON.parse(fs.readFileSync(filename,"utf8")).cards[0]
+        assert.equal(moved.version,5)
+        assert.equal(moved.title,"认领布展任务")
+        assert.deepEqual(errors,[])
         console.log("board browser OK")
     } catch(e) {
         console.error(log.slice(-900))

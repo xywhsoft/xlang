@@ -30,7 +30,7 @@ details{padding-top:18px;border-top:1px solid #d4d4cd}#tips{font-size:14px;color
 <nav><select aria-label="类型" id="type"><option value="all">全部图片</option><option value="copy">完全相同</option><option value="near">相似候选</option><option value="pick">已勾选</option></select>
 <input type="search" aria-label="按文件名搜索" id="query" placeholder="按文件名搜索">
 <button id="select">勾选当前</button><button id="deselect">取消当前</button><button id="invert">反选当前</button>
-<button id="reset">每组保留一份</button><button id="pick">下载选择清单</button></nav>
+<button id="undo" disabled>撤销选择</button><button id="reset">每组保留一份</button><button id="pick">下载选择清单</button></nav>
 <main><div id="visible"></div><section id="tiles"></section><p id="tips">选片不会修改原图。下载清单后用 collect 命令复制勾选的原图。相似候选需人工比较。</p>
 <details><summary id="skipped"></summary><ul id="issues"></ul></details></main>
 <dialog><h2 id="reason"></h2><div id="pair"></div><button id="close">关闭对照</button></dialog>
@@ -46,6 +46,19 @@ function compare(p,other,reason){
  dialog.showModal()
 }
 let visible=[]
+const historyStack=[]
+function remember(){
+ if(historyStack.length===20)historyStack.shift()
+ historyStack.push([...picked])
+ $('undo').disabled=false
+}
+$('undo').onclick=()=>{
+ if(!historyStack.length)return
+ picked.clear()
+ for(const i of historyStack.pop())picked.add(i)
+ $('undo').disabled=!historyStack.length
+ refresh()
+}
 function refresh(){
  visible=[]
  const type=$('type').value,needle=$('query').value.toLowerCase()
@@ -58,7 +71,7 @@ function refresh(){
    image(tile,p)
    const label=node(tile,'label',''),box=node(label,'input','')
    box.type='checkbox';box.checked=picked.has(i);node(label,'span',p.name)
-   box.onchange=()=>{if(box.checked)picked.add(i);else picked.delete(i);if(type==='pick')refresh();else{tile.classList.toggle('in',box.checked);counter()}}
+   box.onchange=()=>{remember();if(box.checked)picked.add(i);else picked.delete(i);if(type==='pick')refresh();else{tile.classList.toggle('in',box.checked);counter()}}
    node(tile,'div',p.width+' × '+p.height+'　·　'+(p.size/1024).toFixed(1)+' KB','meta')
    if(copy||near){
       const reason=copy?'完全相同':'相似候选 · 距离 '+p.distance
@@ -72,6 +85,7 @@ function refresh(){
  counter()
 }
 for(const id of ['select','deselect','invert'])$(id).onclick=()=>{
+ remember()
  // Snapshot visible indices first. Removing an item may hide it from the selected-only view.
  for(const i of visible){
    if(id==='select'||(id==='invert'&&!picked.has(i)))picked.add(i)
@@ -84,7 +98,7 @@ function reset(){picked.clear();photos.forEach((p,i)=>{if(p.duplicate<0)picked.a
 $('summary').textContent=photos.length+' 张图像　/　'+data.copies+' 份副本　/　'+data.similar+' 张相似候选'
 $('skipped').textContent='跳过 '+data.skipped.length+' 个文件'
 data.skipped.forEach(message=>node($('issues'),'li',message))
-$('query').oninput=$('type').onchange=refresh;$('reset').onclick=reset;$('close').onclick=()=>dialog.close()
+$('query').oninput=$('type').onchange=refresh;$('reset').onclick=()=>{remember();reset()};$('close').onclick=()=>dialog.close()
 $('pick').onclick=()=>{
  const files=Array.from(picked,i=>({name:photos[i].name,digest:photos[i].digest}))
  const a=document.createElement('a');a.download='picked.json'

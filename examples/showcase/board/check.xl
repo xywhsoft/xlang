@@ -44,6 +44,13 @@ func main(...) as int
         rejected(board,"{\"op\":\"release\",\"id\":3,\"version\":3}")
         board.change({"op":"claim","id":3,"version":3,"owner":"乙"})
         println("release OK")
+        rejected(board,json.stringify({"op":"handoff","id":3,"version":4,"owner":"乙"}))
+        rejected(board,json.stringify({"op":"handoff","id":3,"version":4,"owner":" "}))
+        board.change({"op":"handoff","id":3,"version":4,"owner":"云","title":"覆盖","lane":"done"})
+        rejected(board,json.stringify({"op":"handoff","id":3,"version":4,"owner":"丙"}))
+        var moved = json.parse(cards.Board(filename).snapshot())["cards"][1]
+        assert moved["version"]==5 and moved["owner"]=="云" and moved["lane"]=="doing" and moved["title"]=="校对"
+        println("handoff OK")
         auto bad = cards.Board(path.join(folder,"missing","board.json"))
         rejected(bad,"{\"op\":\"add\",\"title\":\"A\",\"owner\":\"\",\"lane\":\"todo\"}")
         assert file.writeText(filename,"{")
