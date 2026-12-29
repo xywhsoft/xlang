@@ -76,6 +76,38 @@ def seed(root):
     return git(root, "rev-parse", "HEAD").decode().strip()
 
 
+def seed_comparison(root, parent):
+    # Build two unreferenced commits without touching the index, HEAD or worktree.
+    # NUL-delimited tree records can carry filenames Windows cannot check out.
+    def blob(data):
+        return git(root, "hash-object", "-w", "--stdin", data=data).decode().strip()
+
+    def tree_id(entries):
+        raw = b"".join(f"{mode} {kind} {oid}\t{name}\0".encode()
+                       for mode, kind, oid, name in entries)
+        return git(root, "mktree", "-z", data=raw).decode().strip()
+
+    def commit(entries, base):
+        return git(root, "-c", "user.name=Demo", "-c", "user.email=example@example.invalid",
+                   "commit-tree", tree_id(entries), "-p", base, "-m", "目录对照").decode().strip()
+
+    moved = blob(b"same file, different name\n")
+    child = blob(b"line 1\nline 2\n")
+    nested = tree_id([("100755", "blob", child, "茶\t叶\n脚本")])
+    folder = ("040000", "tree", nested, "归档 [1]")
+    before = commit([folder, ("100644", "blob", moved, "旧 名.txt"),
+                     ("100644", "blob", blob(b"a\nb\n"), "item[1].txt"),
+                     ("100644", "blob", blob(b"gone\n"), "item1.txt"),
+                     ("100644", "blob", blob(b"\0old"), "sample.bin")], parent)
+    after = commit([folder, ("100644", "blob", moved, "-新\t名.txt"),
+                    ("100644", "blob", blob(b"a\nc\nd\n"), "item[1].txt"),
+                    ("100644", "blob", blob(b"created\n"), "new.txt"),
+                    ("100644", "blob", blob(b"\0new"), "sample.bin")], before)
+    if len(git(root, "ls-tree", "-rz", after).split(b"\0")) != 6:
+        raise ValueError("Missing comparison fixture entries")
+    return before, after, child
+
+
 def exercise(work, package):
     cases = {}
     sentinel = work / "unused.index"
@@ -87,6 +119,10 @@ def exercise(work, package):
         cases[source.name] = case
         if source.name == "history.xl":
             return [str(external), "note.txt"]
+        if source.name == "changes.xl":
+            return lambda mode: [str(external), *comparison[:2], mode + ".txt"]
+        if source.name == "comparison.xl":
+            return [str(external), *comparison]
         if source.name == "blob_ids.xl":
             (case / "binary.dat").write_bytes(data[-1])
             return lambda mode: [mode + ".ids"]
@@ -100,13 +136,18 @@ def exercise(work, package):
     with patch.dict(os.environ, isolated, clear=True):
         external = work / "external"
         tip = seed(external)
+        comparison = seed_comparison(external, tip)
         expected = [git(work, "hash-object", "--stdin", data=item).decode().strip() for item in data]
         with patch.dict(os.environ, GIT_INDEX_FILE=str(sentinel)):
             tests = verify(package, None, work, prepare=prepare)
-        if sentinel.exists() or git(external, "status", "--porcelain") or len(tip) != 64:
+        if (sentinel.exists() or git(external, "status", "--porcelain") or len(tip) != 64
+                or git(external, "rev-parse", "HEAD").decode().strip() != tip):
             raise ValueError("Repository isolation failed")
         results = {}
         for mode in ("jit", "aot"):
+            summary = (cases["changes.xl"] / f"{mode}.txt").read_text(encoding="utf-8")
+            if summary != "快照条目 5，变更 5，文本行 +3 -2，二进制 1":
+                raise ValueError(f"Unexpected revision summary: {summary!r}")
             actual = (cases["blob_ids.xl"] / f"{mode}.ids").read_text(encoding="utf-8").splitlines()
             if expected != actual:
                 raise ValueError("Object IDs differ from git hash-object")
@@ -119,6 +160,7 @@ def exercise(work, package):
             if command([XL, "run", LESSON], work, env) != "6\n40\nfalse\n":
                 raise ValueError("Released 1.0.0 demonstration changed")
     return tests, {"git": git(work, "--version").decode().strip(), "sha256Repository": tip, "legacyLesson": legacy,
+                   "comparison": {"before": comparison[0], "after": comparison[1], "nestedBlob": comparison[2]},
                    "blobIds": expected, "results": results}
 
 
@@ -147,6 +189,7 @@ def main():
         "checks": ["check", "JIT", "AOT", "git hash-object for text, NULs and binary input",
                    "git fsck, decoded commit, tree and blob bytes, authors, branches, parent links",
                    "rename, literal paths, index isolation, invalid arguments, failed commit and retry",
+                   "tree browsing and numstat for literal paths, rename, add, delete, binary and text changes",
                    "read external SHA-256 repository and verify version-specific lesson output"],
     }
     if args.verify_rebuild:

@@ -1,0 +1,51 @@
+import git
+
+func main(...) as int
+    auto repo = git.Repository(string(arg[1]))
+    string before = string(arg[2])
+    string after = string(arg[3])
+    string objectId = string(arg[4])
+    string nested = "归档 [1]/茶\t叶\n脚本"
+    auto entries = repo.tree(revision=after)
+    assert entries.length == 5
+    int dirs = 0
+    for item in entries
+        assert item.id.length == 64
+        if item.kind == "tree"
+            assert item.filename == "归档 [1]" and item.mode == "040000"
+            dirs += 1
+        end
+    end
+    assert dirs == 1
+    auto children = repo.tree("归档 [1]", after)
+    assert children.length == 1 and children[0].filename == nested
+    assert children[0].mode == "100755" and children[0].id == objectId
+    assert repo.readFile(children[0].filename, after) == b"line 1\nline 2\n"
+    auto files = repo.tree(revision=after, recursive=true)
+    assert files.length == 5
+    int matched = 0
+    for item in files
+        if item.filename == nested then matched += 1 end
+        assert item.kind == "blob"
+    end
+    assert matched == 1
+
+    auto changes = repo.diffStats(before, after)
+    dict<git.DiffStat> stats = {}
+    for change in changes
+        stats[change.filename] = change
+    end
+    assert changes.length == 5 and stats.length == 5
+    auto moved = stats["-新\t名.txt"]
+    assert moved.original == "旧 名.txt" and moved.added == 0 and moved.removed == 0
+    auto binary = stats["sample.bin"]
+    assert binary.binary and binary.added == -1 and binary.removed == -1
+    assert stats["new.txt"].added == 1 and stats["new.txt"].removed == 0
+    assert stats["item1.txt"].removed == 1 and stats["item1.txt"].added == 0
+    auto selected = repo.diffStats(before, after, ["item[1].txt"])
+    assert selected.length == 1 and selected[0].filename == "item[1].txt"
+    assert selected[0].added == 2 and selected[0].removed == 1 and not selected[0].binary
+    assert repo.diffStats(before, after, ["归档 [1]"]).length == 0
+    assert repo.head() == repo.resolve(before + "^") and repo.status().length == 0
+    return 0
+end

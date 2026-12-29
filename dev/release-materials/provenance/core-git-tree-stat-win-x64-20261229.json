@@ -1,0 +1,118 @@
+{
+  "name": "git",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/changes.xl": "ea695f686b7835adaaae026c1575da229d45ef5665fe69fecebe2963d110dc60",
+    "examples/history.xl": "6e9d920795803dd594190cd3c9aefd03a525ed24287111ce435dbc210bd55244",
+    "README.md": "335aada6b2beebeb79069fb34c7accae0d0b9424909f03892ecbdcb40091d3a1",
+    "src/objects.xl": "efee37f39c47e4e71609e7efc5a34028f2d1b57ef0b27fe4c9880e12ecd6bfd1",
+    "src/repository.xl": "685384550c3a8062fb5d8b021046d33e389b3b9f46a01453d8407e898438283e",
+    "test/blob_ids.xl": "c61e3b62705b25187b8603c3968e65b66b323784d2083e66b72ea04f36af08d7",
+    "test/comparison.xl": "b6b8bcc52fa2e770395146c933f6fe0b4737f2b43148c0784715087577d87ace",
+    "test/errors.xl": "2293572bedd98cde1d35059f90776185fc43fc6b2c44da19b9c418aa98b65232",
+    "test/repository.xl": "84cc54bea63a22f008a143b157a38d06cda619a8638706cb5b62bcff38a5af5f",
+    "xlang.package.json": "9b0d53c93fef752bde3281809fa0612ae2c5111fb98e8548ea293989e740117a"
+  },
+  "tests": [
+    {
+      "source": "extlib_git.xl",
+      "sha256": "79ed5599ec65545d5513c4ce1dd100eeacc333633d517dd4a6328018da53e34a"
+    },
+    {
+      "source": "changes.xl",
+      "sha256": "ea695f686b7835adaaae026c1575da229d45ef5665fe69fecebe2963d110dc60"
+    },
+    {
+      "source": "history.xl",
+      "sha256": "6e9d920795803dd594190cd3c9aefd03a525ed24287111ce435dbc210bd55244"
+    },
+    {
+      "source": "blob_ids.xl",
+      "sha256": "c61e3b62705b25187b8603c3968e65b66b323784d2083e66b72ea04f36af08d7"
+    },
+    {
+      "source": "comparison.xl",
+      "sha256": "b6b8bcc52fa2e770395146c933f6fe0b4737f2b43148c0784715087577d87ace"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "2293572bedd98cde1d35059f90776185fc43fc6b2c44da19b9c418aa98b65232"
+    },
+    {
+      "source": "repository.xl",
+      "sha256": "84cc54bea63a22f008a143b157a38d06cda619a8638706cb5b62bcff38a5af5f"
+    },
+    {
+      "source": "01_compute_sha1_blob_id.xl",
+      "sha256": "45cf91ecd0e589b7408cf80be03bda70e26af8ae8756b993c67f0e129417b931"
+    },
+    {
+      "source": "02_compare_demonstration_hash.xl",
+      "sha256": "da2d5d6cf90e21001d49a2d3d56a4174ead7188e5ea3d45b3444fa0398284abf"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-git-yxfrxv3g/git-win_x64-ufkvjzv3/git-win_x64.zip",
+  "archiveSha256": "2a4b9ffb90bade15773a110b59cb93cbedc82e32e43375aa90ff49083da23917",
+  "reference": {
+    "git": "git version 2.53.0.windows.1",
+    "sha256Repository": "4ff58fe402446090de98d235b9b6f30aeb637648e130e7d217e0a483ae98d67b",
+    "legacyLesson": true,
+    "comparison": {
+      "before": "66017885c1867a3b6411d936aa42edb59d31147dc571bb66d09fde41dcfaedb6",
+      "after": "2a1fa161f5f168f64408cafd00fa7131a6fd0c02fa78825d7e5b51d179d1eed0",
+      "nestedBlob": "dc7ff6401d71b1f67062c50243f27d1ff5fd5a9128c1e5c46aa1002567a9fa35"
+    },
+    "blobIds": [
+      "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "895028a03b00d68654f4b2b5031d902a6ad02c70",
+      "20b5be91886d0b6f26dc98a225c0dac05fe2c86e",
+      "0c991fcb4fe1739224d4a0df2973df2de4eef4ad",
+      "a01ebc374d00a6e64f55100ae31cf6aef8858f10",
+      "6aba2673884e0af7cc3c6a3b1b54667a13455537"
+    ],
+    "results": {
+      "jit": {
+        "commits": [
+          "2ce35ec57aa8f9e302e006e0aa6fde72e0dd3030",
+          "7109f8e41ff71bda101b91efacc55906345a8866"
+        ],
+        "blob": "b80b1d96e3104e26b95bea56309e10137f174eb9"
+      },
+      "aot": {
+        "commits": [
+          "e67308fee2e8fc8aa88a33e2d4d153976343ac1d",
+          "7fd585bafe796d96fc8e735bd9b4fee6507802b3"
+        ],
+        "blob": "b80b1d96e3104e26b95bea56309e10137f174eb9"
+      }
+    }
+  },
+  "builders": {
+    "check_git_extlib.py": "298fe27c64776c6e07f4d44b5fa9b67fd5a3a4423d40ce6e4a542a45465b2911",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "git hash-object for text, NULs and binary input",
+    "git fsck, decoded commit, tree and blob bytes, authors, branches, parent links",
+    "rename, literal paths, index isolation, invalid arguments, failed commit and retry",
+    "tree browsing and numstat for literal paths, rename, add, delete, binary and text changes",
+    "read external SHA-256 repository and verify version-specific lesson output",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-git-yxfrxv3g/git-win_x64-repeat-jnhfkiha/git-win_x64.zip",
+    "archiveSha256": "2a4b9ffb90bade15773a110b59cb93cbedc82e32e43375aa90ff49083da23917"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/2a4b9ffb90bade15773a110b59cb93cbedc82e32e43375aa90ff49083da23917.zip"
+}

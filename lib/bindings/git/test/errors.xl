@@ -58,6 +58,28 @@ func main(...) as int
         assert false, "missing file"
     catch RuntimeError caught
     end
+    for bad in ["../", ".", ".git", "/root", "a//b"]
+        try
+            repo.tree(bad)
+            assert false, "unsafe folder"
+        catch ValueError caught
+        end
+        try
+            repo.diffStats("HEAD", paths=[bad])
+            assert false, "unsafe pathspec"
+        catch ValueError caught
+        end
+    end
+    try
+        repo.diffStats("--help")
+        assert false, "revision option"
+    catch ValueError caught
+    end
+    try
+        repo.tree("note.txt")
+        assert false, "file is not a tree"
+    catch RuntimeError caught
+    end
     assert repo.readFile("note.txt") == b"not staged"
     return 0
 end

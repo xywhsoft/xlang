@@ -84,6 +84,45 @@ export class Commit
     end
 end
 
+// 提交中的目录项。路径从工作树根算起，模式保留 Git 的八进制文本。
+export class TreeEntry
+    string filename
+    string mode
+    string kind
+    string id
+
+    create(string prefix, string record)
+        auto fields = string.split(record, "\t")
+        auto meta = string.split(fields[0], " ")
+        if fields.length < 2 or meta.length != 3 then throw RuntimeError "Malformed Git tree entry" end
+        self.mode = meta[0]
+        self.kind = meta[1]
+        self.id = meta[2]
+        self.filename = prefix + string.slice(record, fields[0].length + 1)
+    end
+end
+
+export class DiffStat
+    string filename
+    string original
+    bool binary
+    int added
+    int removed
+
+    create(string name, string original, string added, string removed)
+        self.filename = name
+        self.original = original
+        self.binary = added == "-" and removed == "-"
+        if self.binary
+            self.added = -1
+            self.removed = -1
+        else
+            self.added = int(added)
+            self.removed = int(removed)
+        end
+    end
+end
+
 export class Repository
     private string root
 
@@ -160,6 +199,66 @@ export class Repository
         array<string> args = ["diff", "--binary", "--no-ext-diff", "--no-textconv", "--no-color"]
         if staged then args.push("--cached") end
         return self.run(args)
+    end
+
+    // 只读取已提交对象，不切换分支，不读取工作区文件内容。
+    func tree(string directory="", string revision="HEAD", bool recursive=false) as array<TreeEntry>
+        if directory != "" then validPath(directory) end
+        array<TreeEntry> entries = []
+        string tip = ""
+        if revision == "HEAD" then tip = self.head() else tip = self.resolve(revision) end
+        if tip == "" then return entries end
+        array<string> args = ["ls-tree", "-z", "--full-tree"]
+        if recursive then args.push("-r") end
+        string prefix = ""
+        if directory != ""
+            tip = tip + ":" + directory
+            prefix = directory + "/"
+        end
+        args.push(tip)
+        auto data = self.run(args)
+        if data.length == 0 then return entries end
+        for record in string.split(encoding.decodeUtf8(data), "\0")
+            if record != "" then entries.push(TreeEntry(prefix, record)) end
+        end
+        return entries
+    end
+
+    // --numstat -z 用空路径引出重命名前后的两个路径，路径内仍可有制表符。
+    func diffStats(string before, string after="HEAD", array<string>? paths=null) as array<DiffStat>
+        array<string> args = ["diff", "--numstat", "-z", "--no-ext-diff", "--no-textconv", "--no-color", "--find-renames=50%"]
+        args.push(self.resolve(before))
+        args.push(self.resolve(after))
+        args.push("--")
+        if paths != null
+            if paths.length == 0 then throw ValueError "Expected at least one path" end
+            array<string> selected = paths
+            for filename in selected
+                validPath(filename)
+                args.push(filename)
+            end
+        end
+        array<DiffStat> stats = []
+        auto data = self.run(args)
+        if data.length == 0 then return stats end
+        auto records = string.split(encoding.decodeUtf8(data), "\0")
+        int i = 0
+        while i < records.length - 1
+            string record = records[i]
+            i += 1
+            auto fields = string.split(record, "\t")
+            if fields.length < 3 then throw RuntimeError "Malformed Git numstat entry" end
+            string name = string.slice(record, fields[0].length + fields[1].length + 2)
+            string original = ""
+            if name == ""
+                if i + 2 >= records.length then throw RuntimeError "Missing Git rename paths" end
+                original = records[i]
+                name = records[i + 1]
+                i += 2
+            end
+            stats.push(DiffStat(name, original, fields[0], fields[1]))
+        end
+        return stats
     end
 
     func status() as array<Change>

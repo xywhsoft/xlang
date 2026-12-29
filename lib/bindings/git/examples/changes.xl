@@ -1,0 +1,30 @@
+import git
+
+// 只读比较两个提交，按文本行数和二进制文件数汇总。
+func main(...) as int
+    if arg.length < 4 then throw ValueError "Expected repository, before, after and optional report path" end
+    auto repo = git.Repository(string(arg[1]))
+    string before = repo.resolve(string(arg[2]))
+    string after = repo.resolve(string(arg[3]))
+    auto files = repo.tree(revision=after, recursive=true)
+    auto changes = repo.diffStats(before, after)
+    int binaryCount = 0
+    int added = 0
+    int removed = 0
+    for change in changes
+        if change.binary
+            binaryCount += 1
+        else
+            added += change.added
+            removed += change.removed
+        end
+    end
+    string summary = "快照条目 " + string(files.length) + "，变更 " + string(changes.length)
+    summary += "，文本行 +" + string(added) + " -" + string(removed) + "，二进制 " + string(binaryCount)
+    if arg.length > 4
+        assert file.writeBytesAtomic(string(arg[4]), encoding.encodeUtf8(summary))
+    else
+        println(summary)
+    end
+    return 0
+end

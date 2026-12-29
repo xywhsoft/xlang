@@ -5,6 +5,7 @@ func main(...) as int
     assert dir.create(root)
     auto repo = git.init(root, "trunk")
     assert repo.head() == "" and repo.history().length == 0
+    assert repo.tree().length == 0
     string old = "茶 叶 & [1].bin"
     string renamed = "-新 文件.bin"
     bytes body = b"\x00\xfftea\r\n\x00"
@@ -29,6 +30,14 @@ func main(...) as int
     assert reopened.branch() == "trunk" and reopened.resolve("snapshot") == first
     assert second != first and reopened.resolve("HEAD~1") == first
     assert reopened.readFile(old, "snapshot") == body and reopened.readFile(renamed) == body
+    auto movedEntries = reopened.tree()
+    assert movedEntries.length == 1 and movedEntries[0].filename == renamed
+    assert movedEntries[0].mode == "100644" and movedEntries[0].kind == "blob"
+    assert movedEntries[0].id == git.blobId(body) and reopened.tree(revision=first)[0].filename == old
+    auto renameStats = reopened.diffStats(first)
+    assert renameStats.length == 1 and renameStats[0].filename == renamed and renameStats[0].original == old
+    assert reopened.diffStats(first, first).length == 0
+    assert reopened.status().length == 0 and reopened.head() == second
     auto commits = reopened.history()
     assert commits.length == 2 and commits[0].id == second and commits[1].id == first
     assert commits[0].parents.length == 1 and commits[0].parents[0] == first
