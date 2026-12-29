@@ -1,6 +1,7 @@
 """Check the xlang NTP client against independent local IPv4 and IPv6 UDP peers."""
 import argparse
 from contextlib import ExitStack, contextmanager
+from itertools import combinations
 import json
 import os
 from pathlib import Path
@@ -24,7 +25,8 @@ def build(work):
     return archive_package(package, work)
 
 
-SCENARIOS = ["filter", "v3-ipv6", "rate", "unsynced", "stratum16", "reversed", "timeout", "recovery"]
+SCENARIOS = ["filter", "v3-ipv6", "rate", "unsynced", "stratum16", "reversed", "timeout", "recovery",
+             "clock-v4", "clock-v6", "clock-outlier"]
 
 
 def timestamp(value):
@@ -49,12 +51,13 @@ def scripted_peer(mode):
         other.bind(("127.0.0.1", 0))
         ipv4.settimeout(0.25)
         ipv6.settimeout(0.25)
+        other.settimeout(0.25)
 
         def serve():
             previous = set()
             for name in SCENARIOS:
-                v6 = name == "v3-ipv6"
-                endpoint = ipv6 if v6 else ipv4
+                v6 = name in ("v3-ipv6", "clock-v6")
+                endpoint = other if name == "clock-outlier" else ipv6 if v6 else ipv4
                 while not stop.is_set():
                     try:
                         request, addr = endpoint.recvfrom(65535)
@@ -63,7 +66,7 @@ def scripted_peer(mode):
                         continue
                 else:
                     return
-                prefix = bytes([0x1b if v6 else 0x23]) + bytes(39)
+                prefix = bytes([0x1b if name == "v3-ipv6" else 0x23]) + bytes(39)
                 if len(request) != 48 or request[:40] != prefix:
                     raise ValueError(f"Unexpected {name} request: {request.hex()}")
                 t = int.from_bytes(request[40:], "big")
@@ -97,6 +100,9 @@ def scripted_peer(mode):
                     endpoint.sendto(reply(0x24, 2, request, t, t - (1 << 30)), addr)
                 elif name == "recovery":
                     endpoint.sendto(reply(0x24, 3, request, t, t), addr)
+                elif name.startswith("clock-"):
+                    target = t + ((120 if name == "clock-outlier" else 0) << 32)
+                    endpoint.sendto(reply(0x24, 2, request, target, target), addr)
                 completed.append(name)
 
         def worker():
@@ -108,7 +114,7 @@ def scripted_peer(mode):
         thread = threading.Thread(target=worker, daemon=True)
         thread.start()
         try:
-            yield [str(ipv4.getsockname()[1]), str(ipv6.getsockname()[1])], completed
+            yield [str(peer.getsockname()[1]) for peer in (ipv4, ipv6, other)], completed
         finally:
             stop.set()
             thread.join(timeout=5)
@@ -143,6 +149,59 @@ def vector_file(work):
     return path
 
 
+def consensus_file(work):
+    """Enumerate every source subset independently of the library's endpoint scan."""
+    rng = random.Random(4627)
+    sent = 1_700_000_000_000_000_000
+    origin = ((sent // 10**9) + 2208988800) << 32
+    request = bytes(40) + timestamp(origin)
+    cases = {"accepted": 0, "ambiguous": 0, "insufficient": 0}
+    lines = []
+    for index in range(256):
+        size = rng.randint(3, 8)
+        minimum = rng.randint(2, size) if index % 3 == 0 else 2
+        slack = rng.randint(0, 5) * 100_000
+        records = []
+        intervals = []
+        latest = sent
+        for i in range(size):
+            delay = rng.randrange(0, 10_000_000)
+            shift = rng.randint(-15, 15) * (1_000_000 if index % 2 else 150_000)
+            ticks = ((shift + delay // 2) * (1 << 32) + 500_000_000) // 10**9
+            target = origin + ticks
+            root = rng.randrange(-64, 96)
+            spread = rng.randrange(64)
+            wire = reply(0x24, 2, request, target, target)
+            wire = wire[:4] + root.to_bytes(4, "big", signed=True) + spread.to_bytes(4, "big") + wire[12:]
+            records.append(f"{sent + delay} {wire.hex()}")
+            latest = max(latest, sent + delay)
+            twice = shift * 2 - delay % 2
+            offset = abs(twice) // 2 * (-1 if twice < 0 else 1)
+            margin = (delay + max(root, 0) * 10**9 // 65536 + 1) // 2 + spread * 10**9 // 65536 + slack
+            intervals.append((offset - margin, offset + margin))
+        winners = []
+        for count in range(size, max(minimum, size // 2 + 1) - 1, -1):
+            for subset in combinations(range(size), count):
+                low = max(intervals[i][0] for i in subset)
+                high = min(intervals[i][1] for i in subset)
+                if low <= high:
+                    winners.append((low, high, subset))
+            if winners:
+                break
+        result = "reject"
+        if len(winners) == 1:
+            cases["accepted"] += 1
+            low, high, subset = winners[0]
+            result = f"{low} {high} {latest + (low + high) // 2} " + ",".join(map(str, subset))
+        else:
+            cases["ambiguous" if winners else "insufficient"] += 1
+        lines.extend([f"{size} {slack} {minimum} {result}", *records])
+    assert all(cases.values())
+    path = work / "consensus.txt"
+    path.write_bytes(("\n".join(lines) + "\n").encode("ascii"))
+    return path, cases
+
+
 def exercise(work, package):
     snippets = (package / "README.md").read_text(encoding="utf-8").split("```xl\n")[1:]
     if not snippets:
@@ -153,10 +212,13 @@ def exercise(work, package):
         command([XL, "check", source], work, dict(os.environ, XLANG_PACKAGE_PATH=str(package.parent)))
 
     scenarios = {}
+    agreement, cases = consensus_file(work)
     with ExitStack() as peers:
         def prepare(case, source):
             if source.name == "vectors.xl":
                 return [str(vector_file(work))]
+            if source.name == "agreement.xl":
+                return [str(agreement)]
 
             def arguments(mode):
                 ports, completed = peers.enter_context(scripted_peer(mode))
@@ -167,7 +229,7 @@ def exercise(work, package):
         tests = verify(package, None, work, prepare=prepare)
     if scenarios != {"jit": SCENARIOS, "aot": SCENARIOS}:
         raise ValueError(f"Incomplete UDP scenarios: {scenarios}")
-    return tests, scenarios
+    return tests, scenarios, cases
 
 
 def main():
@@ -185,17 +247,19 @@ def main():
     print(work, flush=True)
     compiler, sources = compiler_identity(), tree(BINDING)
     archive, package = build(work)
-    tests, scenarios = exercise(work, package)
+    tests, scenarios, cases = exercise(work, package)
     report = {
         "name": "ntp", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
         "reference": {"peer": "local Python UDP IPv4 and IPv6", "scenarios": scenarios,
+                      "consensus": cases, "consensusSha256": sha(work / "consensus.txt"),
                       "vectors": 512, "vectorsSha256": sha(work / "vectors.txt")},
         "builders": {name: sha(ROOT / "tools" / name)
                      for name in ("check_ntp_extlib.py", "check_ml_extlibs.py")},
         "checks": ["check", "JIT", "AOT", "xl check README samples from the unpacked archive",
                    "legacy request and decoder, independent UDP request inspection",
                    "SNTP v3/v4 timestamps, offset and delay, 2036 era rollover, negative Unix time",
+                   "three UDP time sources and 256 packet sets vs exhaustive majority subset enumeration",
                    "source and origin filtering, truncated and oversized packets, RATE, LI, stratum and reversal",
                    "bounded timeout and successful follow-up query"],
     }

@@ -34,5 +34,16 @@ func main(...) as int
     end
     auto after = ntp.query("127.0.0.1", port, 30000)
     assert after.stratum == 3 and after.serverSentNs == after.sentNs
+    auto one = ntp.query("127.0.0.1", port, 30000)
+    auto two = ntp.queryAddress(NetAddress.loopback(6, v6), 30000)
+    auto three = ntp.query("127.0.0.1", int(arg[3]), 30000)
+    assert three.serverSentNs == three.sentNs + 120000000000
+    auto clock = ntp.Consensus([ntp.Observation("A",one),ntp.Observation("B",two),
+                                ntp.Observation("C",three)],maxSpanNs=180000000000)
+    assert string.join(clock.sources,",") == "A,B" and string.join(clock.excluded,",") == "C"
+    int shortest = one.delayNs
+    if two.delayNs < shortest then shortest = two.delayNs end
+    assert clock.lowerNs == -shortest - 1000000 and clock.upperNs == 1000000
+    assert clock.offsetNs == -(shortest >> 1)
     return 0
 end

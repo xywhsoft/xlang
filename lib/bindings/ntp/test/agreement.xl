@@ -1,0 +1,33 @@
+import ntp
+
+// 每个案例包含若干真实报文字节和 Python 枚举全部来源子集得到的期望值。
+func main(...) as int
+    auto lines = string.split(file.readText(string(arg[1])),"\n")
+    int pos = 0
+    for test in range(256)
+        auto header = string.split(lines[pos]," ")
+        pos += 1
+        array<ntp.Observation> records = []
+        for i in range(int(header[0]))
+            auto row = string.split(lines[pos]," ")
+            pos += 1
+            auto sample = ntp.Sample(codec.hexDecode(row[1]),1700000000000000000,int(row[0]))
+            records.push(ntp.Observation(string(i),sample))
+        end
+        if header[3] == "reject"
+            try
+                auto invalid = ntp.Consensus(records,int(header[1]),minAgreement=int(header[2]))
+                assert false
+            catch ValueError caught
+            end
+        else
+            auto result = ntp.Consensus(records,int(header[1]),minAgreement=int(header[2]))
+            assert result.lowerNs == int(header[3]) and result.upperNs == int(header[4])
+            assert result.correctedNs == int(header[5])
+            assert string.join(result.sources,",") == header[6]
+            assert result.sources.length + result.excluded.length == records.length
+        end
+    end
+    assert pos == lines.length - 1
+    return 0
+end

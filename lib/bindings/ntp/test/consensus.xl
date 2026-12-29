@@ -1,0 +1,59 @@
+import ntp
+
+// 固定报文解码后只调整本测试关心的字段，单独检查区间与投票规则。
+func observed(string name, int offset, int delay=0, int received=0) as ntp.Observation
+    int start = 1700000000000000000
+    string header = "2402" + string.repeat("00",22)
+    bytes wire = codec.hexDecode(header + string.repeat("e8fe6f8000000000",3))
+    auto sample = ntp.Sample(wire,start,start)
+    sample.offsetNs = offset
+    sample.delayNs = delay
+    sample.receivedNs = received
+    return ntp.Observation(name,sample)
+end
+
+func invalid(array<ntp.Observation> items, int slack=0, int span=100, int minimum=2)
+    try
+        auto result = ntp.Consensus(items,slack,span,minimum)
+        assert false
+    catch ValueError caught
+    end
+end
+
+auto a = observed("a",-20,3,4)
+auto b = observed("b",-16,4,2)
+auto c = observed("c",999,0,9)
+auto edge = ntp.Consensus([a,b,c],slackNs=0,maxSpanNs=7)
+assert edge.lowerNs == -18 and edge.upperNs == -18
+assert edge.offsetNs == -18 and edge.receivedNs == 9 and edge.correctedNs == -9
+assert string.join(edge.sources,",") == "a,b" and edge.excluded[0] == "c"
+auto reversed = ntp.Consensus([c,b,a],slackNs=0)
+assert reversed.offsetNs == -18 and string.join(reversed.sources,",") == "b,a"
+auto repeat = ntp.Consensus([a,b,observed("d",-20,4)],slackNs=0,minAgreement=3)
+assert repeat.sources.length == 3 and repeat.excluded.length == 0 and repeat.offsetNs == -18
+
+// 负根延迟不缩小本地误差。下界与上界之和为负奇数时取较小的中点。
+a.sample.rootDelayNs = -4
+a.sample.rootDispersionNs = 1
+b.sample.rootDelayNs = 2
+auto expanded = ntp.Consensus([a,b,c],slackNs=0)
+assert expanded.lowerNs == -19 and expanded.upperNs == -17 and expanded.offsetNs == -18
+b.sample.rootDelayNs = 4
+auto odd = ntp.Consensus([b,c,a],slackNs=0)
+assert odd.lowerNs == -20 and odd.upperNs == -17 and odd.offsetNs == -19
+
+invalid([a,b])
+invalid([a,b,c],-1)
+invalid([a,b,c],0,6)
+invalid([a,b,c],0,100,1)
+invalid([a,b,c],0,100,3)
+invalid([a,b,c],0,100,4)
+invalid([a,b,a])
+invalid([a,b,observed(" ",-18)])
+invalid([a,b,observed("c\0",-18)])
+invalid([a,b,observed("bad",0,-1)])
+invalid([a,b,observed("bad",9223372036854775807)])
+invalid([observed("x",1),observed("y",2),observed("z",3)])
+invalid([observed("x",1),observed("y",1),observed("z",2),observed("w",2)])
+// 一条宽区间同时覆盖两组互斥的时刻，两种二比一的结果同样可行。
+invalid([observed("x",1),observed("y",4,8),observed("z",7)])

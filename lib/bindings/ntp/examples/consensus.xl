@@ -1,0 +1,20 @@
+import ntp
+
+// 三个服务器的固定应答。实际使用时可将 replay 换成 ntp.query(host)。
+func replay(string remote) as ntp.Sample
+    int start = 1700000000000000000
+    string header = "2402" + string.repeat("00",22)
+    return ntp.Sample(codec.hexDecode(header + "e8fe6f8000000000" + remote + remote),
+                      start, start + 250000000)
+end
+
+array<ntp.Observation> records = [
+    ntp.Observation("北站",replay("e8fe6f8040000000")),
+    ntp.Observation("南站",replay("e8fe6f8060000000")),
+    ntp.Observation("西站",replay("e8fe6f8800000000"))
+]
+auto estimate = ntp.Consensus(records)
+assert estimate.offsetNs == 187500000
+assert estimate.correctedNs == 1700000000437500000
+assert string.join(estimate.sources,",") == "北站,南站"
+assert estimate.excluded.length == 1 and estimate.excluded[0] == "西站"

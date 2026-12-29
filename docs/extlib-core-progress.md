@@ -473,6 +473,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 
 [9 个入口](../dev/release-materials/provenance/core-network-pcap-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用 dpkt 构造并回读 6 份各 1024 条记录的文件，JIT 和 AOT 各自写出的文件均与原样本逐字节相同。另测混合字节序分节、十进制和二进制时间分辨率、负偏移、三种包块、文件损坏、写入取消和解析失败后旧字段的清理。两次源码归档相同。后续验证较大文件性能和更多 PCAPNG 选项的保留。
 
+[ntp 2.1.0](../lib/bindings/ntp/examples/consensus.xl) 支持用多源时间区间核对一轮时钟偏差，返回参与及排除的来源。没有严格多数或最大交集不唯一时拒绝估计。[Windows x64 验证](../dev/release-materials/provenance/core-protocol-ntp-consensus-win-x64-20261230.json)通过 11 个入口，JIT 和独立程序各与 Python 穷举的 256 组报文对照，161 组得出估计、15 组交集并列、80 组支持不足。三个回环 UDP 端点实测排除快 120 秒的来源，并复核 IPv4、IPv6、超时恢复及原有的 512 组时间向量。没有访问公网时间服务或设置系统时钟。
+
 [ntp 2.0.0](../lib/bindings/ntp/README.md) 用纯 xlang 实现 NTP v3/v4 单播查询，支持 IPv4、IPv6、对端和原始时间戳匹配、跨纪元时间还原、往返延迟和时钟偏差估算。保留 3 个旧接口。运行 `python -B tools/check_ntp_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查。
 
 [8 个入口](../dev/release-materials/provenance/core-network-ntp-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式各核对 512 组独立时间向量和 8 个 UDP 回环场景，覆盖错误来源、过期应答、RATE 拒绝、未同步、超时及后续恢复。固定报文覆盖 2036 年回绕和负 Unix 时间。修正 README 中的异常处理示例后，已从解包目录单独编译检查该示例，两份重建归档相同。当前只处理未认证的 48 字节基本报文，按毫秒采集本机时间，不调整系统时钟。后续验证 Linux、独立时间服务和多源筛选。

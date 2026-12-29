@@ -1,0 +1,97 @@
+// 调用方为同一轮采样的不同时间源指定唯一名称。
+export class Observation
+    string source
+    Sample sample
+
+    create(string source, Sample sample)
+        self.source = source
+        self.sample = sample
+    end
+end
+
+// 保留本地往返的不确定度，不允许负的根延迟把它抵消。半纳秒向上取整。
+func radius(Sample value, int slackNs) as int
+    // Sample 的公开字段可被改写。先检查算术边界，再计算闭区间。
+    if value.delayNs < 0 or value.delayNs > 86400000000000 then throw ValueError "ntp: invalid delay" end
+    if value.rootDelayNs < -32768000000000 or value.rootDelayNs > 32768000000000 then throw ValueError "ntp: invalid root delay" end
+    if value.rootDispersionNs < 0 or value.rootDispersionNs > 65536000000000 then throw ValueError "ntp: invalid dispersion" end
+    if value.offsetNs < -2148000000000000000 or value.offsetNs > 2148000000000000000 then throw ValueError "ntp: invalid offset" end
+    if value.receivedNs < -2208988800000000000 or value.receivedNs > 7000086400000000000 then throw ValueError "ntp: invalid reception time" end
+    int delay = value.delayNs
+    if value.rootDelayNs > 0 then delay += value.rootDelayNs end
+    return ((delay + 1) >> 1) + value.rootDispersionNs + slackNs
+end
+
+// 从同一轮的样本得出一次偏差估计。只接受唯一、严格占多数的最大交集。
+export class Consensus
+    int lowerNs
+    int upperNs
+    int offsetNs
+    int receivedNs
+    int correctedNs
+    array<string> sources = []
+    array<string> excluded = []
+
+    create(array<Observation> observations, int slackNs=1000000, int maxSpanNs=60000000000,
+           int minAgreement=2)
+        int size = observations.length
+        if size < 3 or size > 256 or minAgreement < 2 or minAgreement > size
+            throw ValueError "ntp: invalid source count or minimum agreement"
+        end
+        if slackNs < 0 or slackNs > 86400000000000 or maxSpanNs < 0 or maxSpanNs > 86400000000000
+            throw ValueError "ntp: invalid slack or sampling span"
+        end
+        dict<int> seen = {}
+        array<int> lower = []
+        array<int> upper = []
+        int first = observations[0].sample.receivedNs
+        self.receivedNs = first
+        for entry in observations
+            string name = entry.source
+            if string.trim(name) == "" or name.contains("\0") or seen.contains(name)
+                throw ValueError "ntp: expected distinct source names"
+            end
+            seen[name] = 1
+            auto value = entry.sample
+            int margin = radius(value, slackNs)
+            lower.push(value.offsetNs - margin)
+            upper.push(value.offsetNs + margin)
+            if value.receivedNs < first then first = value.receivedNs end
+            if value.receivedNs > self.receivedNs then self.receivedNs = value.receivedNs end
+        end
+        if self.receivedNs - first > maxSpanNs then throw ValueError "ntp: sampling span exceeded" end
+
+        // 每个最大交集的左边界必属于某条输入区间。相同左端点只算一个候选。
+        int best = 0
+        bool ambiguous = false
+        for i, start in lower
+            int count = 0
+            int stop = upper[i]
+            for j in range(size)
+                if lower[j] <= start and start <= upper[j]
+                    count += 1
+                    if upper[j] < stop then stop = upper[j] end
+                end
+            end
+            if count > best
+                best = count
+                self.lowerNs = start
+                self.upperNs = stop
+                ambiguous = false
+            else
+                if count == best and start != self.lowerNs then ambiguous = true end
+            end
+        end
+        if best * 2 <= size or best < minAgreement then throw ValueError "ntp: insufficient agreement" end
+        if ambiguous then throw ValueError "ntp: ambiguous majority intervals" end
+        self.offsetNs = self.lowerNs + ((self.upperNs - self.lowerNs) >> 1)
+        self.correctedNs = self.receivedNs + self.offsetNs
+        for i, entry in observations
+            if lower[i] <= self.lowerNs and self.lowerNs <= upper[i]
+                self.sources.push(entry.source)
+            else
+                self.excluded.push(entry.source)
+            end
+        end
+    end
+end
