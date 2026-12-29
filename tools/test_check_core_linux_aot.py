@@ -1,10 +1,41 @@
 """Check the offline Linux guest's statistics result transfer and numerical oracle."""
+import json
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 import tempfile
 import unittest
 
-from check_core_linux_aot import math_reference
+from check_core_linux_aot import math_reference, verify_in_temp
 from check_pkg_math_extlib import expected, prepare_inputs, samples
+
+
+class CleanupTests(unittest.TestCase):
+    def test_preserve_receipt_only_after_success(self):
+        def run(args, work):
+            (work / "cache").mkdir()
+            (work / "serial.log").write_bytes(b"results")
+            return {"tests": [{"case": "example"}]}
+
+        with tempfile.TemporaryDirectory() as folder, patch("check_core_linux_aot.verify_linux", side_effect=run):
+            root = Path(folder).resolve()
+            receipt = verify_in_temp(SimpleNamespace(name="vectordb"), root)
+            self.assertEqual([receipt], list(root.iterdir()))
+            self.assertTrue(json.loads(receipt.read_text(encoding="utf-8"))["scratchRemoved"])
+
+    def test_failed_or_interrupted_run_preserves_existing_directories(self):
+        def fail(args, work):
+            (work / "guest.img").write_bytes(b"partial")
+            raise error
+
+        with tempfile.TemporaryDirectory() as folder, patch("check_core_linux_aot.verify_linux", side_effect=fail):
+            root = Path(folder).resolve()
+            sibling = root / "downloads"
+            sibling.mkdir()
+            for error in (RuntimeError, KeyboardInterrupt):
+                with self.assertRaises(error):
+                    verify_in_temp(SimpleNamespace(name="pcap"), root)
+                self.assertEqual([sibling], list(root.iterdir()))
 
 
 class MathReferenceTests(unittest.TestCase):

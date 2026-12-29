@@ -187,8 +187,29 @@ def main():
     if not WINDOWS or base.is_relative_to(ROOT):
         parser.error("Run on Windows with a work directory outside the repository")
     base.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix=f"{args.name}-linux_x64-", dir=base))
-    print(work, flush=True)
+    receipt = verify_in_temp(args, base)
+    print(receipt, flush=True)
+
+
+def verify_in_temp(args, base):
+    with tempfile.TemporaryDirectory(prefix=f".{args.name}-linux_x64-", dir=base) as folder:
+        work = Path(folder).resolve()
+        if work.parent != base:
+            raise RuntimeError("Unexpected Linux verification directory")
+        print(work, flush=True)
+        report = verify_linux(args, work)
+        receipt = base / (work.name[1:] + ".json")
+    if work.exists():
+        raise RuntimeError("Linux verification directory remains")
+    report["scratchRemoved"] = True
+    with receipt.open("x", encoding="utf-8", newline="\n") as stream:
+        json.dump(report, stream, indent=2)
+        stream.write("\n")
+    print(f"Verified {len(report['tests'])} Linux AOT cases for {args.name}")
+    return receipt
+
+
+def verify_linux(args, work):
     compiler = compiler_identity()
     builders = {name: sha(ROOT / "tools" / name) for name in (
         "check_core_linux_aot.py", "check_core_extlibs.py", "check_ml_extlibs.py",
@@ -235,8 +256,7 @@ def main():
         report["checks"].append("dpkt captures, mixed sections and six byte-exact Linux PCAP and PCAPNG rewrites")
     if args.name == "pkg.math":
         report["checks"].append("Linux statistical and vector results vs Python fsum, statistics, hypot and dist")
-    (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(f"Verified {len(tests)} Linux AOT cases for {args.name}")
+    return report
 
 
 if __name__ == "__main__":
