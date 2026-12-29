@@ -2,6 +2,8 @@
 
 2026-12-04：Windows `memKb` 只申请查询 Working Set 所需的
 `PROCESS_QUERY_LIMITED_INFORMATION`，不再申请读取目标进程内存的权限。
+已退出进程即使仍有句柄，也按不可读取处理。查询其他进程时核对进程快照，
+避免将退出码 259 与运行状态混淆。独立测试程序先禁用自身特权，以免继承的调试特权干扰拒绝访问的对照。
 真实受限子进程验证了旧权限请求被拒绝、有限查询可用，以及重复查询
 和子进程退出后的句柄回收。接口、KiB 单位和不可读取时的 `-1` 不变。
 依据 [Microsoft GetProcessMemoryInfo](https://learn.microsoft.com/windows/win32/api/psapi/nf-psapi-getprocessmemoryinfo)。
@@ -106,7 +108,7 @@ Windows 转换失败规则可参阅 [WideCharToMultiByte](https://learn.microsof
 包装抛 `ValueError`；真正的内存失败仍保留 `XERR_MEMORY` 并抛 `MemoryError`。
 
 Linux 的 `/proc/<pid>/statm` 前两列须为完整的非负十进制整数；负数、
-数字尾部杂项或文件中的内嵌 NUL 均视为不可读取，`memKb` 返回 `-1`，
+数字尾部杂项、内嵌 NUL 或换行后的额外内容均视为不可读取，`memKb` 返回 `-1`，
 不把原始字节当作有效 RSS，也不把探测失败变成 XLang 异常。
 读取期间进程退出或文件不可访问同样返回 `-1`，且 C 错误槽不残留文件错误；
 内存分配失败仍保留 `XERR_MEMORY`，由 XLang 抛出 `MemoryError`。
@@ -138,8 +140,9 @@ Windows/Linux 默认包门禁在 C/JIT 之后构建并运行中央、边界、�
 固定事实输出。`test/owned_results.xl` 登记到 coverage，
 `test/owned_probe.xl` 独立核对完整可空返回链。
 `-SkipAot` 仅运行 Windows 聚焦 C/JIT 检查，不代表发布签收。
-Windows 产物在 build/test 的独占目录，Linux 在独占系统临时目录；
-成功时只清理本次产物，失败时保留输入指纹、命令与现场。
+Windows 默认在 build/test 下创建独占目录，可用 -WorkRoot 指定父目录。
+Linux 在临时目录中创建独占目录。检查结束时即使失败也删除本次工作目录，
+输入指纹和诊断报告单独保留在父目录。
 
 当前双语范例补齐 `ppid/count`，七个公开入口均有对应调用；用六行
 事实输出比较，不固定动态 PID、进程数或 RSS 数值。Windows 另以
@@ -155,7 +158,7 @@ Unicode 转换不替换：验证 UTF-16 正/负例、旧错清除、预算、每
 来自真实内核，仅修改并恢复本测试进程自身名称，不修改其他进程。
 
 门禁当前逐进程有界，成功/失败都核对完整包/头/运行库/工具输入并
-保留报告，成功清理独占产物、失败保留现场。最终 Windows 35阶段、
+保留报告，成功和失败都清理本次独占产物。最终 Windows 35阶段、
 43指纹变化0；Linux 38源件快照内外一致，含GCC共39项指纹不变。
 缺C编译器实测退出127，不伪报通过。Linux首轮新超时包装遇到uutils
 拒绝非法UTF-8 argv的测试工具问题；现仅经环境传递原路径字节，由

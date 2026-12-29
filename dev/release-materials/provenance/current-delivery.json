@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localProcpsStatm": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-procps-statm-20261229.json",
+    "provenanceSha256": "6bcad3124af3923e30e2ff2372f37e1efadfca885d0f7667710202032454d93f",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localSerialGuard": {
     "date": "2026-12-29",
     "platform": "win_x64",

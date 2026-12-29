@@ -1,0 +1,271 @@
+diff --git a/extlibs/procps/procps_native.c b/extlibs/procps/procps_native.c
+--- a/extlibs/procps/procps_native.c
++++ b/extlibs/procps/procps_native.c
+@@ -376,7 +376,10 @@
+         process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, (DWORD)pid);
+         if (process == NULL) return -1;
+         memory.size = sizeof(memory);
+-        if (!query(process, &memory, sizeof(memory))) {
++        /* 进程退出后，未释放的内核对象仍可返回工作集，且退出码可以是 259。
++           非自身查询用与 exists 相同的进程快照确认，保持最小查询权限。 */
++        if (!query(process, &memory, sizeof(memory)) ||
++            ((DWORD)pid != GetCurrentProcessId() && !xprocps_exists(pid))) {
+             CloseHandle(process);
+             return -1;
+         }
+@@ -403,7 +406,9 @@
+         }
+         cursor = text;
+         /* 第一列是虚拟页，第二列才是 RSS；两列均须是完整的非负整数。 */
++        /* statm 仅有一行。允许末尾的 LF，拒绝隐藏在换行后的第二条记录。 */
+         if (memchr(text, '\0', size) != NULL ||
++            (size > 1u && memchr(text, '\n', size - 1u) != NULL) ||
+             !xprocps_statm_number(&cursor, &virtual_pages) ||
+             !xprocps_statm_number(&cursor, &resident)) {
+             xrtFree(text);
+diff --git a/extlibs/procps/README.md b/extlibs/procps/README.md
+--- a/extlibs/procps/README.md
++++ b/extlibs/procps/README.md
+@@ -2,6 +2,8 @@
+ 
+ 2026-12-04：Windows `memKb` 只申请查询 Working Set 所需的
+ `PROCESS_QUERY_LIMITED_INFORMATION`，不再申请读取目标进程内存的权限。
++已退出进程即使仍有句柄，也按不可读取处理。查询其他进程时核对进程快照，
++避免将退出码 259 与运行状态混淆。独立测试程序先禁用自身特权，以免继承的调试特权干扰拒绝访问的对照。
+ 真实受限子进程验证了旧权限请求被拒绝、有限查询可用，以及重复查询
+ 和子进程退出后的句柄回收。接口、KiB 单位和不可读取时的 `-1` 不变。
+ 依据 [Microsoft GetProcessMemoryInfo](https://learn.microsoft.com/windows/win32/api/psapi/nf-psapi-getprocessmemoryinfo)。
+@@ -106,7 +108,7 @@
+ 包装抛 `ValueError`；真正的内存失败仍保留 `XERR_MEMORY` 并抛 `MemoryError`。
+ 
+ Linux 的 `/proc/<pid>/statm` 前两列须为完整的非负十进制整数；负数、
+-数字尾部杂项或文件中的内嵌 NUL 均视为不可读取，`memKb` 返回 `-1`，
++数字尾部杂项、内嵌 NUL 或换行后的额外内容均视为不可读取，`memKb` 返回 `-1`，
+ 不把原始字节当作有效 RSS，也不把探测失败变成 XLang 异常。
+ 读取期间进程退出或文件不可访问同样返回 `-1`，且 C 错误槽不残留文件错误；
+ 内存分配失败仍保留 `XERR_MEMORY`，由 XLang 抛出 `MemoryError`。
+@@ -138,8 +140,9 @@
+ 固定事实输出。`test/owned_results.xl` 登记到 coverage，
+ `test/owned_probe.xl` 独立核对完整可空返回链。
+ `-SkipAot` 仅运行 Windows 聚焦 C/JIT 检查，不代表发布签收。
+-Windows 产物在 build/test 的独占目录，Linux 在独占系统临时目录；
+-成功时只清理本次产物，失败时保留输入指纹、命令与现场。
++Windows 默认在 build/test 下创建独占目录，可用 -WorkRoot 指定父目录。
++Linux 在临时目录中创建独占目录。检查结束时即使失败也删除本次工作目录，
++输入指纹和诊断报告单独保留在父目录。
+ 
+ 当前双语范例补齐 `ppid/count`，七个公开入口均有对应调用；用六行
+ 事实输出比较，不固定动态 PID、进程数或 RSS 数值。Windows 另以
+@@ -155,7 +158,7 @@
+ 来自真实内核，仅修改并恢复本测试进程自身名称，不修改其他进程。
+ 
+ 门禁当前逐进程有界，成功/失败都核对完整包/头/运行库/工具输入并
+-保留报告，成功清理独占产物、失败保留现场。最终 Windows 35阶段、
++保留报告，成功和失败都清理本次独占产物。最终 Windows 35阶段、
+ 43指纹变化0；Linux 38源件快照内外一致，含GCC共39项指纹不变。
+ 缺C编译器实测退出127，不伪报通过。Linux首轮新超时包装遇到uutils
+ 拒绝非法UTF-8 argv的测试工具问题；现仅经环境传递原路径字节，由
+diff --git a/extlibs/procps/test/check.ps1 b/extlibs/procps/test/check.ps1
+--- a/extlibs/procps/test/check.ps1
++++ b/extlibs/procps/test/check.ps1
+@@ -1,4 +1,4 @@
+-param([switch]$SkipAot)
++param([switch]$SkipAot, [string]$WorkRoot)
+ 
+ $ErrorActionPreference = 'Stop'
+ [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+@@ -9,7 +9,8 @@
+ $manifest = Get-Content -LiteralPath (Join-Path $root 'release/win_x64/extlibs/procps/xlang.package.json') -Raw | ConvertFrom-Json
+ $moduleFlags = @($manifest.artifact.xrtModules | ForEach-Object { "-D$_" })
+ $expected = [string]::Join("`n", (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'procps.expected.txt') -Encoding UTF8))
+-$testRoot = [IO.Path]::GetFullPath((Join-Path $root 'build/test'))
++if (!$WorkRoot) { $WorkRoot = Join-Path $root 'build/test' }
++$testRoot = [IO.Path]::GetFullPath($WorkRoot)
+ $work = Join-Path $testRoot ('procps_guard_' + [guid]::NewGuid().ToString('N'))
+ $powershell = Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe'
+ . (Join-Path $root 'tools/extlib_smoke_process.ps1')
+@@ -143,28 +144,26 @@
+     $failure = $_.Exception.Message
+     throw
+ } finally {
+-    Pop-Location
+-    $changed = @($hashes.Keys | Where-Object { !(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -cne $hashes[$_] })
+-    $changed += @(InputPaths | Where-Object { !$hashes.Contains($_) })
+-    if ($changed.Count) { $passed = $false }
+-    [IO.File]::WriteAllText(($work+'.json'),([ordered]@{date=(Get-Date).ToString('o');passed=$passed;
+-        failure=$failure;aotSkipped=[bool]$SkipAot;inputs=$hashes;changedInputs=$changed;
+-        checks=@($checks.ToArray())} | ConvertTo-Json -Depth 8),$utf8)
+-    Write-Host "[procps] report: $work.json"
+-    if (Test-Path -LiteralPath $work -PathType Container) {
+-        $resolved = (Resolve-Path -LiteralPath $work).Path
+-        if (-not $resolved.StartsWith($testRoot + [IO.Path]::DirectorySeparatorChar,
+-            [StringComparison]::OrdinalIgnoreCase)) {
+-            throw "Unsafe procps cleanup path: $resolved"
+-        }
+-        if ($passed) {
+-            Get-ChildItem -LiteralPath $resolved -File | ForEach-Object {
+-                Remove-Item -LiteralPath $_.FullName -Force
++    try {
++        Pop-Location
++        $changed = @($hashes.Keys | Where-Object { !(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -cne $hashes[$_] })
++        $changed += @(InputPaths | Where-Object { !$hashes.Contains($_) })
++        if ($changed.Count) { $passed = $false }
++        [IO.File]::WriteAllText(($work+'.json'),([ordered]@{date=(Get-Date).ToString('o');passed=$passed;
++            failure=$failure;aotSkipped=[bool]$SkipAot;inputs=$hashes;changedInputs=$changed;
++            checks=@($checks.ToArray())} | ConvertTo-Json -Depth 8),$utf8)
++        Write-Host "[procps] report: $work.json"
++        if ($changed.Count) { throw 'Procps inputs changed during validation' }
++    } finally {
++        if (Test-Path -LiteralPath $work -PathType Container) {
++            $item = Get-Item -LiteralPath $work -Force
++            $parent = $testRoot.TrimEnd([char[]]'\/') + [IO.Path]::DirectorySeparatorChar
++            if (!$item.FullName.StartsWith($parent, [StringComparison]::OrdinalIgnoreCase) -or
++                $item.Name -notmatch '^procps_guard_[0-9a-f]{32}$' -or
++                ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
++                throw "Unsafe procps cleanup path: $work"
+             }
+-            Remove-Item -LiteralPath $resolved -Force
+-        } else {
+-            Write-Warning "procps failure artifacts retained: $resolved"
++            Remove-Item -LiteralPath $item.FullName -Recurse -Force
+         }
+     }
+-    if ($changed.Count) { throw 'Procps inputs changed during validation' }
+ }
+diff --git a/extlibs/procps/test/check.sh b/extlibs/procps/test/check.sh
+--- a/extlibs/procps/test/check.sh
++++ b/extlibs/procps/test/check.sh
+@@ -6,26 +6,26 @@
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-procps-XXXXXX")
+ cleanup() {
+     result=$?
+-    trap - EXIT
++    trap - EXIT ERR
+     set +e
+-    cd "$root" || exit 125
++    cd "$root" || result=125
+     mapfile -d '' after < <(input_paths | sort -zu)
+-    sha256sum "${after[@]}" > "$work/inputs.after.sha256"
+-    if ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
+-    printf 'exit=%s\n' "$result" > "$work.report.txt"
+-    cp -- "$work/inputs.before.sha256" "$work.inputs.sha256"
+-    if ((result == 0)); then
+-        rm -rf -- "$work" || result=$?
++    if ! sha256sum "${after[@]}" > "$work/inputs.after.sha256" ||
++       ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
++    cp -- "$work/inputs.before.sha256" "$work.inputs.sha256" || result=125
++    if [[ $work == "${TMPDIR:-/tmp}"/xlang-procps-?????? && -d $work && ! -L $work ]]; then
++        rm -rf -- "$work" || result=125
+     else
+-        printf '[procps] FAIL exit=%s artifacts=%s\n' "$result" "$work" >&2
++        result=125
+     fi
++    printf 'exit=%s\n' "$result" > "$work.report.txt" || result=125
+     printf '[procps] report: %s.report.txt\n' "$work"
+     exit "$result"
+ }
+ trap cleanup EXIT
+ record_failure() {
+-    printf 'exit=%s\nline=%s\ncommand=%s\npipeline=%s\n' "$@" > "$work/failure.txt"
+-    cat "$work/failure.txt" >&2
++    printf 'exit=%s\nline=%s\ncommand=%s\npipeline=%s\n' "$@" > "$work.failure.txt"
++    cat "$work.failure.txt" >&2
+ }
+ trap 'record_failure "$?" "$LINENO" "$BASH_COMMAND" "${PIPESTATUS[*]}"' ERR
+ cc=${CC:-gcc}
+diff --git a/extlibs/procps/test/rss_windows_c.c b/extlibs/procps/test/rss_windows_c.c
+--- a/extlibs/procps/test/rss_windows_c.c
++++ b/extlibs/procps/test/rss_windows_c.c
+@@ -1,4 +1,4 @@
+-/* 只限制本夹具自己启动的子进程；不改变令牌或系统权限。 */
++/* 仅在独立测试进程内禁用自身特权，只查询本夹具自己启动的子进程。 */
+ #include <windows.h>
+ #include <psapi.h>
+ #include <sddl.h>
+@@ -8,22 +8,28 @@
+ #include "../include/procps_native.h"
+ 
+ #define CHECK(test) do { if (!(test)) { \
+-    fprintf(stderr, "procps limited RSS: %s (Win32=%lu)\n", #test, (unsigned long)GetLastError()); \
++    fprintf(stderr, "procps limited RSS line %d: %s (Win32=%lu)\n", __LINE__, #test, (unsigned long)GetLastError()); \
+     goto done; \
+ } } while (0)
+ 
+ int main(int argc, char** argv)
+ {
+     if (argc == 2 && strcmp(argv[1], "--worker") == 0) return 0;
++    if (argc == 2 && strcmp(argv[1], "--worker259") == 0) return 259;
+ 
+     wchar_t executable[512], command[540];
+     STARTUPINFOW startup = {0};
+     PROCESS_INFORMATION child = {0};
+     SECURITY_ATTRIBUTES security = {0};
+-    HANDLE query = NULL, excess = NULL;
++    HANDLE query = NULL, excess = NULL, self = NULL;
+     DWORD length, before, after, code;
+     PROCESS_MEMORY_COUNTERS expected = {0};
+     int result = 1;
++
++    /* 避免测试进程继承的调试特权使下方拒绝访问的对照失效。 */
++    CHECK(OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES, &self));
++    CHECK(AdjustTokenPrivileges(self, TRUE, NULL, 0, NULL, NULL));
++    CloseHandle(self); self = NULL;
+ 
+     length = GetModuleFileNameW(NULL, executable, 512u);
+     CHECK(length > 0 && length < 512u);
+@@ -54,15 +60,25 @@
+     CHECK(ResumeThread(child.hThread) != (DWORD)-1);
+     CHECK(WaitForSingleObject(child.hProcess, 10000u) == WAIT_OBJECT_0);
+     CHECK(GetExitCodeProcess(child.hProcess, &code) && code == 0);
++    /* 持有句柄，稳定覆盖进程已经退出、内核对象尚未释放的窗口。 */
++    CHECK(xprocps_mem_kb(child.dwProcessId) == -1 && !xrtGetError());
+     CloseHandle(query); query = NULL;
+     CloseHandle(child.hThread); child.hThread = NULL;
+     CloseHandle(child.hProcess); child.hProcess = NULL;
+     CHECK(!xprocps_exists(child.dwProcessId));
+     CHECK(xprocps_mem_kb(child.dwProcessId) == -1 && !xrtGetError());
++    /* 退出码与 STILL_ACTIVE 数值相同也不能把已退出进程当作仍在运行。 */
++    wcscpy(command + 1 + length, L"\" --worker259");
++    CHECK(CreateProcessW(executable, command, &security, NULL, FALSE,
++        CREATE_NO_WINDOW, NULL, NULL, &startup, &child));
++    CHECK(WaitForSingleObject(child.hProcess, 10000u) == WAIT_OBJECT_0);
++    CHECK(GetExitCodeProcess(child.hProcess, &code) && code == 259);
++    CHECK(xprocps_mem_kb(child.dwProcessId) == -1 && !xrtGetError());
+     puts("procps limited RSS: 32 real queries, no leaked handles, child exit verified");
+     result = 0;
+ 
+ done:
++    if (self != NULL) CloseHandle(self);
+     if (query != NULL) CloseHandle(query);
+     if (excess != NULL) CloseHandle(excess);
+     if (security.lpSecurityDescriptor != NULL) LocalFree(security.lpSecurityDescriptor);
+diff --git a/extlibs/procps/test/statm_malformed.c b/extlibs/procps/test/statm_malformed.c
+--- a/extlibs/procps/test/statm_malformed.c
++++ b/extlibs/procps/test/statm_malformed.c
+@@ -34,6 +34,26 @@
+     if (page <= 0) return 1;
+     input = "100 2 0 0 0 0 0\n";
+     if (xprocps_mem_kb(1) != (int64_t)(2 * page / 1024)) return 2;
++    /* 每次查询只接受一条记录。数字后的换行不能隐藏后续字节。 */
++    const char *malformed[] = {
++        "100 2\njunk", "100 2 0 0 0 0 0\n101 3 0 0 0 0 0\n",
++        "100 2\n\n", "100\n2", "9223372036854775808 2",
++        "100 9223372036854775808", "100 9223372036854775807"
++    };
++    int failures = 0;
++    for (size_t i = 0; i < sizeof(malformed) / sizeof(malformed[0]); ++i) {
++        input = malformed[i];
++        if (xprocps_mem_kb(1) != -1 || xrtGetError() != NULL) {
++            fprintf(stderr, "malformed statm case %u accepted or leaked an error\n", (unsigned)i);
++            ++failures;
++        }
++    }
++    /* 失败之后可正常查询，允许没有尾换行的记录和零 RSS。 */
++    input = "100\t2";
++    if (xprocps_mem_kb(1) != (int64_t)(2 * page / 1024) || xrtGetError()) return 8;
++    input = "100 0\n";
++    if (xprocps_mem_kb(1) != 0 || xrtGetError()) return 9;
++    if (failures) return 10;
+     input = "-1 2 0 0 0 0 0\n";
+     if (xprocps_mem_kb(1) != -1 || xrtGetError() != NULL) {
+         fputs("negative virtual-page count was accepted\n", stderr);

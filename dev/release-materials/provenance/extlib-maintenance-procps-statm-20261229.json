@@ -1,0 +1,227 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "before": "3ef76997db0f02ac81c7dec1e5dfc476719a19a4a2b3d480a152dec5c3c7a8a8",
+  "after": "80cc9a42bb8153283cf67a96987ccfb49d2356f21dd69bbdac03f2a0c2857eaa",
+  "patches": {
+    "dev/extlibs/procps-statm/package.patch": "75d1285d5885e792db96904f9104019bb32c3c35ea2f70c750fb3410411a8cae"
+  },
+  "changed": {
+    "extlibs/procps/procps_native.c": [
+      "89607df6fc20d40ccfcacd077219ca6dd3075a808ded23b6a56c0fe79d7f6936",
+      "b1a236c6d6fe5ba4b1a15c6b1c3bf35765f6c17b6d2f31abab212bf7b1eafde5"
+    ],
+    "extlibs/procps/test/statm_malformed.c": [
+      "dfaec8f048c79924e0f1f011b51ec5ec22f9541fd663bc8cb20c7862d230557a",
+      "af91e0919d7434ed831970215c9d687719d0d253edadb48b0e9f7e051dd783cc"
+    ],
+    "extlibs/procps/test/check.ps1": [
+      "ab91c213b233bba5d3a1a4829222ba23148940a3a9ee283b8d64ab493684a894",
+      "88aa3506deba22abeb19c41c52ea0c5787c2cee02b7265e22f3a2e2232e99721"
+    ],
+    "extlibs/procps/test/check.sh": [
+      "bd021f7ea5d6f3c6b88d7d89e2fa0a39a4f7147cff56e80e916c457597ded753",
+      "dae57d19648835c693224102c1c03e3e6e122af5f1e7863feb530c328fd952c7"
+    ],
+    "extlibs/procps/README.md": [
+      "5b960a067c7e84a3dcb37930436e2e327d06fe905fd14d0d9a4bd77da8ec1887",
+      "0604ad104f570a4956ea772cc2737f5bdcc4b16c222457e5522cc9d98b45d454"
+    ],
+    "extlibs/procps/test/rss_windows_c.c": [
+      "027f09c1b99241b2c4d19721547bc70dfe325dbbdd97dc00d4c0883e6ab6f0e9",
+      "f439f70eb10c1674cc3a2cfca615183023dfc3a0f660328e4684b77f84ceebdd"
+    ]
+  },
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "tools/run_extlib_c.ps1": "f4ed366d6577ab436ec82e24feb15a078b787d12e39fc2f97e6b88075c348818",
+    "test/cases/extlib_procps.xl": "8a4ccd0d341f97d21c4932848c170309f587d3872066ba47c0b437c14b93c5ad",
+    "release/win_x64/examples/extlibs/system/procps.xl": "4b8fddc4c5443b9b71b0274d20d542d17ad138472b7bfe18c282c003b5cb54e4",
+    "examples/learn/extlibs/procps/01_find_current_process.xl": "b6a7901cc510ca61486b9d609c72e41d0cd6b8ecb902d130164348cb4df9591c",
+    "examples/learn/extlibs/procps/02_handle_unavailable_process_memory.xl": "863883284b0e15c3be6a8cbc33764ae83a1b1c4c814ece7fdcdaaf4e6544263a"
+  },
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/procps",
+  "catalog": {
+    "catalog": "a1c50dc7d5b7d4ce252f742cc26d895eb96ec9fe74f23f738f2573b88f8c8fac",
+    "index": "0d6fb216309647743bd724eeae4d594f8b8eb316f6de819a44defbf74d9e6ba3",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/procps/README.md"
+    ]
+  },
+  "windows": {
+    "source": {
+      "phases": 37,
+      "report": "6f4e950cb2948b2c5e6d97ef838f541de5834dd33be0b4d36db21c4c69b63aa1",
+      "log": {
+        "seconds": 270.703,
+        "exit": 0,
+        "log": "ecff2cf9790a3729282ba8bef9e6545c23c4e7bdeb5d25c82e7ece448c21dd47"
+      }
+    },
+    "installed": {
+      "phases": 37,
+      "report": "82c083a51178695b1915276d6fe8f9de8e9c986a7b892537a5ad0d6b06290738",
+      "log": {
+        "seconds": 288.641,
+        "exit": 0,
+        "log": "a31e79dcda79efaabbfcd65e319f9876f9d60d82dd638f17c9ad00c4dd94a012"
+      },
+      "checks": [
+        "compiler version",
+        "public C header",
+        "public C header with value",
+        "manifest macro compile",
+        "selected XRT runtime",
+        "native object",
+        "GCC C boundaries build",
+        "GCC C boundaries and result budgets",
+        "Windows limited RSS compile",
+        "Windows limited RSS and handle retirement",
+        "TCC C boundaries",
+        "Windows name compile",
+        "Windows Unicode names",
+        "Windows names C direct",
+        "test/cases/extlib_procps.xl",
+        "release/win_x64/extlibs/procps/test/boundaries.xl",
+        "release/win_x64/extlibs/procps/test/owned_results.xl",
+        "whole-return ownership cgen",
+        "full API cgen",
+        "seven actual prototypes",
+        "GCC C example compile",
+        "GCC C example",
+        "C example",
+        "direct C example",
+        "XLang example",
+        "core AOT build",
+        "core AOT",
+        "boundaries AOT build",
+        "boundaries AOT",
+        "owned AOT build",
+        "owned AOT",
+        "windows_names AOT build",
+        "windows_names AOT",
+        "xl_example AOT build",
+        "xl_example AOT",
+        "c_example AOT build",
+        "c_example AOT"
+      ]
+    }
+  },
+  "standaloneExcludingTutorials": [
+    "core AOT",
+    "boundaries AOT",
+    "owned AOT",
+    "windows_names AOT",
+    "xl_example AOT",
+    "c_example AOT"
+  ],
+  "lessons": {
+    "examples/learn/extlibs/procps/01_find_current_process.xl": {
+      "expected": "true\ntrue\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b"
+      }
+    },
+    "examples/learn/extlibs/procps/02_handle_unavailable_process_memory.xl": {
+      "expected": "true\nunavailable\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "d80a801d785cb98da3051641bd4a090f403c397bcc6941359128db8e058077f7",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "d80a801d785cb98da3051641bd4a090f403c397bcc6941359128db8e058077f7"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "d80a801d785cb98da3051641bd4a090f403c397bcc6941359128db8e058077f7",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "d80a801d785cb98da3051641bd4a090f403c397bcc6941359128db8e058077f7"
+      }
+    }
+  },
+  "patchVerification": "Checked and applied patch twice in clean isolated roots, compared full package digest with tested source and local installation.",
+  "treeDigest": "SHA256 over sorted UTF-8 rows with lowercase SHA256, two spaces, package-relative slash path and LF.",
+  "failureCleanup": {
+    "seconds": 15.39,
+    "exit": 1,
+    "log": "ee492aa731f82178b997f9df1d00df3edc50d7fda9bc7429e6ec86f5d5f1ffa0"
+  },
+  "linux": {
+    "verifier": "5877741753ceaf27d39ec7fb99f839a66312d06bf6bb08eaa244d34eaae8958a",
+    "manifest": "ea8311d66b4d1ffed9c5f7b5f59aef9bb6f097f78601788181c91ea98565ad19",
+    "inputs": 738,
+    "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/system-linux",
+    "status": "Offline Linux x64 replay scheduled. No pass claimed here."
+  },
+  "regression": {
+    "initial": {
+      "seconds": 1.312,
+      "exit": 10,
+      "log": "5ae0ae163bccb8bbfee6c4f6f532ea360f276df1408566988ad7588a50c19c02"
+    },
+    "final": {
+      "seconds": 0.828,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "privileged": {
+      "seconds": 129.25,
+      "exit": 1,
+      "log": "d685719bcfcd9bc6c9a997afa4d5fc6abe547b46dbcdbd9cc47f49351adf4588"
+    },
+    "stale": {
+      "seconds": 97.062,
+      "exit": 1,
+      "log": "669ab22cc7460fa5974e4084915614b04b437ec78c5024567b23908e431832b2"
+    },
+    "zero-only": {
+      "seconds": 145.703,
+      "exit": 1,
+      "log": "2e518f3340fc0f48254ca599b4759a7d2c645f27a1c2af8e0cfe249c51415385"
+    }
+  },
+  "harness": {
+    "initial": {
+      "source": "89607df6fc20d40ccfcacd077219ca6dd3075a808ded23b6a56c0fe79d7f6936",
+      "fixture": "af91e0919d7434ed831970215c9d687719d0d253edadb48b0e9f7e051dd783cc",
+      "probe": "e026785613553ca640eccf4b2da150b98723c936f9f2b3c99ccf893255334c7b"
+    },
+    "final": {
+      "source": "b1a236c6d6fe5ba4b1a15c6b1c3bf35765f6c17b6d2f31abab212bf7b1eafde5",
+      "fixture": "af91e0919d7434ed831970215c9d687719d0d253edadb48b0e9f7e051dd783cc",
+      "probe": "46e92ce59af980c4db993ea813b6ff74eb4ed463def235ed30504b4459507de7"
+    }
+  },
+  "scope": "Windows RSS fixture disables privileges inside its own test process. The query uses limited process information and checks non-self liveness by snapshot. The child exit checks cover 0 and 259 while handles are held.",
+  "limits": "Process listings are snapshots. Processes may still exit after the check. Linux statm parser exercised on Windows with a read stub and 4096-byte pages. Native Linux evidence tracked independently."
+}
