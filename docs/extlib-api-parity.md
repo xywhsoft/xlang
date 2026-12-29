@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 GLAD 纹理绘制
+
+[GLAD 2.18.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-texture-passes-20261229.json)覆盖 55 个主程序，含 21 个范例。静态检查、JIT 和独立 AOT 均通过。[通道预览](../lib/bindings/glad/examples/aisle_preview.xl)将三个通道的状态绘制到已有的 RGBA8 纹理，回读后确认两个开放、一个保留，原窗口内容保持不变。
+
+独立桌面测试覆盖不同的读写帧缓冲、嵌套绘制、切换上下文和回调抛错。模拟驱动在核心和兼容头文件下分别通过 O1、O2 测试，包含分配失败、绑定失败、附件不完整和恢复失败。接口清单验证了 2,975 条命令的类型和调用方式。具体硬件扩展行为和 Linux 运行结果另计。
+
+[第 176 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-176.json)完成两轮静态检查，共 503 个范例。15 个库的 310 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,486 项，含 495 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 175 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 ImGui 临时样式
 
 [ImGui 2.39.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-style-scopes-20261229.json)覆盖 165 个主程序，含 44 个范例。静态检查、JIT 和独立 AOT 均通过。[冷库温度提示](../lib/bindings/imgui/examples/cold_storage.xl)给 2 个异常货位加上警示色，其余 3 个使用原来的文字颜色。
