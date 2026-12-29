@@ -81,6 +81,7 @@ function render(data){
        if(!owner){error('先填写领取人');$('claimant').focus();return}
        send({op:'claim',owner,id:row.id,version:row.version})
      }
+     if(i===1&&row.owner)add(foot,'button','退回待领','release').onclick=()=>send({op:'release',id:row.id,version:row.version})
      if(i>0)add(foot,'button','← '+labels[i-1],'prev').onclick=()=>move(i-1)
      if(i<2)add(foot,'button',i?'完成 →':'开始 →','next').onclick=()=>move(i+1)
    }

@@ -37,3 +37,7 @@ node "$src\check_browser.cjs" (Resolve-Path $xl) "C:\Program Files\Google\Chrome
 第二条需要 Node.js、Playwright 和 Chrome。最后一个参数可以是 Playwright 模块的绝对路径。测试进程在自己的临时目录使用随机端口，退出时关闭测试服务并清理数据。
 
 Windows x64 上的持久化测试返回 board revisions OK，包含重开、失效版本、无效消息、写入失败回滚与坏存档保留。Chrome 的两个独立上下文分别为 1260 和 390 像素宽。实测新建、跨窗口移动、过期提交被拒时保留草稿、刷新、删除、中文路径与尖括号文本，通过 board protocol OK 和 board browser OK。
+
+## 交还待办
+
+在有人负责的进行中卡片上点「退回待领」，会同时清空负责人、移回待办、递增版本并通知所有窗口。普通移动继续保留负责人。发送 `release` 时只需 id 和 version，旧版本及非进行中卡片会被拒绝。所有本机窗口均可执行这项操作。

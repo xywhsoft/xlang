@@ -37,6 +37,13 @@ func main(...) as int
         assert taken["title"] == "校对" and taken["owner"] == "甲" and taken["lane"] == "doing"
         assert taken["version"] == 2
         println("claim OK")
+        rejected(board,"{\"op\":\"release\",\"id\":3,\"version\":1}")
+        board.change({"op":"release","id":3,"version":2,"title":"忽略"})
+        var returned = json.parse(cards.Board(filename).snapshot())["cards"][1]
+        assert returned["version"]==3 and returned["owner"]=="" and returned["title"]=="校对" and returned["lane"]=="todo"
+        rejected(board,"{\"op\":\"release\",\"id\":3,\"version\":3}")
+        board.change({"op":"claim","id":3,"version":3,"owner":"乙"})
+        println("release OK")
         auto bad = cards.Board(path.join(folder,"missing","board.json"))
         rejected(bad,"{\"op\":\"add\",\"title\":\"A\",\"owner\":\"\",\"lane\":\"todo\"}")
         assert file.writeText(filename,"{")

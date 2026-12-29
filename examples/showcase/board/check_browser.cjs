@@ -97,6 +97,11 @@ async function test() {
         await right.locator("#doing article").waitFor()
         assert.equal(JSON.parse(fs.readFileSync(filename,"utf8")).cards[0].version,2)
         assert.deepEqual(errors,[])
+        await left.click("#doing .release")
+        await right.locator("#todo .claim").waitFor()
+        await left.locator("#todo .owner").filter({hasText:"未分配"}).waitFor()
+        assert.equal(JSON.parse(fs.readFileSync(filename,"utf8")).cards[0].version,3)
+        assert.deepEqual(errors,[])
         console.log("board browser OK")
     } catch(e) {
         console.error(log.slice(-900))

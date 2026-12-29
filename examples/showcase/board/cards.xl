@@ -60,7 +60,7 @@ export class Board
 
     func change(var input)
         string op = required(input,"op",12)
-        if not (op in ["add","update","delete","claim"]) then throw ValueError "未知操作" end
+        if not (op in ["add","update","delete","claim","release"]) then throw ValueError "未知操作" end
         int next = int(self.state["next"])
         int revision = int(self.state["revision"])
         if revision >= 2147483647 or next >= 2147483647 then throw ValueError "请另建看板" end
@@ -78,6 +78,10 @@ export class Board
                 if item["version"] != version then throw ValueError "卡片已更新，请重新打开后编辑" end
                 matched = true
                 if op == "update" then list.append(card(input,target,version+1)) end
+                if op == "release" then
+                    if item["lane"] != "doing" or item["owner"] == "" then throw ValueError "只能退回有人负责的进行中卡片" end
+                    list.append(card({"title":item["title"],"lane":"todo","owner":""},target,version+1))
+                end
                 if op == "claim" then
                     if item["lane"] != "todo" or item["owner"] != "" then throw ValueError "只能领取未分配的待办" end
                     string owner = required(input,"owner",16)
