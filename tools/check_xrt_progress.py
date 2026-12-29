@@ -84,14 +84,24 @@ def benchmark_workloads(bench):
             for program in catalog[name].programs() for case in program.scenarios}
 
 
+def linked_benchmark(text):
+    label = "[总表性能记录]"
+    matches = re.findall(r"\[总表性能记录\]\(\.\./dev/release-materials/provenance/(xrt-bench-[\w-]+\.json)\)", text)
+    require(text.count(label) == len(matches) == 1, "expected one XRT benchmark receipt link")
+    return ROOT / "dev/release-materials/provenance" / matches[0]
+
+
 def check(benchmark, document, write):
+    original = document.read_bytes()
+    text = original.decode("utf8")
+    if benchmark is None:
+        benchmark = linked_benchmark(text)
     bench = read(benchmark)
     trial = bench["trial"]
     require(re.fullmatch(r"xrt-[\w-]+\.json", trial), "invalid trial file name")
     workloads = benchmark_workloads(bench)
     rows = table_rows(read(INVENTORY), read(benchmark.parent / trial), bench, workloads)
-    original = document.read_bytes()
-    updated = refresh(original.decode("utf8"), rows).encode("utf8")
+    updated = refresh(text, rows).encode("utf8")
     if original != updated:
         require(write, f"stale package progress in {document}")
         require(document.read_bytes() == original, "document changed while checking")
@@ -101,7 +111,8 @@ def check(benchmark, document, write):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--benchmark", required=True, type=Path, help="complete paired benchmark receipt")
+    parser.add_argument("--benchmark", type=Path,
+                        help="override the paired benchmark receipt linked from the progress table")
     parser.add_argument("--document", type=Path, default=DOCUMENT)
     parser.add_argument("--write", action="store_true", help="update the three numeric columns in place")
     args = parser.parse_args()

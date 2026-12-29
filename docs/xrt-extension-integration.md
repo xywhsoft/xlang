@@ -516,7 +516,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 独立范例按 [Windows 901 版装包清单](../dev/release-materials/provenance/xrt-stage901-sync-20261229.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-29-windows-901-版的-242-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。按热调用中位数统计为 167/242，要求每对首次和热调用均一致时同为 167/242。每种链接方式单独计数。当前 25 个包的 `src`、`test`、`bench` 目录分别有 183、1,120、212 个 `.xl` 文件，包含辅助代码。表中已计入 XCRON 调度器、[复用已准备回调的对照](#2026-12-29-xcron-准备和重复注册的成本)和 XHTTP-Server 的 38 组测试。
 
-用 `python tools/check_xrt_progress.py --benchmark dev/release-materials/provenance/xrt-bench-900-sync-20261229.json` 核对表格。工具同时检查安装树、声明清单和性能场景。核对新版记录时可加 `--write` 刷新三列数字，其余文字与历史记录保持不变。
+用 `python tools/check_xrt_progress.py` 对照[总表性能记录](../dev/release-materials/provenance/xrt-bench-901-routes-20261229.json)核对安装树、声明清单和性能场景。切换版本时先更新这条链接，再加 `--write` 刷新三列数字。用 `--benchmark` 可以单独指定报告，历史记录保持原样。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -9738,3 +9738,9 @@ Windows 901 版上，分别用原有的 `recv` 和写入 `NetBuffer` 的 `recvIn
 | xlang 先取出 `params.value("room")` 再比较 | 3,612 | 1 |
 
 授权函数内的计数没有覆盖进入、退出回调或发送欢迎消息的工作。即使只看恰好分两次读完响应的热调用，16 组的握手区间也都出现了不同的分配次数。换成 `recvInto` 后仍有变化，仅凭读取次数不能解释全部波动。这里使用全进程计数，保留原性能报告的全部结果。
+
+## 2026-12-29 接入总表的复验命令
+
+[检查工具](../tools/check_xrt_progress.py) · [命令验证记录](../dev/release-materials/provenance/xrt-progress-link-20261229.json)
+
+运行 `python tools/check_xrt_progress.py`，结果应为 `25 packages, 901 programs, 242 scenarios`。工具只读取表格旁标明的那份报告。使用旧版 900 的数据、重复标记两份报告或改错一个包的分配计数都会导致默认检查失败。修复模拟错误后，文档与原件逐字节一致。历史文档仍可用 `--document` 和 `--benchmark` 显式指定输入。

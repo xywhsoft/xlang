@@ -5,6 +5,19 @@ from check_xrt_bench import WORKLOAD_VERSION
 
 
 class ProgressTests(unittest.TestCase):
+    def test_find_current_benchmark_among_older_receipts(self):
+        name = "xrt-bench-901-routes-20261229.json"
+        doc = ("[旧结果](../dev/release-materials/provenance/xrt-bench-900.json)\n"
+               f"[总表性能记录](../dev/release-materials/provenance/{name})\n")
+        self.assertEqual(progress.linked_benchmark(doc), progress.ROOT / "dev/release-materials/provenance" / name)
+
+    def test_invalid_or_ambiguous_benchmark_links(self):
+        link = "[总表性能记录](../dev/release-materials/provenance/xrt-bench-test.json)"
+        for text in ("", link * 2, link.replace("xrt-bench-", "../xrt-bench-"),
+                     link.replace("xrt-bench-", "xrt-stage-"), link + link.replace("test.json", "test.txt")):
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, "receipt link"):
+                progress.linked_benchmark(text)
+
     def test_versioned_session_workloads_require_both_linkages(self):
         legacy = progress.benchmark_workloads({})
         current = progress.benchmark_workloads({"workloadVersion": 2})

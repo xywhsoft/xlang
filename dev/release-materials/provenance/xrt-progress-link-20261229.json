@@ -1,0 +1,34 @@
+{
+  "benchmark": "xrt-bench-901-routes-20261229.json",
+  "outdated": "xrt-bench-900-sync-20261229.json",
+  "expected": {
+    "packages": 25,
+    "programs": 901,
+    "workloads": 242
+  },
+  "tests": 46,
+  "staleTableRejected": true,
+  "duplicateLinkRejected": true,
+  "historicalOverrideChecked": true,
+  "writeRoundTrip": true,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "table800/test.py": "88cff3e9f93549e32ea5ba5d2cce96b1cba3c1295458fbe3dd8855375a003d97",
+    "table800/trial1.log": "ee57c18322ffd97017a067eef173f65f83a994b851b3a651ee5909ca43cf03fe",
+    "table800/trial1/ambiguous.log": "19fb984f5c991bbf7a16b234f1bb92bde1d36ef0b7e3ea2545f3415f069ffc8e",
+    "table800/trial1/bad.log": "ba1b6ec15c38623acba49d0652534a51129f2f9258af587525c8ce66dbb2be55",
+    "table800/trial1/default.log": "88821b1c74543a477dfea859589243c850e7eb4a76b3e5de5d6eabf1e0f6a3aa",
+    "table800/trial1/explicit-legacy.log": "88821b1c74543a477dfea859589243c850e7eb4a76b3e5de5d6eabf1e0f6a3aa",
+    "table800/trial1/explicit.log": "88821b1c74543a477dfea859589243c850e7eb4a76b3e5de5d6eabf1e0f6a3aa",
+    "table800/trial1/fix.log": "88821b1c74543a477dfea859589243c850e7eb4a76b3e5de5d6eabf1e0f6a3aa",
+    "table800/trial1/legacy.log": "19fb984f5c991bbf7a16b234f1bb92bde1d36ef0b7e3ea2545f3415f069ffc8e",
+    "table800/trial1/old.log": "ba1b6ec15c38623acba49d0652534a51129f2f9258af587525c8ce66dbb2be55",
+    "table800/trial1/prior.log": "ba1b6ec15c38623acba49d0652534a51129f2f9258af587525c8ce66dbb2be55",
+    "table800/trial1/roundtrip.log": "88821b1c74543a477dfea859589243c850e7eb4a76b3e5de5d6eabf1e0f6a3aa",
+    "table800/trial1/units.log": "5437ccc85fe77d429ceb7b87759e556648afb3356e2a54b8fb0499fb47dc386b"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_progress.py": "db165fe525b390999c85fb1da71c3076ff5375795ad1743d69322cd905bd6ca1",
+    "tools/test_check_xrt_progress.py": "932db727865bacf0993f969cc2a4862c731366cfac92ea494c145f2c2a659d03"
+  }
+}
