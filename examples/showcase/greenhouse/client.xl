@@ -1,0 +1,38 @@
+import xmqtt as mqtt
+import "./topics.xl" as topics
+
+export func run(NetEngine engine, int port, string action, string topic, string value)
+    auto peer = TcpStream(engine,NetAddress.loopback(4,port))
+    try
+        if peer.wait(TcpWait.open,5000)!=NetStatus.ok then throw RuntimeError "连接失败" end
+        var ack = mqtt.handshake(peer,"plant-"+crypto.randomHex(6),keepalive=30)
+        if ack["returnCode"]!=0 then throw RuntimeError "设备未接入" end
+        if action=="send" or action=="clear" then
+            if action=="send" then topics.validate(topic,value) end
+            if not topics.accepts(topic) then throw ValueError "主题无效" end
+            mqtt.sendFrame(peer,mqtt.publishFrame(1,topic,value,17,true))
+            var saved = mqtt.parseFrame(mqtt.recvFrame(peer))
+            assert saved["type"]==4 and saved["packetId"]==17
+            println("PUBACK",topic)
+        else
+            mqtt.sendFrame(peer,mqtt.subscribeFrame(9,topic))
+            var reply = mqtt.parseFrame(mqtt.recvFrame(peer))
+            if reply["type"]!=9 or reply["granted"][0]!=0 then throw ValueError "订阅被拒绝" end
+            println("SUBACK",topic)
+            while true
+                if peer.wait(TcpWait.readable,10000)==NetStatus.timeout then
+                    if action=="read" then return end
+                    mqtt.sendFrame(peer,mqtt.pingreqFrame())
+                end
+                var message = mqtt.parseFrame(mqtt.recvFrame(peer))
+                if message["type"]==3 then
+                    println(message["topic"],message["payload"])
+                    if action=="read" then break end
+                end
+            end
+        end
+        mqtt.sendFrame(peer,mqtt.disconnectFrame())
+    finally
+        peer.close()
+    end
+end

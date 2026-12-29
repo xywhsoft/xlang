@@ -1,0 +1,45 @@
+import "./topics.xl" as topics
+
+func main(...) as int
+    string space = dir.temp(prefix="house-check-")
+    try
+        string pathName = path.join(space,"readings.json")
+        string topic = "house/a/temp"
+        assert topics.matches("house/+/temp",topic)
+        assert topics.matches("house/a/#",topic) and topics.matches("house/#",topic)
+        assert not topics.matches("house/+/humidity",topic)
+        assert not topics.matches("house/#/temp",topic)
+        assert not topics.accepts("house/+/temp")
+        auto store = topics.Readings(pathName)
+        store.retain(topic,"-15")
+        store.retain("house/b/humidity","650")
+        store.retain(topic,"217")
+        assert store.selectTopics(["#","house/+/temp"]).length==2
+        auto copy = topics.Readings(pathName)
+        assert copy.selectTopics(["house/a/+"])[0]["value"]=="217"
+        for invalid in ["851","-401","true","1.5","1e2"," 0"]
+            bool failed = false
+            try
+                copy.retain(topic,invalid)
+            catch error
+                failed = true
+            end
+            assert failed
+        end
+        assert copy.selectTopics(["house/a/+"])[0]["value"]=="217"
+        copy.retain(topic,"")
+        assert topics.Readings(pathName).selectTopics(["house/+/temp"]).length==0
+        auto missing = topics.Readings(path.join(space,"missing","data"))
+        bool refused = false
+        try
+            missing.retain(topic,"1")
+        catch e
+            refused = true
+        end
+        assert refused and missing.selectTopics(["#"]).length==0
+        println("greenhouse model OK")
+    finally
+        assert dir.delete(space)
+    end
+    return 0
+end

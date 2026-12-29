@@ -1,0 +1,172 @@
+import xmqtt as mqtt
+import "./topics.xl" as topics
+
+class Device
+    TcpStream peer
+    string name = ""
+    array<string> filters = []
+    uint64 idle = 10000
+    uint64 last
+    Buffer pending = Buffer()
+    int size = 0
+    bool active = true
+
+    create(TcpStream peer)
+        self.peer = peer
+        self.last = time.monotonic()
+    end
+
+    func send(Buffer packet)
+        if self.peer.pendingSend>65536 or self.peer.send(packet)!=NetStatus.ok then self.active = false end
+    end
+
+    // Grant at most QoS 0 and report one result per requested subscription.
+    func subscribe(var request, topics.Readings store)
+        int id = int(request["packetId"])
+        var entries = request["subscriptions"]
+        if entries.length>16 then throw ValueError "too many filters" end
+        auto ack = Buffer()
+        assert ack.appendByte(144) and ack.appendByte(2+int(entries.length))
+        assert ack.appendByte(int(id/256)) and ack.appendByte(id%256)
+        array<string> granted = []
+        for entry in entries
+            string filter = string(entry["topic"])
+            if topics.accepts(filter,true) and (filter in self.filters or self.filters.length<16) then
+                if not (filter in self.filters) then self.filters.push(filter) end
+                granted.push(filter)
+                assert ack.appendByte(0)
+            else
+                assert ack.appendByte(128)
+            end
+        end
+        self.send(ack)
+        for row in store.selectTopics(granted)
+            self.send(mqtt.publishFrame(0,string(row["topic"]),string(row["value"]),0,true))
+        end
+    end
+
+    func forward(string topic, string value)
+        for filter in self.filters
+            if topics.matches(filter,topic) then
+                self.send(mqtt.publishFrame(0,topic,value))
+                return
+            end
+        end
+    end
+end
+
+class House
+    topics.Readings store
+    array<Device> devices = []
+
+    create(string filename)
+        self.store = topics.Readings(filename)
+    end
+
+    private func processPacket(Device sender, var data)
+        int kind = int(data["type"])
+        if sender.name=="" then
+            if kind!=1 or data["cleanSession"]!=true then throw ValueError "expected a clean CONNECT" end
+            string name = string(data["clientId"])
+            if name=="" or string.len(name)>64 then throw ValueError "invalid client id" end
+            for other in self.devices
+                if other.name==name then other.active = false end
+            end
+            sender.name = name
+            sender.idle = uint64(int(data["keepalive"])*1500)
+            sender.send(mqtt.hexToFrame("20020000"))
+        elseif kind==8 then
+            sender.subscribe(data,self.store)
+        elseif kind==3 then
+            string topic = string(data["topic"])
+            string value = string(data["payload"])
+            if data["retain"]==true then
+                self.store.retain(topic,value)
+            else
+                topics.validate(topic,value)
+            end
+            for other in self.devices
+                if not other.active then continue end
+                try
+                    other.forward(topic,value)
+                catch error
+                    other.active = false
+                end
+            end
+            if data["qos"]==1 then sender.send(mqtt.pubackFrame(int(data["packetId"]))) end
+        elseif kind==12 then
+            sender.send(mqtt.hexToFrame("d000"))
+        elseif kind==14 then
+            sender.active = false
+        else
+            throw ValueError "unsupported control packet"
+        end
+    end
+
+    // Buffer a partial header independently for each peer. A slow sender never owns the event loop.
+    private func step(Device sender)
+        if sender.idle!=uint64(0) and time.monotonic()>=sender.last+sender.idle then
+            sender.active = false
+            return
+        end
+        auto state = sender.peer.wait(TcpWait.readable,1)
+        if state==NetStatus.timeout then return end
+        if state!=NetStatus.ok then
+            sender.active = false
+            return
+        end
+        auto block = sender.peer.recv(1024,1000)
+        if block.length==0 then sender.active = false end
+        for i in range(block.length)
+            assert sender.pending.appendByte(int(block[i]))
+            if sender.size==0 and sender.pending.length>=2 then sender.size = mqtt.frameSize(sender.pending) end
+            if sender.size>4096 or sender.pending.length>4096 then throw ValueError "packet too large" end
+            if sender.size!=0 and sender.pending.length==sender.size then
+                var data = mqtt.parseFrame(sender.pending)
+                sender.pending.clear()
+                sender.size = 0
+                sender.last = time.monotonic()
+                self.processPacket(sender,data)
+                if not sender.active then return end
+            end
+        end
+    end
+
+    func tick()
+        array<Device> live = []
+        for device in self.devices
+            try
+                if device.active then self.step(device) end
+            catch e
+                device.active = false
+            end
+            if device.active then live.push(device) else device.peer.close() end
+        end
+        self.devices = live
+    end
+
+    func close()
+        for device in self.devices
+            device.peer.close()
+        end
+    end
+end
+
+export func serve(NetEngine engine, int port, string filename)
+    auto house = House(filename)
+    auto server = TcpServer(engine,TcpServerOptions(TcpListenOptions(NetAddress.loopback(4,port))).withAcceptQueueLimit(24))
+    try
+        println(f"mqtt://127.0.0.1:{server.localAddress().port}")
+        while true
+            auto peer = server.tryAccept()
+            if peer!=null then
+                if house.devices.length>=24 then peer.close() else house.devices.push(Device(peer)) end
+            end
+            house.tick()
+            time.sleep(5)
+        end
+    finally
+        house.close()
+        server.close()
+    end
+end

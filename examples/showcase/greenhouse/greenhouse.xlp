@@ -1,0 +1,36 @@
+{
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "温棚",
+		"files": [
+			{
+				"id": "greenhouse-main",
+				"path": "main.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "greenhouse-topics",
+				"path": "topics.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "greenhouse-broker",
+				"path": "broker.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "greenhouse-client",
+				"path": "client.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "greenhouse-check",
+				"path": "check.xl",
+				"kind": "xlang"
+			}
+		]
+	}
+}

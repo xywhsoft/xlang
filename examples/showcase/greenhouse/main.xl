@@ -1,0 +1,33 @@
+import "./broker.xl" as broker
+import "./client.xl" as client
+
+func main(...) as int
+    if arg.length<4 then
+        println("greenhouse serve PORT FILE | send PORT TOPIC VALUE10 | watch PORT FILTER | read PORT FILTER | clear PORT TOPIC")
+        return 2
+    end
+    string action = string(arg[1])
+    int port = int.parse(string(arg[2]))
+    string target = string(arg[3])
+    if port<0 or port>65535 or not (action in ["serve","send","watch","read","clear"]) then return 2 end
+    string value = ""
+    if action=="send" then
+        if arg.length!=5 then return 2 end
+        value = string(arg[4])
+    elseif arg.length!=4 then
+        return 2
+    end
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        if action=="serve" then
+            broker.serve(engine,port,path.abs(target))
+        else
+            client.run(engine,port,action,target,value)
+        end
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+    return 0
+end

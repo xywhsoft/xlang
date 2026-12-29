@@ -1,0 +1,88 @@
+// Device topics are house/<zone>/temp and house/<zone>/humidity.
+func zone(string name) as bool
+    if name=="" or string.len(name)>18 then return false end
+    for i in range(string.len(name))
+        if not string.contains("abcdefghijklmnopqrstuvwxyz0123456789-_",string.slice(name,i,1)) then return false end
+    end
+    return true
+end
+
+export func accepts(string text, bool wildcard=false) as bool
+    if wildcard and (text=="#" or text=="house/#") then return true end
+    auto parts = string.split(text,"/")
+    if parts.length!=3 or parts[0]!="house" then return false end
+    if not zone(parts[1]) and not (wildcard and parts[1]=="+") then return false end
+    return parts[2] in ["temp","humidity"] or (wildcard and parts[2] in ["+","#"])
+end
+
+export func matches(string filter, string topic) as bool
+    if not accepts(topic) or not accepts(filter,true) then return false end
+    if filter=="#" or filter=="house/#" then return true end
+    auto wanted = string.split(filter,"/")
+    auto parts = string.split(topic,"/")
+    return (wanted[1]=="+" or wanted[1]==parts[1]) and (wanted[2] in ["+","#"] or wanted[2]==parts[2])
+end
+
+export func validate(string topic, string value)
+    if not accepts(topic) or string.len(value)>5 or not json.valid(value) then throw ValueError "bad reading" end
+    var number = json.parse(value)
+    if not (number is int) or string(int(number))!=value then throw ValueError "integer required" end
+    if string.endsWith(topic,"/temp") then
+        if number < -400 or number > 850 then throw ValueError "temperature outside range" end
+    elseif number < 0 or number > 1000 then
+        throw ValueError "humidity outside range"
+    end
+end
+
+export class Readings
+    private string filename
+    private var values = []
+
+    create(string filename)
+        self.filename = filename
+        if not file.exists(filename) then return end
+        if file.size(filename)>uint64(16384) then throw ValueError "snapshot too large" end
+        var data = json.parse(file.readText(filename))
+        if not (data is dict) or data["format"]!="house-1" or not (data["items"] is array) then throw ValueError "bad snapshot" end
+        if data["items"].length>64 then throw ValueError "too many readings" end
+        array<string> seen = []
+        for row in data["items"]
+            if not (row is dict) or not (row["topic"] is string) or not (row["value"] is string) then throw ValueError "bad record" end
+            string topic = string(row["topic"])
+            validate(topic,string(row["value"]))
+            if topic in seen then throw ValueError "duplicate topic" end
+            seen.push(topic)
+        end
+        self.values = data["items"]
+    end
+
+    func selectTopics(array<string> filters) as var
+        var found = []
+        for row in self.values
+            for filter in filters
+                if matches(filter,string(row["topic"])) then
+                    found.append(row)
+                    break
+                end
+            end
+        end
+        return found
+    end
+
+    func retain(string topic, string value)
+        if not accepts(topic) then throw ValueError "bad topic" end
+        if value!="" then validate(topic,value) end
+        var updated = []
+        for row in self.values
+            if row["topic"]!=topic then updated.append(row) end
+        end
+        if value!="" then
+            if updated.length>=64 then throw ValueError "too many readings" end
+            updated.append({"topic":topic,"value":value})
+        end
+        if not file.writeTextAtomic(self.filename,json.stringify({"format":"house-1","items":updated})) then
+            throw FileError "cannot save reading"
+        end
+        self.values = updated
+    end
+end
