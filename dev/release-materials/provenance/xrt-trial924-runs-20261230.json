@@ -1,0 +1,47 @@
+{
+  "scope": "Targeted JIT and standalone execution from the paired 924 trial archives, not a full suite.",
+  "revision": "05d8ff4fe8811f7430a4a2dce7307e0d21e5d81d",
+  "baseline": "ea48ba0e",
+  "windows": {
+    "archive": "a3dad24bacbb55f49e5e7437b76829933ab8590897e15a6a56c76d50e1ccaf3f",
+    "packages": 25,
+    "installed": 52,
+    "downloaded": 27,
+    "starters": 25
+  },
+  "linux": {
+    "archive": "5d8be285cfef62026eee144bfd0664154fc0c6ca6d9ebeb5a98085a469987e40",
+    "packages": 25,
+    "installed": 31,
+    "starters": 25,
+    "repeatedStandalone": 24,
+    "server": [
+      "abort_one_connection",
+      "negotiate_reply",
+      "read_multipart_file",
+      "retry_file_body",
+      "serve_file_preview",
+      "switch_virtual_host"
+    ]
+  },
+  "overlap": {
+    "identicalOutputs": 26,
+    "differentSelections": true
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trial1193/review.py": "5939824513a3d1b02052a2aea3e22b1e396c24111a8d109df03e82159041db11",
+    "trial1193/review1.log": "4c070e769be269cd260e260ad37daa1a43a29c8ed891df901537f8de71a2cd46",
+    "trial1193/review1/summary.json": "683d2af36cc53c97af9c412ab69420bcc5bb4ba6e44c4d94df538bc4567263bb",
+    "trial1193/review1/review.jsonl": "3da4fdf53af5f712d4955e114ada4e75a007da84d642bf034009ff885bddda49",
+    "pass25e-540/guest.py": "c1cb325ffcf84867b781dd1e72b9791c50412706b28d7d55dfa612024589f5fe",
+    "pass25e-540/host.py": "fc39117c57112eadb55113ce10af4ae75db760c01b12c1f45a3e4581abddfba2",
+    "pass25e-540/programs.json": "fbd4d00f5489090ad52add5984bcb6d6419257602c6f2d2e209c7f78ebbccde3",
+    "pass25e-540/verified.json": "d817db06c73919fbfe2dd8cf25077e378a12b17f213c17b937093669c71914ff",
+    "pass25e-540/report.json": "385693ed75e21b3ebcb3ddc915a1bb1bf9e4f61b2e51f469fb5c23b169522775",
+    "pass25e-540/check1.log": "a672a7d121b53b12c948c0717dd52b727153452d56b8db570b2e33cd1c0a5708",
+    "pass25e-540/vm.log": "aaf09a80aada5e5194c283c9456ae9d6a874ecec21e67173ebebfbe36d7a3f79",
+    "pass25e-540/boot-local.log": "c3addebca9ec288e72a504817151c5c06647318c64a52d7902212ecf48052e8c",
+    "pass25e-540/pinned.json": "0fc7c2a728ef62b60e1cea9bc3bfb6d7f4f876335c6dd26495ddd33d67e45c92"
+  }
+}
