@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 MySQL 复制事件流
+
+[MySQL 2.38.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-binlog-stream-20261229.json)覆盖 129 个主程序，含 40 个范例。静态检查、JIT 和独立 AOT 均通过。[订单提交统计](../lib/bindings/mysql/examples/watch_commits.xl)读取服务端事件头并统计 XID，达到 4,096 个事件后主动停止。
+
+临时 MariaDB 实例启用行模式和 CRC32。专项检查覆盖未关闭的语句、未读结果、事务、错误日志名、正常结束和提前关闭。两个版本的 SDK 均核对了 9 个复制导出函数的签名。原生文件模式、行提取和 Linux 运行结果单独核算。
+
+[第 177 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-177.json)完成两轮静态检查，共 504 个范例。15 个库的 310 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,490 项，含 496 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 176 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 GLAD 纹理绘制
 
 [GLAD 2.18.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-texture-passes-20261229.json)覆盖 55 个主程序，含 21 个范例。静态检查、JIT 和独立 AOT 均通过。[通道预览](../lib/bindings/glad/examples/aisle_preview.xl)将三个通道的状态绘制到已有的 RGBA8 纹理，回读后确认两个开放、一个保留，原窗口内容保持不变。
