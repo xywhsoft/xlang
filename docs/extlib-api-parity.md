@@ -10,6 +10,14 @@
 
 ## 2026-12-29 进度
 
+### Windows x64 MongoDB 自定义连接流
+
+[MongoDB 2.67.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-stream-initiator-20261229.json)覆盖 235 个主程序，含 69 个范例。静态检查、JIT 和独立 AOT 均通过。[预留装车通道](../lib/bindings/mongodb/examples/shipment_channel.xl)在没有可用通道时将一张货单留在队列中。
+
+临时副本集验证了套接字流交接、连接复用、重复移交拒绝和异常后恢复默认建连。两个优化级别的原生测试检查回调中断、驱动错误、引用计数和 TLS 拒绝。公开函数名中 883 项有直接或原生调用证据，61 项有内联路径，177 项仍待核对。该工厂不支持池、会话或 TLS 连接。
+
+[第 174 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-174.json)完成两轮静态检查，共 501 个范例。15 个库的 309 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,476 项，含 493 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 173 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 Sciter 控件挂载检查
 
 [Sciter 2.45.1 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-gtk-document-host-20261229.json)覆盖 133 个主程序，含 45 个范例。静态检查、JIT 和独立 AOT 均通过。[补货看板](../lib/bindings/sciter/examples/reorder_tile.xl)在 Windows 使用经典窗口，计算出 A17 应补 3 箱。
