@@ -90,6 +90,12 @@ export class FluxTable
         return value
     end
 
+    func uintValue(int row, string column="_value") as uint64
+        auto ok, value = uint64.tryParse(self.cell(row, column))
+        if not ok then throw ValueError "Expected an unsigned Flux integer" end
+        return value
+    end
+
     func floatValue(int row, string column="_value") as float
         auto ok, value = float.tryParse(self.cell(row, column))
         if not ok or not math.isFinite(value) then throw ValueError "Expected a finite Flux number" end

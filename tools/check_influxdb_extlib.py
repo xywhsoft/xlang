@@ -21,7 +21,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-from check_ml_extlibs import (PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity,
+from check_ml_extlibs import (EXPECTED, PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity,
                               download, sha, tree, verify)
 
 
@@ -182,6 +182,7 @@ def exercise(work, package, fetch):
         with tarfile.open(path) as tar:
             tar.extractall(folder, filter="data")
     exe = next(f for f in folder.rglob("influxd.exe" if WINDOWS else "influxd") if f.is_file())
+    EXPECTED["influxdb"]["examples/counter.xl"] = "meter,site=泵房 pulses=18446744073709551615u 1704067210000000000\n"
     modes = []
     key = work / "fixture.key"
 
@@ -192,6 +193,7 @@ def exercise(work, package, fetch):
             def arguments(mode):
                 modes.append(mode)
                 api(port, token, f"seed,run={mode} value=9007199254740993i 1704067200000000001", write=True)
+                api(port, token, f"seed_uint,run={mode} pulses={2**64 - 1}u 1704067210000000000", write=True)
                 return [str(port), str(key), mode]
             return arguments
         return []
@@ -205,6 +207,7 @@ def exercise(work, package, fetch):
         source = f'from(bucket: "{BUCKET}") |> range('
         readings = read_rows(port, token, source + 'start: -1, stop: 1)')
         recent = read_rows(port, token, source + 'start: 1704067200, stop: 1704067201)')
+        counters = read_rows(port, token, source + 'start: 1704067210, stop: 1704067211)')
     if peer.seen != FAULTS * 2 or modes != ["jit", "aot"]:
         raise ValueError(f"Unexpected request sequence: {peer.seen}, {modes}")
     expected = []
@@ -219,7 +222,17 @@ def exercise(work, package, fetch):
     if sorted((r["run"], r["_measurement"], r["_value"]) for r in recent) != [
             (mode, "seed", "9007199254740993") for mode in sorted(modes)]:
         raise ValueError("Selective deletion did not preserve the seeds")
+    pulse_values = [0, 2**53 + 1, 2**63, 2**64 - 1]
+    expected_counters = []
+    for mode in modes:
+        expected_counters.append((mode, "seed_uint", "pulses", "2024-01-01T00:00:10Z", str(2**64 - 1)))
+        for i, value in enumerate(pulse_values, 1):
+            expected_counters.append((mode, "meter", "pulses", f"2024-01-01T00:00:10.{i:09d}Z", str(value)))
+    actual_counters = [(r["run"], r["_measurement"], r["_field"], r["_time"], r["_value"]) for r in counters]
+    if sorted(actual_counters) != sorted(expected_counters):
+        raise ValueError(f"Unsigned field readback mismatch: {actual_counters}")
     return tests, {"version": VERSION, "url": URL, "sha256": DIGEST, "serverSha256": sha(exe),
+                   "unsignedValues": [str(v) for v in pulse_values], "checkedUnsignedRows": len(counters),
                    "checkedFieldValues": len(readings), "retainedSeeds": len(recent),
                    "scriptedRequestsPerMode": FAULTS}
 
@@ -249,6 +262,7 @@ def main():
         "reference": reference, "builders": builders,
         "checks": ["check", "JIT", "AOT", "isolated InfluxDB OSS v2, Python HTTP and CSV cross-check",
                    "typed batch, escaping, explicit epoch and negative time, exact large integer and nanoseconds",
+                   "unsignedLong through 2**64-1, Python-to-xlang and xlang-to-Python with nanosecond timestamps",
                    "Flux aggregation, multiple tables, selective deletion, authentication and query errors",
                    "streamed error, malformed CSV, truncated body, lost write reply without retry and recovery"],
     }

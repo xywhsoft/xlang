@@ -1,0 +1,36 @@
+import influxdb
+
+func main(...) as int
+    array<uint64> values = [uint64(0), uint64(9007199254740993), uint64(9223372036854775807),
+                            uint64(9223372036854775808), uint64(18446744073709551615)]
+    string header = "#datatype,string,long,unsignedLong,unsignedLong\n#group,false,false,false,false\n"
+    header += "#default,_result,,,18446744073709551615\n,result,table,_value,maximum\n"
+    string rows = ""
+    for item in values
+        auto point = influxdb.Point("meter", 0)
+        point.uintField("count", item)
+        point.intField("change", -1)
+        assert point.encode() == "meter count=" + string(item) + "u,change=-1i 0"
+        try
+            point.uintField("change", item)
+            assert false, "duplicate field"
+        catch ValueError problem
+        end
+        rows += ",,0," + string(item) + ",\n"
+    end
+    auto table = influxdb.parseCSV(header + rows)[0]
+    assert table.types[2] == "unsignedLong"
+    for i, expected in values
+        assert table.uintValue(i) == expected
+        assert table.uintValue(i, "maximum") == uint64(18446744073709551615)
+    end
+    for invalid in ["", "-1", "+1", "1.5", "123u", "1e2", " 1", "18446744073709551616"]
+        auto bad = influxdb.parseCSV(header + ",,0," + invalid + ",0\n")[0]
+        try
+            bad.uintValue(0)
+            assert false, "invalid unsigned value " + invalid
+        catch ValueError problem
+        end
+    end
+    return 0
+end

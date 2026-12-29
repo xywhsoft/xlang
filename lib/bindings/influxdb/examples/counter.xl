@@ -1,0 +1,13 @@
+import influxdb
+
+// 用十进制解析硬件累计计数，不经浮点数转换。
+func main(...) as int
+    auto ok, count = uint64.tryParse("18446744073709551615")
+    if not ok then throw ValueError "Invalid counter" end
+    auto point = influxdb.Point("meter", 1704067210000000000)
+    point.tag("site", "泵房")
+    point.uintField("pulses", count)
+    assert point.encode() == "meter,site=泵房 pulses=18446744073709551615u 1704067210000000000"
+    println(point.encode())
+    return 0
+end

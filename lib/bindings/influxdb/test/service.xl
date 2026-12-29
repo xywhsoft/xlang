@@ -35,6 +35,27 @@ func main(...) as int
         assert seed.length == 1 and seed[0].intValue(0) == 9007199254740993
         assert seed[0].cell(0, "_time") == "2024-01-01T00:00:00.000000001Z"
 
+        string counters = source + " |> range(start: 1704067210, stop: 1704067211)" + onlyRun
+        auto received = client.query(counters)
+        assert received.length == 1 and received[0].uintValue(0) == uint64(18446744073709551615)
+        array<uint64> values = [uint64(0), uint64(9007199254740993), uint64(9223372036854775808), uint64(18446744073709551615)]
+        array<influxdb.Point> samples = []
+        for i, value in values
+            auto counter = influxdb.Point("meter", 1704067210000000001 + i)
+            counter.tag("run", mode)
+            counter.uintField("pulses", value)
+            samples.push(counter)
+        end
+        client.writeBatch(samples)
+        auto stored = client.query(counters + " |> filter(fn: (r) => r._measurement == \"meter\")")
+        assert stored.length == 1 and stored[0].rows.length == 4
+        for i, column in stored[0].columns
+            if column == "_value" then assert stored[0].types[i] == "unsignedLong" end
+        end
+        for i, value in values
+            assert stored[0].uintValue(i) == value and stored[0].cell(i, "_value") == string(value)
+        end
+
         auto first = reading(mode, -2, 18.0, false, "")
         auto last = reading(mode, 0, 19.125, true, "他说 \"hi\",a\\b")
         client.writeBatch([first, last])

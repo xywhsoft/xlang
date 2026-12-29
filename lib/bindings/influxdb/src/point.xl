@@ -50,6 +50,11 @@ export class Point
         self.fields.push(self.addKey(key) + string(value) + "i")
     end
 
+    // 无符号整数用十进制和 u 后缀，避免经浮点数或有符号整数转换。
+    func uintField(string key, uint64 value)
+        self.fields.push(self.addKey(key) + string(value) + "u")
+    end
+
     func floatField(string key, float value)
         if not math.isFinite(value) then throw ValueError "Non-finite field" end
         self.fields.push(self.addKey(key) + float.format(value, ".17g"))
