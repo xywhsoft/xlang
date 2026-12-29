@@ -1,0 +1,351 @@
+{
+  "format": "xlang-xrt25-win917-bench-1",
+  "target": "win_x64",
+  "kit": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1139/trial1/xlang-xrt25-windows-x64-917.zip",
+  "kitSha256": "dec1257e3c1ff4bf5bc18dcba4dcdc11acd44df668b293964f63c4d1979f697c",
+  "revision": "5fe3082d2095630897e89ce1468c237ec0f61037",
+  "workloadVersion": 11,
+  "packages": 25,
+  "images": 59,
+  "pairs": 7,
+  "warm": 128,
+  "processes": 3444,
+  "scenarios": 246,
+  "archiveEntries": 551,
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "7124ccfccd1ce3f4ddeee90ed4cfed816590925dc07435ec516b8b766a955217",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b"
+  },
+  "extlibsSha256": "85279402011616cfb10ad53e11e6539c7f3d7c70c4a834f7c644c1611df9c6d2",
+  "referenceFiles": 457,
+  "sameCountsAllPairs": {
+    "allMatch": 171,
+    "allColdMatch": 171,
+    "allWarmMatch": 171
+  },
+  "warmAllocationMedians": {
+    "same": 171,
+    "higher": 73,
+    "lower": 2,
+    "lowerCases": [
+      "xws-server/static/dispatch",
+      "xws-server/dynamic/dispatch"
+    ]
+  },
+  "packageMedians": {
+    "xacme": {
+      "all": 4,
+      "same": 3,
+      "extra": 1
+    },
+    "xcron": {
+      "all": 16,
+      "same": 8,
+      "extra": 8
+    },
+    "xhttp": {
+      "all": 46,
+      "extra": 20,
+      "same": 26
+    },
+    "xhttp-client": {
+      "all": 10,
+      "extra": 4,
+      "same": 6
+    },
+    "xhttp-policy": {
+      "all": 4,
+      "same": 4
+    },
+    "xhttp-server": {
+      "all": 38,
+      "same": 22,
+      "extra": 16
+    },
+    "ximap": {
+      "all": 4,
+      "same": 4
+    },
+    "xjwt": {
+      "all": 4,
+      "same": 4
+    },
+    "xllm": {
+      "all": 8,
+      "same": 6,
+      "extra": 2
+    },
+    "xllm-session": {
+      "all": 8,
+      "extra": 4,
+      "same": 4
+    },
+    "xmail": {
+      "all": 14,
+      "extra": 6,
+      "same": 8
+    },
+    "xmqtt": {
+      "all": 16,
+      "same": 12,
+      "extra": 4
+    },
+    "xoauth2": {
+      "all": 6,
+      "same": 4,
+      "extra": 2
+    },
+    "xpop3": {
+      "all": 4,
+      "same": 4
+    },
+    "xredis": {
+      "all": 4,
+      "same": 4
+    },
+    "xrpc": {
+      "all": 4,
+      "same": 4
+    },
+    "xrudp": {
+      "all": 4,
+      "same": 4
+    },
+    "xsmtp": {
+      "all": 4,
+      "same": 4
+    },
+    "xssh": {
+      "all": 4,
+      "same": 4
+    },
+    "xtp": {
+      "all": 4,
+      "same": 4
+    },
+    "xwork": {
+      "all": 4,
+      "same": 4
+    },
+    "xws": {
+      "all": 6,
+      "same": 6
+    },
+    "xws-client": {
+      "all": 6,
+      "same": 4,
+      "extra": 2
+    },
+    "xws-group": {
+      "all": 8,
+      "same": 8
+    },
+    "xws-server": {
+      "all": 16,
+      "same": 10,
+      "other": 2,
+      "extra": 4
+    }
+  },
+  "newCases": {
+    "xhttp/dynamic/reader_index": [
+      [
+        0.082812,
+        0.0,
+        0.0
+      ],
+      [
+        1.421875,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/reader_value": [
+      [
+        0.128906,
+        0.0,
+        0.0
+      ],
+      [
+        7.669531,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/reader_index": [
+      [
+        0.075781,
+        0.0,
+        0.0
+      ],
+      [
+        1.382812,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/reader_value": [
+      [
+        0.120313,
+        0.0,
+        0.0
+      ],
+      [
+        7.624219,
+        0.0,
+        0.0
+      ]
+    ]
+  },
+  "units": "Each result is [C, xlang]. Each item is [median microseconds, median XRT allocations, median XRT reallocations] per iteration.",
+  "comparison": "901 R2, workloadVersion 10. Side order C then xlang. The four changes compare warm allocation and reallocation medians for common cases only.",
+  "changedMedians": {
+    "xws-server/static/dispatch": [
+      [
+        [
+          550.296874,
+          35.023438,
+          0.0
+        ],
+        [
+          1242.849216,
+          35.023438,
+          0.0
+        ]
+      ],
+      [
+        [
+          558.97422,
+          35.039062,
+          0.0
+        ],
+        [
+          655.275003,
+          35.023438,
+          0.0
+        ]
+      ]
+    ],
+    "xws-server/static/dispatch_copy": [
+      [
+        [
+          359.867188,
+          35.0,
+          0.0
+        ],
+        [
+          512.514845,
+          36.007812,
+          0.0
+        ]
+      ],
+      [
+        [
+          411.614062,
+          35.03125,
+          0.0
+        ],
+        [
+          1640.407034,
+          36.015625,
+          0.0
+        ]
+      ]
+    ],
+    "xws-server/dynamic/dispatch": [
+      [
+        [
+          517.611718,
+          35.015625,
+          0.0
+        ],
+        [
+          455.409376,
+          35.015625,
+          0.0
+        ]
+      ],
+      [
+        [
+          1518.133594,
+          35.023438,
+          0.0
+        ],
+        [
+          499.635157,
+          34.960938,
+          0.0
+        ]
+      ]
+    ],
+    "xws-server/dynamic/dispatch_copy": [
+      [
+        [
+          1300.578126,
+          35.023438,
+          0.0
+        ],
+        [
+          432.115625,
+          36.015625,
+          0.0
+        ]
+      ],
+      [
+        [
+          508.757029,
+          35.03125,
+          0.0
+        ],
+        [
+          596.059371,
+          36.015625,
+          0.0
+        ]
+      ]
+    ]
+  },
+  "replay": {
+    "rebuiltFrom": "5fe3082d2095630897e89ce1468c237ec0f61037",
+    "replayedWith": "07f4fbc85883a8ae1ee493f0be8718cfd695128a",
+    "hashes": {
+      "records.zip": "846c19432313e2d9ace568ffa2f7be7087ca47c54a3d07328ec1d13f2c7e533d",
+      "report.json": "df72bb3a44418eb4f573526f56e0a77310aee0c17c7fbc375f61e48ab114e61e",
+      "measure.json": "ff2cfae886e070d182568c1c78613fee97659a50c32eb0901a94f27aabdc6156",
+      "measure.html": "7d5cb5f35bfb8223d9967cae2a1dbba4f1be25f51f5f18f55849e8193eeb3df4"
+    },
+    "cases": 246,
+    "tools": "f1fe93678e12015beafade00f1a340fdfa807c3db22f8494d47dcb954843d75b"
+  },
+  "reportHtml": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/bench1145/bench2/measure.html",
+  "records": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/bench1145/bench2/records.zip",
+  "limits": "Counts are XRT allocations and reallocations within measured operations. The XWS server dispatch workload includes loopback traffic. Neither equal counts nor timings under concurrent load establish zero overhead.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trial1139/trial1/xlang-xrt25-windows-x64-917.zip": "dec1257e3c1ff4bf5bc18dcba4dcdc11acd44df668b293964f63c4d1979f697c",
+    "trial1139/trial1/artifact.json": "d5ee0fb62d81c5d59a0205977abf027cf0851ad848a058f2ddfa2e5f86c77a12",
+    "trial1139/trial1/inputs.json": "4b7e8ce28a505cee9a81565774e4adf96fa3c601973d26a8ca978b0d1d53c82c",
+    "metrics827/suite10/recalculated.json": "a814e31934498a6c2b5bbdf47819bc378f01af3ee825f996ab24a8d7a0a66c56",
+    "bench1145/measure2.py": "878ca2a45499522a8f3e09b7e9d1a89c35dc26a05862f9b7edda971d0800d029",
+    "bench1145/recount.py": "331f4431c25108e5cf2004b88209c692bda77dbd849241eda5c5f62d5aa30f25",
+    "bench1145/relocate.py": "6950f00d6a14c09fb94ca8d7765c4818f0a9a47b02505ec73a12b33b9848159e",
+    "bench1145/bench2.log": "69454b33c12cac22906717a3d527d883976b013e8883f6b8c5e35aab528d9d3b",
+    "bench1145/moved1.log": "20082e6bb20ba79045437ff509651311f139836600e9237281c06ac312d7b45f",
+    "bench1145/count1.log": "d6f61671e008105b57b55780eabd7629028b397fa7309d0cbd33d3b6823f575f",
+    "bench1145/bench2/records.zip": "846c19432313e2d9ace568ffa2f7be7087ca47c54a3d07328ec1d13f2c7e533d",
+    "bench1145/bench2/measure.html": "7d5cb5f35bfb8223d9967cae2a1dbba4f1be25f51f5f18f55849e8193eeb3df4",
+    "bench1145/bench2/measure.json": "ff2cfae886e070d182568c1c78613fee97659a50c32eb0901a94f27aabdc6156",
+    "bench1145/bench2/report.json": "df72bb3a44418eb4f573526f56e0a77310aee0c17c7fbc375f61e48ab114e61e",
+    "bench1145/bench2/measure.log": "b158f45c3c7d7ed44d2791fbb02d3eea6dff868ff853ff4929f129d8e56e7c8f",
+    "bench1145/bench2/pinned.json": "944a0f0eeb436c503c58c4bd5233f86228ab89376c462e117fc9f291fa9be77c",
+    "bench1145/bench2/recalculated.json": "499623d234054296b9f218545f6ac25ff98314549174b44146d5798d5748c0ee",
+    "bench1145/bench2/replay.html": "7d5cb5f35bfb8223d9967cae2a1dbba4f1be25f51f5f18f55849e8193eeb3df4",
+    "bench1145/bench2/replay.json": "ff2cfae886e070d182568c1c78613fee97659a50c32eb0901a94f27aabdc6156",
+    "bench1145/bench2/replay.log": "8ea90ef9440dde651271ca2f4e53439094d1e5dd9ceff554f83b9678950b48d5",
+    "bench1145/moved1/verified.json": "a15172df7cefd4ed96ba1b30573c5f6d132304307a9ff719a40611b53e3576b9",
+    "bench1145/moved1/verify.log": "8ea90ef9440dde651271ca2f4e53439094d1e5dd9ceff554f83b9678950b48d5"
+  },
+  "sourceSha256": {}
+}
