@@ -1,0 +1,304 @@
+{
+  "scope": "Comparison after extraction of 900-example trials. Full .xl file inventory, 33 programs across 25 packages, 2 platforms each with JIT and standalone output.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "linux": "xrt-unpack900-linux-20261229.json",
+  "windows": "xrt-trial900-sync-20261229.json",
+  "identicalXlangFiles": 1181,
+  "exampleInputs": 912,
+  "programs": 33,
+  "packages": 25,
+  "matchedStaticInputs": 31,
+  "outputs": 132,
+  "windowsInputs": {
+    "archive": 797,
+    "system": 3
+  },
+  "linuxInputs": {
+    "archive": 790,
+    "system": 237
+  },
+  "matched": {
+    "extlibs/xacme/examples/find_provider.xl": {
+      "output": "tencent 2\nlocal-only unavailable",
+      "sourceSha256": "bae68fae09a78a22773e345744033532dafc89326cd975ac0c53fc6263f887a0",
+      "static": []
+    },
+    "extlibs/xacme/examples/registry.xl": {
+      "output": "5\nali\ncf\ntencent\naws\nhuawei",
+      "sourceSha256": "ab3ccd5a0c980fe288893ae0adf89c6801071796c7b24e1773149b58f87d2a1d",
+      "static": []
+    },
+    "extlibs/xcron/examples/wake_scheduler.xl": {
+      "output": "woken 0",
+      "sourceSha256": "99878f6b998f2736bf75329837339e96c02ab44effd6d7b30ffb5859d8d00224",
+      "static": [
+        "extlibs/xcron/native/static/libxcron_native.a"
+      ]
+    },
+    "extlibs/xhttp-client/examples/get_over_loopback.xl": {
+      "output": "200 hello",
+      "sourceSha256": "7025a099cb3c7c41ebc806670b89523c659891a0e7046acb119ff245004f0a67",
+      "static": [
+        "extlibs/xhttp-client/native/static/libxhttp_client_native.a",
+        "extlibs/xhttp-policy/native/static/libxhttp_policy_native.a",
+        "extlibs/xhttp/native/static/libxhttp_native.a"
+      ]
+    },
+    "extlibs/xhttp-client/examples/scoped_request.xl": {
+      "output": "after scope 204",
+      "sourceSha256": "59b17d4b5cd652e9ebec77f8b3e17a9ea817f95d89cb5255bd75815100e24b48",
+      "static": [
+        "extlibs/xhttp-client/native/static/libxhttp_client_native.a",
+        "extlibs/xhttp-policy/native/static/libxhttp_policy_native.a",
+        "extlibs/xhttp/native/static/libxhttp_native.a"
+      ]
+    },
+    "extlibs/xhttp-policy/examples/find_uncached_bytes.xl": {
+      "output": "request bytes 0 1\nrequest bytes 5 9",
+      "sourceSha256": "edb40a3a6208ea785f31e2c6aac19a818100db2fb4520ee10ef03f9470b05b6f",
+      "static": [
+        "extlibs/xhttp-policy/native/static/libxhttp_policy_native.a",
+        "extlibs/xhttp/native/static/libxhttp_native.a"
+      ]
+    },
+    "extlibs/xhttp-server/examples/observe_connection.xl": {
+      "output": "closed endpoint 0 tls false",
+      "sourceSha256": "cd687f1b1b582741084ff3ecaedbba71fe78987d9cedef5f62357ebd350ab1b3",
+      "static": [
+        "extlibs/xhttp-server/native/static/libxhttp_server_native.a",
+        "extlibs/xhttp/native/static/libxhttp_native.a"
+      ]
+    },
+    "extlibs/xhttp-server/examples/route_pattern.xl": {
+      "output": "lee a%2Fb/c",
+      "sourceSha256": "dea48071b8cd8e1f659c1865d092630806b8076f555f68dcb1e9f77901c190fb",
+      "static": [
+        "extlibs/xhttp-server/native/static/libxhttp_server_native.a",
+        "extlibs/xhttp/native/static/libxhttp_native.a"
+      ]
+    },
+    "extlibs/xhttp/examples/append_query_safely.xl": {
+      "output": "bad escape 11\npage=1\naccepted 13 20",
+      "sourceSha256": "3a88cea0b8af623900207d5adf4eeed1c80268935c23d2bfb4513d3240e693e8",
+      "static": [
+        "extlibs/xhttp/native/static/libxhttp_native.a"
+      ]
+    },
+    "extlibs/xhttp/examples/apply_byte_range.xl": {
+      "output": "206 Content-Range bytes 3-9/10",
+      "sourceSha256": "7acb4526333d06224767f730b052e0987b009bda76ff6d261e38d092b5543b25",
+      "static": [
+        "extlibs/xhttp/native/static/libxhttp_native.a"
+      ]
+    },
+    "extlibs/xhttp/examples/read_query_snapshot.xl": {
+      "output": "weather\nflag true\ndata 0 255",
+      "sourceSha256": "3b22aecab47e867b4d62490b2aa170668034c19a6b3068081adc65933734e7e3",
+      "static": [
+        "extlibs/xhttp/native/static/libxhttp_native.a"
+      ]
+    },
+    "extlibs/ximap/examples/capabilities.xl": {
+      "output": "IMAP4rev1\nIDLE\nMOVE",
+      "sourceSha256": "07030bc4f5c4cddc833be7bda358c5d20e9cc7d8e4a9478dbe68d094686aec44",
+      "static": [
+        "extlibs/ximap/native/static/libximap_native.a",
+        "extlibs/xmail/native/static/libxmail_native.a"
+      ]
+    },
+    "extlibs/xjwt/examples/require_issuer_and_audience.xl": {
+      "output": "example-service",
+      "sourceSha256": "a982bac8a7812877399aba2614d9c12a41bc13f6a9f301aac1435df626512cf8",
+      "static": [
+        "extlibs/xjwt/native/static/libxjwt_native.a"
+      ]
+    },
+    "extlibs/xllm-session/examples/borrow_messages.xl": {
+      "output": "2 今天",
+      "sourceSha256": "52fb1bf6d3881b326d5e9a5b3b983544e2c0fd72a592ee762acf86f2de7179e0",
+      "static": [
+        "extlibs/xllm-session/native/static/libxllm_session_native.a",
+        "extlibs/xllm/native/static/libxllm_native.a"
+      ]
+    },
+    "extlibs/xllm/examples/client_defaults.xl": {
+      "output": "1800000 65536\n5000 512",
+      "sourceSha256": "3623dc168b05345398012464dc6596333cdc18fba0bca50dd8436c37806f2137",
+      "static": [
+        "extlibs/xllm/native/static/libxllm_native.a"
+      ]
+    },
+    "extlibs/xmail/examples/build_message.xl": {
+      "output": "message bytes 23",
+      "sourceSha256": "fe62370ba09a89c32421f851d24296ead69d92c0ad0f2aeaecb9e80f73eeaf4a",
+      "static": [
+        "extlibs/xmail/native/static/libxmail_native.a"
+      ]
+    },
+    "extlibs/xmail/examples/inspect_message.xl": {
+      "output": "headers 2 tag bytes 6 body bytes 4",
+      "sourceSha256": "9f05808c34099e64dedadcc629dd05a08bdb28cd7476b7c90386de0bf653d640",
+      "static": [
+        "extlibs/xmail/native/static/libxmail_native.a"
+      ]
+    },
+    "extlibs/xmqtt/examples/measure_a_split_header.xl": {
+      "output": "more\n131",
+      "sourceSha256": "e5f18b3f4a77a7dcf95a290ef9bb71a79063d702d0632d7bdc686aec85f1183e",
+      "static": [
+        "extlibs/xmqtt/native/static/libxmqtt_native.a"
+      ]
+    },
+    "extlibs/xoauth2/examples/select_provider.xl": {
+      "output": "GitHub authorization URL prepared locally",
+      "sourceSha256": "b98690a032931c16734ecb59342c4bbb3779633be42d610bf5caa64d1647b740",
+      "static": [
+        "extlibs/xoauth2/native/static/libxoauth2_native.a"
+      ]
+    },
+    "extlibs/xpop3/examples/mailbox_size.xl": {
+      "output": "12 4096",
+      "sourceSha256": "a582bb84835f4f16f075dc181814aad29971db839e4436a1d4c4caad6053ad12",
+      "static": [
+        "extlibs/xmail/native/static/libxmail_native.a",
+        "extlibs/xpop3/native/static/libxpop3_native.a"
+      ]
+    },
+    "extlibs/xredis/examples/client_ping.xl": {
+      "output": "PING -> PONG",
+      "sourceSha256": "670d4b344398d9ad5c585693e5d139d90be308c23d7757e72a998fc20a9c066a",
+      "static": [
+        "extlibs/xredis/native/static/libxredis_native.a"
+      ]
+    },
+    "extlibs/xrpc/examples/decode_requests.xl": {
+      "output": "call \"add\" id 42\nnotification \"log\"",
+      "sourceSha256": "7a0f78cbd7b4605c209ab9bc07f00fcf83c56ed6178fc4b59ecb5f1f7de96587",
+      "static": [
+        "extlibs/xrpc/native/static/libxrpc_native.a"
+      ]
+    },
+    "extlibs/xrudp/examples/ack_ranges.xl": {
+      "output": "ranges before 2\nmerged 5 7\nlargest at 101",
+      "sourceSha256": "4d734b6bd19c580db37a1e0afc340da01d1873354ed0d69013f5c0dc61e37938",
+      "static": [
+        "extlibs/xrudp/native/static/libxrudp_native.a"
+      ]
+    },
+    "extlibs/xsmtp/examples/reply_line.xl": {
+      "output": "250 4 5",
+      "sourceSha256": "0e4d414c421299887d7efd5b850b44786b28644688373a7b1e91e7730ce731c7",
+      "static": [
+        "extlibs/xmail/native/static/libxmail_native.a",
+        "extlibs/xsmtp/native/static/libxsmtp_native.a"
+      ]
+    },
+    "extlibs/xssh/examples/packet_dimensions.xl": {
+      "output": "8 12 16",
+      "sourceSha256": "f5e08b4ea600d490bfa1c93a7359e77bee28ed2efc19bf448a4873f750df1b1d",
+      "static": [
+        "extlibs/xssh/native/static/libxssh_native.a"
+      ]
+    },
+    "extlibs/xtp/examples/array.xl": {
+      "output": "true 3",
+      "sourceSha256": "6b5b51e9e63bb7ddc55e53274cdd7fe80dc13e557e16699c89d0218310a005be",
+      "static": [
+        "extlibs/xrudp/native/static/libxrudp_native.a",
+        "extlibs/xtp/native/static/libxtp_native.a",
+        "extlibs/xws/native/static/libxws_native.a"
+      ]
+    },
+    "extlibs/xwork/examples/batch_resource.xl": {
+      "output": "books.txt 1",
+      "sourceSha256": "65ec2379926a640289eb2b1529a2155528701d6eeae8452f6c81361ef3a0857c",
+      "static": [
+        "extlibs/xhttp-client/native/static/libxhttp_client_native.a",
+        "extlibs/xhttp-policy/native/static/libxhttp_policy_native.a",
+        "extlibs/xhttp/native/static/libxhttp_native.a",
+        "extlibs/xllm-session/native/static/libxllm_session_native.a",
+        "extlibs/xllm/native/static/libxllm_native.a",
+        "extlibs/xwork/native/static/libxwork_native.a"
+      ]
+    },
+    "extlibs/xws-client/examples/check_subprotocol.xl": {
+      "output": "demo.v1 false\ndemo.v2 true",
+      "sourceSha256": "73d484f23844c85896e71f03ecef4db0950b9d584d06d0aaf110a26a4b28ef18",
+      "static": [
+        "extlibs/xhttp-client/native/static/libxhttp_client_native.a",
+        "extlibs/xhttp-policy/native/static/libxhttp_policy_native.a",
+        "extlibs/xhttp/native/static/libxhttp_native.a",
+        "extlibs/xws-client/native/static/libxws_client_native.a",
+        "extlibs/xws/native/static/libxws_native.a"
+      ]
+    },
+    "extlibs/xws-client/examples/connect_over_loopback.xl": {
+      "output": "101 tea",
+      "sourceSha256": "860e900419dac5d80d207c68706d2590d13f8a7cc39a14a5994c8bf1619f74b1",
+      "static": [
+        "extlibs/xhttp-client/native/static/libxhttp_client_native.a",
+        "extlibs/xhttp-policy/native/static/libxhttp_policy_native.a",
+        "extlibs/xhttp/native/static/libxhttp_native.a",
+        "extlibs/xws-client/native/static/libxws_client_native.a",
+        "extlibs/xws/native/static/libxws_native.a"
+      ]
+    },
+    "extlibs/xws-group/examples/group_lifecycle.xl": {
+      "output": "0 0 true",
+      "sourceSha256": "f29525198f06109567486d41ed4b6b337ac90b97c1785059c1bde4cb9f8c93ba",
+      "static": [
+        "extlibs/xws-group/native/static/libxws_group_native.a",
+        "extlibs/xws/native/static/libxws_native.a"
+      ]
+    },
+    "extlibs/xws-server/examples/check_subprotocol.xl": {
+      "output": "chat.v1 false\nchat.v2 true",
+      "sourceSha256": "8f2d8752c38658116ac15db9fceba31aab51326378ddde5a6107197bd1a8aa63",
+      "static": [
+        "extlibs/xhttp-server/native/static/libxhttp_server_native.a",
+        "extlibs/xhttp/native/static/libxhttp_native.a",
+        "extlibs/xws-server/native/static/libxws_server_native.a",
+        "extlibs/xws/native/static/libxws_native.a"
+      ]
+    },
+    "extlibs/xws-server/examples/configure_server.xl": {
+      "output": "1 true",
+      "sourceSha256": "48c7c18015c1985f836e90bc5733efe1ae91d6712478d76717c5b2d29d499c84",
+      "static": [
+        "extlibs/xhttp-server/native/static/libxhttp_server_native.a",
+        "extlibs/xhttp/native/static/libxhttp_native.a",
+        "extlibs/xws-server/native/static/libxws_server_native.a",
+        "extlibs/xws/native/static/libxws_native.a"
+      ]
+    },
+    "extlibs/xws/examples/configure_connection.xl": {
+      "output": "client 65536 16384 5000",
+      "sourceSha256": "953684b0a93e44d688d848d2d7d787c031e23cda44988b2d9e9718aeff2f3ef4",
+      "static": [
+        "extlibs/xws/native/static/libxws_native.a"
+      ]
+    }
+  },
+  "notes": [
+    "JIT and standalone text compared after newline normalization. Static provider selection compared by archive path.",
+    "The 33 programs include the two XACME resident probes. This is not an execution of all 900 programs or validation on external services."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "release700/ntrial1/trial.json": "92711a73d68cc8384e164f27e892c5cae87f4841544e2927e892d7f00b2269d2",
+    "release700/ntrial1/inputs.json": "69b893f845e5fc73938414b7b6bc1b24355336d8b22707da0e8bf00d0637c832",
+    "release700/xlang-xrt25-windows-x64-900-sync.zip": "e42412ea82e7b80828b4a55d78a833d7560e382ceff3e672fe88158fb8c8edb5",
+    "release700/src/tools/check_xrt_upgrade.py": "101fad6370fe24fc1d66a027145b5802c56a49dc9bdec83455dd6703c3b3aa95",
+    "portable708/trial1/xlang-xrt25-linux-x64-900-sync.tar.gz": "014b0dd2f2a545f6da7c0603a332310067e5ad8da41e8d4620c3f74faf130dfd",
+    "portable708/trial1/inventory.json": "1220aaef66dbcedbb52af55d8bf444b92098c08e562e05627a053a382660afc7",
+    "portable708/complete1/capture.log": "a0691d888cdd0492f33b2117ee56f450c66d01fa093f840f175e318a45c55d2a",
+    "portable708/complete1/inputs.json": "4eab45cc251b2473388f575ba13eabb867afb0cf80dc3798ce2bdf2f5b55dd1e",
+    "portable708/complete1/results.json": "308a970181cb19bff773920eaa9ab6c18c506ced723a3d686be9362213045fb0",
+    "portable708/complete1/system.json": "821a4b135afa90f528a497ec07202f93d0303179c82cf2aea21c41f6f202f3bf",
+    "pass25e-499/inputs/programs.json": "99c7824580a3747a9787f8ed0a44abea6554f38b8268e91b0e19dc1b4eb890e4",
+    "parity763/win.py": "b35c74ac484f489d348291ce97c7fccd3d36cd3d7521724bb29c8ec311741aef",
+    "parity763/compare2.log": "a5f4b55616b9a93e82d950982912e40adf44bf841c312b1c88a90c9955678ab1",
+    "parity763/compare2/windows.json": "53fd9989b0bf82c2161922d8532d3163cc4a3de2735136933c1d847042920ab3"
+  },
+  "sourceSha256": {}
+}
