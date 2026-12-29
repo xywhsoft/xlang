@@ -61,15 +61,15 @@ class EvidenceTests(unittest.TestCase):
         fresh = receipt()
         candidates = [("old.json", old, old)]
         with self.assertRaisesRegex(ValueError, "test dependencies"):
-            current_report(self.root, "embeddings", candidates)
+            current_report(self.root, "embeddings", {"embeddings": candidates})
         candidates.append(("fresh.json", fresh, fresh))
         for order in (candidates, list(reversed(candidates))):
-            self.assertEqual(current_report(self.root, "embeddings", order)[0], "fresh.json")
+            self.assertEqual(current_report(self.root, "embeddings", {"embeddings": order})[0], "fresh.json")
         with self.assertRaisesRegex(ValueError, "expected one report"):
-            current_report(self.root, "embeddings", candidates + [("another.json", fresh, fresh)])
+            current_report(self.root, "embeddings", {"embeddings": candidates + [("another.json", fresh, fresh)]})
         del fresh["reference"]["vectordbSources"]
         with self.assertRaisesRegex(ValueError, "test dependencies"):
-            current_report(self.root, "embeddings", candidates)
+            current_report(self.root, "embeddings", {"embeddings": candidates})
 
     def test_empty_companion_snapshot_does_not_count_as_verification(self):
         folder = self.root / "lib/bindings/embeddings"
@@ -77,7 +77,46 @@ class EvidenceTests(unittest.TestCase):
         (folder / "words.xl").write_text("assert true", encoding="utf-8")
         report = {"sources": tree(folder), "reference": {"vectordbSources": {}}}
         with self.assertRaisesRegex(ValueError, "test dependencies"):
-            current_report(self.root, "embeddings", [("empty.json", report, report)])
+            current_report(self.root, "embeddings", {"embeddings": [("empty.json", report, report)]})
+
+    def test_validation_companions_follow_the_tested_archive_and_current_sources(self):
+        bindings = self.root / "lib/bindings"
+
+        def candidate(name, receipt):
+            folder = bindings / name
+            folder.mkdir(exist_ok=True)
+            (folder / "module.xl").write_text("assert true", encoding="utf-8")
+            receipt["sources"] = tree(folder)
+            return name + ".json", receipt, receipt
+
+        vectors = candidate("vectordb", {})[2]["sources"]
+        for name, companion, details in (
+            ("icu", "harfbuzz", {"reference": {"harfbuzzArchiveSha256": "a" * 64}}),
+            ("clip", "tokenizers", {"dependency": {"name": "tokenizers", "archiveSha256": "a" * 64}}),
+            ("embeddings", "tokenizers", {"reference": {"vectordbSources": vectors,
+                                                       "transformer": {"tokenizersArchiveSha256": "a" * 64}}}),
+        ):
+            with self.subTest(name=name):
+                dependency = {"archiveSha256": "b" * 64}
+                index = {name: [candidate(name, details)], companion: [candidate(companion, dependency)]}
+                with self.assertRaisesRegex(ValueError, "test dependencies"):
+                    current_report(self.root, name, index)
+                dependency["archiveSha256"] = "a" * 64
+                self.assertEqual(current_report(self.root, name, index)[0], name + ".json")
+                (bindings / companion / "module.xl").write_text("assert false", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "test dependencies"):
+                    current_report(self.root, name, index)
+
+    def test_layout_receipt_needs_the_companion_digest_only_for_paired_runs(self):
+        folder = self.root / "lib/bindings/icu"
+        folder.mkdir()
+        (folder / "icu.xl").write_text("assert true", encoding="utf-8")
+        item = {"sources": tree(folder), "tests": []}
+        index = {"icu": [("icu.json", item, item)]}
+        self.assertEqual(current_report(self.root, "icu", index)[0], "icu.json")
+        item["tests"].append({"source": "layout.xl"})
+        with self.assertRaisesRegex(ValueError, "test dependencies"):
+            current_report(self.root, "icu", index)
 
     def test_group_supersedes_history(self):
         self.assertEqual(verify(self.root, archives=True), ((1, 1, 0, 1), 2, ["other"]))

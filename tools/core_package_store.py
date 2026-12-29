@@ -40,7 +40,7 @@ def collect(store, preview):
     index = reports(ROOT, text)
     rebuilt = []
     for name in inventory(text)[0]:
-        _, _, data = current_report(ROOT, name, index[name])
+        _, _, data = current_report(ROOT, name, index)
         target = retained_zip(store, data)
         if target.exists():
             retain(name, data, target, store)
@@ -125,7 +125,7 @@ def model_options(store, name, transformer):
 def harfbuzz_options(store):
     """Select the source-matched package and keep its historical receipt intact."""
     index = reports(ROOT, PROGRESS.read_text(encoding="utf-8-sig"))
-    link, report, data = current_report(ROOT, "harfbuzz", index["harfbuzz"])
+    link, report, data = current_report(ROOT, "harfbuzz", index)
     require(report.get("name") == "harfbuzz" and report.get("installed") is False,
             "Need a standalone HarfBuzz candidate receipt")
     archive = retained_zip(store, data)

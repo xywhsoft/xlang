@@ -43,19 +43,45 @@ def reports(root, text):
     return records
 
 
-def current_report(root, name, candidates):
-    """Match the exact source trees used by the package tests, including local companion sources."""
+def companion_digest(name, report):
+    """Return the archive a test imported. A missing optional test has no companion."""
+    ref = report.get("reference", {})
+    if name == "clip":
+        dependency = report.get("dependency", {})
+        digest = dependency.get("archiveSha256") if dependency.get("name") == "tokenizers" else None
+        return "tokenizers", digest
+    if name in ("embeddings", "icu"):
+        tests = {Path(item["source"]).name for item in report.get("tests", [])}
+        if name == "embeddings" and ("transformer" in ref or "transformer.xl" in tests):
+            return "tokenizers", ref.get("transformer", {}).get("tokenizersArchiveSha256")
+        if name == "icu" and ("harfbuzzArchiveSha256" in ref or "layout.xl" in tests):
+            return "harfbuzz", ref.get("harfbuzzArchiveSha256")
+    return None
+
+
+def current_report(root, name, index):
+    """Select a unique receipt matching package, local sources and companion ZIPs."""
     bindings = root / "lib/bindings"
     sources = tree(bindings / name)
-    matches = [item for item in candidates if item[2]["sources"] == sources]
+    matches = [item for item in index.get(name, ()) if item[2]["sources"] == sources]
     if name == "embeddings":
-        # The encoder and retrieval tests import the source package next to embeddings.
-        # A vectordb-only update leaves the embeddings archive hash unchanged.
+        # A vector store update changes integration inputs without changing the encoder ZIP.
         vectors = tree(bindings / "vectordb")
         matches = [item for item in matches if vectors and
                    item[1].get("reference", {}).get("vectordbSources") == vectors]
-    require(sources and len(matches) == 1, f"{name}: expected one report matching current sources and test dependencies")
-    return matches[0]
+
+    eligible = []
+    for item in matches:
+        other = companion_digest(name, item[1])
+        if other:
+            # Only the two leaf packages above can be selected as companions.
+            package, expected = other
+            _, _, dep = current_report(root, package, index)
+            if not expected or expected != dep["archiveSha256"]:
+                continue
+        eligible.append(item)
+    require(sources and len(eligible) == 1, f"{name}: expected one report matching current sources and test dependencies")
+    return eligible[0]
 
 
 def check_zip(name, data, native):
@@ -125,18 +151,21 @@ def verify(root=ROOT, archives=False, store=None):
     require(set(indexed) <= set(names), f"Unlisted packages: {sorted(set(indexed) - set(names))}")
     native_count = 0
     checked = {}
-    for name, candidates in indexed.items():
+    for name in indexed:
         folder = root / "lib/bindings" / name
-        link, report, data = current_report(root, name, candidates)
+        link, report, data = current_report(root, name, indexed)
         require(report["installed"] is False, f"{name}: expected an uninstalled candidate")
         require({"check", "JIT", "AOT"} <= set(report["checks"]), f"{name}: missing execution mode")
         tests = package_tests(name, report)
         tested = {(Path(t["source"]).name, t["sha256"]) for t in tests}
         case = root / "test/cases" / ("extlib_" + name.replace(".", "_") + ".xl")
         require((case.name, sha(case)) in tested, f"{name}: legacy test has changed or is unverified")
+        sections = {"test", "examples"}
+        if companion_digest(name, report):
+            sections.add("integration")
         for path in folder.rglob("*.xl"):
             require_typed_catches(path)
-            if path.relative_to(folder).parts[0] in ("test", "examples"):
+            if path.relative_to(folder).parts[0] in sections:
                 require((path.name, sha(path)) in tested, f"{name}: unverified {path.name}")
 
         digest = data["archiveSha256"]

@@ -93,7 +93,7 @@ def stage(work, store=None, words=False):
     index = reports(ROOT, (ROOT / "docs/extlib-core-progress.md").read_text(encoding="utf-8"))
     inputs = {}
     for name in (("faiss", "hnswlib", "embeddings") if words else ("faiss", "hnswlib")):
-        link, report, data = current_report(ROOT, name, index[name])
+        link, report, data = current_report(ROOT, name, index)
         if report["installed"] is not False:
             raise ValueError(f"Expected an uninstalled candidate for {name}")
         native = name != "embeddings"

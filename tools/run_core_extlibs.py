@@ -25,7 +25,7 @@ def prepare(work, store, requested):
         name = pending.pop()
         if name in specs:
             continue
-        _, report, data = current_report(ROOT, name, index[name])
+        _, report, data = current_report(ROOT, name, index)
         require(report["installed"] is False and {"check", "JIT", "AOT"} <= set(report["checks"]),
                 f"{name}: missing candidate verification")
         archive = retained_zip(store, data)

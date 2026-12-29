@@ -67,7 +67,7 @@ def stage(work, store=None):
     index = reports(ROOT, text)
     packages, manifests, hashes = {}, {}, {}
     for name in names:
-        link, _, data = current_report(ROOT, name, index[name])
+        link, _, data = current_report(ROOT, name, index)
         archive = Path(data["archive"]) if store is None else retained_zip(store, data)
         folder = unpack(archive, data["archiveSha256"], name, work)
         spec = json.loads((folder / MANIFEST).read_text(encoding="utf-8-sig"))
