@@ -94,3 +94,55 @@ API int xl_mysql_binlog_header(const char *data, size_t size, size_t offset,
     *transaction = xid;
     return (int)kind;
 }
+
+/* Reflected CRC-32, two nibbles per byte. The file's in-use flag can be
+ * cleared on shutdown without rewriting the format description's CRC. */
+static uint32_t binlog_crc32(const unsigned char *data, size_t size, int description)
+{
+    static const uint32_t table[16] = {
+        0x00000000, 0x1db71064, 0x3b6e20c8, 0x26d930ac,
+        0x76dc4190, 0x6b6b51f4, 0x4db26158, 0x5005713c,
+        0xedb88320, 0xf00f9344, 0xd6d6a3e8, 0xcb61b38c,
+        0x9b64c2b0, 0x86d3d2d4, 0xa00ae278, 0xbdbdf21c
+    };
+    uint32_t crc = UINT32_MAX;
+    for (size_t i = 0; i < size; ++i) {
+        unsigned byte = data[i];
+        if (description && i == 17) byte &= ~LOG_EVENT_BINLOG_IN_USE_F;
+        crc ^= byte;
+        crc = (crc >> 4) ^ table[crc & 15];
+        crc = (crc >> 4) ^ table[crc & 15];
+    }
+    return ~crc;
+}
+
+/* The first event sets the checksum policy. Always verify the format
+ * description, even when it announces unchecksummed subsequent events. */
+API int xl_mysql_binlog_verify(const char *data, size_t size, size_t offset,
+                               int policy, unsigned *checksum)
+{
+    if (!data || !checksum || offset < 4 || offset > size || size - offset < 19 ||
+        memcmp(data, "\xfe" "bin", 4) || policy < -1 || policy > 1) return -1;
+    const unsigned char *p = (const unsigned char *)data + offset;
+    unsigned kind = p[4];
+    uint32_t length = binlog_le32(p + 9);
+    if (!kind || length < 19 || length > size - offset) return -1;
+    int description = kind == FORMAT_DESCRIPTION_EVENT;
+    if (description) {
+        /* Connector/C requires at least 98 payload bytes, a 19-byte
+         * common header and a 57-byte fixed format section. */
+        if (length < 19 + 98 || p[19] != 4 || p[20] != 0 || p[19 + 56] != 19) return -2;
+        policy = p[length - 5];
+        if (policy > 1) return -3;
+    } else if (policy == -1) {
+        return -2;
+    }
+    if (kind == START_ENCRYPTION_EVENT) return -4;
+    uint32_t tail = (description || policy) ? 4 : 0;
+    if (length < 19 + tail || (kind == XID_EVENT && length != 27 + tail) ||
+        (kind == STOP_EVENT && length != 19 + tail)) return -1;
+    uint32_t expected = tail ? binlog_le32(p + length - 4) : 0;
+    if (tail && binlog_crc32(p, length - 4, description) != expected) return -5;
+    *checksum = expected;
+    return policy;
+}

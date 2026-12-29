@@ -1,0 +1,34 @@
+import mysql
+
+// Only publish the last commit boundary after the whole image passes.
+func audit(bytes image) as (int,int)
+    auto reader = mysql.BinlogReader(image)
+    int commits = 0
+    int resume = 4
+    while true
+        auto event = reader.next()
+        if event == null then break end
+        if not event.checksumVerified then throw ValueError "Order archive needs checksums" end
+        if event.kind == mysql.BINLOG_XID_EVENT then
+            commits += 1
+            resume = event.nextOffset
+        end
+    end
+    return commits, resume
+end
+
+func main(...)
+    // A self-contained order archive with a v4 format description,
+    // transaction 137 and a stop event. Each carries a CRC32 trailer.
+    bytes image = b"\xfe\x62\x69\x6e\x00\xf1\x53\x65\x0f\x17\x00\x00\x00\x7a\x00\x00\x00\x7e\x00\x00\x00"
+    image = image + b"\x00\x00\x04\x00\x38\x2e\x30\x2e\x33\x36\x2d\x6c\x6f\x67\x00\x00\x00\x00\x00\x00\x00"
+    image = image + b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    image = image + b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf1\x53\x65\x13\x38\x0d\x00\x08"
+    image = image + b"\x00\x12\x00\x04\x04\x04\x04\x12\x00\x00\x62\x00\x04\x1a\x08\x00\x00\x00\x08\x08\x08"
+    image = image + b"\x02\x00\x00\x00\x0a\x0a\x0a\x2a\x2a\x00\x12\x34\x00\x0a\x28\x00\x01\x7b\x93\xac\x69"
+    image = image + b"\x00\xf1\x53\x65\x10\x17\x00\x00\x00\x1f\x00\x00\x00\x9d\x00\x00\x00\x00\x00\x89\x00\x00\x00\x00\x00\x00\x00\xa3\x72\xce\xa3"
+    image = image + b"\x00\xf1\x53\x65\x03\x17\x00\x00\x00\x17\x00\x00\x00\xb4\x00\x00\x00\x00\x00\xfc\xcd\xe7\x5e"
+    auto count, offset = audit(image)
+    assert count == 1 and offset == 157
+    println("Verified order commits", count, "resume at", offset)
+end

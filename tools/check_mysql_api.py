@@ -95,6 +95,7 @@ def check(sdk, includes, compiler, target, catalog):
         'xl_mysql_replica_error': 'const char *(*)(void *)',
         'xl_mysql_binlog_header': ('int (*)(const char *, size_t, size_t, unsigned *, unsigned *, '
                                    'unsigned *, unsigned *, unsigned *, uint64_t *)'),
+        'xl_mysql_binlog_verify': 'int (*)(const char *, size_t, size_t, int, unsigned *)',
         'xl_mysql_open_tls': tls_open,
         'xl_mysql_async_open_tls': tls_open,
         'xl_mysql_change_user': 'int (*)(void *, const char *, const char *, const char *)',

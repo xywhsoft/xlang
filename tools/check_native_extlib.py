@@ -915,6 +915,10 @@ def main():
             cases.update({'examples/check_import.xl': 'Default shipping unit box',
                           'test/catalog.xl': 'MySQL catalog snapshots ok',
                           'test/catalog_errors.xl': 'MySQL catalog errors ok'})
+        if 'test/binlog_checksums.xl' in metadata['coverage']['tests']:
+            cases.update({'test/binlog_checksums.xl': 'MySQL v4 binlog CRC32 modes and offsets ok',
+                          'test/binlog_corruption.xl': 'MySQL binlog bad events preserve the cursor ok',
+                          'examples/audit_orders.xl': 'Verified order commits 1 resume at 157'})
         if 'test/binlog_events.xl' in metadata['coverage']['tests']:
             cases.update({'test/binlog_events.xl': 'MySQL binlog frames and SDK checkpoints ok',
                           'test/binlog_errors.xl': 'MySQL binlog truncation and checkpoint guards ok',

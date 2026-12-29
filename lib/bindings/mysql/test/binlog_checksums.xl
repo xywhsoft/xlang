@@ -1,0 +1,58 @@
+import mysql
+
+// The in-use flag is set only in the checksummed file.
+func checked() as bytes
+    bytes image = b"\xfe\x62\x69\x6e\x00\xf1\x53\x65\x0f\x17\x00\x00\x00\x7a\x00\x00\x00\x7e\x00\x00\x00"
+    image = image + b"\x01\x00\x04\x00\x38\x2e\x30\x2e\x33\x36\x2d\x6c\x6f\x67\x00\x00\x00\x00\x00\x00\x00"
+    image = image + b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    image = image + b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf1\x53\x65\x13\x38\x0d\x00\x08"
+    image = image + b"\x00\x12\x00\x04\x04\x04\x04\x12\x00\x00\x62\x00\x04\x1a\x08\x00\x00\x00\x08\x08\x08"
+    image = image + b"\x02\x00\x00\x00\x0a\x0a\x0a\x2a\x2a\x00\x12\x34\x00\x0a\x28\x00\x01\x7b\x93\xac\x69"
+    return image + b"\x00\xf1\x53\x65\x10\x17\x00\x00\x00\x1f\x00\x00\x00\x9d\x00\x00\x00\x00\x00\x89\x00\x00\x00\x00\x00\x00\x00\xa3\x72\xce\xa3" + b"\x00\xf1\x53\x65\x03\x17\x00\x00\x00\x17\x00\x00\x00\xb4\x00\x00\x00\x00\x00\xfc\xcd\xe7\x5e"
+end
+
+func plain() as bytes
+    bytes image = b"\xfe\x62\x69\x6e\x00\xf1\x53\x65\x0f\x17\x00\x00\x00\x7a\x00\x00\x00\x7e\x00\x00\x00"
+    image = image + b"\x00\x00\x04\x00\x38\x2e\x30\x2e\x33\x36\x2d\x6c\x6f\x67\x00\x00\x00\x00\x00\x00\x00"
+    image = image + b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    image = image + b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf1\x53\x65\x13\x38\x0d\x00\x08"
+    image = image + b"\x00\x12\x00\x04\x04\x04\x04\x12\x00\x00\x62\x00\x04\x1a\x08\x00\x00\x00\x08\x08\x08"
+    image = image + b"\x02\x00\x00\x00\x0a\x0a\x0a\x2a\x2a\x00\x12\x34\x00\x0a\x28\x00\x00\xed\xa3\xab\x1e"
+    return image + b"\x00\xf1\x53\x65\x10\x17\x00\x00\x00\x1b\x00\x00\x00\x99\x00\x00\x00\x00\x00\x89\x00\x00\x00\x00\x00\x00\x00" + b"\x00\xf1\x53\x65\x03\x17\x00\x00\x00\x13\x00\x00\x00\xac\x00\x00\x00\x00\x00"
+end
+
+func main(...)
+    auto reader = mysql.BinlogReader(checked())
+    assert reader.offset() == 4
+    auto format = reader.next()
+    if format == null then throw RuntimeError "Missing format event" end
+    assert format.kind == mysql.BINLOG_FORMAT_DESCRIPTION_EVENT
+    assert format.flags == 1 and format.checksumsEnabled and format.checksumVerified
+    assert format.checksum == 1772917627 and reader.offset() == 126
+    auto commit = reader.next()
+    if commit == null then throw RuntimeError "Missing commit event" end
+    assert commit.kind == mysql.BINLOG_XID_EVENT
+    assert commit.checksumVerified and commit.checksum == 2748215971
+    assert commit.transactionId == uint64(137) and reader.offset() == 157
+    auto stop = reader.next()
+    if stop == null then throw RuntimeError "Missing stop event" end
+    assert stop.kind == mysql.BINLOG_STOP_EVENT
+    assert stop.checksumVerified and stop.checksum == 1592249852
+    assert reader.next() == null and reader.next() == null and reader.offset() == 180
+    assert format.flags == 1 and commit.transactionId == uint64(137)
+
+    auto other = mysql.BinlogReader(plain())
+    auto info = other.next()
+    assert info != null and info.checksumVerified and not info.checksumsEnabled
+    auto xid = other.next()
+    if xid == null then throw RuntimeError "Missing xid event" end
+    assert not xid.checksumVerified and xid.checksum == 0
+    assert xid.transactionId == uint64(137) and xid.length == 27
+    auto last = other.next()
+    assert last != null and not last.checksumVerified and last.length == 19
+    assert other.next() == null and other.offset() == 172
+
+    auto raw = mysql.readBinlogEvent(checked(), 126)
+    assert raw != null and not raw.checksumVerified and raw.transactionId == uint64(137)
+    println("MySQL v4 binlog CRC32 modes and offsets ok")
+end

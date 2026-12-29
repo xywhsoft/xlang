@@ -26,6 +26,8 @@ const char *xl_mysql_replica_error(void *handle);
 int xl_mysql_binlog_header(const char *data, size_t size, size_t offset,
                            unsigned *timestamp, unsigned *server, unsigned *length,
                            unsigned *next, unsigned *flags, uint64_t *transaction);
+int xl_mysql_binlog_verify(const char *data, size_t size, size_t offset,
+                           int policy, unsigned *checksum);
 int xl_mysql_dyn_restore(void *handle, const char *data, size_t size);
 int xl_mysql_dyn_available(void);
 void *xl_mysql_dyn_new(int named, unsigned slots);

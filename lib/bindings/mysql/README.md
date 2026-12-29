@@ -2,6 +2,31 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 核验订单日志
+
+[订单审计](examples/audit_orders.xl)使用带 CRC32 的 v4 字节串。读完全部事件后才返回最后一次提交的边界。
+样本中事务 137 在第 157 字节处结束，随后的停止事件也需要通过校验。
+
+```xlang
+auto reader = mysql.BinlogReader(image)
+while true
+    auto event = reader.next()
+    if event == null then break end
+    if not event.checksumVerified then throw ValueError "Expected a checksum" end
+    println(event.kind, event.nextOffset, event.checksum)
+end
+```
+
+- `BinlogReader` 持有传入的字节串。首次 `next()` 从偏移 4 开始，要求镜像第一条事件为带校验算法字段的 v4 格式描述。
+  支持 19 字节公共头和至少 98 字节的描述负载。格式描述本身始终校验 CRC32。
+  计算时忽略格式描述头中的使用中标志，不修改原始数据。
+- `checksumsEnabled` 表示描述指定后续事件携带 CRC32。`checksumVerified` 表示本条已验证。
+  若后续事件未启用校验，仍可读取其公共头，`checksumVerified` 为假，`checksum` 为 0。
+  不能仅用数值 0 判断校验是否存在。
+- `offset()` 给出下一条事件的起点。到达文件末尾后重复读取仍返回 `null`。
+  截断、校验失败、未知校验算法或加密起始事件会抛出 `ValueError`，读取位置保持不变。
+  已返回的事件可独立使用。读取器不解析行内容，也不判断每种事件的业务字段是否有效。
+
 ## 读取订单日志的提交位置
 
 [订单续读](examples/resume_orders.xl)使用一段带文件签名的 v4 测试数据。两个 XID 事件分别结束在
@@ -23,7 +48,7 @@
   标志限 0 到 65535。两个锁定版本以 16 位保存标志，故传入高位常量
   `MARIADB_RPL_IGNORE_HEARTBEAT` 会报错。该快照不持久化进度，也不会启动复制。
 - 仅提供上述内存读取与参数回读。锁定的 Windows 客户端在独立测试中打开本地复制日志时异常退出，
-  本库未调用该文件打开路径。原生事件抓取、校验和、行提取和实际复制仍待验收。
+  本库未调用该文件打开路径。原生事件抓取、行提取和实际复制仍待验收。
 
 ## 包裹标签和动态列
 

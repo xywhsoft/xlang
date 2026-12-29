@@ -382,7 +382,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.28.0', 'libusb': '2.21.1', 'pdf': '2.21.0', 'rabbitmq': '2.20.1',
-                        'sciter': '2.45.0', 'webview': '2.17.0', 'mysql': '2.36.0', 'glad': '2.1.7',
+                        'sciter': '2.45.0', 'webview': '2.17.0', 'mysql': '2.37.0', 'glad': '2.1.7',
                         'imgui': '2.38.0', 'mongodb': '2.66.0', 'jieba': '2.20.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.17.0' if glad_profile == 'compatibility' else
@@ -701,6 +701,8 @@ def main():
                                               'examples/check_import.xl',
                                               'test/catalog.xl', 'test/catalog_errors.xl',
                                               'test/thread_scope.xl', 'test/thread_errors.xl',
+                                              'test/binlog_checksums.xl', 'test/binlog_corruption.xl',
+                                              'examples/audit_orders.xl',
                                               'test/binlog_events.xl', 'test/binlog_errors.xl',
                                               'examples/resume_orders.xl',
                                               'test/dynamic_cells.xl', 'test/dynamic_sql.xl',
