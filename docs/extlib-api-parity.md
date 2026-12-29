@@ -10,6 +10,18 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 YAML 分组尾页回收
+
+[YAML 2.70.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-mapped-groups-20261229.json)覆盖 214 个主程序，含 71 个范例，另有 4 项原生与绑定检查。静态检查、JIT 和独立 AOT 均通过。[封存线路标签](../lib/bindings/yaml/examples/seal_routes.xl)交接前归还空闲尾页，扫码完成后重置分组。
+
+首次检查把上游宏 `fy_atomic_load` 误判为公开函数，未生成通过记录。修正分类后重新执行完整套件，并将 23 个分配器函数的核对移到编译各用例之前。
+
+两个优化级别的原生探针各执行 32 轮，检查 Windows 页面从已提交转为已保留，活跃地址和相邻分组不变。Windows 的虚拟地址空间在重置或销毁前仍保留。Linux 的上游收缩路径单独验收。验证器在每个用例结束或失败时清理独立程序和文件输出。
+
+[第 181 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-181.json)完成两轮静态检查，共 508 个范例。15 个库的 313 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,507 项，含 500 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 180 轮逐文件相同。3 个跨库程序另行验证。
+
+本轮合并目录使用预先保存的验证脚本，5 个文件均与 `014725bf0` 一致。YAML 2.70.0 包的原生检查另按 `5488b998b` 复核。
+
 ### Windows x64 ImGui 重复控件与布局
 
 [ImGui 2.40.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-item-layout-20261229.json)覆盖 171 个主程序，含 45 个范例。静态检查、JIT 和独立 AOT 均通过。[装箱工作台](../lib/bindings/imgui/examples/packing_rows.xl)为同名按钮设置独立的订单标识。回放一次按下和释放后，仅第二份订单计入 9 件。
