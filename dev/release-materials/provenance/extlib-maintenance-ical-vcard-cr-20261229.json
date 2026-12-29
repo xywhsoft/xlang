@@ -1,0 +1,906 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "scope": [
+    "ical",
+    "vcard"
+  ],
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/calendars",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "packages": {
+    "ical": {
+      "windows": {
+        "slow": {
+          "count": 81,
+          "standalone": 19,
+          "report": "94867b069a1a3feff4c46734e6b60a24b65b458e41aac960ca7c2e51dfa73aba",
+          "inputs": 1731,
+          "commands": [
+            "GCC version",
+            "GCC cc1 path",
+            "Python version",
+            "strict manifest syntax",
+            "XRT compile",
+            "ical_native compile",
+            "ical_parse compile",
+            "ical_build_wire compile",
+            "C test compile",
+            "C boundaries",
+            "C example compile",
+            "C example",
+            "C example direct xl run",
+            "C folding build",
+            "C folding/invalid/OOM",
+            "C folding JIT",
+            "XLang folding JIT",
+            "actual ABI cgen",
+            "two actual prototypes",
+            "wrong parse return rejected",
+            "GCC folded example build",
+            "C folded GCC",
+            "C GCC independent canonical bytes",
+            "C folded JIT",
+            "C JIT independent canonical bytes",
+            "C folded AOT build",
+            "C folded AOT",
+            "C AOT independent canonical bytes",
+            "XLang folded JIT",
+            "XLang JIT independent canonical bytes",
+            "XLang folded AOT build",
+            "XLang folded AOT",
+            "XLang AOT independent canonical bytes",
+            "C separated AOT build",
+            "C separated AOT",
+            "release/win_x64/extlibs/ical/test/test_utf8_folding.c AOT build",
+            "release/win_x64/extlibs/ical/test/test_utf8_folding.c AOT",
+            "release/win_x64/extlibs/ical/test/utf8_folding.xl AOT build",
+            "release/win_x64/extlibs/ical/test/utf8_folding.xl AOT",
+            "release/win_x64/extlibs/ical/examples/ical.c AOT build",
+            "release/win_x64/extlibs/ical/examples/ical.c AOT",
+            "test/cases/extlib_ical.xl JIT",
+            "test/cases/extlib_ical.xl AOT build",
+            "test/cases/extlib_ical.xl AOT",
+            "test/cases/extlib_ical_boundaries.xl JIT",
+            "test/cases/extlib_ical_boundaries.xl AOT build",
+            "test/cases/extlib_ical_boundaries.xl AOT",
+            "dev/extlib_blockers/ical_build_var_object_projection.xl JIT",
+            "dev/extlib_blockers/ical_build_var_object_projection.xl AOT build",
+            "dev/extlib_blockers/ical_build_var_object_projection.xl AOT",
+            "release/win_x64/extlibs/ical/test/control_characters.xl JIT",
+            "release/win_x64/extlibs/ical/test/control_characters.xl AOT build",
+            "release/win_x64/extlibs/ical/test/control_characters.xl AOT",
+            "release/win_x64/extlibs/ical/test/allocations.xl JIT",
+            "release/win_x64/extlibs/ical/test/allocations.xl AOT build",
+            "release/win_x64/extlibs/ical/test/allocations.xl AOT",
+            "release/win_x64/extlibs/ical/test/text_identifiers.xl JIT",
+            "release/win_x64/extlibs/ical/test/text_identifiers.xl AOT build",
+            "release/win_x64/extlibs/ical/test/text_identifiers.xl AOT",
+            "release/win_x64/extlibs/ical/test/nested_calendar.xl JIT",
+            "release/win_x64/extlibs/ical/test/nested_calendar.xl AOT build",
+            "release/win_x64/extlibs/ical/test/nested_calendar.xl AOT",
+            "release/win_x64/extlibs/ical/test/limits.xl JIT",
+            "release/win_x64/extlibs/ical/test/limits.xl AOT build",
+            "release/win_x64/extlibs/ical/test/limits.xl AOT",
+            "release/win_x64/extlibs/ical/test/borrowed_inputs.xl JIT",
+            "release/win_x64/extlibs/ical/test/borrowed_inputs.xl AOT build",
+            "release/win_x64/extlibs/ical/test/borrowed_inputs.xl AOT",
+            "release/win_x64/extlibs/ical/test/borrowed_costs.xl JIT",
+            "release/win_x64/extlibs/ical/test/borrowed_costs.xl AOT build",
+            "release/win_x64/extlibs/ical/test/borrowed_costs.xl AOT",
+            "release/win_x64/extlibs/ical/test/aot_core.xl JIT",
+            "release/win_x64/extlibs/ical/test/aot_core.xl AOT build",
+            "release/win_x64/extlibs/ical/test/aot_core.xl AOT",
+            "XLang example",
+            "independent wire check",
+            "XLang core AOT build",
+            "XLang core AOT",
+            "XLang example AOT build",
+            "XLang example AOT",
+            "independent AOT wire check"
+          ],
+          "result": {
+            "seconds": 637.094,
+            "exit": 0,
+            "log": "5ce85fd43e3f12086e7cb1595f90533d5de364c1297d0c553ac0dec887c6d788"
+          }
+        },
+        "source": {
+          "count": 81,
+          "standalone": 19,
+          "report": "8c8313349ef96e1cb96270655b47a25c7f0e1d109a328dd11950cb2d892d76fb",
+          "inputs": 1731,
+          "result": {
+            "seconds": 710.016,
+            "exit": 0,
+            "log": "5ce85fd43e3f12086e7cb1595f90533d5de364c1297d0c553ac0dec887c6d788"
+          }
+        },
+        "installed": {
+          "count": 81,
+          "standalone": 19,
+          "report": "102ed51b3f8322c86ef7bf1b12934b64c27fac09e8e35f3f7d327236c89e354f",
+          "inputs": 1731,
+          "result": {
+            "seconds": 695.157,
+            "exit": 0,
+            "log": "5ce85fd43e3f12086e7cb1595f90533d5de364c1297d0c553ac0dec887c6d788"
+          }
+        }
+      },
+      "regression": {
+        "old-ical-c": {
+          "text": "ical folding: bare final CR accepted\nical folding: stray CR after LF accepted",
+          "seconds": 1.844,
+          "exit": 1,
+          "log": "3d713ca6b5e00fe86e5014a05173832155f7bccd315906f55848c6dfb9371bd1"
+        },
+        "old-ical-xl": {
+          "text": "uncaught xlang error: AssertionError: bare final CR accepted\n  at release\\win_x64\\extlibs\\ical\\test\\control_characters.xl:24:5",
+          "seconds": 2.562,
+          "exit": 1,
+          "log": "22aedf3c1a08467edab230c45ba3ae0456ff8bbfd824c70f7df3eaa800bf41b9"
+        },
+        "new-ical-c": {
+          "text": "ical UTF8 folding: 147 valid, 140 invalid, 236 OOM PASS",
+          "seconds": 1.031,
+          "exit": 0,
+          "log": "c217166638f2c93aa90bb25d3ed26213a2d89029d67c8833ebcfed39e01962e1"
+        },
+        "new-ical-xl": {
+          "text": "ical control characters: PASS",
+          "seconds": 2.437,
+          "exit": 0,
+          "log": "1ae11bfced0e17991f7dbbe88d6b12d44c781693be71a4fea0df3f4a40a32c6e"
+        },
+        "kit-ical-c": {
+          "text": "ical UTF8 folding: 147 valid, 140 invalid, 236 OOM PASS",
+          "seconds": 1.453,
+          "exit": 0,
+          "log": "c217166638f2c93aa90bb25d3ed26213a2d89029d67c8833ebcfed39e01962e1"
+        },
+        "kit-ical-xl": {
+          "text": "ical control characters: PASS",
+          "seconds": 2.625,
+          "exit": 0,
+          "log": "1ae11bfced0e17991f7dbbe88d6b12d44c781693be71a4fea0df3f4a40a32c6e"
+        }
+      },
+      "lessons": {
+        "examples/learn/extlibs/ical/01_read_folded_summary.xl": {
+          "expected": "周例会\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "aa74b8f92f614c56d933140f8090fba7bccd7aa0f19afd9bf31789f345dfaec5",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "aa74b8f92f614c56d933140f8090fba7bccd7aa0f19afd9bf31789f345dfaec5"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "aa74b8f92f614c56d933140f8090fba7bccd7aa0f19afd9bf31789f345dfaec5",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "aa74b8f92f614c56d933140f8090fba7bccd7aa0f19afd9bf31789f345dfaec5"
+          }
+        },
+        "examples/learn/extlibs/ical/02_build_event.xl": {
+          "expected": "Tea tasting\n20260202T090000Z\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "04b2631cb3d04b580e414384b35b012df6af2d5379e01474da841216a1a5b3a6",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "04b2631cb3d04b580e414384b35b012df6af2d5379e01474da841216a1a5b3a6"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "04b2631cb3d04b580e414384b35b012df6af2d5379e01474da841216a1a5b3a6",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "04b2631cb3d04b580e414384b35b012df6af2d5379e01474da841216a1a5b3a6"
+          }
+        },
+        "examples/learn/extlibs/ical/03_round_trip_text_escapes.xl": {
+          "expected": "true\ntrue\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b"
+          }
+        },
+        "examples/learn/extlibs/ical/04_check_utf8_line_folding.xl": {
+          "expected": "2\ntrue\ntrue\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "44e21f699688d462bfd59ac760899c7a57173011f29715e42034a0374edbff9a",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "44e21f699688d462bfd59ac760899c7a57173011f29715e42034a0374edbff9a"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "44e21f699688d462bfd59ac760899c7a57173011f29715e42034a0374edbff9a",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "44e21f699688d462bfd59ac760899c7a57173011f29715e42034a0374edbff9a"
+          }
+        },
+        "examples/learn/extlibs/ical/05_build_an_all_day_event.xl": {
+          "expected": "20260202\n20260203\nDATE\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "26e5d8e5c6b3f527d78cac12cea0dd5c44434471388e459dc15fb38a79ed804b",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "26e5d8e5c6b3f527d78cac12cea0dd5c44434471388e459dc15fb38a79ed804b"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "26e5d8e5c6b3f527d78cac12cea0dd5c44434471388e459dc15fb38a79ed804b",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "26e5d8e5c6b3f527d78cac12cea0dd5c44434471388e459dc15fb38a79ed804b"
+          }
+        },
+        "examples/learn/extlibs/ical/06_read_a_time_zone_identifier.xl": {
+          "expected": "20260202T090000\nDemo/Beijing\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "c8eb4d8257e60061a5fa6413c0ced853cf46d0d165d4b9428bd0e1a549c1f351",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "c8eb4d8257e60061a5fa6413c0ced853cf46d0d165d4b9428bd0e1a549c1f351"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "c8eb4d8257e60061a5fa6413c0ced853cf46d0d165d4b9428bd0e1a549c1f351",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "c8eb4d8257e60061a5fa6413c0ced853cf46d0d165d4b9428bd0e1a549c1f351"
+          }
+        },
+        "examples/learn/extlibs/ical/07_build_a_task_with_a_due_date.xl": {
+          "expected": "0\nPick up tea\n20260203T103000Z\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "1724e41f4f9bd6b75d8d7712a26ed94199d579b2a80de020369e86de5e18fd5d",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "1724e41f4f9bd6b75d8d7712a26ed94199d579b2a80de020369e86de5e18fd5d"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "1724e41f4f9bd6b75d8d7712a26ed94199d579b2a80de020369e86de5e18fd5d",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "1724e41f4f9bd6b75d8d7712a26ed94199d579b2a80de020369e86de5e18fd5d"
+          }
+        },
+        "examples/learn/extlibs/ical/08_preserve_a_recurrence_rule.xl": {
+          "expected": "1\nFREQ=WEEKLY;COUNT=3\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "c68175ac1bccc0d6bd014643fd44c12b5d11f531e1b8d4442ebd1fb403256804",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "c68175ac1bccc0d6bd014643fd44c12b5d11f531e1b8d4442ebd1fb403256804"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "c68175ac1bccc0d6bd014643fd44c12b5d11f531e1b8d4442ebd1fb403256804",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "c68175ac1bccc0d6bd014643fd44c12b5d11f531e1b8d4442ebd1fb403256804"
+          }
+        },
+        "examples/learn/extlibs/ical/09_read_categories_as_text.xl": {
+          "expected": "Kitchen,Tea\\, coffee\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "334997c37cc8e5d640ad838e1a75d8ddd7a0019989307a49c755628c048246ef",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "334997c37cc8e5d640ad838e1a75d8ddd7a0019989307a49c755628c048246ef"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "334997c37cc8e5d640ad838e1a75d8ddd7a0019989307a49c755628c048246ef",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "334997c37cc8e5d640ad838e1a75d8ddd7a0019989307a49c755628c048246ef"
+          }
+        },
+        "examples/learn/extlibs/ical/10_read_repeated_category_properties.xl": {
+          "expected": "2\nKitchen,Pantry\nTea\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "bfdf54134250b75b8693b585e56b3cc7e3cc03081410fa966eb44e8f8fb464ea",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "bfdf54134250b75b8693b585e56b3cc7e3cc03081410fa966eb44e8f8fb464ea"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "bfdf54134250b75b8693b585e56b3cc7e3cc03081410fa966eb44e8f8fb464ea",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "bfdf54134250b75b8693b585e56b3cc7e3cc03081410fa966eb44e8f8fb464ea"
+          }
+        },
+        "examples/learn/extlibs/ical/11_keep_an_alarm_separate_from_its_event.xl": {
+          "expected": "Prepare water\nfalse\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "18f65dfc470c26c338e75039217254f296da98c879ca12d8145d1efcff3b0af3",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "18f65dfc470c26c338e75039217254f296da98c879ca12d8145d1efcff3b0af3"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "18f65dfc470c26c338e75039217254f296da98c879ca12d8145d1efcff3b0af3",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "18f65dfc470c26c338e75039217254f296da98c879ca12d8145d1efcff3b0af3"
+          }
+        },
+        "examples/learn/extlibs/ical/12_detect_a_mismatched_component_end.xl": {
+          "expected": "true\n1\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "9fc690bb69534ef35102769af45a763d221ea08e54b44044356aee4de7b80cc6",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "9fc690bb69534ef35102769af45a763d221ea08e54b44044356aee4de7b80cc6"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "9fc690bb69534ef35102769af45a763d221ea08e54b44044356aee4de7b80cc6",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "9fc690bb69534ef35102769af45a763d221ea08e54b44044356aee4de7b80cc6"
+          }
+        },
+        "examples/learn/extlibs/ical/13_supply_a_missing_start_before_export.xl": {
+          "expected": "Tea workshop\ntrue\n20260202T090000Z\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "99dfb2a4f2c6746ca1fc5be4cc99b48a376d38fa1afaca587f8fbdcfc29b2555",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "99dfb2a4f2c6746ca1fc5be4cc99b48a376d38fa1afaca587f8fbdcfc29b2555"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "99dfb2a4f2c6746ca1fc5be4cc99b48a376d38fa1afaca587f8fbdcfc29b2555",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "99dfb2a4f2c6746ca1fc5be4cc99b48a376d38fa1afaca587f8fbdcfc29b2555"
+          }
+        },
+        "examples/learn/extlibs/ical/14_use_the_exact_date_parameter_key.xl": {
+          "expected": "true\ntrue\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b"
+          }
+        },
+        "examples/learn/extlibs/ical/15_list_events_starting_on_a_day.xl": {
+          "expected": "Tea fair\nTasting\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "190c31a87fa93d624141a6d2a6b9085fe69e4e2e0157c80dca2ae1e4c5043631",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "190c31a87fa93d624141a6d2a6b9085fe69e4e2e0157c80dca2ae1e4c5043631"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "190c31a87fa93d624141a6d2a6b9085fe69e4e2e0157c80dca2ae1e4c5043631",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "190c31a87fa93d624141a6d2a6b9085fe69e4e2e0157c80dca2ae1e4c5043631"
+          }
+        },
+        "examples/learn/extlibs/ical/16_save_and_reload_a_calendar_file.xl": {
+          "expected": "Tea class\ntrue\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "85bd15dbc5a19e73ad652b546e092c574b12e051d5eb07ad0ac9b2b522882b01",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "85bd15dbc5a19e73ad652b546e092c574b12e051d5eb07ad0ac9b2b522882b01"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "85bd15dbc5a19e73ad652b546e092c574b12e051d5eb07ad0ac9b2b522882b01",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "85bd15dbc5a19e73ad652b546e092c574b12e051d5eb07ad0ac9b2b522882b01"
+          }
+        }
+      },
+      "clang": {
+        "win_x64": {
+          "target": "win_x64",
+          "plan": "b9a33c4f7efd969212732a30b0b49fff92123f9ee60c68f44a1af6decd0833ae",
+          "packageDirectory": "release/win_x64/toolchains/packages/common/ical",
+          "binary": "6a573b5cf452aa90172ba24bd60c060b8d8966a0054fd2991e2fabfa7f18cdab",
+          "size": 634880,
+          "source": "f65c7a11f69230105b94548d9d2a4a663d90a5fe9bfd03c064157eef34b22ee5",
+          "compile": {
+            "seconds": 100.75,
+            "exit": 0,
+            "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "run": {
+            "seconds": 0.828,
+            "exit": 0,
+            "log": "1ae11bfced0e17991f7dbbe88d6b12d44c781693be71a4fea0df3f4a40a32c6e"
+          }
+        },
+        "linux_x64": {
+          "target": "linux_x64",
+          "plan": "ae320018d845bb82c16d1241c9a84254a50975a05e30f74a763c1f0cd41f9b85",
+          "packageDirectory": "release/win_x64/toolchains/packages/common/ical",
+          "binary": "8533de56e06e917dca0c23461421a95146a795373d34d5154a76718690a162d1",
+          "size": 534672,
+          "source": "f65c7a11f69230105b94548d9d2a4a663d90a5fe9bfd03c064157eef34b22ee5",
+          "compile": {
+            "seconds": 91.016,
+            "exit": 0,
+            "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "android_arm64": {
+          "target": "android_arm64",
+          "plan": "78f61216bf87ce8a9227626cafb75e839a127e45b55007b9ab023e2fa151aa65",
+          "packageDirectory": "release/win_x64/toolchains/packages/common/ical",
+          "binary": "4a996a61f48c3d5643d2a2d27f1dfacad6c1383def0d4c16045583d957d17c1c",
+          "size": 1300760,
+          "source": "f65c7a11f69230105b94548d9d2a4a663d90a5fe9bfd03c064157eef34b22ee5",
+          "compile": {
+            "seconds": 86.031,
+            "exit": 0,
+            "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      }
+    },
+    "vcard": {
+      "windows": {
+        "candidate": {
+          "count": 74,
+          "standalone": 17,
+          "report": "2e8b0154466524addd90d6246dc7155394caca9e28c32a8e4190f19a10d105ae",
+          "inputs": 50,
+          "commands": [
+            "gcc-version",
+            "compile-xrt_runtime",
+            "compile-vcard_native",
+            "compile-vcard_parse",
+            "compile-vcard_build",
+            "c-boundaries-build",
+            "c-boundaries",
+            "c-utf8-build",
+            "c-utf8",
+            "c-original-build",
+            "c-original",
+            "c-folded-build",
+            "c-folded",
+            "c-canonical",
+            "c-failed-write",
+            "actual-c-abi",
+            "native-header-abi",
+            "native-header-rejects-wrong-abi",
+            "legacy-projection-jit",
+            "legacy-projection-build",
+            "legacy-projection-aot",
+            "literal-jit",
+            "literal-build",
+            "literal-aot",
+            "boundaries-jit",
+            "boundaries-build",
+            "boundaries-aot",
+            "read-cost-jit",
+            "read-cost-build",
+            "read-cost-aot",
+            "read-views-jit",
+            "read-views-build",
+            "read-views-aot",
+            "control_characters-jit",
+            "control_characters-build",
+            "control_characters-aot",
+            "allocations-jit",
+            "allocations-build",
+            "allocations-aot",
+            "uri_values-jit",
+            "uri_values-build",
+            "uri_values-aot",
+            "structure-jit",
+            "structure-build",
+            "structure-aot",
+            "limits-jit",
+            "limits-build",
+            "limits-aot",
+            "utf8_folding-jit",
+            "utf8_folding-build",
+            "utf8_folding-aot",
+            "aot_core-jit",
+            "aot_core-build",
+            "aot_core-aot",
+            "original-jit",
+            "original-build",
+            "original-aot",
+            "folded-jit",
+            "folded-jit-canonical",
+            "folded-build",
+            "folded-aot",
+            "folded-aot-canonical",
+            "original-c-jit",
+            "c-jit-failed-write",
+            "original-c-build",
+            "original-c-aot",
+            "folded-c-jit",
+            "folded-c-jit-canonical",
+            "folded-c-build",
+            "folded-c-aot",
+            "folded-c-aot-canonical",
+            "utf8-c-jit",
+            "utf8-c-build",
+            "utf8-c-aot"
+          ],
+          "result": {
+            "seconds": 211.516,
+            "exit": 0,
+            "log": "0c02018cbd50d17246e042b936328d253dcd2f2c1dcf030335d8cc71cfd2b51f"
+          }
+        },
+        "source": {
+          "count": 74,
+          "standalone": 17,
+          "report": "8e45e3e92e04abe2240e7ed8dabaebeae9153de0e6b280e28044e27a1826f03b",
+          "inputs": 50,
+          "result": {
+            "seconds": 273.672,
+            "exit": 0,
+            "log": "b8e4030bbb62e1d83048bd526d09258eb145dc6c1cfc62f111867ab25680784f"
+          }
+        },
+        "installed": {
+          "count": 74,
+          "standalone": 17,
+          "report": "38945aaf0de94f05f3d0616a90a95e43d8f364d59e88311b7607c42ef06a7495",
+          "inputs": 50,
+          "result": {
+            "seconds": 294.781,
+            "exit": 0,
+            "log": "d0e0b33fbd9a51224b8338ecacab6a108abd961c070945b8b3433cd673ddeda7"
+          }
+        }
+      },
+      "regression": {
+        "old-vcard-c": {
+          "text": "vcard folding: bare final CR accepted\nvcard folding: stray CR after LF accepted",
+          "seconds": 1.078,
+          "exit": 1,
+          "log": "bc520fd79f7ea802115aa2cd197ba6272f40289c19d6dbddf6a5081bbb12f86f"
+        },
+        "old-vcard-xl": {
+          "text": "uncaught xlang error: AssertionError: bare final CR accepted\n  at release\\win_x64\\extlibs\\vcard\\test\\control_characters.xl:39:5",
+          "seconds": 2.579,
+          "exit": 1,
+          "log": "eed2b93fdc1c5d0921abc9ba6ec12c2a077fccb74b98c4fdd07694961582ea33"
+        },
+        "new-vcard-c": {
+          "text": "vcard UTF8 folding: 336 valid, 352 invalid, 224 OOM PASS",
+          "seconds": 1.047,
+          "exit": 0,
+          "log": "7ef9c97d34ceaf903b0ee3eea9ea411d47d462011b053ab209765917a12b6c3d"
+        },
+        "new-vcard-xl": {
+          "text": "vcard control characters: PASS",
+          "seconds": 2.265,
+          "exit": 0,
+          "log": "cad781748e4fd0d3704f642c6c3702a91a27167333e36e3738c6d560fe1a20f9"
+        },
+        "kit-vcard-c": {
+          "text": "vcard UTF8 folding: 336 valid, 352 invalid, 224 OOM PASS",
+          "seconds": 1.359,
+          "exit": 0,
+          "log": "7ef9c97d34ceaf903b0ee3eea9ea411d47d462011b053ab209765917a12b6c3d"
+        },
+        "kit-vcard-xl": {
+          "text": "vcard control characters: PASS",
+          "seconds": 2.985,
+          "exit": 0,
+          "log": "cad781748e4fd0d3704f642c6c3702a91a27167333e36e3738c6d560fe1a20f9"
+        }
+      },
+      "lessons": {
+        "examples/learn/extlibs/vcard/01_read_name.xl": {
+          "expected": "Lin Chen\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "b2dae3f3fe3f5efbc258e7729e7ea9900efa521c9355ebfe9ae6a6ca845ff02b",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "b2dae3f3fe3f5efbc258e7729e7ea9900efa521c9355ebfe9ae6a6ca845ff02b"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "b2dae3f3fe3f5efbc258e7729e7ea9900efa521c9355ebfe9ae6a6ca845ff02b",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "b2dae3f3fe3f5efbc258e7729e7ea9900efa521c9355ebfe9ae6a6ca845ff02b"
+          }
+        },
+        "examples/learn/extlibs/vcard/02_unfold_name.xl": {
+          "expected": "Ada Lovelace\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "57de57f7cdcd3cda3e45ed56cf8a96f230570b76212d1152de153e3f3208aa19",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "57de57f7cdcd3cda3e45ed56cf8a96f230570b76212d1152de153e3f3208aa19"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "57de57f7cdcd3cda3e45ed56cf8a96f230570b76212d1152de153e3f3208aa19",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "57de57f7cdcd3cda3e45ed56cf8a96f230570b76212d1152de153e3f3208aa19"
+          }
+        },
+        "examples/learn/extlibs/vcard/03_unescape_note.xl": {
+          "expected": "line one\nline two\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "e9024f1a07d29d52ad3aa5e1a18e94db1f3a9fd32b89e39d47c472cd99071e13",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "e9024f1a07d29d52ad3aa5e1a18e94db1f3a9fd32b89e39d47c472cd99071e13"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "e9024f1a07d29d52ad3aa5e1a18e94db1f3a9fd32b89e39d47c472cd99071e13",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "e9024f1a07d29d52ad3aa5e1a18e94db1f3a9fd32b89e39d47c472cd99071e13"
+          }
+        },
+        "examples/learn/extlibs/vcard/04_build_and_read_two_email_fields.xl": {
+          "expected": "true\n2\nwork@example.com\n",
+          "source": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "b591a7fb7f503c595c083d35f5f0017ea9d1d69ab134b3b08f13acf840bc6427",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "b591a7fb7f503c595c083d35f5f0017ea9d1d69ab134b3b08f13acf840bc6427"
+          },
+          "installed": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "b591a7fb7f503c595c083d35f5f0017ea9d1d69ab134b3b08f13acf840bc6427",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "b591a7fb7f503c595c083d35f5f0017ea9d1d69ab134b3b08f13acf840bc6427"
+          }
+        }
+      },
+      "clang": {
+        "win_x64": {
+          "target": "win_x64",
+          "plan": "560076b9ceca3614a883fae623fe6c808948fe106c60b303a4f8ace79632acd3",
+          "packageDirectory": "release/win_x64/toolchains/packages/common/vcard",
+          "binary": "3241d81f7bcb350f5f8b3a313acc624731287fcb2efb9efb18d2b4618cbe47fb",
+          "size": 691200,
+          "source": "dc78fd0c1dd47f8646c4fdac4aee0cdcd6d22051d20cda7a631c1e117e14c2f1",
+          "compile": {
+            "seconds": 107.453,
+            "exit": 0,
+            "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "run": {
+            "seconds": 0.734,
+            "exit": 0,
+            "log": "cad781748e4fd0d3704f642c6c3702a91a27167333e36e3738c6d560fe1a20f9"
+          }
+        },
+        "linux_x64": {
+          "target": "linux_x64",
+          "plan": "919d0300261e6b0c4a88f94c2ff38ecf848db111476bdc99afdc58b55c52aeb9",
+          "packageDirectory": "release/win_x64/toolchains/packages/common/vcard",
+          "binary": "fb07bc38e132b7ab4e304633f31ef28d300411b9f66783c0669ee692065610b2",
+          "size": 595776,
+          "source": "dc78fd0c1dd47f8646c4fdac4aee0cdcd6d22051d20cda7a631c1e117e14c2f1",
+          "compile": {
+            "seconds": 139.453,
+            "exit": 0,
+            "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "android_arm64": {
+          "target": "android_arm64",
+          "plan": "0db4cf3487fcff3e5f2bf3f21143124c4905230a634dc8b8b85ad11efce03db5",
+          "packageDirectory": "release/win_x64/toolchains/packages/common/vcard",
+          "binary": "fa658a85727b2a12cc1afb6f6deceeaf1b03db9c26bb3210633e94b39a6dd234",
+          "size": 1501208,
+          "source": "dc78fd0c1dd47f8646c4fdac4aee0cdcd6d22051d20cda7a631c1e117e14c2f1",
+          "compile": {
+            "seconds": 112.047,
+            "exit": 0,
+            "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      }
+    }
+  },
+  "before": {
+    "ical": "df23dcd557224bd84753cf549bedd56a1cc27c7110d854f1fe93cc4adb7afc8b",
+    "vcard": "8d5df293beee69a77a8aebf5fa2e287748192f6a5eeae1e6c5eabed549c6cea7"
+  },
+  "tested": {
+    "ical": "a02d4659ece975a4be27b892c62003e7c65787264bc0cd9f4ed045bcdfef9861",
+    "vcard": "a0ca46be2f3b15b0d0082d2e049407c8693e40c2b7d0cd5acc70b92ddb274a31"
+  },
+  "after": {
+    "ical": "c6baf1387220b921e822b509e44fe46a1b2472c531b6e964fa5e86cc4ee0334a",
+    "vcard": "a0ca46be2f3b15b0d0082d2e049407c8693e40c2b7d0cd5acc70b92ddb274a31"
+  },
+  "changed": {
+    "extlibs/ical/ical_parse.c": [
+      "78564220ba08773be29ac07e19feced208697ca59000cb0b6a2b8c6f370195de",
+      "54013de1d2bb5b8447ae4fb2aa2a390661c15945b1707c6b0bf5499af8828123"
+    ],
+    "extlibs/ical/test/control_characters.xl": [
+      "8fe4141d75f5b5b25f70aa0312873ae586a390865ccac7a6e43fc2df3d5348a1",
+      "f65c7a11f69230105b94548d9d2a4a663d90a5fe9bfd03c064157eef34b22ee5"
+    ],
+    "extlibs/ical/test/test_utf8_folding.c": [
+      "e1dd30644f61c16fd0d1440c72cdd0c022642abe4d34671250a06f3c2495fd99",
+      "81dde0c7b1f3e5736f723a38ae8eb620cc97660ac90c51dcb99a43603c77de97"
+    ],
+    "extlibs/ical/README.md": [
+      "f4440d8ec620ce59ecb50b14b89c0cab2f24d822716e7f18982f79ab458b69e3",
+      "6cce326af4c8ee22ec864c75fe8e5800ce442c22a12be8cd264dc5e63f88203d"
+    ],
+    "extlibs/ical/test/check.ps1": [
+      "4240b4c521d6b2e89c576f9132413a9802cef04d469169084f52f133edce043a",
+      "011c5d4d056912d2cd1c43ab0491eaf6870dc1354960726c94db81ac9ec5b148"
+    ],
+    "extlibs/ical/test/check.sh": [
+      "9b021f78c2a2a2567040657d864def1b1f60c02621c714490b30f54d59c08950",
+      "51c0625f6eaae1c4cb887f2a092494f2cacd1ef025c40c65e61834f26842b3e9"
+    ],
+    "extlibs/vcard/vcard_parse.c": [
+      "f5307cb644fbef561d8a0b27395efcf4ad53d7ff8d61da89ba1c91347a2981f1",
+      "df5c52af2416b7e3b55e540564cab334f1a80c347a8a9807dae5ce1f630ccc4f"
+    ],
+    "extlibs/vcard/test/control_characters.xl": [
+      "ef2a49349faf230bc40489fa61876c647b956e615ed36b432a5837d4e9347347",
+      "dc78fd0c1dd47f8646c4fdac4aee0cdcd6d22051d20cda7a631c1e117e14c2f1"
+    ],
+    "extlibs/vcard/test/test_utf8_folding.c": [
+      "a6d9a42beb124a0f84d9c789e8b6417a38564e3409d47a4627d44a1495d85bb8",
+      "ab265bbefcf64592ace773e3a8d86a8ede14ea315d5a5de6a96cc4c36206dc4b"
+    ],
+    "extlibs/vcard/README.md": [
+      "1e54c714da6d7eeb439cb007db413a3782e2ea79b911d722139b5e58a0a21678",
+      "11c25380556ea4a5efc128bd62551d299ff9419f0e11ec7cf718611dbe541573"
+    ]
+  },
+  "patchVerification": "git -c core.autocrlf=false apply --check then apply to both original packages in an isolated platform tree. Both reconstructed package digests match the runtime and common copies.",
+  "treeDigest": "SHA256 of sorted package-relative paths, each row encoded as UTF-8: lowercase SHA256, two spaces, slash path, LF.",
+  "patches": {
+    "dev/extlibs/ical-vcard-cr/package.patch": "5d6226d376b4094d6e7fb6cde9166f16ac41c86c81e963aaf86ec3f6c84cb40a"
+  },
+  "inputs": {
+    "dev/extlib_blockers/ical_build_var_object_projection.xl": "f7bfdd4b3f46dce42b62773df43d67295265b7e6e3b7bcc9dac33ef470ede041",
+    "dev/extlib_blockers/vcard_var_object_projection.xl": "2cbfd7a68f6ff5422d5a64b291fbe3703cba5997bd7b51070c448b91c46fa137",
+    "examples/learn/extlibs/ical/01_read_folded_summary.xl": "12056a294340f54d13e48697915c1c94a0bd82aeb7dbc874a91d866a087ff681",
+    "examples/learn/extlibs/ical/02_build_event.xl": "07c8ced703f2ff0b13e6392f40c4f977ca3b5c808fdf23472d11f440f147da0f",
+    "examples/learn/extlibs/ical/03_round_trip_text_escapes.xl": "baa0f53bbee58b5e14d3f80892353a451e74ade0ba2e3b9c1531fa27aca17103",
+    "examples/learn/extlibs/ical/04_check_utf8_line_folding.xl": "064c559be599ffd2d594b941a88b122e621af2b28fee25ebc1edcc488eec3057",
+    "examples/learn/extlibs/ical/05_build_an_all_day_event.xl": "2061b4a4381926a5f2ce0832eaac972b35af0c9520297577e27da9596554512c",
+    "examples/learn/extlibs/ical/06_read_a_time_zone_identifier.xl": "344d3be1e012a2ac460cd6e6ba9b3f90ed96c5dc45bc357886bbe1c5e87aa730",
+    "examples/learn/extlibs/ical/07_build_a_task_with_a_due_date.xl": "4ab457631ae48abfd4eb896cc698b26196eb9c9f608b7f417ad490ee132936e3",
+    "examples/learn/extlibs/ical/08_preserve_a_recurrence_rule.xl": "016e3fb5a0a194dd91248276705c8e4b42b524e5eeb76b64135e7ab74878c5ef",
+    "examples/learn/extlibs/ical/09_read_categories_as_text.xl": "c85678df21794a9a92f949bd1c1f3a71c19bb9a9602ad518bf6a8770911b70d5",
+    "examples/learn/extlibs/ical/10_read_repeated_category_properties.xl": "82263cf6b6b9ba3da6d52dc90f5d47bf5172e1f967d881278545228c59c38df5",
+    "examples/learn/extlibs/ical/11_keep_an_alarm_separate_from_its_event.xl": "d35c58c50722c499790eb2d0ea3d177bd479d9b16a5efa29bbe951d692b79408",
+    "examples/learn/extlibs/ical/12_detect_a_mismatched_component_end.xl": "16916c2edfa78e26173df0f83501de7216ff6076fec449f23c8556f6bc00d51e",
+    "examples/learn/extlibs/ical/13_supply_a_missing_start_before_export.xl": "80a471b4a58179028fee8b4fd1e3bd25e9423b84c43c9a63df4307037f4167a0",
+    "examples/learn/extlibs/ical/14_use_the_exact_date_parameter_key.xl": "92329ff2c2d46848cca62671518b54ad3560148470c29667d6aaf92e16619076",
+    "examples/learn/extlibs/ical/15_list_events_starting_on_a_day.xl": "4117bc86180ae8a0648b471b10affee54cf9acc1c4b0fc4cf712890c9c8be2b5",
+    "examples/learn/extlibs/ical/16_save_and_reload_a_calendar_file.xl": "a4cef5259ba5c96a516c084a8e4c5ea6232496ae4d79a0d571efe234868e553f",
+    "examples/learn/extlibs/vcard/01_read_name.xl": "4ea2c7623e8a7453640e9498eeb9ca415781312a6ba5993148f24386bd9b65bb",
+    "examples/learn/extlibs/vcard/02_unfold_name.xl": "f0920cb4f97a3a74aab134a1c3473d29cd4c0674d8c9e9a75762f479d0c75569",
+    "examples/learn/extlibs/vcard/03_unescape_note.xl": "28a0afc68564add42d816470d10b0b2caa751bf08d14758c3bcf494ac7e7f4a6",
+    "examples/learn/extlibs/vcard/04_build_and_read_two_email_fields.xl": "322401a5144805030d387c1e450dacd0a37771aac8782c38ba7082adaff2e162",
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "release/win_x64/examples/extlibs/data_format/ical.xl": "c30668beb753445c75faa4e9c72defb6cefc6442c3f68c4f140722f1da793ad9",
+    "release/win_x64/examples/extlibs/data_format/vcard.xl": "8f70f57dac46c5b08788718fc54717c0f0de7a214eafa83855aae8a7f03e7051",
+    "release/win_x64/extlibs/_common/xl_value_read_wire.h": "00105239b9a8c1abc536c4d201a4e67413b825430c38160e5abcbbb375072b1c",
+    "release/win_x64/include/xl_value_read.h": "dc24f4959669e7004aa9043f26bc53f4beb40ed5c9c1120c9c5a5087b8e63b37",
+    "test/cases/extlib_ical.xl": "d303823eb57c83e67c1f9b4ff4ca7c18ef6d4b93197419a8d51c19547a19d109",
+    "test/cases/extlib_ical_boundaries.xl": "a6ebcc1fee135e2547a544f1f8d3413d6aab4006e2a05eaf8d1370970aa122a1",
+    "test/cases/extlib_vcard.xl": "3032c1c8e67d966c977db2c8dc554f8a2aaa868b38394a479ca0833f47c90b7c",
+    "test/cases/extlib_vcard_boundaries.xl": "96c9859eaf7d45bcce17db38444d55edfd89b648a7b041525a47304f04e18acc",
+    "test/cases/extlib_vcard_read_views.xl": "c9b707ac69dc9cd4f5f3bfa372b3413bc882aa113b97ab24f8f37117bea0295f",
+    "test/fixtures/vcard_read_views/api.xl": "14a4b53069a2cdc2d35addc490ba0295cef05cf882307a801d5df14096eee461",
+    "test/fixtures/vcard_read_views/probe.c": "b3962a8c2df83e9a33825f4d0e9693f7ca9c68d3b7c5d6dacb2e10f8f24d0c67",
+    "test/fixtures/vcard_read_views/xlang.package.json": "a67b4c3e88097cc8a792f47c9f592c0ec85922e6c656999edb1bf78417885336",
+    "tools/check_vcard_read_views.py": "ead01a722667303ecfbed1609ed8f4a319978dfab4d66f8289cc2dab2f449fe3",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/runtime_layout.py": "1a2a6bb2de3e447d67d908c79e479ac52c535e1a34a26276b206c41da8f112b9",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf"
+  },
+  "portable": {
+    "before": {
+      "ical": "ea9d3764b47a34cdfc98b1a360e337866fd8915e1d5fc929a2463119464ccbb6",
+      "vcard": "7fd52115ce1daa4d0a3fe1fc070abdcab48937a4e160bb345a53c138c31fb378"
+    },
+    "after": {
+      "ical": "9115e48b6b178283ce9c0f3738a698dbe16cc9ffcad400713571fcfa9d266705",
+      "vcard": "dd848ce3b0d6ba3fa3c7012ffb3ebf792a21555658fc368403e4f71af7d684a2"
+    },
+    "tested": {
+      "ical": "6b10db27e7f2caa7c40f16a250b92d620b688a837a2670b4eeb8b27718763817",
+      "vcard": "dd848ce3b0d6ba3fa3c7012ffb3ebf792a21555658fc368403e4f71af7d684a2"
+    },
+    "packagedBy": "tools/eco_packages.py",
+    "locks": [
+      "dev/extlibs/portable.lock.json",
+      "release/win_x64/toolchains/packages/common/portable.lock.json"
+    ],
+    "verification": "Assembled both selected packages separately with each lock. Only the ical and vcard entries are compared. Clang plans selected the common copies."
+  },
+  "cleanup": {
+    "icalFailure": {
+      "seconds": 11.469,
+      "exit": 1,
+      "log": "9ecaaecf6a3c4e1dc44bae77b938635d4f687cb0781f11249f6c5da5cc40933d"
+    },
+    "vcCleanupUnit": {
+      "seconds": 1.781,
+      "exit": 0,
+      "log": "3d9263b5eee6e6181299e80e63328c35515ab5dd6d8e9c8bb77a54219bea53ab"
+    },
+    "vcCount": 4,
+    "vcRunner": {
+      "seconds": 279.875,
+      "exit": 0,
+      "log": "e975a554730fa561455a05387a18a84f01c7f2e785b94e43dbd23cdf0bf7467e"
+    },
+    "initialTimeout": {
+      "seconds": 243.453,
+      "exit": 1,
+      "log": "d4f0243876c365587333fafc2c0e7373c786c967c786b9a46b20387115351741"
+    }
+  },
+  "linux": {
+    "manifest": "6f0f0ccb8c2549ae2eeae9da72bc77a0cbe78c98303beb31a8cf1cb5687f2a00",
+    "verifier": "58ecf14698e7b20502fd3f1db22ffb2e9ea1c22751cc76a8d678b6b73acff60e",
+    "inputs": 763,
+    "runner": "bb10a67cb3ac5f475c6952b1552007c1caa61bc238d12193d926efb3179a3fc4",
+    "status": "vCard sanitizer gate and four tutorials passed, ical pending. Guest uses the vCard runner before cleanup changes.",
+    "vcardReport": "c686addbf3a93b1f45b629a88d3c1849bfd2824c2945849d857571d95c9e162a"
+  },
+  "limits": "Initial Windows ical XRT build timed out after 180 s. The 600 s XRT-only retry passed. Final ical README clarifies cleanup after these tests. Code and test inputs unchanged. The vcard candidate and Linux guest used the prior runner, Windows source and installed runs used the cleanup runner. Linux and Android Clang plans verified by build and ELF machine type only.",
+  "catalog": {
+    "catalog": "dc06fa42d6674f5c87e78c36a0b9ff8ba8ca271e6d7c3cc1e8e54c88c1f45b9e",
+    "index": "91da5fba826c8629d4979a17deb7533f437b761426adad74f725009eb2302fee",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/ical/README.md"
+    ]
+  },
+  "initialCatalog": {
+    "catalog": "acac7696a94a9ec6c60e61c2c22bdb589ac37dd9b854b5af3a057e0d1aed7b4d",
+    "index": "8d9ef7b276702cca3d36e9066fae5b7ccbd6f3c34a285f38ca01e96eb2952b77",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/ical/README.md",
+      "release/win_x64/extlibs/vcard/README.md"
+    ]
+  }
+}

@@ -228,7 +228,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "ea9d3764b47a34cdfc98b1a360e337866fd8915e1d5fc929a2463119464ccbb6",
+      "sha256": "9115e48b6b178283ce9c0f3738a698dbe16cc9ffcad400713571fcfa9d266705",
       "version": "1.0.0"
     },
     "influxdb": {
@@ -533,7 +533,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "7fd52115ce1daa4d0a3fe1fc070abdcab48937a4e160bb345a53c138c31fb378",
+      "sha256": "dd848ce3b0d6ba3fa3c7012ffb3ebf792a21555658fc368403e4f71af7d684a2",
       "version": "1.0.0"
     },
     "xacme": {

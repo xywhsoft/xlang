@@ -1094,6 +1094,7 @@
 !/dev/release-materials/provenance/mqtt-redis-retirement-20261226.json
 !/dev/release-materials/provenance/extlib-maintenance-com-memcached-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-text-20261227.json
+!/dev/release-materials/provenance/extlib-maintenance-ical-vcard-cr-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-terraform-serial-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-fix-frame-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-json-patch-root-20261228.json
