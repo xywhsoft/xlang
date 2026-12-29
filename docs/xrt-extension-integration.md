@@ -10350,3 +10350,11 @@ python tools/check_xrt_bench.py --xl $xl --out $results --package xjwt --package
 该选项用于同一平台的第 3 版压缩记录。SDK 在源码树内时优先匹配更具体的目录。工具核对输入哈希和采样记录，直接复算结果，已删除的执行文件只能核对采集时留下的哈希。复验不会重新编译或修改原始记录。
 
 Windows 上实测 XACME 常驻模式和 XJWT 静态、动态模式共 8 组。删除原目录后换路径重新取出文件，复算的分配报告和 HTML 与原件逐字节相同。未指定路径映射以及修改公共计时模块的两次反向检查均被拒绝。53 项工具测试通过。
+
+## 2026-12-29 Linux 路由参数嵌套访问
+
+[Windows 对照](../dev/release-materials/provenance/xrt-http-nested-visits-20261229.json) · [Linux 验收记录](../dev/release-materials/provenance/xrt-linux-nested-routes-20261229.json)
+
+在 Linux x64 虚拟机中复跑同一份路由契约和手册程序，JIT 与独立程序输出一致。手册程序用 HEAD 请求访问图书路由，嵌套读取编号，输出 `matched 10`。静态、动态两种共享模块都执行两次契约，再确认模块及选定提供库实际卸载。
+
+两种链接方式各测直接分派、具名访问、嵌套访问与参数复制。每组交替运行 7 对进程，共 112 个进程。前三种操作在首次调用和 128 次热循环中，xlang 与 C 的 XRT 分配和重分配均为零。复制参数时 xlang 每次多分配一次。两种方式生成的 C 都有 4 处直接回调入口和 9 处常规入口。虚拟机耗时仅供排查，分配相同不能证明耗时相同。
