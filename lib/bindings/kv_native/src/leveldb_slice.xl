@@ -52,6 +52,22 @@ export class Slice
         _cppThrow(_batchDeleteView(batch.writableHandle(), self.storage, c_size(self.offset), c_size(self.count)))
     end
 
+    // The cache copies the visible bytes before any eviction callback runs.
+    func cacheIn(LruCache cache, Slice value, c_size charge, CacheDeleter? deleter=null) as CacheEntry
+        return CacheEntry._insertViews(cache, self.storage, c_size(self.offset), c_size(self.count),
+            value.storage, c_size(value.offset), c_size(value.count), charge, deleter)
+    end
+
+    func lookupIn(LruCache cache) as CacheEntry?
+        return CacheEntry._lookupView(cache, self.storage, c_size(self.offset), c_size(self.count))
+    end
+
+    func eraseFrom(LruCache cache)
+        if _lruEraseView(cache._checked(), self.storage, c_size(self.offset), c_size(self.count)) < 0 then
+            throw ValueError "Invalid LevelDB cache key range"
+        end
+    end
+
     func addTo(TableBuilder builder, Slice value) as Status
         return _cppStatus(_builderAddViews(builder.nativeHandle(), self.storage, c_size(self.offset), c_size(self.count),
             value.storage, c_size(value.offset), c_size(value.count)))

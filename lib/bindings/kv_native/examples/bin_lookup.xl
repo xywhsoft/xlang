@@ -1,0 +1,41 @@
+import leveldb
+
+// Reuse two fields from a scanner record. Later scans can discard the
+// original input and still resolve the rack code in the cache.
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    auto fs = leveldb.Environment(memory=(root == ""))
+    auto options = leveldb.OpenOptions()
+    options.setEnvironment(fs)
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    if root == "" then root = "racks" end
+    auto db = leveldb.open(root, options)
+    options.close()
+    fs.close()
+    auto bins = leveldb.LruCache(4096)
+    try
+        for record in [b"|A17|R4|", b"|B03|C2|"]
+            auto input = leveldb.Slice(record)
+            auto code = input.view(1, 3)
+            auto rack = input.view(5, 2)
+            db.put(code.data(), rack.data())
+            bins.insert(code, rack, 5).close()
+        end
+        auto pick = leveldb.Slice(b"pick:B03").view(5)
+        auto entry = bins.lookup(pick)
+        if entry == null then throw RuntimeError "Refresh the rack index" end
+        try
+            bins.erase(pick)
+            assert bins.lookup(pick) == null
+            bytes location = entry.value()
+            assert (db.get(pick.data()) ?? b"") == location
+            println("Pick B03 from " + Buffer(location).text())
+        finally
+            entry.close()
+        end
+    finally
+        bins.close()
+        db.close()
+    end
+end

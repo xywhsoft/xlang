@@ -1,0 +1,84 @@
+import leveldb
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    auto fs = leveldb.Environment(memory=(root == ""))
+    auto options = leveldb.OpenOptions()
+    options.setEnvironment(fs)
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    if root == "" then root = "cache-views" end
+    auto db = leveldb.open(root, options)
+    options.close()
+    fs.close()
+    auto cache = leveldb.LruCache(4096)
+    auto frame = leveldb.Slice(b"[A\0B:two\0!]")
+    auto key = frame.view(1, 3)
+    auto value = frame.view(5, 4)
+    int calls = 0
+    leveldb.BatchSlice? expired = null
+    db.put(key.data(), value.data())
+    auto original = cache.insert(key, value, 7, func(leveldb.BatchSlice k, leveldb.BatchSlice v)
+        assert k.copy == b"A\0B" and v.copy == b"two\0"
+        expired = k
+        auto hit = cache.lookup(leveldb.Slice(b"-A\0B").view(1))
+        if hit == null then throw RuntimeError "Missing replacement" end
+        assert hit.value() == b"next"
+        hit.close()
+        calls += 1
+    end)
+    assert key.data() == b"A\0B" and value.data() == b"two\0"
+    frame.clear()
+    key.removePrefix(1)
+    value.clear()
+    assert cache.lookup(key) == null
+    auto pinned = cache.lookup(b"A\0B")
+    if pinned == null then throw RuntimeError "Missing cache key" end
+    auto replacement = cache.insert(b"A\0B", b"next", 5)
+    original.close()
+    assert calls == 0 and pinned.value() == b"two\0"
+    assert (db.get(b"A\0B") ?? b"") == pinned.value()
+    db.close()
+    pinned.close()
+    assert calls == 1 and cache.totalCharge() == 5
+    auto borrowed = expired
+    if borrowed == null then throw RuntimeError "Missing borrowed key" end
+    bool rejected = false
+    try
+        bytes stale = borrowed.copy
+    catch error
+        rejected = true
+    end
+    assert rejected
+    auto target = leveldb.Slice(b"A\0B-").view(0, 3)
+    cache.erase(target)
+    assert cache.lookup(target) == null and replacement.value() == b"next"
+    auto empty = leveldb.Slice(b"x").view(1)
+    auto pin = cache.insert(empty, empty, 0)
+    auto found = cache.lookup(empty)
+    if found == null then throw RuntimeError "Missing empty key" end
+    assert found.value() == b""
+    cache.erase(empty)
+    cache.close()
+    pin.close()
+    found.close()
+    replacement.close()
+    try
+        cache.insert(target, empty, 0)
+        assert false
+    catch RuntimeError
+        calls += 1
+    end
+    assert calls == 2
+
+    auto nested = leveldb.LruCache(128)
+    nested.insert(target, target, 1, func(leveldb.BatchSlice k, leveldb.BatchSlice v)
+        assert k.copy == b"A\0B" and v.copy == k.copy
+        target.clear()
+        nested.close()
+    end).close()
+    auto after = nested.insert(target, leveldb.Slice(b"!new!").view(1, 3), 1)
+    assert target.empty() and after.value() == b"new"
+    after.close()
+    println("leveldb cache slices and retired handles ok")
+end

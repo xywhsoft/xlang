@@ -99,6 +99,49 @@ static void compare_with_sdk(size_t capacity)
     assert(!probe.held && probe.calls == 257);
 }
 
+static void test_cache_views()
+{
+    RetireProbe probe;
+    XlLevelCleanupOwner owner{{&probe, nullptr}, acquire, relinquish};
+    probe.cache = xl_leveldb_lru_create(4096);
+    void *pin = xl_leveldb_lru_pin();
+    void *hit = xl_leveldb_lru_pin();
+    assert(probe.cache && pin && hit);
+    char record[] = "#a\0b:a\0b!";
+    const size_t len = sizeof(record) - 1;
+    auto insert = [&](size_t start, size_t count, size_t offset, size_t n) {
+        return xl_leveldb_lru_insert_views(probe.cache, pin, record, len, start, count,
+            record, len, offset, n, 6, on_delete, &probe, &owner);
+    };
+    for (auto *error : {insert(SIZE_MAX, 2, 5, 3), insert(1, SIZE_MAX, 5, 3),
+                        insert(1, 3, len, 1), insert(1, 3, 5, SIZE_MAX)}) {
+        assert(xl_leveldb_status_code(error) == invalid_argument);
+        xl_leveldb_status_dispose(error);
+    }
+    assert(probe.held == 0 && !probe.calls && xl_leveldb_lru_charge(probe.cache) == 0);
+    assert(!insert(1, 3, 5, 3));
+    assert(probe.held == 1 && xl_leveldb_lru_charge(probe.cache) == 6);
+    std::memset(record, '!', len);
+    assert(xl_leveldb_lru_lookup_view(probe.cache, hit, nullptr, 5, 0, 3) == -1);
+    assert(xl_leveldb_lru_lookup_view(probe.cache, hit, "a\0b", 3, 1, SIZE_MAX) == -1);
+    assert(xl_leveldb_lru_erase_view(probe.cache, "a\0b", 3, 0, 4) == -1);
+    assert(xl_leveldb_lru_lookup_view(probe.cache, hit, "@a\0b", 4, 1, 3) == 1);
+    assert(xl_leveldb_lru_lookup_view(probe.cache, hit, "a\0b", 3, 0, 3) == -1);
+    assert(xl_leveldb_lru_erase_view(probe.cache, "!a\0b?", 5, 1, 3) == 0);
+    assert(!xl_leveldb_lru_charge(probe.cache));
+    xl_leveldb_lru_release(pin);
+    xl_leveldb_lru_close(probe.cache);
+    probe.cache = nullptr;
+    assert(probe.held == 1 && !probe.calls);
+    void *data = nullptr;
+    size_t length = 0;
+    xl_leveldb_lru_value(hit, &data, &length);
+    assert(data && length == 3 && !std::memcmp(data, "a\0b", 3));
+    xl_leveldb_sst_free(data);
+    xl_leveldb_lru_release(hit);
+    assert(!probe.held && probe.calls == 1);
+}
+
 // Simulate both kinds of random reads without depending on mmap support.
 class BorrowedFile final : public leveldb::RandomAccessFile {
     int *destroyed;
@@ -162,6 +205,7 @@ static void test_buffered_cache()
 
 int main()
 {
+    test_cache_views();
     test_buffered_cache();
     assert(!xl_leveldb_lru_create(SIZE_MAX));
     for (size_t capacity : {0, 1, 128, 65536}) compare_with_sdk(capacity);

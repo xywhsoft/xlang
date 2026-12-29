@@ -314,6 +314,20 @@ with database open options. LevelDB owns the block pointers in that cache.
 Application data lives in a separate native LRU so arbitrary binary keys can
 never collide with the database's block keys.
 
+[Look up a bin](examples/bin_lookup.xl) keeps shelf locations in the database
+and caches the two fields from each scan. Run it without `XLANG_KV_PATH` for
+an in-memory database, or set the variable to a new database directory.
+
+- Use `insert(key, value, charge, deleter)` with two `Slice` objects to copy
+  just their visible ranges. A key and value can share the same input. The
+  cache does not move the slice cursors or keep the original buffer alive.
+- `lookup(key)` and `erase(key)` accept a `Slice` or a byte string. A lookup
+  with a matching byte string finds an entry inserted with a slice. Empty
+  ranges and embedded zero bytes are valid. An erased entry remains readable
+  through an existing handle until you close it.
+- The deletion callback sees the retired key and value, even if the original
+  views have been cleared. To keep either field past the callback, copy it
+  before returning.
 - `insert(key, value, charge, deleter=null)` copies the bytes and returns a
   pinned `CacheEntry`. The caller chooses the charge units. The pinned 1.23
   implementation divides capacity among shards. A capacity of zero keeps

@@ -174,6 +174,7 @@ def main():
                                                'test/leveldb_partial_reads.xl', 'examples/recover_records.xl',
                                                'test/leveldb_append_views.xl', 'examples/shipment_journal.xl',
                                                'test/leveldb_batch_views.xl', 'examples/scan_manifest.xl',
+                                               'test/leveldb_cache_views.xl', 'examples/bin_lookup.xl',
                                                'test/leveldb_table_views.xl', 'examples/shelf_index.xl',
                                                'test/leveldb_iterator_prefix.xl', 'test/leveldb_iterator_wrap.xl',
                                                'examples/bin_audit.xl', 'examples/dispatch_trace.xl',
@@ -372,6 +373,7 @@ def main():
                       'test/leveldb_partial_reads.xl', 'examples/recover_records.xl',
                       'test/leveldb_append_views.xl', 'examples/shipment_journal.xl',
                       'test/leveldb_batch_views.xl', 'examples/scan_manifest.xl',
+                      'test/leveldb_cache_views.xl', 'examples/bin_lookup.xl',
                       'test/leveldb_table_views.xl', 'examples/shelf_index.xl',
                       'test/leveldb_iterator_prefix.xl', 'test/leveldb_iterator_wrap.xl',
                       'examples/bin_audit.xl', 'examples/dispatch_trace.xl',
@@ -472,7 +474,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.31.0' if leveldb else '2.43.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.32.0' if leveldb else '2.43.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

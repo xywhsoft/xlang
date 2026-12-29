@@ -103,6 +103,14 @@ XL_LEVELDB_SST_API void *xl_leveldb_lru_insert(void *cache, void *pin, const cha
 XL_LEVELDB_SST_API int xl_leveldb_lru_lookup(void *cache, void *pin, const char *key, size_t size);
 XL_LEVELDB_SST_API void xl_leveldb_lru_value(void *pin, void **data, size_t *length);
 XL_LEVELDB_SST_API void xl_leveldb_lru_erase(void *cache, const char *key, size_t size);
+XL_LEVELDB_SST_API void *xl_leveldb_lru_insert_views(void *cache, void *pin,
+    const char *key, size_t size, size_t start, size_t count,
+    const char *value, size_t length, size_t offset, size_t n, size_t charge,
+    XlLevelCacheDelete callback, void *context, const XlLevelCleanupOwner *owner);
+XL_LEVELDB_SST_API int xl_leveldb_lru_lookup_view(void *cache, void *pin,
+    const char *key, size_t size, size_t start, size_t count);
+XL_LEVELDB_SST_API int xl_leveldb_lru_erase_view(void *cache,
+    const char *key, size_t size, size_t start, size_t count);
 XL_LEVELDB_SST_API void xl_leveldb_lru_prune(void *cache);
 XL_LEVELDB_SST_API uint64_t xl_leveldb_lru_new_id(void *cache);
 XL_LEVELDB_SST_API size_t xl_leveldb_lru_charge(void *cache);

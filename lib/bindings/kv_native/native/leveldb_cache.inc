@@ -100,16 +100,27 @@ void *xl_leveldb_lru_insert(void *cache, void *pin, const char *key, size_t key_
                             const char *value, size_t value_size, size_t charge,
                             XlLevelCacheDelete callback, void *context, const XlLevelCleanupOwner *owner)
 {
+    return xl_leveldb_lru_insert_views(cache, pin, key, key_size, 0, key_size,
+        value, value_size, 0, value_size, charge, callback, context, owner);
+}
+
+void *xl_leveldb_lru_insert_views(void *cache, void *pin,
+    const char *key, size_t size, size_t start, size_t count,
+    const char *value, size_t length, size_t offset, size_t n, size_t charge,
+    XlLevelCacheDelete callback, void *context, const XlLevelCleanupOwner *owner)
+{
     ByteCacheRef ref = *static_cast<ByteCacheRef *>(cache);
     auto *result = static_cast<CachePin *>(pin);
     void *error = capture([&] {
+        if (!valid_slice_range(key, size, start, count) || !valid_slice_range(value, length, offset, n))
+            return Status::InvalidArgument("Invalid cache key or value range");
         if (result->entry || (callback && !valid_callback_owner(owner)))
             return Status::InvalidArgument("Invalid cache entry or deleter");
         if (charge > std::numeric_limits<size_t>::max() - ref->cache->TotalCharge())
             return Status::InvalidArgument("Cache charge overflow");
-        Slice input = counted(key, key_size);
-        std::unique_ptr<CachedBytes> data(new CachedBytes(ref.get(), input, counted(value, value_size),
-                                                         callback, context));
+        Slice input = bounded_slice(key, size, start, count);
+        Slice bytes = bounded_slice(value, length, offset, n);
+        std::unique_ptr<CachedBytes> data(new CachedBytes(ref.get(), input, bytes, callback, context));
         if (callback && !data->owner.hold(*owner))
             return Status::InvalidArgument("Unable to retain cache deleter");
         auto *entry = ref->cache->Insert(input, data.get(), charge, CachedBytes::retire);
@@ -125,10 +136,16 @@ void *xl_leveldb_lru_insert(void *cache, void *pin, const char *key, size_t key_
 
 int xl_leveldb_lru_lookup(void *cache, void *pin, const char *key, size_t size)
 {
+    return xl_leveldb_lru_lookup_view(cache, pin, key, size, 0, size);
+}
+
+int xl_leveldb_lru_lookup_view(void *cache, void *pin,
+    const char *key, size_t size, size_t start, size_t count)
+{
     const auto& ref = *static_cast<ByteCacheRef *>(cache);
     auto *result = static_cast<CachePin *>(pin);
-    if (result->entry) return -1;
-    auto *entry = ref->cache->Lookup(counted(key, size));
+    if (result->entry || !valid_slice_range(key, size, start, count)) return -1;
+    auto *entry = ref->cache->Lookup(bounded_slice(key, size, start, count));
     if (!entry) return 0;
     result->parent = ref;
     result->entry = entry;
@@ -150,9 +167,17 @@ void xl_leveldb_lru_value(void *pin, void **data, size_t *length)
 
 void xl_leveldb_lru_erase(void *cache, const char *key, size_t size)
 {
+    xl_leveldb_lru_erase_view(cache, key, size, 0, size);
+}
+
+int xl_leveldb_lru_erase_view(void *cache,
+    const char *key, size_t size, size_t start, size_t count)
+{
+    if (!valid_slice_range(key, size, start, count)) return -1;
     ByteCacheRef ref = *static_cast<ByteCacheRef *>(cache);
-    ref->cache->Erase(counted(key, size));
+    ref->cache->Erase(bounded_slice(key, size, start, count));
     ref->drain();
+    return 0;
 }
 
 void xl_leveldb_lru_prune(void *cache)
