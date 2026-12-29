@@ -47,7 +47,10 @@ end
 
 // 把统计数据编码为 CSV，在本地重放一次 PUT。接收端只在末块到齐后读取整表。
 func relay(dataframe.Frame totals) as dataframe.Frame
-    bytes body = string.bytes(dataframe.toCsv(totals))
+    // 发送时每个统计量一行，温度和湿度是列。接收端转回按指标分行的存储格式。
+    auto cells = totals.melt(["metric"], ["count","mean_reading"], "stat", "value")
+    auto report = cells.pivot(["stat"], "metric", "value")
+    bytes body = string.bytes(dataframe.toCsv(report))
     auto data = NetBytes(body)
     auto fromPeer = NetAddress.loopback(4, 5683)
     auto upload = coap.UploadReceiver(fromPeer, maxBytes=4096, maxBlockSize=16)
@@ -70,7 +73,10 @@ func relay(dataframe.Frame totals) as dataframe.Frame
         end
     end
     assert offset > 16 and upload.payload() == body
-    auto result = dataframe.parseCsv(Buffer(upload.payload()).text())
+    auto table = dataframe.parseCsv(Buffer(upload.payload()).text())
+    assert table.value(1,"温度") == "21.5" and table.value(1,"湿度") == "48"
+    auto received = table.melt(["stat"], ["温度","湿度"], "metric", "value")
+    auto result = received.pivot(["metric"], "stat", "value")
     assert result.count() == totals.count() and upload.finish().code == 68
     return result
 end

@@ -65,6 +65,10 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 验证目录和成品归档
 
+[文章推荐与测量报表组合验证](../dev/release-materials/provenance/core-stored-packages-articles-reshape-win-x64-20261229.json)在 Windows x64 核对了 59 个候选包的归档、528 个既有测试入口的记录和 7 个 SDK 依赖。重新运行五个跨库范例的检查、JIT 和独立程序，完成后回收验证目录。这次组合使用 embeddings 1.6.0、vectordb 1.5.0、dataframe 1.7.0 和 pkg.math 2.1.0。
+
+[文章检索](../tools/fixtures/core_articles.xl)从查询词找相似词，按段落 ID 找近邻，结合正负阅读样本推荐红茶文章，再核对 HTML 转义和回读的标题。[传感器测量](../tools/fixtures/core_measurements.xl)将温湿度的计数和均值转成宽表，用 CoAP 分块传送 CSV，接收端恢复按指标排列的结果并交给 LMDB 保存。
+
 [订单分流和数量变化的组合验证](../dev/release-materials/provenance/core-stored-packages-order-window-win-x64-20261229.json)在 Windows x64 核对 59 个成品包、519 条既有测试入口记录和 7 个 SDK 依赖。重新运行五个跨库范例的检查、JIT 及独立程序，均通过。验证完成后已回收临时目录。
 
 [订单范例](../tools/fixtures/core_queues.xl)用 ZeroMQ 接收多帧消息，FlatBuffers 检查带长度前缀的记录，nanomsg 分开转发有效订单和损坏的原始数据。三条有效记录进入日志，回放时先读取三字节，再分段输入 `StreamReader`，验证长度前缀跨段。dataframe 按客户分组计算相邻订单的数量变化。输出 `接单 3 隔离 1` 和 `林 数量变化 3`。运行本例需要 dataframe 1.6.0 及 flatbuffers、nanomsg、zeromq 2.1.0，按下方命令移除 `--verify-only` 后导出并使用最新组合。
