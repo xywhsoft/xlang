@@ -1,0 +1,57 @@
+import imgui
+
+// The right-hand slot changes source columns. Verify the actual framebuffer.
+func main(...)
+    auto ui = imgui.Context()
+    auto columns = [imgui.TableColumn("Name", noHide=true), imgui.TableColumn("Count"),
+                    imgui.TableColumn("Price", defaultHidden=true)]
+    int checks = 0
+    try
+        ui.openDesktop(640, 480, "Layout", false)
+        for frame in range(6)
+            assert ui.desktopFrame()
+            ui.beginWindow("Stock", 500, 350)
+            c_float x = 0
+            c_float y = 0
+            int calls = 0
+            assert ui.table("lines", columns, 1, func(int row, int col)
+                if col != 0 then
+                    auto position = imgui.ImGui_GetCursorScreenPos()
+                    x = position.x + 10
+                    y = position.y + 5
+                    if col == 1 then
+                        ui.cellBackground(imgui.vec4(1, 0, 0, 1))
+                    else
+                        ui.cellBackground(imgui.vec4(0, 1, 0, 1))
+                    end
+                end
+                ui.text(" ")
+                calls += 1
+            end, hideable=true, layout=func(array<imgui.TableCellInfo> state, int hovered)
+                if frame == 2 then
+                    state[1].enabled = false
+                    state[2].enabled = true
+                end
+            end)
+            ui.endWindow()
+            ui.drawDesktop()
+            if frame >= 1 then
+                assert calls == 2 and x > 200 and y > 0
+                auto snap = ui.drawSnapshot()
+                auto pixel = ui.desktopPixels(int(x * snap.scaleX), int(y * snap.scaleY), 1, 1)
+                assert pixel.length == 4
+                if frame <= 2 then
+                    assert pixel[0] > 224 and pixel[1] < 30
+                else
+                    assert pixel[0] < 30 and pixel[1] > 224
+                end
+                checks += 1
+            end
+            ui.presentDesktop()
+        end
+    finally
+        ui.close()
+    end
+    assert checks == 5
+    println("ImGui desktop deferred column colors ok")
+end

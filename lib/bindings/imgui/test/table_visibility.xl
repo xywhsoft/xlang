@@ -1,0 +1,47 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto columns = [imgui.TableColumn("Code", 7, noHide=true, noReorder=true),
+                    imgui.TableColumn("Cost", 8, defaultHidden=true), imgui.TableColumn("Balance", 9)]
+    array<imgui.TableCellInfo> saved = []
+    int visits = 0
+    for frame in range(5)
+        ui.newFrame(640, 480)
+        ui.beginWindow("Visibility", 510, 320)
+        int rows = 2
+        if frame == 0 then rows = 0 end
+        int cells = 0
+        bool showCost = frame == 1 or frame == 2
+        assert ui.table("audit", columns, rows, func(int row, int col)
+            assert col == 0 or (col == 1 and showCost) or (col == 2 and not showCost)
+            auto info = ui.cellInfo()
+            assert info.row == row and info.column == col and info.enabled
+            ui.text(info.label)
+            cells += 1
+        end, hideable=true, reorderable=true, layout=func(array<imgui.TableCellInfo> state, int hovered)
+            assert state.length == 3 and hovered == -1
+            assert state[0].enabled and state[0].column == 0 and state[0].row == -1
+            assert (state[0].flags & imgui.ImGuiTableColumnFlags_NoReorder) != 0
+            assert state[1].label == "Cost" and state[1].columnCount == 3
+            assert state[1].enabled == showCost and state[2].enabled != showCost
+            if frame == 0 or frame == 2 then
+                state[1].enabled = not showCost
+                state[2].enabled = showCost
+            end
+            if frame == 1 then
+                for item in state
+                    saved.append(item)
+                end
+            end
+            visits += 1
+        end)
+        assert cells == rows * 2
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    assert visits == 5 and saved.length == 3
+    assert saved[1].enabled and not saved[2].enabled and saved[1].label == "Cost"
+    println("ImGui hidden column snapshots and next frame requests ok")
+end

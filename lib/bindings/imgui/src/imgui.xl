@@ -581,17 +581,24 @@ export class TableColumn
     c_uint id
     bool defaultSort
     bool descending
+    bool defaultHidden
+    bool noHide
+    bool noReorder
 
-    create(string label, c_uint id=0, bool defaultSort=false, bool descending=false)
+    create(string label, c_uint id=0, bool defaultSort=false, bool descending=false,
+           bool defaultHidden=false, bool noHide=false, bool noReorder=false)
         self.label = label
         self.id = id
         self.defaultSort = defaultSort
         self.descending = descending
+        self.defaultHidden = defaultHidden
+        self.noHide = noHide
+        self.noReorder = noReorder
     end
 end
 
 // Copy these fields while the column and the native table still exist.
-// row is the data index passed to the callback, even across clipped ranges.
+// row is the data index across clipped ranges, or -1 during table layout.
 export class TableCellInfo
     int row
     int column
@@ -613,6 +620,7 @@ end
 
 export typedef TableSort = func(array<SortKey>)
 export typedef TableCell = func(int, int)
+export typedef TableLayout = func(array<TableCellInfo>, int)
 
 // Acknowledge the sort only after the application has successfully applied it.
 func applyTableSort(ImGuiContext owner, TableSort sort)
@@ -3118,25 +3126,68 @@ export class Context
         self.plotValues(label, source, options, stride, column, true)
     end
 
-    // One fixed-height row per item. The clipper owns no user data.
     private func selectTableCell()
         if not self.inTableCell then throw RuntimeError "Expected an ImGui table cell callback" end
         self.selectWindow()
+        if ImGui_TableGetColumnCount() == 0 or ImGui_TableGetColumnIndex() < 0 then
+            throw RuntimeError "Return to the ImGui table cell before reading or coloring it"
+        end
     end
 
-    func cellInfo() as TableCellInfo
-        self.selectTableCell()
+    private func columnSnapshot(int row, c_int column) as TableCellInfo
         auto info = TableCellInfo()
-        info.row = self.tableDataRow
-        info.column = int(ImGui_TableGetColumnIndex())
+        info.row = row
+        info.column = int(column)
         info.columnCount = int(ImGui_TableGetColumnCount())
-        info.label = ImGui_TableGetColumnName(-1) ?? ""
-        info.flags = ImGui_TableGetColumnFlags(-1)
+        info.label = ImGui_TableGetColumnName(column) ?? ""
+        info.flags = ImGui_TableGetColumnFlags(column)
         info.sorted = (info.flags & ImGuiTableColumnFlags_IsSorted) != 0
         info.hovered = (info.flags & ImGuiTableColumnFlags_IsHovered) != 0
         info.visible = (info.flags & ImGuiTableColumnFlags_IsVisible) != 0
         info.enabled = (info.flags & ImGuiTableColumnFlags_IsEnabled) != 0
         return info
+    end
+
+    func cellInfo() as TableCellInfo
+        self.selectTableCell()
+        return self.columnSnapshot(self.tableDataRow, ImGui_TableGetColumnIndex())
+    end
+
+    // Copy requests into a private batch before invoking the sort and cell
+    // callbacks. No native visibility changes are made on callback failure.
+    private func tableLayout(ImGuiContext owner, int width, bool hideable, TableLayout layout) as array<bool>
+        array<TableCellInfo> columns = []
+        for i in range(width)
+            columns.append(self.columnSnapshot(-1, c_int(i)))
+        end
+        try
+            layout(columns, int(ImGui_TableGetHoveredColumn()))
+        finally
+            ImGui_SetCurrentContext(owner)
+        end
+        if columns.length != width or int(ImGui_TableGetColumnCount()) != width then
+            throw ValueError "Changed ImGui table layout column count"
+        end
+        array<bool> requested = []
+        bool changed = false
+        bool anyEnabled = false
+        for i in range(width)
+            if columns[i].column != i then throw ValueError "Changed ImGui table layout column index" end
+            bool enabled = columns[i].enabled
+            // Read live flags again. The application may edit its snapshots.
+            c_int flags = ImGui_TableGetColumnFlags(c_int(i))
+            if enabled != ((flags & ImGuiTableColumnFlags_IsEnabled) != 0) then
+                if not hideable or (flags & ImGuiTableColumnFlags_NoHide) != 0 then
+                    throw ValueError "Cannot change visibility of this ImGui table column"
+                end
+                changed = true
+            end
+            if enabled then anyEnabled = true end
+            requested.append(enabled)
+        end
+        if not anyEnabled then throw ValueError "Keep at least one ImGui table column enabled" end
+        if not changed then return [] end
+        return requested
     end
 
     // Limit the operation to the current column. The native row buffer
@@ -3155,6 +3206,7 @@ export class Context
         ImGui_TableSetBgColor(layer, ImGui_GetColorU32ImVec4(color), -1)
     end
 
+    // One fixed-height row per item. The clipper owns no user data.
     private func clippedCells(ImGuiContext owner, int count, int width, TableCell cell, int includeRow)
         c_float rowHeight = ImGui_GetFrameHeight() + c_float(2) * ImGui_GetStyle().CellPadding.y
         point storage = _newClipper()
@@ -3189,7 +3241,8 @@ export class Context
         end
     end
 
-    func table(string name, array<TableColumn> columns, int count, TableCell cell, TableSort? sort=null, c_float height=180, int includeRow=-1, bool multiple=false, bool tristate=false) as bool
+    func table(string name, array<TableColumn> columns, int count, TableCell cell, TableSort? sort=null, c_float height=180, int includeRow=-1, bool multiple=false, bool tristate=false,
+               bool hideable=false, bool reorderable=false, TableLayout? layout=null) as bool
         self.selectWindow()
         if self.inTable then throw RuntimeError "Cannot nest managed ImGui tables" end
         int width = columns.length
@@ -3199,12 +3252,20 @@ export class Context
         finite(height)
         if height <= 0 or cstring(name) == "" then throw ValueError "Expected a table name and positive height" end
         int defaults = 0
+        int hidden = 0
         for item in columns
             if cstring(item.label) == "" then throw ValueError "Empty table column label" end
             if item.defaultSort then defaults += 1 end
+            if item.defaultHidden then
+                if not hideable or item.noHide then throw ValueError "Invalid default-hidden ImGui column" end
+                hidden += 1
+            end
         end
+        if hidden == width then throw ValueError "Keep at least one ImGui table column enabled" end
         if not multiple and defaults > 1 then throw ValueError "Multiple default sort keys require multi-sort" end
         c_int flags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY
+        if hideable then flags = flags | ImGuiTableFlags_Hideable end
+        if reorderable then flags = flags | ImGuiTableFlags_Reorderable end
         if sort != null then
             flags = flags | ImGuiTableFlags_Sortable
             if multiple then flags = flags | ImGuiTableFlags_SortMulti end
@@ -3221,11 +3282,20 @@ export class Context
                     if item.defaultSort then mode = mode | ImGuiTableColumnFlags_DefaultSort end
                     if item.descending then mode = mode | ImGuiTableColumnFlags_PreferSortDescending end
                 end
+                if item.defaultHidden then mode = mode | ImGuiTableColumnFlags_DefaultHide end
+                if item.noHide then mode = mode | ImGuiTableColumnFlags_NoHide end
+                if item.noReorder then mode = mode | ImGuiTableColumnFlags_NoReorder end
                 ImGui_TableSetupColumnEx(item.label, mode, 0, item.id)
             end
             ImGui_TableHeadersRow()
+            array<bool> requested = []
+            if layout != null then requested = self.tableLayout(owner, width, hideable, layout) end
             if sort != null then applyTableSort(owner, sort) end
             self.clippedCells(owner, count, width, cell, includeRow)
+            // A complete batch becomes effective at the next native layout.
+            for i in range(requested.length)
+                ImGui_TableSetColumnEnabled(c_int(i), requested[i])
+            end
         finally
             ImGui_SetCurrentContext(owner)
             ImGui_EndTable()

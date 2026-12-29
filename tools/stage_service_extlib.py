@@ -308,6 +308,7 @@ def main():
         desktop_cases = ('examples/desktop.xl', 'test/desktop.xl', 'test/desktop_clip.xl',
                          'test/desktop_components.xl', 'test/desktop_vertical.xl',
                          'test/desktop_plots.xl', 'test/desktop_colors.xl', 'test/desktop_drag.xl',
+                         'test/desktop_column_layout.xl',
                          'test/desktop_table_colors.xl',
                          'test/desktop_wrap.xl',
                          'test/desktop_layout.xl', 'test/desktop_styles.xl', 'test/desktop_sliders.xl', 'test/desktop_popup.xl', 'test/desktop_scalar.xl',
@@ -385,7 +386,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.28.0', 'libusb': '2.21.1', 'pdf': '2.21.0', 'rabbitmq': '2.20.1',
                         'sciter': '2.45.1', 'webview': '2.17.0', 'mysql': '2.40.0', 'glad': '2.1.7',
-                        'imgui': '2.42.0', 'mongodb': '2.75.0', 'jieba': '2.21.0'}
+                        'imgui': '2.43.0', 'mongodb': '2.75.0', 'jieba': '2.21.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.19.0' if glad_profile == 'compatibility' else
                                     '2.7.6' if len(glad_extensions) == 619 else
@@ -612,6 +613,9 @@ def main():
                                               'test/plot_errors.xl', 'examples/dock_history.xl',
                                               'test/color_input.xl', 'test/color_restore.xl',
                                               'test/color_errors.xl', 'examples/station_colors.xl',
+                                              'test/table_visibility.xl', 'test/table_reorder.xl',
+                                              'test/table_visibility_restore.xl', 'test/table_visibility_errors.xl',
+                                              'examples/dispatch_columns.xl',
                                               'test/table_cells.xl', 'test/table_cell_input.xl',
                                               'test/table_cell_restore.xl', 'test/table_cell_errors.xl',
                                               'examples/receiving_grid.xl',

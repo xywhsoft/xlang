@@ -1,0 +1,73 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto columns = [imgui.TableColumn("Reference", noHide=true), imgui.TableColumn("Units")]
+    imgui.TableCell cell = func(int row, int col)
+        ui.text("Ready")
+    end
+    int rejected = 0
+    for frame in range(6)
+        ui.newFrame(640, 480)
+        ui.beginWindow("Invalid layout", 480, 320)
+        if frame == 0 then
+            auto hidden = imgui.TableColumn("Hidden", defaultHidden=true)
+            try
+                ui.table("no", [hidden, columns[0]], 1, cell)
+            catch ValueError
+                rejected += 1
+            end
+            try
+                ui.table("all", [hidden], 1, cell, hideable=true)
+            catch ValueError
+                rejected += 1
+            end
+            try
+                auto conflict = imgui.TableColumn("Always", defaultHidden=true, noHide=true)
+                ui.table("bad", [conflict, columns[0]], 1, cell, hideable=true)
+            catch ValueError
+                rejected += 1
+            end
+        end
+        try
+            assert ui.table("batch", columns, 1, cell, hideable=frame != 0,
+                layout=func(array<imgui.TableCellInfo> state, int hovered)
+                    assert state[0].enabled and state[1].enabled
+                    if frame == 0 then
+                        state[1].enabled = false
+                    elseif frame == 1 then
+                        state[0].flags = 0
+                        state[0].enabled = false
+                    elseif frame == 2 then
+                        state[0].column = 1
+                    elseif frame == 3 then
+                        state.append(state[1])
+                    elseif frame == 4 then
+                        state[1].enabled = false
+                        state[1].column = 0
+                    end
+                end)
+            assert frame == 5
+        catch ValueError
+            rejected += 1
+        end
+        ui.endWindow()
+        ui.render()
+    end
+    ui.newFrame(640, 480)
+    ui.beginWindow("Invalid layout", 480, 320)
+    try
+        ui.table("empty", [imgui.TableColumn("A"), imgui.TableColumn("B")], 0, cell, hideable=true,
+            layout=func(array<imgui.TableCellInfo> state, int hovered)
+                state[0].enabled = false
+                state[1].enabled = false
+            end)
+    catch ValueError
+        rejected += 1
+    end
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    assert rejected == 9
+    println("ImGui table visibility and snapshot mutation guards ok")
+end

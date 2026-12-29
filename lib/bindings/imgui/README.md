@@ -12,6 +12,36 @@ Both examples work without a display. Widgets return the new value. Save it
 for the next frame. Use `imgui.ImGui_IsItemEdited()` immediately after the
 widget to query edits.
 
+## 切换装车表格的列
+
+[装车看板](examples/dispatch_columns.xl)先显示订单和箱数。分拣完成后，在同一位置显示装车口。
+示例保留订单列，按原始列索引读取数据，不依赖当前屏幕位置。3 个订单共 20 箱。
+
+```xlang
+auto columns = [imgui.TableColumn("Order", noHide=true, noReorder=true),
+                imgui.TableColumn("Cartons"), imgui.TableColumn("Bay", defaultHidden=true)]
+ui.table("loads", columns, rows, drawCell, hideable=true, reorderable=true,
+    layout=func(array<imgui.TableCellInfo> state, int hovered)
+        if switchToLoading then
+            state[1].enabled = false
+            state[2].enabled = true
+        end
+    end)
+```
+
+- `hideable` 启用原生列菜单，`reorderable` 允许拖动表头。两者默认关闭。
+  `noHide` 阻止隐藏该列，`noReorder` 阻止拖动该列及跨过该列。回调按声明顺序编号。
+  `defaultHidden` 是初始值，保留的用户布局可以覆盖它。使用时需开启 `hideable`，且不能同时设置 `noHide`。
+- 表头提交后，`layout` 会收到所有列的快照，包括已隐藏的列。空表也能设置列。
+  快照的 `row` 为 -1。`hovered` 为指针下的原始列号，-1 表示没有悬停，列数表示最右侧的空白处。
+  `enabled` 表示是否启用，`visible` 还考虑裁剪。回调只处理列状态，在单元格回调中绘制控件。
+- 在 `layout` 中修改 `enabled` 即可请求下一次布局的状态。不要改变数组长度或列索引。
+  必须保留至少一列，且不能绕过原生列的隐藏限制。没有修改时保留用户在原生菜单中的选择。
+  有修改时提交整组显示状态。排序和单元格回调成功后才提交。回调抛错时放弃本轮请求。
+  保存的快照可以继续读取，回调结束后再修改不会改变表格。
+- [表头拖动测试](test/table_reorder.xl)回放一次拖动及一次锁定后的拖动。
+  [桌面测试](test/desktop_column_layout.xl)从真实帧缓冲取样，确认发出请求的这一帧仍为红色，下一帧转为绿色。
+
 ## Highlight a short delivery
 
 Run [receiving_grid.xl](examples/receiving_grid.xl) with `xl run examples/receiving_grid.xl`.
@@ -870,8 +900,8 @@ the same managed context from a sampler raises `RuntimeError`.
 `beginWindow(name, width=280, height=160)` 只在首次使用时设置窗口大小。
 宽高同时传 0 时保留应用通过 `ImGui_SetNextWindowSize` 指定的尺寸。
 在窗口内调用 `table(name, columns, count, cell, sort=null, height=180,
-includeRow=-1, multiple=false, tristate=false)`。表格不可见时返回 false。
-每个 `TableColumn(label, id=0, defaultSort=false, descending=false)` 声明一列。
+includeRow=-1, multiple=false, tristate=false, hideable=false, reorderable=false, layout=null)`。表格不可见时返回 false。
+每个 `TableColumn(label, id=0, defaultSort=false, descending=false, defaultHidden=false, noHide=false, noReorder=false)` 声明一列。
 原生排序要求变化时，`sort(keys)` 接收有序的 `SortKey` 快照，包括列 ID、原始列索引、
 排序优先级和方向。启用三态排序时空数组表示取消排序。回调成功后才清除排序请求。
 排序回调只更新数据，在 `cell(row, column)` 中提交控件。行列索引从 0 开始。

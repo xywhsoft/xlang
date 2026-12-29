@@ -672,6 +672,14 @@ def main():
                           'examples/station_colors.xl': 'Station B03 ready RGB 0 255 0 opacity 75%'})
         if 'test/desktop_colors.xl' in metadata['coverage']['tests']:
             cases['test/desktop_colors.xl'] = 'ImGui desktop color swatches ok'
+        if 'test/table_visibility.xl' in metadata['coverage']['tests']:
+            cases.update({'test/table_visibility.xl': 'ImGui hidden column snapshots and next frame requests ok',
+                          'test/table_reorder.xl': 'ImGui header drag preserves column identity and locked order ok',
+                          'test/table_visibility_restore.xl': 'ImGui table visibility rollback and callback context ok',
+                          'test/table_visibility_errors.xl': 'ImGui table visibility and snapshot mutation guards ok',
+                          'examples/dispatch_columns.xl': 'Loading 20 cartons for 3 orders'})
+        if 'test/desktop_column_layout.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_column_layout.xl'] = 'ImGui desktop deferred column colors ok'
         if 'test/table_cells.xl' in metadata['coverage']['tests']:
             cases.update({'test/table_cells.xl': 'ImGui clipped cell labels and sort flags retained ok',
                           'test/table_cell_input.xl': 'ImGui hovered and sorted column input ok',

@@ -1,0 +1,50 @@
+import imgui
+
+// Replay the same drag with and without a column that blocks reordering.
+func drag(bool locked)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    auto columns = [imgui.TableColumn("Name", 17), imgui.TableColumn("Shift", 23, noReorder=locked)]
+    c_float first = 0
+    c_float second = 0
+    c_float y = 0
+    int seen = 0
+    for frame in range(10)
+        if frame == 2 then ui.mousePosition(first + 32, y) end
+        if frame == 3 then ui.mouseButton(0, true) end
+        if frame == 4 then ui.mousePosition(second + 36, y) end
+        if frame == 5 then ui.mouseButton(0, false) end
+        ui.newFrame(640, 480)
+        ui.beginWindow("Dispatch", 480, 320)
+        y = imgui.ImGui_GetCursorScreenPos().y + 8
+        assert ui.table("jobs", columns, 1, func(int row, int col)
+            auto info = ui.cellInfo()
+            assert info.column == col and info.label == columns[col].label
+            if col == 0 then
+                first = imgui.ImGui_GetCursorScreenPos().x
+            else
+                second = imgui.ImGui_GetCursorScreenPos().x
+            end
+            ui.text(info.label)
+        end, reorderable=true, layout=func(array<imgui.TableCellInfo> state, int hovered)
+            if frame > 6 then
+                int target = 0
+                if locked then target = 1 end
+                assert hovered == target and state[target].hovered
+                seen += 1
+            end
+        end)
+        ui.endWindow()
+        ui.render()
+        if frame == 1 then assert first < second end
+        if frame > 6 then assert (first < second) == locked end
+    end
+    assert seen == 3
+    ui.close()
+end
+
+func main(...)
+    drag(false)
+    drag(true)
+    println("ImGui header drag preserves column identity and locked order ok")
+end

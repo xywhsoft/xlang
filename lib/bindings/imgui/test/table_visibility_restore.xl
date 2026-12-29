@@ -1,0 +1,59 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    auto columns = [imgui.TableColumn("Line"), imgui.TableColumn("Notes")]
+    int failures = 0
+    int restored = 0
+    int blocked = 0
+    for frame in range(5)
+        ui.newFrame(640, 480)
+        ui.beginWindow("Recovery", 480, 320)
+        auto before = imgui.ImGui_GetID("Probe")
+        other.newFrame(640, 480)
+        other.beginWindow("Side")
+        try
+            assert ui.table("receipts", columns, 1, func(int row, int col)
+                assert ui.cellInfo().column == col
+                if col == 0 and frame == 2 then
+                    ui.childWindow("entry", 75, 16, func()
+                        try
+                            ui.cellBackground(imgui.vec4(0, 0, 1, 1))
+                        catch RuntimeError
+                            blocked += 1
+                        end
+                    end)
+                    assert ui.cellInfo().column == 0
+                else
+                    ui.text(columns[col].label)
+                end
+                if frame == 1 then
+                    other.makeCurrent()
+                    throw ValueError "Cell failure"
+                end
+            end, hideable=true, layout=func(array<imgui.TableCellInfo> state, int hovered)
+                assert state[1].enabled == (frame != 3)
+                state[1].enabled = frame >= 3
+                try
+                    ui.endWindow()
+                catch RuntimeError
+                    restored += 1
+                end
+                other.makeCurrent()
+                if frame == 0 then throw ValueError "Layout failure" end
+            end)
+        catch ValueError
+            failures += 1
+        end
+        assert imgui.ImGui_GetID("Probe") == before
+        ui.endWindow()
+        other.endWindow()
+        ui.render()
+        other.render()
+    end
+    other.close()
+    ui.close()
+    assert failures == 2 and restored == 5 and blocked == 1
+    println("ImGui table visibility rollback and callback context ok")
+end

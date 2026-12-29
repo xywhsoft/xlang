@@ -1,0 +1,44 @@
+import imgui
+
+// Switch from dispatch quantities to bay numbers once picking is complete.
+func main(...)
+    array<string> references = ["T-24", "T-27", "T-31"]
+    array<int> cartons = [9, 4, 7]
+    array<string> bays = ["C3", "B8", "C3"]
+    auto columns = [imgui.TableColumn("Order", noHide=true, noReorder=true),
+                    imgui.TableColumn("Cartons"), imgui.TableColumn("Bay", defaultHidden=true)]
+    int total = 0
+    for count in cartons
+        total += count
+    end
+    auto ui = imgui.Context()
+    try
+        for frame in range(4)
+            ui.newFrame(640, 480)
+            ui.beginWindow("Dispatch board", 480, 320)
+            ui.text("Cartons to load: " + string(total))
+            int shown = 0
+            ui.table("loads", columns, references.length, func(int row, int col)
+                if col == 0 then
+                    ui.text(references[row])
+                elseif col == 1 then
+                    ui.text(string(cartons[row]))
+                else
+                    ui.text(bays[row])
+                    shown += 1
+                end
+            end, hideable=true, reorderable=true, layout=func(array<imgui.TableCellInfo> state, int hovered)
+                if frame == 1 then
+                    state[1].enabled = false
+                    state[2].enabled = true
+                end
+            end)
+            ui.endWindow()
+            ui.render()
+            if frame == 3 then assert shown == references.length end
+        end
+    finally
+        ui.close()
+    end
+    println("Loading " + string(total) + " cartons for " + string(references.length) + " orders")
+end
