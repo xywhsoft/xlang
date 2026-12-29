@@ -14,6 +14,7 @@ from check_xrt_editor import CASES, require
 from check_xrt_examples import kit_lesson_sources
 from check_xrt_package_inputs import BINDINGS, ROOT, digest, member
 from eco_packages import XRT_BINDINGS, digest as tree_hash
+from xrt_example_outputs import catalog
 from xrt_example_guide import local_imports, walk_sources
 
 
@@ -60,7 +61,18 @@ def copy_lesson(runtime, package, directory, *, filename=None):
     return directory / entry
 
 
-def run_case(runtime, package, work, env, *, timeout=150, filename=None):
+def select_lessons(lesson):
+    if lesson is None:
+        return {package: case[0] for package, case in CASES.items()}
+    package, _, filename = lesson.partition("/")
+    require(package in CASES and filename.endswith(".xl")
+            and filename[:-3] in catalog(hosted_mqtt=True)[package], f"unknown runnable lesson: {lesson}")
+    return {package: filename}
+
+
+def run_case(runtime, package, work, env, *, timeout=150, filename=None, fixed_frames=None):
+    require(fixed_frames is None or type(fixed_frames) is int and 60 <= fixed_frames <= 2147483647,
+            "expected a frame count between 60 and 2147483647")
     work.mkdir(parents=True)
     evidence = work.resolve()
     with TemporaryDirectory(dir=evidence, prefix="task-") as scratch:
@@ -68,15 +80,17 @@ def run_case(runtime, package, work, env, *, timeout=150, filename=None):
         temp = folder / "tmp"
         temp.mkdir()
         active = dict(env, TEMP=str(temp), TMPDIR=str(temp), TMP=str(temp))
-        return run_task(runtime, package, folder, active, evidence, timeout, filename)
+        return run_task(runtime, package, folder, active, evidence, timeout, filename, fixed_frames)
 
 
-def run_task(runtime, package, work, env, evidence, timeout, filename):
+def run_task(runtime, package, work, env, evidence, timeout, filename, fixed_frames):
     entry = copy_lesson(runtime, package, work / "独立示例 25", filename=filename)
     image = evidence / "view.png"
+    # --wait-task has its own 30 s deadline. A fixed run still requires a completed task and a process timeout.
+    wait = ["--wait-task"] if fixed_frames is None else []
     args = [runtime / "xlang_ide.exe", "--hidden", "--no-session", "--settings", work / "settings.json",
-            "--session-root", work / "session", "--diagnostic-root", work / "errors", "--frames", "60",
-            "--size", "1280", "820", "--open-file", entry, "--task", "run-file", "--wait-task",
+            "--session-root", work / "session", "--diagnostic-root", work / "errors", "--frames", str(fixed_frames or 60),
+            "--size", "1280", "820", "--open-file", entry, "--task", "run-file", *wait,
             "--screenshot", image]
     result = subprocess.run(args, cwd=work, env=env, timeout=timeout, capture_output=True,
                             creationflags=subprocess.CREATE_NO_WINDOW)
@@ -84,6 +98,7 @@ def run_task(runtime, package, work, env, evidence, timeout, filename):
     (evidence / "stderr.log").write_bytes(result.stderr)
     require(result.returncode == 0, f"{package}: GUI exited with {result.returncode}, see {evidence}")
     frames = task_result(result.stdout.decode("utf8"), entry.name)
+    require(fixed_frames is None or frames == fixed_frames, f"{package}: unexpected fixed frame count")
     with image.open("rb") as stream:
         header = stream.read(24)
     require(header.startswith(b"\x89PNG\r\n\x1a\n") and header[16:24] == struct.pack(">II", 1280, 820),
@@ -92,11 +107,12 @@ def run_task(runtime, package, work, env, evidence, timeout, filename):
                 taskSha256=digest(evidence / "stdout.log"), stderrSha256=digest(evidence / "stderr.log"))
 
 
-def verify(runtime, out, *, timeout=150):
+def verify(runtime, out, *, timeout=150, lesson=None, fixed_frames=None):
     require(os.name == "nt", "this check uses the Windows GUI")
     require(set(CASES) == set(XRT_BINDINGS), "incomplete lesson list")
     require(not any(out.is_relative_to(p) for p in (runtime, ROOT / "release")),
             "keep test output outside the runtime")
+    selected = select_lessons(lesson)
     out.mkdir(parents=True)
     env = os.environ.copy()
     for name in ("XLANG_PACKAGE_PATH", "XLANG_SDK_ROOT"):
@@ -109,12 +125,14 @@ def verify(runtime, out, *, timeout=150):
 
     original = inputs()
     cases = {}
-    for package in CASES:
-        cases[package] = run_case(runtime, package, out / package, env, timeout=timeout)
+    for package, filename in selected.items():
+        cases[package] = run_case(runtime, package, out / package, env, timeout=timeout,
+                                  filename=filename, fixed_frames=fixed_frames)
         print(package, cases[package]["example"], "passed", flush=True)
     require(inputs() == original, "IDE, catalog, toolchain or packages changed during checks")
-    report = dict(inputsSha256=original, cases=cases, scope="One successful GUI run-file task per package. "
-                  "Checks the task and target. Program output is covered separately by check_xrt_sample_runs.")
+    report = dict(inputsSha256=original, cases=cases, fixedFrames=fixed_frames, waitTask=fixed_frames is None,
+                  scope="One successful GUI run-file task per selected package. Checks the task and target. "
+                        "Program output is covered separately by check_xrt_sample_runs.")
     (out / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
 
 
@@ -123,7 +141,10 @@ if __name__ == "__main__":
     parser.add_argument("--runtime", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=150, help="seconds allowed per hidden IDE task")
+    parser.add_argument("--lesson", help="check one reviewed entry, e.g. xtp/interop/ws_write.xl")
+    parser.add_argument("--fixed-frames", type=int, help="render a fixed frame count instead of using --wait-task")
     args = parser.parse_args()
     if args.timeout < 1:
         parser.error("expected a positive timeout")
-    verify(args.runtime.resolve(), args.out.resolve(), timeout=args.timeout)
+    verify(args.runtime.resolve(), args.out.resolve(), timeout=args.timeout, lesson=args.lesson,
+           fixed_frames=args.fixed_frames)

@@ -13,6 +13,7 @@
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
 | 在 Windows 上读取查询快照或判断流式错误 | [926 版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1204/trial1/xlang-xrt25-windows-x64-926.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1204/trial1/xrt25-926.html) | 25 个包全部通过联合导入，完成 27 个包内程序和 6 个下载副本的运行验证 |
+| 在 Windows IDE 中编辑范例 | [926 版使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/lessons) | [34 个 GUI 运行任务](#2026-12-30-windows-926-的-ide-预览)覆盖 25 个包。其中 2 个任务使用固定帧数复测通过 |
 | 在两个平台对照同一份源码 | [924 版试用包](#2026-12-30-windows-和-linux-的-924-版试用包) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1193/trial1/xrt25-924.html) | [专项运行](#2026-12-30-两个平台的-924-版运行验证)覆盖 25 个包。Windows 运行 52 个包内程序和 27 个下载副本，Linux 运行 31 个包内程序 |
 | 查看 Windows 完整运行记录 | [924 版](#2026-12-30-windows-924-版完整运行) | 924 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 926](#2026-12-30-windows-926-的-250-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1207/matched1/measure.html) | 总表与试用包使用同一套安装文件。250 组中 175 组冷、热逐对一致，新增 4 组快照读取均为零分配 |
@@ -10650,3 +10651,17 @@ Windows 926 版逐例复制并核对 926 个入口及其依赖。119 个程序�
 - 首次调用有 176 组逐对一致，热调用有 175 组。两段都一致的有 175 组。其余 75 组的热调用分配中位数高于手写 C，涉及 12 个包。
 - XHTTP 快照的 `hasValueAt` 和 `atInto` 分别覆盖静态和动态链接。新增 4 组在首次和热调用中都没有发生 XRT 分配和重分配。创建快照及准备缓冲区的费用另计。
 - 与 917 版相比，原有 246 组中仅 XWS-Server 的 3 组异步分发出现分配中位数变化。另一次在 925 版替换两个查询文件的预试验有 4 组异步分发与本次不同，未计入总表。共享主机上的耗时仅供参考，分配次数相同不能证明所有桥接操作零开销。
+
+## 2026-12-30 Windows 926 的 IDE 预览
+
+[打开使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/README.md) · [按位置读取查询字段](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/lessons/xhttp/examples/read_snapshot_at.xl) · [验证记录](../dev/release-materials/provenance/xrt-ide926-windows-20261230.json)
+
+预览保留 926 版命令行包的全部 2,011 个文件，另配图形 IDE、语言服务器和可编辑副本。命令目录有 16,328 条扩展声明。用命令行运行查询范例，把副本中的 `id=17` 改成 `id=28` 后，只有输出的最后一行随之改变。预览在独立目录内，未覆盖仓库的运行目录。
+
+隐藏 IDE 的 31 项检查覆盖全部 25 个包。扩至 34 项后，32 项在等待任务模式下完成。XTP 的 `ws_write.xl` 和 XWS-Group 的 `broadcast_over_loopback.xl` 在该轮退出时尚未完成构建。IDE 的 `--wait-task` 有 30 秒上限，增大外层超时不会改变这个上限。两项改为固定渲染 3,600 帧后通过，保留自动诊断再测也通过。按任务状态、目标文件、构建、运行和退出码判定，未将先前超时记为通过。4 个多文件范例另用命令行核对了实际输入、JIT 与独立程序输出。
+
+用以下命令复测单例。`$runtime` 指向这份预览的 `release/win_x64`，`$proof` 指向新的记录目录。验证工具会在每次任务结束时清理临时副本、编译文件与会话数据，留下截图、日志和检查结果。
+
+~~~powershell
+python tools/check_xrt_desktop.py --runtime $runtime --out $proof --lesson xtp/interop/ws_write.xl --fixed-frames 3600 --timeout 420
+~~~

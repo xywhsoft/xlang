@@ -1,0 +1,154 @@
+{
+  "platform": "win_x64",
+  "trial": "xrt-trial926-windows-20261230.json",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "bindingsRevision": "068b54f5c1be353920e66e6f9bfdf53c544c9e04",
+  "preview": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview",
+  "guide": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/README.md",
+  "cliFiles": 2011,
+  "files": 3325,
+  "editablePrograms": 926,
+  "supportFiles": 12,
+  "guiSha256": "72968897366062f5dec5151db8349a174dc2d652cd1a097bf9c3c0702a75f0d5",
+  "catalog": {
+    "status": "passed",
+    "catalogSha256": "18f26010f255df61394f2d2bde3e7bcfe69d162457f3942312b8cb7d69d26744",
+    "sourceIndexSha256": "d7ab2bafdaa2c24f275c817195edbdc3909e6a741e4ea5d8478772a82dd763a1",
+    "preservedNonExtensionEntries": 6188,
+    "publicPackages": 25,
+    "excludedPrivate": [],
+    "extensionEntries": 16328,
+    "addedEntries": 516,
+    "removedEntries": 312,
+    "documents": 42,
+    "availableSources": 255,
+    "extensionExporterSha256": "a0bdde322afbd31402c22d2b6a8b8c9eb7c0f72761414765a39c2c8ab6d1b169",
+    "inputsUnchanged": true
+  },
+  "exercise": {
+    "read_snapshot_at.xl": [
+      "alarm false note true",
+      "raw 0 255",
+      "id 17"
+    ],
+    "try_again.xl": [
+      "alarm false note true",
+      "raw 0 255",
+      "id 28"
+    ]
+  },
+  "tests": 70,
+  "guiBatches": {
+    "gui1": {
+      "passed": 24,
+      "failures": [
+        "extlibs/xmqtt/examples/forward_a_local_mqtt_message.xl",
+        "extlibs/xwork/examples/batch_resource.xl"
+      ]
+    },
+    "gui2": {
+      "passed": 31,
+      "failures": []
+    },
+    "gui3": {
+      "passed": 32,
+      "failures": [
+        "extlibs/xtp/examples/interop/ws_write.xl",
+        "extlibs/xws-group/examples/broadcast_over_loopback.xl"
+      ]
+    },
+    "gui4": {
+      "passed": 0,
+      "failures": [
+        "extlibs/xtp/examples/interop/ws_write.xl",
+        "extlibs/xws-group/examples/broadcast_over_loopback.xl"
+      ]
+    },
+    "gui5": {
+      "passed": 1,
+      "failures": [
+        "extlibs/xtp/examples/interop/ws_write.xl"
+      ]
+    },
+    "gui6": {
+      "passed": 1,
+      "failures": [
+        "extlibs/xtp/examples/interop/ws_write.xl"
+      ]
+    },
+    "gui7": {
+      "passed": 2,
+      "failures": []
+    }
+  },
+  "distinctSuccessfulTasks": 34,
+  "waitTaskSuccessful": 32,
+  "fixedFrames": 3600,
+  "fixedFrameTasks": [
+    "extlibs/xtp/examples/interop/ws_write.xl",
+    "extlibs/xws-group/examples/broadcast_over_loopback.xl"
+  ],
+  "crossPackageCli": [
+    "xtp/examples/interop/ws_write.xl",
+    "xws-group/examples/broadcast_over_loopback.xl",
+    "xhttp-client/examples/choose_retry_per_request.xl",
+    "xmqtt/examples/forward_a_local_mqtt_message_over_tls.xl"
+  ],
+  "scope": "Bounded hidden GUI tasks with isolated workspaces. GUI checks task state, target, and screenshot dimensions. Four multi-file CLI runs also check JIT and standalone output and source dependencies. No production install.",
+  "limitations": [
+    "First pass could not copy hosted MQTT, fixed in the lesson copier. One XWORK task reported success but the IDE exited nonzero. Both later passed in gui2 and gui3.",
+    "In gui3 two entries were still pending when the IDE exited. The IDE has a 30 s wait-task deadline. Failures in gui3 through gui6 are retained. Both entries passed with a fixed 3600 frames, first without automatic diagnostics in gui7 and again with normal diagnostics in gui8. No change to the IDE timeout.",
+    "The other 892 runnable entries were not exercised in this IDE run. Screenshots were not checked for visual fidelity."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "desk1211/ready1/manifest.json": "f2f16e871edb203b0f58a2b3fc35c94233fd7a2c2c0d52da435640fddde87a65",
+    "desk1211/ready1/catalog.json": "8cf6e85649b058e27b9d63dfb93103ca0c5f871b20dc8575a822e62b8fc5c73c",
+    "desk1211/ready1/catalog.log": "75fa32382ac5a0ccdd2c798f9a9a21d0438e68c8276cab4bcccdaa80d2ff9ae0",
+    "desk1211/ready1/exercise.json": "8593cd5791799aacb48362dc110b4fb4b33886f771bebe8ef5890a405ecd406e",
+    "desk1211/test2.log": "8c564a708bae16f287cac14149a33c21f62793280228df65387d75957f68034e",
+    "desk1211/copy1/lessons.json": "33618b6fa7a5c17acd0748f05269b31d754b3c255d85f243fe2e423ab27f9ab8",
+    "desk1211/multi1/verified.json": "61ca75780001c4e32ce481133abcedc0d9383de739820df97337aae333ba86a1",
+    "desk1211/ready1.log": "20b0c4c4cb42496406b26e6fffea74af3e4b497d95f551aa83001f1f5c706985",
+    "desk1211/multi1.log": "c22f573c0242601698c2e2ac08af0a56c4d3f34e07f8ff1441dbcd98f93247f5",
+    "desk1211/preview.py": "a525ba26cf58a4ef62bd7baf3657b40e2a0fdbff49140cebab741cdbec921a83",
+    "desk1211/multi.py": "8b9cce5b0bb665a38304f75cfa1d1299eeb08ad657fd09f8bddfd7b04136ce89",
+    "desk1211/direct.py": "197594cd5f8d11a03b97e34ae0d86a722743c84a1e284234e1fcb9b99717de99",
+    "desk1211/fixedframes.py": "ba3232aea11c45a7dcfec1d269d7e80449fbb5505342eae19b17996ba9b40850",
+    "desk1211/gui8.log": "432bb4ac4ed8bdf217b7ef19051d8807a14c5b7c1ca17b1025a45f92435fa810",
+    "desk1211/gui1/inputs.json": "d7d7c90a0112f755944cb1900d0765e3db1b9ab07546e51c80ab640a428797e4",
+    "desk1211/gui1/checks.json": "f7c194cb249daa06b1cc042247d766a87d29fcafdb3b5cc9b8693eb7c5c5a1d9",
+    "desk1211/gui1.log": "c8742a17ce8c58fd3e16066a7f7385e1cf3488ed75ac34a56da5079ae9929953",
+    "desk1211/gui1.err": "4be24cbbb8e7446c2b654eb0198272418977d6f95799cb6ca2828657cb4d71cb",
+    "desk1211/gui2/inputs.json": "49e92596eaf58d8ec4f32a4bddec527e3fb96481e0bce8b967364608da35111c",
+    "desk1211/gui2/checks.json": "77edf3a450bdfeb338df13949b8386418813dca8c4eee915ef7b50701b782177",
+    "desk1211/gui2.log": "25f0807d554629d3c32101ebb78e82cd5305d6d66922fb6c3213933a551c6036",
+    "desk1211/gui2.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "desk1211/gui3/inputs.json": "734bcdc4fe038ca285d43fa99088df707fe831de5c730db11636850ca8b532e1",
+    "desk1211/gui3/checks.json": "aa1d45ef4b365f9dfc4f8cc8e1e0ff174417d5b7b105314d865d7df8ab877672",
+    "desk1211/gui3.log": "e5331f34123d9d6abb8628e5e0ca3fa5cda51bd4100575eae1b13e38a28d91de",
+    "desk1211/gui3.err": "1f56460bcf3a1e1483a512d620d4f13f9ddc0bf22656a67d883a6ed3dc72cd54",
+    "desk1211/gui4/inputs.json": "daf9adb82b1f6131797a75a66fe36a0148fdabe58e84fcdd29391b5b9b05a2b0",
+    "desk1211/gui4/checks.json": "9a3e43cd3ba822ff9a4e60d0c61d2b3548d1b5e1a6bf7276bef7ef650fab52d6",
+    "desk1211/gui4.log": "d14db0eebdb459acda736602bba913d30545dd5d7594f5c339fcce76e3323e17",
+    "desk1211/gui4.err": "ecc4d03aee743baf29512cf0408200c84500ea86d123803af1b60517e9b05ba9",
+    "desk1211/gui5/inputs.json": "daf9adb82b1f6131797a75a66fe36a0148fdabe58e84fcdd29391b5b9b05a2b0",
+    "desk1211/gui5/checks.json": "8dcf09820f2742f2841ccd11d4db86f745174e8bbdb3e5b92177562b3f4f577d",
+    "desk1211/gui5.log": "35be45306400c0e0ed231ef385d542d9fb7a46ce2bcc1ff116d55dae62f5a8ab",
+    "desk1211/gui5.err": "68776ada6a72831b0a7c05f8d94c297f9bba6d1334c4cb26b933bb1776de87a7",
+    "desk1211/gui6/inputs.json": "daf9adb82b1f6131797a75a66fe36a0148fdabe58e84fcdd29391b5b9b05a2b0",
+    "desk1211/gui6/checks.json": "ec12cbe247e1e4c8149c4e0d3d9f6ee19fd9a8e42b23d436253b4c6551369480",
+    "desk1211/gui6.log": "1c80a5da1b758615bd66445429c5b97b76913c30bff3bdff9f86cdebcbf293f8",
+    "desk1211/gui6.err": "5aa882b0cfa2b4b263cb27c63c1a5463b2f9c1dce555b7652bca486a92816dcf",
+    "desk1211/gui7/inputs.json": "daf9adb82b1f6131797a75a66fe36a0148fdabe58e84fcdd29391b5b9b05a2b0",
+    "desk1211/gui7/checks.json": "d6c0b71882183a1b3fd48ec878b0b2d0ce17be38021a6db0fb1a5b1366027fea",
+    "desk1211/gui7.log": "04116b19b413f7fd9d3cfa6cb2271750dd94001127d0d66cd839683306800de2",
+    "desk1211/gui7.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "desk1211/gui8/xtp/report.json": "124d699864e07fa4c364efa2fd6d1427b08fc5bd797fe8aa965c632e31222a06",
+    "desk1211/gui8/xws-group/report.json": "90f2844151afede4a122d01d5794b855a376b858634b835bc39f653ea03dc00e"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_desktop.py": "68f7669933a852e65032cf58243d1ce25ee8a7b4697f0968c83afcebb470ac27",
+    "tools/test_check_xrt_desktop.py": "038537337edfa2ae7b9ca78a6c83a1f2270f1dcedf7c04660bfb85fba6313ea8"
+  }
+}

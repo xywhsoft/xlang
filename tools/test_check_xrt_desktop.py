@@ -6,12 +6,29 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from check_xrt_desktop import BINDINGS, ROOT, copy_lesson, run_case, task_result
+from check_xrt_desktop import BINDINGS, ROOT, copy_lesson, run_case, select_lessons, task_result
 
 
 class DesktopTests(unittest.TestCase):
+    def test_select_runnable_programs_excludes_helpers_and_paths(self):
+        self.assertEqual(len(select_lessons(None)), 25)
+        for key in ("xtp/interop/ws_write.xl", "xmqtt/forward_a_local_mqtt_message_over_tls.xl"):
+            name, filename = key.split("/", 1)
+            self.assertEqual(select_lessons(key), {name: filename})
+        for bad in ("xtp", "xws-client/loopback_peer.xl", "xtp/../ws_write.xl", "fake/test.xl", ""):
+            with self.subTest(key=bad), self.assertRaisesRegex(ValueError, "unknown runnable"):
+                select_lessons(bad)
+
+    def test_invalid_frame_bound_before_creating_evidence(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for value in (0, 59, True, 60.5, 2**31):
+                with self.assertRaisesRegex(ValueError, "frame count"):
+                    run_case(root, "xtp", root / "proof", {}, fixed_frames=value)
+            self.assertFalse((root / "proof").exists())
+
     def test_only_evidence_survives_each_gui_task(self):
-        for outcome in ("ok", "failed", "timeout"):
+        for outcome in ("ok", "failed", "timeout", "fixed", "short", "unfinished"):
             with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as temp:
                 root = Path(temp).resolve()
                 package = "xws-client"
@@ -19,9 +36,12 @@ class DesktopTests(unittest.TestCase):
                 work = root / "proof"
                 original = {"TEMP": "original"}
                 calls = []
+                bound = 3600 if outcome in ("fixed", "short", "unfinished") else None
 
                 def execute(args, *, cwd, env, timeout, **kwargs):
                     calls.append(cwd)
+                    self.assertEqual("--wait-task" in args, bound is None)
+                    self.assertEqual(args[args.index("--frames") + 1], str(bound or 60))
                     self.assertEqual(timeout, 240)
                     self.assertEqual(cwd.parent, work)
                     self.assertEqual({env[k] for k in ("TMP", "TMPDIR", "TEMP")}, {str(cwd / "tmp")})
@@ -36,16 +56,21 @@ class DesktopTests(unittest.TestCase):
                     log = ("Task #1: state=3 built=1 ran=1 code=0 tested=0 kind=1 \n"
                            f"Task target: {source.name}\n"
                            "xlang IDE: rendered 60 frames; windows=1; C and xlang registered\n")
+                    if bound and outcome != "short":
+                        log = log.replace("60 frames", "3600 frames")
+                    if outcome == "unfinished":
+                        log = log.replace("state=3", "state=1")
                     return subprocess.CompletedProcess(args, int(outcome == "failed"), log.encode(), b"")
 
                 with patch.object(subprocess, "CREATE_NO_WINDOW", 0, create=True), \
                         patch.object(subprocess, "run", side_effect=execute):
-                    if outcome == "ok":
-                        self.assertEqual(run_case(root, package, work, original, timeout=240)["frames"], 60)
+                    if outcome in ("ok", "fixed"):
+                        result = run_case(root, package, work, original, timeout=240, fixed_frames=bound)
+                        self.assertEqual(result["frames"], bound or 60)
                     else:
-                        error = ValueError if outcome == "failed" else subprocess.TimeoutExpired
+                        error = subprocess.TimeoutExpired if outcome == "timeout" else ValueError
                         with self.assertRaises(error):
-                            run_case(root, package, work, original, timeout=240)
+                            run_case(root, package, work, original, timeout=240, fixed_frames=bound)
                 self.assertEqual(len(calls), 1)
                 self.assertFalse(calls[0].exists())
                 expected = set() if outcome == "timeout" else {"stdout.log", "stderr.log", "view.png"}
