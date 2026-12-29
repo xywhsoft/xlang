@@ -12,7 +12,7 @@
 
 [IDE 预览使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk803/ready1/preview/README.md) · [可编辑范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk803/ready1/preview/lessons) · [IDE 验收](#2026-12-29-windows-901-第二版的-ide-预览)
 
-[下载命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/update781/xlang-xrt25-windows-x64-901-r2.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/update781/xrt25-901.html) · [归档和验收](#2026-12-29-windows-901-第二版的归档与验收)
+[下载命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/update781/xlang-xrt25-windows-x64-901-r2.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/update781/xrt25-901.html) · [归档和验收](#2026-12-29-windows-901-第二版的归档与验收) · [六包 143 个范例](#2026-12-29-windows-901-第二版六包复验)
 
 解压到新目录，打开 `xrt25-901.html`，选择“每包一例”。可以先试 XHTTP 追加查询条件，也可以在解压目录运行下面的本机转发范例。收到消息后，程序等待服务停止，再核对最终计数并输出 `forwarded sensors/room 21`。
 
@@ -9804,3 +9804,13 @@ Linux x86-64 虚拟机里的组包目录和解压目录分别运行了 41 个和
 25 个本机 HTTP、HTTPS、事件流和协议升级范例在接收前准备好一个查找标记。每次收到数据后直接在累计的字节缓冲区查找，标记被拆到两次读取中也能识别。22 个标记是固定字节，3 个按预期正文构造。23 个范例直接验证状态行前缀。事件流范例在接收完成后才转为文本。
 
 用 Windows 901 第二版 SDK 运行归档后更新的源码。25 个程序通过类型检查和 JIT，按原读取长度静态链接后各运行 4 次。另把每次读取 HTTP 响应的长度限制为 1 字节，动态链接后各运行 3 次。所有输出与预期一致。协议升级后读取回显的长度没有改变。验证结束后只保留小型报告和哈希，已删除临时构建目录。原归档未变。
+
+## 2026-12-29 Windows 901 第二版六包复验
+
+[运行与版本对照](../dev/release-materials/provenance/xrt-focus901-r2-20261229.json) · [全量验证工具](../tools/check_xrt_sample_runs.py)
+
+XHTTP-Server 51 个、XMQTT 48 个、XWS 14 个、XCRON 13 个、XACME 9 个和 XWS-Group 8 个范例全部通过 JIT 和独立运行。143 个程序逐一核对了构建输入与二进制哈希，其中 134 个核对了对应静态库，9 个使用 XACME 常驻组件。读取账户的范例使用临时测试数据。
+
+与 901 第一版相比，六包内只有本机 MQTT 转发范例的程序源码变化，仍输出 `forwarded sensors/room 21`。13 个 XCRON 范例与第一版专项记录的源码和输出一致。与 899b 版共有的 142 个程序输出相同，其中 4 个程序源码有更新。另一个程序是新增的 `xcron/reuse_callback`。
+
+这里使用第二版归档对应的源码。归档之后的 HTTP 分片接收改动另行验证。全量复验会核实这 143 份记录后再使用，统计时只计一次。

@@ -1,0 +1,59 @@
+{
+  "platform": "Windows x64",
+  "trial": "xrt-trial901-r2-20261229.json",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "7124ccfccd1ce3f4ddeee90ed4cfed816590925dc07435ec516b8b766a955217",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "expectedByPackage": {
+    "xacme": 9,
+    "xcron": 13,
+    "xhttp-server": 51,
+    "xmqtt": 48,
+    "xws": 14,
+    "xws-group": 8
+  },
+  "programs": 143,
+  "uniqueImages": 143,
+  "archiveChecks": 134,
+  "resident": 9,
+  "comparison": {
+    "from899b": {
+      "outputMatches": 142,
+      "sourceChanges": [
+        "xcron/describe_local",
+        "xcron/local_schedule",
+        "xcron/poll_scheduler",
+        "xmqtt/forward_a_local_mqtt_message"
+      ],
+      "extra": "xcron/reuse_callback"
+    },
+    "from901": {
+      "xcronMatches": 13,
+      "sourceChanges": [
+        "xmqtt/forward_a_local_mqtt_message"
+      ]
+    }
+  },
+  "scope": "Six packages in the second Windows 901 archive. All were checked before being used as resume inputs. Excludes the post-archive HTTP edits. The remaining 758 programs are not included.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/focus.py": "d1b29b1f3496425b794c6e7c52cdc0cdebefbb9afdc3ad68d824cc918fb2fb58",
+    "update781/focus1.log": "c0b57232dcc3f5f8419c1a84b50469f75fbbf7c1cf73bce6eda46bcf8ad61df9",
+    "update781/focus1/runs.log": "3fb9f9d771f015080590b0393b22f1ea67b2534aa82ad868555be4a7ddc31ec7",
+    "update781/focus1/cases/report.json": "0fd532d7698e6b9b440bc5fdd25a1d6d709f99281c63bd83d3b5b4033588d24f",
+    "update781/ntrial1/inputs.json": "e3579200a43bc20fe81951a126844a36e6484c9f866305e6778e5f6665f7b4c1",
+    "update781/src/tools/check_xrt_sample_runs.py": "2abeafb29f35aab6a87c59f85c69fb230c13915bb4c49a9ac2d197876305f25f",
+    "query692/runs1/report.json": "d6d70002342274b91c7962adf2dd2a661184633c87a9287be28fae5b16200346",
+    "query692/stage/report.json": "3beb39457195fb207e905940f3c9b463a42eb2c1c63f3da9963b80205412b759",
+    "trial746/stage/report.json": "a5eee5568966459acec0cb06173b1813ef437ac5a69d53e8d1bedbf255946e6e",
+    "trial746/targets1/report.json": "f8346cd8a95e973571e899eab53af1d8ddacce66a59b8b1fcd409c95b963f942"
+  },
+  "sourceSha256": {}
+}
