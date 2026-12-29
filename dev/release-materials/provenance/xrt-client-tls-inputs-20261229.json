@@ -1,0 +1,105 @@
+{
+  "format": "xlang-xrt25-fragmented-client-tls-1",
+  "target": "win_x64",
+  "tools": 65,
+  "tlsHelper": "1aad1866e7aeac5246d36322ba7c7f23168fec543241ebe8c01109708656f4c4",
+  "client": {
+    "package": "xhttp-client",
+    "compilerSha256": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "maxReadBytes": 1,
+    "passed": 3,
+    "cases": {
+      "keep_request_snapshot": {
+        "sourceSha256": "68ff21d9392b203315d8dbffd1e57837f3151cf6d0ad07f32af2ef5a87b1dc8d",
+        "packages": [
+          "xhttp",
+          "xhttp-client",
+          "xhttp-policy"
+        ],
+        "archives": {
+          "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+          "xhttp-client": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335",
+          "xhttp-policy": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5"
+        },
+        "binarySha256": "94aef68c77ae60a9f3941f447f4ed80452266524f172da98b22b6b2f657df0a2",
+        "inputsSha256": "26302219c70966d152636789a0d34ca86ee722756f986ce9e50256af3cde7cd2",
+        "outputSha256": "06ad906ea3615920d8cf9313b46f6580f49141154f1f32bc7d13e675c7196b32",
+        "fragmentedPeerSha256": "92e78c83bc5c67fadde3fe762aa8a7c1681979dfd1c8d556ff4b42df83996a51",
+        "originalSha256": "68ff21d9392b203315d8dbffd1e57837f3151cf6d0ad07f32af2ef5a87b1dc8d"
+      },
+      "resume_https": {
+        "sourceSha256": "a7304a5ff6a14389d342c2a3ef5b6937c696b641d9efc79ca8d4799cd20ca124",
+        "packages": [
+          "xhttp",
+          "xhttp-client",
+          "xhttp-policy"
+        ],
+        "archives": {
+          "xhttp-client": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335",
+          "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+          "xhttp-policy": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5"
+        },
+        "binarySha256": "a2bdd36057a46c3a7111b4dbb683b35e374b72eda231125bd24c326bcc4c3e14",
+        "inputsSha256": "c37215cdfb242398045ade89801e88c5b61194111c7d9dbf95afd94abd31be60",
+        "outputSha256": "346cb5ffca48b3c46c173470cd886ef33303983c8cf87ecf41ee8be2c00f86d1",
+        "tlsIdentitySha256": "1aad1866e7aeac5246d36322ba7c7f23168fec543241ebe8c01109708656f4c4",
+        "originalSha256": "4dcc2abc126377b4cc7f23b10545d0fd7241c9ffda16cf158b785dd640febb22"
+      },
+      "upgrade_tls_over_loopback": {
+        "sourceSha256": "fc4df09b8b4a2b78e25a13cf97d1721c83f14a21179f7548a6c7de2c23432a8c",
+        "packages": [
+          "xhttp",
+          "xhttp-client",
+          "xhttp-policy"
+        ],
+        "archives": {
+          "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+          "xhttp-client": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335",
+          "xhttp-policy": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5"
+        },
+        "binarySha256": "cad4ea329c51f9019b7301947ade88b199e296231589f195f8e92ea9a525df4d",
+        "inputsSha256": "fc2b63a2f071a3cc6fc3febdc491654bab5a11ac1a55c293ca839122df7316c9",
+        "outputSha256": "da0515680d282641899a191dff9cc72e6f1a9341522e5bed6a1d269e0601200a",
+        "tlsIdentitySha256": "1aad1866e7aeac5246d36322ba7c7f23168fec543241ebe8c01109708656f4c4",
+        "originalSha256": "f41bd4017bfe81324b2367fc6ba02c1ac60f61773f23907cf66456051d991822"
+      }
+    }
+  },
+  "server": {
+    "package": "xhttp-server",
+    "compilerSha256": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "maxReadBytes": 1,
+    "passed": 1,
+    "cases": {
+      "route_https_over_loopback": {
+        "sourceSha256": "a865a82d0e13dd84b02e4e22a27ad568cbaf0d5d3c7f664cbedaa1eb3cb8618e",
+        "packages": [
+          "xhttp",
+          "xhttp-server"
+        ],
+        "archives": {
+          "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+          "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+        },
+        "binarySha256": "462f6abac9a43b2c8b6c41790bedaf7fa61206c7fe251a3936872cf179d495ab",
+        "inputsSha256": "7262bc2af139d5f99567b8c8d4a5d32009697f708ff7c2a500cf34aacccf3663",
+        "outputSha256": "0aef07d849951029a6a87bf68524ec4b253b1db037e76e89e2d6caf761b202b9",
+        "originalSha256": "4b2ad736decfa33cb064a37ca7e0d17bb5913cdc20dc0094747d0b12aa050b31"
+      }
+    }
+  },
+  "scope": "HTTP receive loops with one byte per read in isolated source copies. Matched the client TLS identity against the compiler input report. Windows x64 loopback.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "fragments1068/verify.py": "cf28e0f00184177580915e7a39e579dd61dfc0db391f93548f23f1fe62c79314",
+    "fragments1068/check1.log": "87c0dc9c7d52d17c8afe20ecbd352df089aa9bad168718df01a36e84784f1547",
+    "fragments1068/check1/fragmented/report.json": "fb5b7a9c3e2294f3815af2209ce31a93875ca6956cfd731fe7227903d1d2b8a7",
+    "fragments1068/check1/server/report.json": "e09c63842a506061232262e045d9ee5e6fc37e9c289e515a00d1ec0595c162e3",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467"
+  },
+  "sourceSha256": {
+    "tools/check_xhttp_fragments.py": "162347adbbf06150218da3fa83cf4a137de50bc3a19be1619fdf093f3dc789cc",
+    "tools/test_check_xhttp_fragments.py": "f84c65eee06d17496fc82b55597a066cfdbfd137b2df82704dad65a517d3e738"
+  }
+}

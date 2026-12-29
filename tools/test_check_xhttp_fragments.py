@@ -83,6 +83,39 @@ class FragmentChecks(unittest.TestCase):
                     self.assertEqual(json.loads((out / "report.json").read_bytes())["passed"], 1)
                 self.assertTrue(compiler.is_file())
 
+    def test_cross_package_identity_must_be_a_compiler_input(self):
+        compiler = self.target.parent / "xl"
+        compiler.write_bytes(b"test compiler")
+        identity = "xhttp-server/examples/tls_lesson_identity.xl"
+        expected = digest(BINDINGS / identity)
+        examples = BINDINGS / "xhttp-client/examples"
+        names = ["resume_https", "upgrade_tls_over_loopback"]
+
+        def compile_example(xl, source, packages, folder, timeout, **kw):
+            folder.mkdir()
+            helper = (source.parent / "../.." / identity).resolve()
+            self.assertTrue(helper.is_relative_to(out.resolve()))
+            self.assertEqual(digest(helper), expected)
+            row = {"path": str(helper), "sha256": fingerprint}
+            inputs = {"files": [row] if fingerprint else []}
+            (folder / "inputs.json").write_text(json.dumps(inputs), encoding="utf8")
+            return {"sourceSha256": digest(source)}
+
+        for label, fingerprint in (("missing", ""), ("wrong", "0" * 64), ("valid", expected)):
+            out = self.target.parent / label
+            with self.subTest(label=label), patch("check_xhttp_fragments.check_program", compile_example):
+                if label == "valid":
+                    check(compiler, examples, out, names, 1, "xhttp-client")
+                    report = json.loads((out / "report.json").read_bytes())
+                    self.assertEqual(set(report["cases"]), set(names))
+                    for case in report["cases"].values():
+                        self.assertEqual(case["tlsIdentitySha256"], expected)
+                    self.assertEqual(list(out.iterdir()), [out / "report.json"])
+                else:
+                    with self.assertRaisesRegex(ValueError, "unexpected TLS lesson identity"):
+                        check(compiler, examples, out, names, 1, "xhttp-client")
+                    self.assertEqual(list(out.iterdir()), [])
+
     def test_invalid_selection_fails_before_copy(self):
         for name in ("missing", "../default_route", "observe_connection", "share_static_pool"):
             with self.subTest(name=name), self.assertRaises(ValueError):

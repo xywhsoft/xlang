@@ -16,6 +16,8 @@ from check_xrt_upgrade import check_program
 
 OUTPUTS = {"xhttp-server": SERVER, "xhttp-client": CLIENT}
 PEER = "fixtures/http_peer.xl"
+TLS_IDENTITY = "xhttp-server/examples/tls_lesson_identity.xl"
+TLS_IMPORT = f'from "../../{TLS_IDENTITY}" import '.encode()
 
 # Match only the HTTP receive loop. A protocol upgrade can have a second
 # loop for the echo payload, and observe_connection only checks for EOF.
@@ -65,8 +67,17 @@ def check(xl, examples, out, selected, timeout, package="xhttp-server"):
     out.mkdir(parents=True, exist_ok=False)
     results = {}
     with TemporaryDirectory(prefix="http-", dir=out) as scratch:
-        target = Path(scratch) / "examples"
+        target = Path(scratch) / package / "examples"
         sources = prepare(examples, target, selected, package)
+        # HTTPS clients import the server lesson identity via ../../xhttp-server.
+        # Keep that path inside the scratch tree even with an --examples override.
+        secure = {name for name in sources if TLS_IMPORT in (target / (name + ".xl")).read_bytes()}
+        if secure:
+            identity = examples.parent.parent / TLS_IDENTITY
+            copied = Path(scratch) / TLS_IDENTITY
+            copied.parent.mkdir(parents=True, exist_ok=True)
+            identity_hash = digest(identity)
+            shutil.copyfile(identity, copied)
         for name, original in sources.items():
             path = target / (name + ".xl")
             helpers = [PEER] if uses_peer(path) else []
@@ -74,6 +85,13 @@ def check(xl, examples, out, selected, timeout, package="xhttp-server"):
                 result = check_program(xl, path, xl.parent / "extlibs", Path(case) / name, timeout,
                                        stdout=OUTPUTS[package][name] + "\n", required_packages={package},
                                        helpers=helpers)
+                if name in secure:
+                    inputs = json.loads((Path(case) / name / "inputs.json").read_bytes())
+                    files = {Path(row["path"]).resolve(): row["sha256"].lower() for row in inputs["files"]}
+                    if (files.get(copied.resolve()) != identity_hash or digest(copied) != identity_hash
+                            or digest(identity) != identity_hash):
+                        raise ValueError(f"unexpected TLS lesson identity for {name}")
+                    result["tlsIdentitySha256"] = identity_hash
                 if helpers:
                     result["fragmentedPeerSha256"] = digest(target / PEER)
                 if result["sourceSha256"] != digest(path) or digest(examples / path.name) != original:
