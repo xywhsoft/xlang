@@ -1,0 +1,37 @@
+{
+  "platform": "win_x64",
+  "trial": "xrt-trial926-windows-20261230.json",
+  "archiveSha256": "da5ac695cb7dd4f47db274e08dc21d81a0c927ab731e62052190825948de9539",
+  "tests": 51,
+  "packages": 25,
+  "checks": {
+    "dynamicJit": 25,
+    "standalone": 50,
+    "sharedConsumers": 50,
+    "callsPerConsumer": 2,
+    "physicallyUnloaded": 50,
+    "distinctImages": 100
+  },
+  "unchangedFiles": 2011,
+  "scope": "Windows 926 starter per package. Temporary build per package, both variants kept only until verification completes. Reports contain input, dependency, output and binary evidence.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "delta1209/trial1/shared/report.json": "b72ff46d3d2c5b6f667ce9c7c223c08811754bce2bb7984dcb945839b6f82a6a",
+    "delta1209/trial1/standalone/report.json": "942b01a13be1c0328695057d3905ded6fe717f3919f4292823a04ae9a826634a",
+    "delta1209/trial1/summary.json": "92eefec60735b1c3b981ab4cc47777546821548a4495aecba9f622137e766101",
+    "delta1209/native.py": "afb8130c8b8fc15519e98ed43b8b3ba694e098e62287a81c5b0ec4e3dce3711c",
+    "delta1209/trial1.log": "177160d1141024dbaf04c1ed16bbd25ff653385d1a0d06a0e6e3b7335ea72080",
+    "trial1204/trial1/inputs.json": "1ee56e65cfb4c6763be65f09e8891a8627824ff3cadc388e8a59e847aa5f92e6",
+    "trial1204/trial1/report.json": "8f5786c5fa64773f291f7821934d4ad034bcdbc92ceb15458453224a37b9d872",
+    "native1205/trial2/shared/report.json": "08a7184c38190d8075bc898402605e763d4718b30db45db8b9a10095d14adb2c",
+    "native1205/trial2/standalone/report.json": "9e512b87b967e5444cf5964dab867081ef08ed74dfb1dfb3594ce63564090fad"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_native_runs.py": "179a29bb1f7491a256a567897af3d3e1131a0644c911eec23595b6cef21b1b12",
+    "tools/test_check_xrt_native_runs.py": "1acff7712da911b0b5a7e9edf55c3af94f24aa688e8feb68bdb5ca7727779785"
+  },
+  "comparedWith925": {
+    "shared": 50,
+    "standalone": 50
+  }
+}

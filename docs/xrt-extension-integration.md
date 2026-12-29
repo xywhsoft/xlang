@@ -10635,3 +10635,9 @@ Windows 926 版逐例复制并核对 926 个入口及其依赖。119 个程序�
 配套工具链核对 69 个运行时符号和 24 个原生包的 SDK，25 包联合程序通过 JIT 和独立运行。1,807 节课中选取的 57 节迁移课程全部通过，无跳过项。另通过 6 个 HTTP 应用、8 个 MQTT 和 Redis 对照以及 4 个 HTTP 系列 C 程序。
 
 本机 `release/win_x64` 的 SDK 仍与这 24 个原生包不匹配。`xl.dll` 缺少 `xl6AcmeProviderIndexV1`、`xl6ForeignNetDeferViewsV1` 和 `xl6NetRefFromBytesV1`。此前已有的 `xge_shape_ex` 要求 `_xge_native` 2.0.0、ABI 1，实际为 3.0.0、ABI 2。本次未改动这些包或安装目录。见[迁移清单及回执](../dev/release-materials/provenance/xrt-upgrade926-windows-20261230.json)。
+
+## 2026-12-30 Windows 926 版逐包链接与卸载
+
+用 926 试用包的配套编译器、头文件和运行库逐包验证。每包选一个入口，25 次动态 JIT 及 50 个静态或动态链接的独立程序全部通过。另构建 50 个共享模块，每个调用两次，全部确认模块及选用的动态依赖已卸载。
+
+100 个独立程序和共享模块的依赖清单、导入库和输出分别与 925 版对应。两轮过后 2,011 个安装文件未变，临时程序和依赖均已清理。51 项工具测试通过。这里只检查每包入口程序，未覆盖每个异步操作或异常退出路径。见[链接及卸载回执](../dev/release-materials/provenance/xrt-linkage926-windows-20261230.json)。
