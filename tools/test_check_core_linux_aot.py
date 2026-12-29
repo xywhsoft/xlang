@@ -82,7 +82,8 @@ class MathReferenceTests(unittest.TestCase):
         for newline in (b"\n", b"\r\n"):
             self.log.write_bytes(newline.join([b"boot", self.start, *self.rows, self.end, b"PASSED-2"]))
             result = math_reference(self.work)
-            self.assertEqual(result["results"]["comparisons"], 840)
+            # Include the two covariances on every row and fits/correlation where defined.
+            self.assertEqual(result["results"]["comparisons"], 1_252)
             self.assertEqual((self.work / "linux.csv").read_bytes(), b"\n".join(self.rows))
 
     def test_missing_duplicate_and_reversed_markers(self):
@@ -90,6 +91,15 @@ class MathReferenceTests(unittest.TestCase):
                       [self.end, *self.rows, self.start]):
             self.log.write_bytes(b"\n".join(lines))
             with self.assertRaises(RuntimeError):
+                math_reference(self.work)
+
+    def test_paired_statistics_are_required_even_when_a_fit_is_undefined(self):
+        for index in (0, 2):
+            # Row 0 varies, row 2 has a constant x. Neither can use the old 12-column output.
+            rows = self.rows.copy()
+            rows[index] = b",".join(rows[index].split(b",")[:12])
+            self.log.write_bytes(b"\n".join([self.start, *rows, self.end]))
+            with self.assertRaises(ValueError):
                 math_reference(self.work)
 
     def test_wrong_row_count_missing_column_or_nonfinite_result(self):

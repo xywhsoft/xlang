@@ -260,6 +260,10 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 ### 数值计算候选
 
+[pkg.math 2.1.0 的 Linux x64 验证](../dev/release-materials/provenance/core-numeric-pkg-math-paired-linux-x64-20261229.json)在隔离的 QEMU 客户机内运行 9 个 ELF 程序，从串口回收 70 组数据的 1,252 项结果并对照 Python。包含常量列、异常值和相邻大数拟合。逐一检查退出状态和标准输出。已回收编译目录及临时客户机文件。
+
+同一批输入在两端对照 Python 的最大相对误差均为 3.92×10⁻¹⁵，低于 3×10⁻¹³ 的相对误差上限。跨平台 CSV 摘要不同。单独复跑 [comparison.xl](../lib/bindings/pkg.math/test/comparison.xl)，先核对各自输出与对应平台报告的 SHA-256，再按行列比较 17 位有效数字文本。1,221 项相同，17 个截距和 14 个预测值相差至多一个浮点间隔，最大相对差约 2.17×10⁻¹⁶。该结果适用于本次样本。
+
 [pkg.math 2.1.0](../lib/bindings/pkg.math/examples/trend.xl) 增加总体和样本协方差、皮尔逊相关系数、带截距的一元最小二乘及预测。分别缩放两列偏差，修正样本均值的舍入误差。[Windows x64 验证](../dev/release-materials/provenance/core-numeric-pkg-math-paired-win-x64-20261229.json)包含 9 个入口。JIT 和独立程序各核对 70 组数据的 1,252 个数值，新增的 412 项用 Python 分数运算作参考。另测相邻大数、极小量、常量列、长度不符和非有限值。两次 ZIP 一致，临时目录已回收。
 
 [pkg.math 2.0.0 的 7 个 Linux x64 入口](../dev/release-materials/provenance/core-math-pkg-math-linux-x64-20261228.json)在隔离虚拟机中执行。回传 70 组数据的 840 个数值，逐项用 Python 的 statistics、math.fsum、hypot 和 dist 核对，相对容差 3×10⁻¹³，参考值为零时要求精确相等。运行 `python -B tools/check_core_linux_aot.py pkg.math --work E:/xlang-dev-materials/core-extlibs` 复查交叉编译和执行。`python -B tools/test_check_core_linux_aot.py` 检查串口换行、缺失或重复标记、数据截断和非有限值。
