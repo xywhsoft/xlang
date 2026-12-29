@@ -67,7 +67,13 @@ end
 
 `HttpRoute.lookup(pattern, path, capacity, visit)` 和 `routes.methods(path, capacity, visit)` 返回状态及数量。`routes.lookup(method, path, capacity, visit)` 还返回标志、注册的方法、模板和路由编号。`tag` 仅用作不透明的 `c_size` 编号，默认值为 0。它不持有语言对象。标志可区分 `XHTTP_ROUTER_HEAD_FALLBACK` 和 `XHTTP_ROUTER_ANY_METHOD`。
 
-需要关联对象时，使用 `HttpRouteTable::<T>(HttpRouter.defaults())`。登记时调用 `add(method, pattern, value)`，全部登记完成后调用 `freeze()`。`probe`、`visit`、`lookup` 的最后一个结果是 `T?`，其他结果和 `HttpRouter` 相同。`MATCH` 和 `MORE` 都能取得登记值。没有匹配项或方法不允许时返回 `null`。根据状态判断是否命中。方法枚举仍用 `methods`。
+已经知道请求方法时，用 `tryProbe(method, path)` 按路由编号预查，用 `tryVisit(method, path, capacity, read)` 读取参数。如果路径保存在 `bytes` 中，可直接使用 `tryProbeBytes` 和 `tryVisitBytes`。输入应为不带查询串的原始路径，`/books/a%2Fb` 里的参数仍是 `a%2Fb`。这些接口不返回方法名和模板副本。[按原始路径分发](examples/route_input.xl)演示了 HEAD 回退到 GET 后按需分配捕获槽的过程。
+
+- 非法路径返回 `XHTTP_ROUTER_ERROR`，数量、标志和编号均为零。非法方法、未冻结、已关闭、分配失败与访问函数抛错仍按异常处理。
+- `MORE` 时保留数量、标志和编号。只有 `MATCH` 才调用访问函数，参数视图仅在访问期间有效。
+- 运行 `tools/check_xhttp_server_bench.py --workload route_bytes` 对照手写 C 的预查和按编号分发。两组输入都在计时前准备好。
+
+需要关联对象时，使用 `HttpRouteTable::<T>(HttpRouter.defaults())`。登记时调用 `add(method, pattern, value)`，全部登记完成后调用 `freeze()`。`probe`、`visit`、`lookup` 以及以上四种 `try` 分发接口的最后一个结果是 `T?`，其他结果和 `HttpRouter` 相同。`MATCH` 和 `MORE` 都能取得登记值。没有匹配项、方法不允许或返回路径错误时，登记值为 `null`。根据状态判断是否命中。方法枚举仍用 `methods`。
 
 表在 xlang 数组中保留业务值，传给 XRT 的只有内部编号。重复注册或分配失败会撤销新增值。关闭表会释放表持有的引用，已经取出的对象仍然有效。在创建表的线程用 `finally` 关闭它。可用 `tools/check_xhttp_server_bench.py --workload values` 分别测量对象查询和带参访问，均不计入建表时间。
 

@@ -1,0 +1,116 @@
+{
+  "format": "xlang-xrt25-http-route-bytes-1",
+  "target": "win_x64",
+  "package": "xhttp-server",
+  "binding": {
+    "prior": "7346e9ae41792c7cde12ae937437c5da65a1a18bb06c5dbd495634b9cdf19076",
+    "current": "d097cee11d5e46b21eb550ce62adeb3116ff6c51caea587fdd5761833fb955cb"
+  },
+  "unchanged": [
+    "XRT",
+    "compiler",
+    "runtime",
+    "native provider archives",
+    "previous 242 paired measurements"
+  ],
+  "surface": {
+    "equivalent": 8,
+    "internal": 3,
+    "limited": 15,
+    "mapped": 115
+  },
+  "members": [
+    "HttpRouter.lookup",
+    "HttpRouter.probe",
+    "HttpRouter.visit",
+    "HttpRouteTable.lookup",
+    "HttpRouteTable.probe",
+    "HttpRouteTable.visit",
+    "HttpRouter.tryProbe",
+    "HttpRouter.tryProbeBytes",
+    "HttpRouter.tryVisit",
+    "HttpRouter.tryVisitBytes",
+    "HttpRouteTable.tryProbe",
+    "HttpRouteTable.tryProbeBytes",
+    "HttpRouteTable.tryVisit",
+    "HttpRouteTable.tryVisitBytes"
+  ],
+  "tools": 76,
+  "tests": [
+    "route_index",
+    "route_index_contract",
+    "route_index_failures",
+    "route_input",
+    "route_input_contract",
+    "route_pattern",
+    "route_values_contract"
+  ],
+  "phases": [
+    "check",
+    "JIT",
+    "static build",
+    "standalone",
+    "4 additional standalone runs per case"
+  ],
+  "archives": {
+    "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+    "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+  },
+  "compiler": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+  "reference": "61fa2db459fd9288403af0ae643c971a1c0f2c2b6a5956fb89d724dec51f5fde",
+  "workload": "route_bytes",
+  "linkage": "static",
+  "pairsEach": 9,
+  "warmBatch": 128,
+  "warmMedianMicroseconds": {
+    "probe-bytes": {
+      "c": 0.15,
+      "xlang": 0.69141
+    },
+    "visit-bytes": {
+      "c": 0.26562,
+      "xlang": 2.74453
+    }
+  },
+  "observedXrtAllocationsAndReallocations": "0 in every raw cold and warm counter for both implementations",
+  "limits": "High concurrent load. Timing differs from native C. No claim for other memory mechanisms or Linux. The Windows 908 kit predates this package update.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "route1009/test.py": "649f90b5e61599e76db28eb30de4fbf08d6f8bc2d7768e99acdf051f7298ae92",
+    "route1009/assess.py": "59ca9877dce94dfe059cb4ff3f202144197e9cb995e601910dd93bd09d4a8189",
+    "route1009/check.py": "e2be45d605cc877ffdf081195ce4edeff935d86c533e76f2f1438f3443fabca7",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "pass25e-514/pinned.json": "b4a515ded8e4e80501999b186311e3eeda05b2ffc3e0f3286d3b792c967db82e",
+    "route1009/verify2/route_index.json": "9b9eaa2396d11234b9438384d24cac0005112ed323b1660f371aa54547612350",
+    "route1009/verify2/route_index_contract.json": "ef70b387e17a1f674a8acc088bb8ee93ef5e01731ed133c01a600f32c8401033",
+    "route1009/verify2/route_index_failures.json": "7ffe740fd4258ec814543abeb7271590c0cc0e6c8373421cc2f8ab3af5d53522",
+    "route1009/verify2/route_input.json": "42a8443e392177e08a335b72058f97e24560fd406588f31067b4c0813a1708ab",
+    "route1009/verify2/route_input_contract.json": "fa513769883aa793a684be26fa392f91328dfc2fa129daec59f7b2d4a37024d8",
+    "route1009/verify2/route_pattern.json": "6ad3f45e523495831f81b656a73d3d851184b7e28c72e5e8585b7763a7f6a3df",
+    "route1009/verify2/route_values_contract.json": "5a9bd9b3704ddc0d3ad004bd2bfd0790b19c75bd572070ed3d9dc94c343d9ed1",
+    "route1009/verify2.log": "f21ea2e274d48c5a1544c9dfb895851a4d80b03d28aaafa9cbe14a06501483f9",
+    "route1009/audit2/binding.json": "8d74a720fcf41b5f2380e83a79eadb067174635ccfb090a157d8f429364d7b53",
+    "route1009/audit2/headers.json": "925c4ec9ef2904c1b3c77aa45e522d73e6c4018b9478967b4231e3ca2e2701a4",
+    "route1009/audit2/surface.json": "d84f1e657b657fb7f5e0fa2ed2998bd354bc4a8bdd572dde95041ba11fd22660",
+    "route1009/audit2/unit.log": "3f23506a6964312043cbe93bb41e1bf649f11828867792edfe6ae7c10d56aea4",
+    "route1009/audit2.log": "1679fabd9b40e1b4b5b6b54a176f79abbda36085d167d8c02b312825c2c24ba0",
+    "route1009/bench1/probe-bytes-report.json": "ceeff6624a53e5ec605ddb7afb88646ffd98d63d571086982c306edc470cc00e",
+    "route1009/bench1/probe-bytes-samples.jsonl": "6c6787dfc88580c0d336b6093c94002e74fe0af112b6d4e86ed8424789132641",
+    "route1009/bench1/visit-bytes-report.json": "61b937a3dc36bb2dcc4a2b6b6078282b168e04c15f9b891d09370088f99ae97c",
+    "route1009/bench1/visit-bytes-samples.jsonl": "03af5e808e97336a5b387515e73d26c91ef081d401df3a6c866959761d61f26e",
+    "route1009/bench1.log": "ee8b83e798e2871fc657946d82dc362781abadd49a5254298c15f2327de274e6"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/include/xlang_http_service.h": "71e764950f1e735527e8bafb4cfa382cbda7474be3402687c3afd773a7623536",
+    "lib/bindings/xhttp-server/src/server.xl": "0acc0dfc92a35dbf4e476ae4e106c75cf4b9e22c95151f6f6a8705db7e00fa9f",
+    "lib/bindings/xhttp-server/examples/route_input.xl": "5a2a33edf27279e068df19bd5dc0f6f8263ae6a538b61f0d44102829bc77f89b",
+    "lib/bindings/xhttp-server/test/route_input_contract.xl": "998856c3b8e00d49a72f194c045bc34802480e4b6bc62df08b15d76424e7aa23",
+    "lib/bindings/xhttp-server/README.md": "7fe7032a63792c20166d6343aa4b85c1bae8382395e86ee78bf77776ab4a3ffa",
+    "lib/bindings/xhttp-server/bench/index_workload.xl": "c6c9be9c9d90573eae9003b81fa351e8714913a223df5514e0468dd1aa5a0e15",
+    "tools/check_xhttp_server_surface.py": "f7652a49078ec1ce64aa56e07207639dc90ae1d7aa2902002b4cb05c83d1f174",
+    "tools/test_check_xhttp_server_surface.py": "c3004e70003bb807c470b22b4aaef22c7818a1de4fc6928ddcf74599f68a5b44",
+    "tools/check_xhttp_server_bench.py": "3c1fb4fa6003bd2a6d70573060feb4b7b3f86f21f3587f61d5e11f1dd8aaa959",
+    "dev/extlibs/portable.lock.json": "a6c777d6f67b07ac5b90f8727b67b8d42e666efd9d7deb2d1c6efd591101a73f"
+  }
+}

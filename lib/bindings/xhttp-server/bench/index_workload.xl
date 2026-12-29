@@ -16,6 +16,8 @@ const int COMPARE_METHODS = 12
 const int NAMED = 13
 const int NESTED = 14
 const int COPIED = 15
+const int PROBE_BYTES = 16
+const int VISIT_BYTES = 17
 
 extern "IndexHeap" struct Heap @header("index_reference.h")
     uint64 Allocations
@@ -63,9 +65,9 @@ func nativeBatch(int task, point index, c_int n)
         assert cMiss(index, n)
     elseif task == LOOKUP then
         assert cLookup(index, n)
-    elseif task == PROBE then
+    elseif task == PROBE or task == PROBE_BYTES then
         assert cProbe(index, n)
-    elseif task == DISPATCH or task == NAMED or task == NESTED or task == COPIED then
+    elseif task == DISPATCH or task == NAMED or task == NESTED or task == COPIED or task == VISIT_BYTES then
         assert cDispatch(index, n)
     elseif task == CAPTURE or task == MATCHES or task == VISIT then
         assert cCapture(index, n)
@@ -90,7 +92,7 @@ func copyId(http.HttpRouteParams params)
     assert (params.value("id") ?? b"") == b"42"
 end
 
-func languageBatch(string getMethod, string headMethod, string routePattern, string path, string missing,
+func languageBatch(string getMethod, string headMethod, string routePattern, string path, string missing, bytes rawPath,
                    http.HttpRouteVisitor readId, http.HttpMethodsVisitor readMethods,
                    int task, http.HttpRouter? index, int n)
     if task == LIFECYCLE then
@@ -129,6 +131,12 @@ func languageBatch(string getMethod, string headMethod, string routePattern, str
             if pattern == null then throw RuntimeError "missing template" end
             assert method == getMethod and pattern == routePattern
         end
+    elseif task == PROBE_BYTES then
+        for i in range(n)
+            auto s, count, flags, tag = index.tryProbeBytes(headMethod, rawPath)
+            assert s == http.XHTTP_ROUTER_MORE and count == c_size(1)
+            assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK and tag == c_size(10)
+        end
     elseif task == PROBE then
         for i in range(n)
             auto s, count, flags, tag = index.probe(headMethod, path)
@@ -138,6 +146,12 @@ func languageBatch(string getMethod, string headMethod, string routePattern, str
     elseif task == DISPATCH then
         for i in range(n)
             auto s, count, flags, tag = index.visit(headMethod, path, c_size(1), readId)
+            assert s == http.XHTTP_ROUTER_MATCH and count == c_size(1)
+            assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK and tag == c_size(10)
+        end
+    elseif task == VISIT_BYTES then
+        for i in range(n)
+            auto s, count, flags, tag = index.tryVisitBytes(headMethod, rawPath, c_size(1), matchId)
             assert s == http.XHTTP_ROUTER_MATCH and count == c_size(1)
             assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK and tag == c_size(10)
         end
@@ -182,7 +196,7 @@ func languageBatch(string getMethod, string headMethod, string routePattern, str
     end
 end
 
-func measure(string getMethod, string headMethod, string routePattern, string path, string missing,
+func measure(string getMethod, string headMethod, string routePattern, string path, string missing, bytes rawPath,
                    http.HttpRouteVisitor readId, http.HttpMethodsVisitor readMethods,
                    int task, bool native, point raw, http.HttpRouter? index, int n)
     auto before = heap()
@@ -190,7 +204,7 @@ func measure(string getMethod, string headMethod, string routePattern, string pa
     if native then
         nativeBatch(task, raw, c_int(n))
     else
-        languageBatch(getMethod, headMethod, routePattern, path, missing, readId, readMethods, task, index, n)
+        languageBatch(getMethod, headMethod, routePattern, path, missing, rawPath, readId, readMethods, task, index, n)
     end
     c_double elapsed = now() - start
     auto after = heap()
@@ -207,6 +221,8 @@ func selectTask(string name) as int
     if name == "matches" then return MATCHES end
     if name == "visit" then return VISIT end
     if name == "dispatch" then return DISPATCH end
+    if name == "probe-bytes" then return PROBE_BYTES end
+    if name == "visit-bytes" then return VISIT_BYTES end
     if name == "named" then return NAMED end
     if name == "nested" then return NESTED end
     if name == "copied" then return COPIED end
@@ -229,6 +245,7 @@ func main(...) as int
     string routePattern = "/books/{id}"
     string missing = "/gone"
     string path = "/books/42"
+    bytes rawPath = b"/books/42"
     if task == INVALID then path = "/books/%ZZ" end
     string name = "id"
     bytes id = b"42"
@@ -270,8 +287,8 @@ func main(...) as int
                 index = create(getMethod, routePattern)
             end
         end
-        measure(getMethod, headMethod, routePattern, path, missing, readId, readMethods, task, native, raw, index, 1)
-        measure(getMethod, headMethod, routePattern, path, missing, readId, readMethods, task, native, raw, index, n)
+        measure(getMethod, headMethod, routePattern, path, missing, rawPath, readId, readMethods, task, native, raw, index, 1)
+        measure(getMethod, headMethod, routePattern, path, missing, rawPath, readId, readMethods, task, native, raw, index, n)
     finally
         if raw != null then cClose(raw) end
         if index != null then index.close() end

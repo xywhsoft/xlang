@@ -135,7 +135,10 @@ MAPPED = {
                       "HttpRouteMethods.at HttpRouteMethods.matches HttpRouteTable.methods "
                       "HttpRouteTable.tryMethods HttpRouteTable.tryMethodsBytes"),
     "RouterMatch": ("HttpRouter.lookup HttpRouter.probe HttpRouter.visit "
-                    "HttpRouteTable.lookup HttpRouteTable.probe HttpRouteTable.visit",
+                    "HttpRouteTable.lookup HttpRouteTable.probe HttpRouteTable.visit"
+                    " HttpRouter.tryProbe HttpRouter.tryProbeBytes HttpRouter.tryVisit HttpRouter.tryVisitBytes "
+                    "HttpRouteTable.tryProbe HttpRouteTable.tryProbeBytes "
+                    "HttpRouteTable.tryVisit HttpRouteTable.tryVisitBytes",
                     "Return a tag or a table-owned value. MORE preserves the route, flags and capture count."),
     "RouterFreeze": "HttpRouter.freeze",
     "RouterFrozen": "HttpRouter.frozen",

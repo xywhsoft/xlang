@@ -434,6 +434,42 @@ static inline int xl6HttpTryRouteBytes(xstrview pattern, xbytesview path, size_t
     return xl6HttpTryRoute(pattern, raw, capacity, visit, user, status, count);
 }
 
+/* A try operation handles malformed paths only. A bad method or router
+ * state, a failed allocation and a visitor error keep their usual meaning. */
+static inline int xl6HttpTryProbe(const xhttprouter* router, xstrview method, xstrview path,
+    int* status, size_t* count, uint32* flags, size_t* tag)
+{
+    *count = *tag = 0;
+    *flags = 0;
+    int result = xl6HttpRouterProbe(router, method, path, status, count, flags, tag);
+    return xl6HttpInputStatus(result, *status, XHTTP_ROUTER_ERROR);
+}
+
+static inline int xl6HttpTryProbeBytes(const xhttprouter* router, xstrview method, xbytesview path,
+    int* status, size_t* count, uint32* flags, size_t* tag)
+{
+    xstrview raw = {(const char*)path.Data, path.Size};
+    return xl6HttpTryProbe(router, method, raw, status, count, flags, tag);
+}
+
+static inline int xl6HttpTryVisit(const xhttprouter* router, xstrview method,
+    xstrview path, size_t capacity, XL6HttpRouteVisitor visit, void* user,
+    int* status, size_t* count, uint32* flags, size_t* tag)
+{
+    *status = XHTTP_ROUTER_ERROR;
+    int result = xl6HttpRouterVisit(router, method, path, capacity, visit, user,
+        status, count, flags, tag);
+    return xl6HttpInputStatus(result, *status, XHTTP_ROUTER_ERROR);
+}
+
+static inline int xl6HttpTryVisitBytes(const xhttprouter* router, xstrview method,
+    xbytesview path, size_t capacity, XL6HttpRouteVisitor visit, void* user,
+    int* status, size_t* count, uint32* flags, size_t* tag)
+{
+    xstrview raw = {(const char*)path.Data, path.Size};
+    return xl6HttpTryVisit(router, method, raw, capacity, visit, user, status, count, flags, tag);
+}
+
 static inline int xl6HttpTryMethods(const xhttprouter* router, xstrview path, size_t capacity,
     XL6HttpMethodsVisitor visit, void* user, int* status, size_t* count)
 {

@@ -19,8 +19,21 @@ func main(...) as int
 
     auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
     try
-        routes.add("GET", pattern)
+        routes.add("GET", pattern, c_size(7))
         routes.freeze()
+        // 请求已选定方法时，用路由编号分发。探测不复制已登记的模板。
+        bytes path = b"/books/a%2Fb"
+        auto bad, n, flags, tag = routes.tryProbeBytes("GET", b"/books/%ZZ")
+        assert bad == http.XHTTP_ROUTER_ERROR and n == 0 and tag == 0
+        auto found, needed, options, book = routes.tryProbeBytes("HEAD", path)
+        assert found == http.XHTTP_ROUTER_MORE and needed == 1 and book == 7
+        assert options == http.XHTTP_ROUTER_HEAD_FALLBACK
+        auto ok, got, mode, route = routes.tryVisitBytes("HEAD", path, needed,
+            func(http.HttpRouteParams params)
+                assert params.matches("id", "a%2Fb")
+            end)
+        assert ok == http.XHTTP_ROUTER_MATCH and got == needed and route == book
+
         auto result, total = routes.tryMethodsBytes(b"/books/42", c_size(2),
             func(http.HttpRouteMethods methods)
                 // GET 路由同时允许 HEAD，不用复制方法名称就能比较。

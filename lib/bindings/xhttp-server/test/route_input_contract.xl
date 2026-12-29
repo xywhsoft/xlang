@@ -60,15 +60,21 @@ end
 func allocation(http.HttpRouter routes)
     string pattern = "/files/{id}"
     string path = "/files/42"
-    for attempt in range(2)
+    bytes raw = b"/files/42"
+    string method = "GET"
+    for attempt in range(4)
         bool rejected = false
         bool triggered = false
         assert failAfter(uint64(0))
         try
             if attempt == 0 then
                 http.HttpRoute.tryLookup(pattern, path, c_size(9))
-            else
+            elseif attempt == 1 then
                 routes.tryMethods(path, c_size(9))
+            elseif attempt == 2 then
+                routes.tryVisit(method, path, c_size(9), unexpected)
+            else
+                routes.tryVisitBytes(method, raw, c_size(9), unexpected)
             end
         catch Error
             rejected = true
@@ -129,11 +135,68 @@ func namedVisits(http.HttpRouter routes)
     end
 end
 
+func checkId(http.HttpRouteParams params)
+    assert params.matches("id", "42")
+end
+
+func indexed(http.HttpRouter routes)
+    auto bad, n, f, id = routes.tryProbe("GET", "files/42")
+    assert bad == http.XHTTP_ROUTER_ERROR and n == 0 and f == 0 and id == 0
+    auto raw, a, b, c = routes.tryProbeBytes("GET", b"/files/42\x00/x")
+    assert raw == http.XHTTP_ROUTER_ERROR and a == 0 and b == 0 and c == 0
+    auto invalid, p, q, r = routes.tryVisitBytes("GET", b"/files/\xFF", c_size(1), unexpected)
+    assert invalid == http.XHTTP_ROUTER_ERROR and p == 0 and q == 0 and r == 0
+    auto broken, d, e, g = routes.tryVisit("GET", "/files/%ZZ", c_size(1), unexpected)
+    assert broken == http.XHTTP_ROUTER_ERROR and d == 0 and e == 0 and g == 0
+    auto miss, count, flags, tag = routes.tryVisitBytes("GET", b"/missing", c_size(1), unexpected)
+    assert miss == http.XHTTP_ROUTER_NOT_FOUND and count == 0 and flags == 0 and tag == 0
+    auto denied, size, options, key = routes.tryProbeBytes("POST", b"/files/42")
+    assert denied == http.XHTTP_ROUTER_METHOD_NOT_ALLOWED and size == 0 and options == 0 and key == 0
+    auto found, needed, mode, value = routes.tryProbe("HEAD", "/files/42")
+    assert found == http.XHTTP_ROUTER_MORE and needed == 1 and value == 17
+    assert mode == http.XHTTP_ROUTER_HEAD_FALLBACK
+    auto short, required, head, slot = routes.tryVisitBytes("HEAD", b"/files/42", c_size(0), unexpected)
+    assert short == found and required == needed and head == mode and slot == value
+    auto ok, total, fallback, book = routes.tryVisit("HEAD", "/files/42", c_size(9), checkId)
+    assert ok == http.XHTTP_ROUTER_MATCH and total == needed and fallback == mode and book == value
+
+    int errors = 0
+    try
+        routes.tryProbeBytes("bad method", b"/files/42")
+    catch Error
+        errors += 1
+    end
+    try
+        routes.tryVisit("", "/files/42", needed, unexpected)
+    catch Error
+        errors += 1
+    end
+    try
+        routes.tryVisitBytes("GET", b"/files/42", c_size(9), readCapture)
+    catch RuntimeError failure
+        assert failure.message == "outer visitor"
+        errors += 1
+    end
+    assert errors == 3
+end
+
 func methods()
     auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
     auto saved = Saved()
     try
-        routes.add("GET", "/files/{id}")
+        routes.add("GET", "/files/{id}", c_size(17))
+        int errors = 0
+        try
+            routes.tryProbe("GET", "/files/%")
+        catch Error
+            errors += 1
+        end
+        try
+            routes.tryVisitBytes("GET", b"/files/42", c_size(1), unexpected)
+        catch Error
+            errors += 1
+        end
+        assert errors == 2
         bool rejected = false
         try
             routes.tryMethods("/files/42")
@@ -144,6 +207,7 @@ func methods()
         routes.freeze()
         allocation(routes)
         namedVisits(routes)
+        indexed(routes)
         auto bad, empty = routes.tryMethods("/files/42?test", c_size(2), noMethods)
         assert bad == http.XHTTP_ROUTER_ERROR and empty == 0
         auto invalid, zero = routes.tryMethodsBytes(b"/files/%", c_size(2), noMethods)
@@ -185,7 +249,14 @@ func typed()
     auto table = http.HttpRouteTable::<int>(http.HttpRouter.defaults())
     try
         table.add("POST", "/orders", 7)
+        table.add("GET", "/books/{id}", 42)
         table.freeze()
+        auto found, size, flags, record = table.tryProbeBytes("POST", b"/orders")
+        assert found == http.XHTTP_ROUTER_MATCH and size == 0 and (record ?? 0) == 7
+        auto invalid, need, options, missing = table.tryProbe("GET", "/books/%")
+        assert invalid == http.XHTTP_ROUTER_ERROR and missing == null
+        auto denied, none, mode, empty = table.tryVisit("POST", "/books/42", c_size(1), unexpected)
+        assert denied == http.XHTTP_ROUTER_METHOD_NOT_ALLOWED and empty == null
         auto bad, n = table.tryMethodsBytes(b"/orders\x00")
         assert bad == http.XHTTP_ROUTER_ERROR and n == 0
         auto status, count = table.tryMethods("/orders", c_size(1),
@@ -193,6 +264,29 @@ func typed()
                 assert list.matches(0, "POST")
             end)
         assert status == http.XHTTP_ROUTER_MATCH and count == 1
+        auto saved = Saved()
+        auto ok, got, head, value = table.tryVisitBytes("HEAD", b"/books/42", c_size(1),
+            func(http.HttpRouteParams params)
+                table.close()
+                assert params.matches("id", "42")
+                saved.params = params
+            end)
+        assert ok == http.XHTTP_ROUTER_MATCH and got == 1 and (value ?? 0) == 42
+        assert head == http.XHTTP_ROUTER_HEAD_FALLBACK
+        auto params = saved.params
+        if params == null then throw RuntimeError "no captures" end
+        int errors = 0
+        try
+            params.matches("id", "42")
+        catch Error
+            errors += 1
+        end
+        try
+            table.tryProbeBytes("POST", b"/orders")
+        catch Error
+            errors += 1
+        end
+        assert errors == 2
     finally
         table.close()
     end

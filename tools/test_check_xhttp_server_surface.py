@@ -49,7 +49,7 @@ class ServiceSurfaceTests(unittest.TestCase):
         rows = language_functions(self.names, self.sources, self.implementation)
         self.assertIn("HttpRouteTable.add", rows["xrtHttpRouterAdd"]["members"])
         self.assertEqual(rows["xrtHttpRouterMatch"]["status"], "mapped")
-        self.assertEqual(rows["xrtHttpRouterMatch"]["members"][3:],
+        self.assertEqual(rows["xrtHttpRouterMatch"]["members"][3:6],
                          ["HttpRouteTable.lookup", "HttpRouteTable.probe", "HttpRouteTable.visit"])
         name = "src/server.xl"
         self.sources[name] = self.sources[name].replace("func add(string method, string pattern, T value)",
@@ -61,7 +61,10 @@ class ServiceSurfaceTests(unittest.TestCase):
         rows = language_functions(self.names, self.sources, self.implementation)
         for name in ("xrtHttpRouteMatch", "xrtHttpRouterMethods"):
             self.assertEqual(rows[name]["status"], "mapped")
-        for member in ("HttpRoute.tryLookup", "HttpRoute.tryLookupBytes", "HttpRouter.tryMethods",
+        tried = [f"{owner}.{method}" for owner in ("HttpRouter", "HttpRouteTable")
+                 for method in ("tryProbe", "tryProbeBytes", "tryVisit", "tryVisitBytes")]
+        self.assertEqual(rows["xrtHttpRouterMatch"]["members"][6:], tried)
+        for member in (*tried, "HttpRoute.tryLookup", "HttpRoute.tryLookupBytes", "HttpRouter.tryMethods",
                        "HttpRouteTable.tryMethodsBytes", "HttpRouteMethods.matches"):
             with self.subTest(member=member):
                 source = self.sources.copy()
