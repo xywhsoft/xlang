@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 MongoDB 同层字段成组追加
+
+[MongoDB 2.63.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-staged-fields-20261228.json)覆盖 221 个主程序，含 65 个范例。静态检查、JIT 和独立 AOT 均通过。[冷链复检](../lib/bindings/mongodb/examples/inspection_fields.xl)丢弃第一次不合格的检查记录，复检通过后写入温度和重试次数。
+
+原生测试在两个优化级别交替写入短字段和 8 KiB 的数据，验证回调取消、异常后的字节保留和重复字段顺序。1,121 个 SDK 名称中，881 个有直接声明或原生导入，61 个有编译确认的内联路径，179 个待复核。Linux 新版仍待运行。
+
+[第 161 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-161.json)完成两轮静态检查，共 489 个范例。15 个库的 302 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,432 项，含 481 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 160 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 YAML 标量完整匹配
 
 [YAML 2.68.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-scan-exact-20261228.json)覆盖 208 个主程序，含 69 个范例。静态检查、JIT 和独立 AOT 均通过，另有 4 项绑定、常量和原生检查。[托盘称重](../lib/bindings/yaml/examples/pallet_weights.xl)验收两条共 100 公斤的记录，另有三条需要复核。
