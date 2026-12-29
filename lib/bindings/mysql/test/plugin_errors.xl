@@ -1,0 +1,41 @@
+import mysql
+
+func bad(string name, int kind, string directory="")
+    bool rejected = false
+    try
+        mysql.findClientPlugin(name, kind, directory)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    int kind = mysql.MARIADB_CLIENT_PVIO_PLUGIN
+    bad("", kind)
+    bad("x\0y", kind)
+    bad("pvio_socket.dll", kind)
+    bad("../missing", kind)
+    bad("a\\b", kind)
+    bad("name:part", kind)
+    bad("pvio_socket", 0)
+    bad("pvio_socket", 4294967397)
+    bad("pvio_socket", kind, "relative")
+    string longName = "plugin"
+    while string.byteLen(longName) < 256
+        longName = longName + longName
+    end
+    bad(longName, kind)
+    bool rejected = false
+    try
+        mysql.loadClientPlugin("pvio_socket", kind, "")
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    auto missing = mysql.findClientPlugin("xlang_absent_client_test_241", kind)
+    assert missing.plugin == null and missing.errorCode != 0
+    assert missing.message != "" and missing.sqlState != ""
+    assert mysql.findClientPlugin("pvio_socket", kind).plugin != null
+    println("MySQL client plugin name, type and directory guards ok")
+end

@@ -64,13 +64,32 @@ def dynamic_exports(exports, windows):
     return {'supported': windows, 'exports': sorted(present)}
 
 
+PLUGIN_KINDS = {
+    'MYSQL_CLIENT_AUTHENTICATION_PLUGIN', 'MARIADB_CLIENT_REMOTEIO_PLUGIN',
+    'MARIADB_CLIENT_PVIO_PLUGIN', 'MARIADB_CLIENT_TRACE_PLUGIN',
+    'MARIADB_CLIENT_CONNECTION_PLUGIN', 'MARIADB_CLIENT_COMPRESSION_PLUGIN',
+}
+
+
+def plugin_constants(header, constants):
+    # The Debian development package omits private dependencies of client_plugin.h.
+    # Match its numeric definitions directly on both platforms.
+    found = {}
+    for name in sorted(PLUGIN_KINDS):
+        values = re.findall(r'^[ \t]*#define[ \t]+' + name + r'[ \t]+(\d+)[ \t]*(?:/\*.*?\*/)?[ \t]*$', header, re.M)
+        if len(values) != 1 or constants.get(name) != values[0]:
+            raise ValueError(f'Unexpected client plugin constant {name}')
+        found[name] = int(values[0])
+    return found
+
+
 def check(sdk, includes, compiler, target, catalog):
     """Use the SDK's own typedefs and calling convention. No server connection is required."""
     source = '\n'.join(p.read_text(encoding='utf-8') for p in sorted((MYSQL / 'src').glob('*.xl')))
     bridge = '\n'.join((MYSQL / 'native' / file).read_text(encoding='utf-8')
                        for file in ('mysql_binding.c', 'mysql_statement.inc', 'mysql_bulk.inc', 'mysql_results.inc',
                                     'mysql_async.inc', 'mysql_async_statement.inc', 'mysql_charset.inc',
-                                    'mysql_local_input.inc', 'mysql_attributes.inc'))
+                                    'mysql_local_input.inc', 'mysql_attributes.inc', 'mysql_plugins.inc'))
     options = [value for path in includes for value in ('-I', str(path))]
     if target:
         options.append(f'--target={target}')
@@ -88,6 +107,11 @@ def check(sdk, includes, compiler, target, catalog):
                 'const char *, unsigned int, void *, const char *, const char *, const char *, '
                 'const char *, const char *)')
     bridge_signatures = {
+        'xl_mysql_plugin_open': 'void *(*)(const char *, int, const char *, int, const char *)',
+        'xl_mysql_plugin_close': 'void (*)(void *)',
+        'xl_mysql_plugin_status': 'int (*)(void *)',
+        'xl_mysql_plugin_number': 'unsigned int (*)(void *, int)',
+        'xl_mysql_plugin_text': 'const char *(*)(void *, int)',
         'xl_mysql_local_file_policy': 'int (*)(void *, int)',
         'xl_mysql_local_chunk': 'int (*)(void *, const char *, size_t)',
         'xl_mysql_load_local_stream': ('void *(*)(void *, const char *, size_t, const char *, '
@@ -162,7 +186,11 @@ def check(sdk, includes, compiler, target, catalog):
     for name, signature in REPLICATION_OPTIONS.items():
         lines.append(f'_Static_assert(__builtin_types_compatible_p(__typeof__(&{name}), '
                      f'{signature}), "{name}");')
+    plugin_header = sdk / 'mysql/client_plugin.h'
+    kinds = plugin_constants(plugin_header.read_text(encoding='utf-8'), constants)
     for name, value in constants.items():
+        if name in kinds:
+            continue
         if name in DYNAMIC_TYPES:
             lines.extend(['#ifdef _WIN32',
                           f'_Static_assert({DYNAMIC_TYPES[name]} == {value}, "{name}");', '#endif'])
@@ -180,6 +208,8 @@ def check(sdk, includes, compiler, target, catalog):
     if 'mysql_library_init' in calls:
         calls.remove('mysql_library_init')
         calls.add('mysql_server_init')
+    if not {'mysql_client_find_plugin', 'mysql_load_plugin', 'mysql_load_plugin_v'} <= calls:
+        raise ValueError('Missing a client plugin lookup or loader')
     unknown = calls - functions.keys()
     if unknown:
         raise ValueError(f'Unrecognized native calls: {sorted(unknown)}')
@@ -192,6 +222,8 @@ def check(sdk, includes, compiler, target, catalog):
         'direct_signatures_checked': {name: functions[name] for name in sorted(checked)},
         'constants_checked': len(constants) - len(unavailable) - len(DYNAMIC_TYPES),
         'replication_signatures_checked': REPLICATION_OPTIONS,
+        'client_plugin_constants': kinds,
+        'client_plugin_header_sha256': hashlib.sha256(plugin_header.read_bytes()).hexdigest(),
         'dynamic_constants_windows_only': DYNAMIC_TYPES,
         'constants_absent_in_sdk': unavailable,
         'native_references': sorted(calls),

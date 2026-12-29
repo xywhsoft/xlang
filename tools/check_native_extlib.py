@@ -1048,6 +1048,11 @@ def main():
                 cases.update({'test/binlog_stream.xl': 'MySQL live binlog changes, XID and EOF ok',
                               'test/binlog_fault.xl': 'MySQL binlog server error and early close ok',
                               'examples/watch_commits.xl': 'Order log contains commits'})
+        if 'test/plugin_info.xl' in metadata['coverage']['tests']:
+            cases.update({'test/plugin_info.xl': 'MySQL client plugin snapshots ok',
+                          'test/plugin_errors.xl': 'MySQL client plugin name, type and directory guards ok',
+                          'test/plugin_load.xl': 'MySQL client plugin duplicate load and retry ok',
+                          'examples/socket_driver.xl': 'Shipping terminal socket driver pvio_socket 1.0.0'})
         if 'test/binlog_file.xl' in metadata['coverage']['tests']:
             cases.update({'test/binlog_file.xl': 'MySQL archive file and memory events agree',
                           'test/binlog_file_errors.xl': 'MySQL archive bounds, checksums and retry offsets ok',

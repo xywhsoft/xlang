@@ -3,6 +3,17 @@
 Windows 使用 MariaDB Connector/C 3.4.11。Linux 使用候选环境中的 3.4.9 头文件与同版 ELF 库。
 两端均做了签名编译和符号核对。本文没有将交叉编译计入 Linux 运行验收。
 
+## 客户端插件
+
+2.41.0 的[套接字驱动检查](../lib/bindings/mysql/examples/socket_driver.xl)读取内置插件的元数据。
+`findClientPlugin` 对应 `mysql_client_find_plugin`，未注册时允许驱动从指定目录加载。
+`loadClientPlugin` 的无参数形式调用 `mysql_load_plugin`，单个文本参数形式通过
+`mysql_load_plugin_v` 传入。临时客户端关闭前复制结果和错误信息。
+
+[独立验收工具](../tools/check_mysql_plugins.py)在临时目录构建两个跟踪插件，分别验证零参数和一个文本参数。
+测试包含错误类型、初始化失败、修正参数后重试、重复加载和查找已注册插件。
+不支持任意 C 可变参数。注册静态 C 插件还需要处理回调代码及数据的进程级存活期。
+
 ## 分块输入与回调恢复
 
 [分批收货](../lib/bindings/mysql/examples/crate_feed.xl)展示与 Connector/C 的本地导入回调同步供数。
@@ -129,18 +140,18 @@ Linux 3.4.9 的对照库没有动态列导出。Windows 禁用动态列后的模
 ## 主头文件与运行库
 
 [接口检查工具](../tools/check_mysql_api.py)从 `mysql.h` 及其包含的 SDK 头文件取得
-236 个不同的函数声明，检查 20 个直接调用签名、24 个桥接签名和 85 个常量。Windows 另核对 10 个动态列常量。
-原生代码中另有 172 个 SDK 函数引用，其中 4 个也有直接声明。以下按函数名去重。
+236 个不同的函数声明，检查 20 个直接调用签名、38 个桥接签名和 91 个常量，含 6 个客户端插件类型。Windows 另核对 10 个动态列常量。
+原生代码中另有 175 个 SDK 函数引用，其中 4 个也有直接声明。以下按函数名去重。
 
 | Windows 声明分组 | 数量 | 检查范围 |
 | --- | ---: | --- |
-| 有引用且 DLL 导出 | 188 | 直接调用或原生代码引用，含 2.31.0 的 6 个服务器诊断名称 |
-| DLL 导出但尚无引用 | 13 | 见下表 |
+| 有引用且 DLL 导出 | 191 | 直接调用或原生代码引用，含 2.31.0 的 6 个服务器诊断名称 |
+| DLL 导出但尚无引用 | 10 | 见下表 |
 | 头文件声明但 DLL 未导出 | 35 | 包含内部链表、网络缓冲和初始化辅助接口。需要逐项复核公开范围。 |
 
 | 尚无引用的导出 | 数量 | 待验证事项 |
 | --- | ---: | --- |
-| `mysql_client_find_plugin`、`mysql_client_register_plugin`、`mysql_load_plugin`、`mysql_load_plugin_v` | 4 | 插件参数、生命周期、支持的平台与构建选项 |
+| `mysql_client_register_plugin` | 1 | 静态插件的回调和描述结构须在整个注册期内有效 |
 | `mysql_kill`、`mysql_shutdown` 及各自的 `_start` 和 `_cont` | 6 | 服务器版本、权限、断开和异步完成语义 |
 | `mysql_debug`、`mysql_net_read_packet`、`mysql_server_end` | 3 | 构建选项、协议状态和进程级清理 |
 

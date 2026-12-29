@@ -1,0 +1,78 @@
+extern "xl_mysql_plugin_open" @header("mysql_binding_abi.h") @no_raise func _pluginOpen(string name, c_int kind, string directory, c_int mode, string text) as point
+extern "xl_mysql_plugin_close" @header("mysql_binding_abi.h") @no_raise func _pluginClose(point lookup)
+extern "xl_mysql_plugin_status" @header("mysql_binding_abi.h") @no_raise func _pluginStatus(point lookup) as c_int
+extern "xl_mysql_plugin_number" @header("mysql_binding_abi.h") @no_raise func _pluginNumber(point lookup, c_int field) as c_uint
+extern "xl_mysql_plugin_text" @header("mysql_binding_abi.h") @no_raise @c_result("cstring") func _pluginText(point lookup, c_int field) as string?
+
+export const int MYSQL_CLIENT_AUTHENTICATION_PLUGIN = 2
+export const int MARIADB_CLIENT_REMOTEIO_PLUGIN = 100
+export const int MARIADB_CLIENT_PVIO_PLUGIN = 101
+export const int MARIADB_CLIENT_TRACE_PLUGIN = 102
+export const int MARIADB_CLIENT_CONNECTION_PLUGIN = 103
+export const int MARIADB_CLIENT_COMPRESSION_PLUGIN = 104
+
+export class ClientPlugin
+    int kind
+    int interfaceVersion
+    int major
+    int minor
+    int patch
+    string name
+    string? author = null
+    string? description = null
+    string? license = null
+end
+
+export class PluginResult
+    ClientPlugin? plugin = null
+    int errorCode
+    string sqlState = ""
+    string message = ""
+end
+
+func _clientPlugin(string name, int kind, string directory, int mode, string text) as PluginResult
+    _text(name)
+    _text(directory)
+    _text(text)
+    if kind != MYSQL_CLIENT_AUTHENTICATION_PLUGIN and (kind < 100 or kind > 104) then
+        throw ValueError "Invalid MySQL client plugin type"
+    end
+    point lookup = _pluginOpen(name, c_int(kind), directory, c_int(mode), text)
+    try
+        c_int status = _pluginStatus(lookup)
+        if status == -1 then throw ValueError "Invalid MySQL plugin name or absolute directory" end
+        if status < 0 then throw RuntimeError "Cannot prepare MySQL plugin lookup" end
+        auto result = PluginResult()
+        if status == 0 then
+            result.errorCode = int(_pluginNumber(lookup, 0))
+            result.sqlState = _pluginText(lookup, 0) ?? ""
+            result.message = _pluginText(lookup, 1) ?? ""
+        else
+            auto data = ClientPlugin()
+            data.kind = int(_pluginNumber(lookup, 0))
+            data.interfaceVersion = int(_pluginNumber(lookup, 1))
+            data.major = int(_pluginNumber(lookup, 2))
+            data.minor = int(_pluginNumber(lookup, 3))
+            data.patch = int(_pluginNumber(lookup, 4))
+            data.name = _pluginText(lookup, 0) ?? ""
+            data.author = _pluginText(lookup, 1)
+            data.description = _pluginText(lookup, 2)
+            data.license = _pluginText(lookup, 3)
+            result.plugin = data
+        end
+        return result
+    finally
+        _pluginClose(lookup)
+    end
+end
+
+// The SDK loads a missing plugin from this directory or the binding's own directory.
+export func findClientPlugin(string name, int kind, string directory="") as PluginResult
+    return _clientPlugin(name, kind, directory, 0, "")
+end
+
+// A supplied option is one borrowed const char* for the plugin's init callback.
+export func loadClientPlugin(string name, int kind, string directory, string? option=null) as PluginResult
+    if option == null then return _clientPlugin(name, kind, directory, 1, "") end
+    return _clientPlugin(name, kind, directory, 2, option)
+end

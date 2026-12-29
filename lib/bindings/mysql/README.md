@@ -2,6 +2,34 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 客户端插件查询和加载
+
+[检查发货台的套接字驱动](examples/socket_driver.xl)使用连接器内置的 `pvio_socket`，不需要服务器。
+`findClientPlugin(name, kind, directory="")` 先按名称和类型查询进程内已注册的插件。
+**未注册时 Connector/C 会尝试加载本地代码。** 默认搜索本扩展的原生库目录。
+指定目录时使用可信的绝对路径，Windows 使用带盘符的路径。
+
+```xlang
+auto result = mysql.findClientPlugin("pvio_socket", mysql.MARIADB_CLIENT_PVIO_PLUGIN)
+auto plugin = result.plugin
+if plugin != null then
+    println(plugin.name, plugin.major, plugin.minor, plugin.patch)
+else
+    println(result.errorCode, result.sqlState, result.message)
+end
+```
+
+- `loadClientPlugin(name, kind, directory, option=null)` 显式加载，必须提供目录。省略选项时传零个参数。
+  提供字符串时向初始化回调传一个 `const char *`，只在初始化期间有效。空字符串与省略参数不同。
+  仅向明确支持这种参数的插件传值。插件已注册时再次加载会返回 SDK 的错误，仍可使用查询取得原插件。
+- `ClientPlugin` 保存名称、类型、接口版本、三段版本号、作者、说明和许可证的副本。局部客户端关闭后仍能访问。
+  驱动按进程管理注册表，同名同类型插件命中先前的注册，不会因指定新目录而重新加载。
+- 支持认证、远程 I/O、网络传输、跟踪、连接和压缩六种插件类型。名称用 1 到 255 个 ASCII 字母、数字、
+  下划线或连字符，不含路径和文件扩展名。名字、目录或参数含零字节时抛出 `ValueError`。
+  SDK 的文件名缓冲区为 512 字节，路径过长或 Windows 本机代码页不能无损表示目录时也会拒绝。
+- 只加载自己信任的插件。传入的插件和依赖项会在当前进程中执行。插件初始化失败、类型不匹配和文件不存在时，
+  `plugin` 为空，可读取 `errorCode`、`sqlState` 和 `message`。
+
 ## 逐条读取归档日志
 
 [提交位置检查器](examples/archive_commits.xl)统计文件内的 XID 事件，在整份日志通过校验后才输出最后一个 XID 的结束偏移。直接运行会创建一份临时样本并清理。独立程序可在命令行追加 `audit-file 文件路径` 读取自己的归档。

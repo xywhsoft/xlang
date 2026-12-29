@@ -2,7 +2,22 @@
 
 import unittest
 
-from check_mysql_api import compare_exports, dynamic_exports, exported_names, replication_exports
+from check_mysql_api import (PLUGIN_KINDS, compare_exports, dynamic_exports, exported_names,
+                             plugin_constants, replication_exports)
+
+
+class ClientPluginConstants(unittest.TestCase):
+    def test_header_definitions(self):
+        numbers = {name: str(i) for i, name in enumerate(sorted(PLUGIN_KINDS))}
+        header = ''.join(f'#define {name}  {n} /* client */\n' for name, n in numbers.items())
+        self.assertEqual(plugin_constants(header, numbers), {k: int(v) for k, v in numbers.items()})
+        for name in PLUGIN_KINDS:
+            with self.assertRaisesRegex(ValueError, name):
+                plugin_constants(header, {**numbers, name: '99'})
+            with self.assertRaisesRegex(ValueError, name):
+                plugin_constants(header + f'#define {name} {numbers[name]}\n', numbers)
+            with self.assertRaisesRegex(ValueError, name):
+                plugin_constants(header.replace(name, name + '_INTERFACE_VERSION'), numbers)
 
 
 class RuntimeSymbols(unittest.TestCase):

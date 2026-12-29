@@ -1,0 +1,18 @@
+import mysql
+
+func main(...)
+    auto lookup = mysql.findClientPlugin("pvio_socket", mysql.MARIADB_CLIENT_PVIO_PLUGIN)
+    assert lookup.errorCode == 0 and lookup.message == ""
+    auto info = lookup.plugin
+    if info == null then throw RuntimeError "Socket driver is not registered" end
+    assert info.kind == mysql.MARIADB_CLIENT_PVIO_PLUGIN and info.name == "pvio_socket"
+    assert info.major == 1 and info.minor == 0 and info.patch == 0
+    assert info.interfaceVersion == 256
+    assert (info.author ?? "") != "" and (info.description ?? "") != ""
+    assert (info.license ?? "") == "LGPL"
+    info.name = "local change"
+    auto other = mysql.findClientPlugin("pvio_socket", mysql.MARIADB_CLIENT_PVIO_PLUGIN)
+    assert (other.plugin?.name ?? "") == "pvio_socket"
+    assert info.name == "local change"
+    println("MySQL client plugin snapshots ok")
+end

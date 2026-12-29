@@ -4,6 +4,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
+void *xl_mysql_plugin_open(const char *, int, const char *, int, const char *);
+void xl_mysql_plugin_close(void *);
+int xl_mysql_plugin_status(void *);
+unsigned int xl_mysql_plugin_number(void *, int);
+const char *xl_mysql_plugin_text(void *, int);
+
 void *xl_mysql_open_tls(const char *host, unsigned int port, const char *user, const char *password,
                         const char *database, const char *socket_path, unsigned int timeout, void *attributes,
                         const char *ca, const char *directory, const char *cert,

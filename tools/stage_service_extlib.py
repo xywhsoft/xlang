@@ -385,7 +385,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.28.0', 'libusb': '2.21.1', 'pdf': '2.21.0', 'rabbitmq': '2.20.1',
-                        'sciter': '2.45.1', 'webview': '2.17.0', 'mysql': '2.40.0', 'glad': '2.1.7',
+                        'sciter': '2.45.1', 'webview': '2.17.0', 'mysql': '2.41.0', 'glad': '2.1.7',
                         'imgui': '2.43.0', 'mongodb': '2.76.0', 'jieba': '2.21.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.19.0' if glad_profile == 'compatibility' else
@@ -724,6 +724,7 @@ def main():
         manifest['links'].append(vendor_link)
         manifest['loadlibs'].append(vendor_link)
         manifest['artifact']['xlSources'].extend(('src/statement.xl', 'src/fields.xl', 'src/rows.xl', 'src/async.xl',
+                                                  'src/plugins.xl',
                                                   'src/charset.xl', 'src/attributes.xl', 'src/metrics.xl',
                                                   'src/dynamic.xl', 'src/binlog.xl'))
         manifest['coverage']['tests'].extend(('examples/prepared_query.xl', 'test/prepared.xl',
@@ -746,6 +747,8 @@ def main():
                                               'examples/check_import.xl',
                                               'test/catalog.xl', 'test/catalog_errors.xl',
                                               'test/thread_scope.xl', 'test/thread_errors.xl',
+                                              'test/plugin_info.xl', 'test/plugin_errors.xl',
+                                              'test/plugin_load.xl', 'examples/socket_driver.xl',
                                               'test/binlog_file.xl', 'test/binlog_file_errors.xl',
                                               'test/binlog_rotation.xl', 'examples/archive_commits.xl',
                                               'test/binlog_table.xl', 'test/binlog_changes.xl',

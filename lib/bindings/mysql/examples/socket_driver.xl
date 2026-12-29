@@ -1,0 +1,13 @@
+import mysql
+
+// 发货台在连接数据库前检查连接器自带的套接字插件。
+func main(...)
+    auto result = mysql.findClientPlugin("pvio_socket", mysql.MARIADB_CLIENT_PVIO_PLUGIN)
+    auto driver = result.plugin
+    if driver == null then
+        println("Socket driver unavailable, code ", result.errorCode)
+        return
+    end
+    string version = string(driver.major) + "." + string(driver.minor) + "." + string(driver.patch)
+    println("Shipping terminal socket driver", driver.name, version)
+end

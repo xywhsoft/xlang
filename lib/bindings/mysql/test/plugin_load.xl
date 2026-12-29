@@ -1,0 +1,57 @@
+import mysql
+
+// The acceptance tool builds two local trace plugins in a fresh directory.
+func tracePlugins(string directory)
+    int trace = mysql.MARIADB_CLIENT_TRACE_PLUGIN
+    auto wrongKind = mysql.loadClientPlugin("xl_trace_plain", mysql.MARIADB_CLIENT_PVIO_PLUGIN, directory)
+    assert wrongKind.plugin == null and wrongKind.errorCode != 0
+    auto first = mysql.loadClientPlugin("xl_trace_plain", trace, directory)
+    auto plain = first.plugin
+    if plain == null then throw RuntimeError "Missing trace fixture" end
+    assert plain.kind == trace and plain.name == "xl_trace_plain"
+    assert plain.major == 4 and plain.minor == 3 and plain.patch == 2
+    auto wrongOption = mysql.loadClientPlugin("xl_trace_label", trace, directory, "invalid")
+    assert wrongOption.plugin == null and wrongOption.errorCode != 0
+    auto second = mysql.loadClientPlugin("xl_trace_label", trace, directory, "dock-3")
+    auto label = second.plugin
+    if label == null then throw RuntimeError "Missing labelled trace fixture" end
+    assert label.name == "xl_trace_label" and (label.description ?? "") == "Shipping trace test"
+    assert mysql.loadClientPlugin("xl_trace_label", trace, directory).errorCode != 0
+    auto registered = mysql.findClientPlugin("xl_trace_label", trace)
+    assert (registered.plugin?.name ?? "") == "xl_trace_label"
+    assert (plain.author ?? "") == "xlang" and (plain.license ?? "") == "test"
+    println("MySQL two local trace plugins and init recovery ok")
+end
+
+func main(...)
+    array args = os.args()
+    int count = args.length
+    if count >= 3 and string(args[count - 2]) == "trace-fixture" then
+        tracePlugins(string(args[count - 1]))
+        return
+    end
+#if XL_OS_WINDOWS
+    string directory = "C:\\xlang-plugin-check-unused"
+#else
+    string directory = "/xlang-plugin-check-unused"
+#end
+    int kind = mysql.MARIADB_CLIENT_PVIO_PLUGIN
+    auto first = mysql.findClientPlugin("pvio_socket", kind)
+    assert first.plugin != null
+    auto duplicate = mysql.loadClientPlugin("pvio_socket", kind, directory)
+    assert duplicate.plugin == null and duplicate.errorCode != 0
+    assert duplicate.sqlState != "" and duplicate.message != ""
+    auto withOption = mysql.loadClientPlugin("pvio_socket", kind, directory, "sample")
+    assert withOption.plugin == null and withOption.errorCode == duplicate.errorCode
+    assert withOption.sqlState == duplicate.sqlState
+    bool rejected = false
+    try
+        mysql.loadClientPlugin("pvio_socket", kind, directory, "bad\0input")
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    assert mysql.findClientPlugin("pvio_socket", kind, directory).plugin != null
+    assert (first.plugin?.name ?? "") == "pvio_socket"
+    println("MySQL client plugin duplicate load and retry ok")
+end
