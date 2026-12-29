@@ -49,6 +49,7 @@ export class GridStore
     end
 
     func close()
+        if self.handle != null then _checkStreamIdle(_storeOwner(self.handle)) end
         if self.transferring then throw RuntimeError "Cannot close the store during a GridFS import" end
         point old = self.handle
         self.handle = null
@@ -57,6 +58,7 @@ export class GridStore
 
     func nativeHandle() as point
         if self.handle == null then throw RuntimeError "GridFS store is closed" end
+        _checkStreamIdle(_storeOwner(self.handle))
         if self.transferring then throw RuntimeError "Cannot reenter the store during a GridFS import" end
         return self.handle
     end
@@ -136,6 +138,7 @@ export class GridMatches
     end
 
     func close()
+        if self.handle != null then _checkStreamIdle(_matchesOwner(self.handle)) end
         point old = self.handle
         self.handle = null
         _matchesClose(old)
@@ -143,6 +146,7 @@ export class GridMatches
 
     func nativeHandle() as point
         if self.handle == null then throw RuntimeError "GridFS file list is closed" end
+        _checkStreamIdle(_matchesOwner(self.handle))
         return self.handle
     end
 
@@ -195,6 +199,7 @@ export class GridEntry
     end
 
     func close()
+        if self.handle != null then _checkStreamIdle(_entryOwner(self.handle)) end
         if self.transferring then throw RuntimeError "Cannot close a file during a GridFS transfer" end
         point old = self.handle
         self.handle = null
@@ -203,6 +208,7 @@ export class GridEntry
 
     private func checked() as point
         if self.handle == null then throw RuntimeError "GridFS file is closed" end
+        _checkStreamIdle(_entryOwner(self.handle))
         if self.transferring then throw RuntimeError "Cannot reenter a file during a GridFS transfer" end
         return self.handle
     end

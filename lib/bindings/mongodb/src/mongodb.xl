@@ -333,6 +333,8 @@ export class Connection
     end
 
     func close()
+        _checkStreamIdle(self.handle)
+        if _streamScope(self.handle) then throw RuntimeError "Cannot close a client during stream initiation" end
         if self.runningBody then throw RuntimeError "Cannot close a session during withTransaction" end
         point connection = self.handle
         self.handle = null
@@ -349,6 +351,7 @@ export class Connection
     end
 
     func nativeHandle() as point
+        _checkStreamIdle(self.handle)
         if not self.isOpen() then throw RuntimeError "MongoDB connection is closed" end
         return self.handle
     end

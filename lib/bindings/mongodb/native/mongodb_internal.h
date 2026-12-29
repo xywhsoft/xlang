@@ -52,6 +52,7 @@ typedef struct MongoConnection {
      * generation at creation, and scoped handles retain that session. */
     uint32_t generation;
     size_t transaction_callbacks;
+    bool stream_scope, in_initiator;
     bool watch_waits;
     MongoWaitStats waits;
 } MongoConnection;
@@ -64,7 +65,7 @@ static inline MongoConnection *mongo_root_client(MongoConnection *c)
 
 static inline bool mongo_connection_current(MongoConnection *c)
 {
-    if (!c || !c->client) return false;
+    if (!c || !c->client || mongo_root_client(c)->in_initiator) return false;
     if (!c->session) return true;
     if (c->database || c->collection) c = c->parent;
     return c->generation == mongo_root_client(c)->generation;

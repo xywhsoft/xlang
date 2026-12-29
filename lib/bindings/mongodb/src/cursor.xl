@@ -167,6 +167,7 @@ export class Cursor
     end
 
     func close()
+        if self.handle != null then _checkStreamIdle(_owner(self.handle)) end
         point old = self.handle
         self.handle = null
         _cursorClose(old)
@@ -174,6 +175,7 @@ export class Cursor
 
     private func checked() as point
         if self.handle == null then throw RuntimeError "MongoDB cursor is closed" end
+        _checkStreamIdle(_owner(self.handle))
         return self.handle
     end
 

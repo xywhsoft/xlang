@@ -373,11 +373,91 @@ static bool own_topology(const MongoConnection *c)
 API bool xl_mongo_reset_after_fork(void *handle)
 {
     MongoConnection *c = handle;
-    if (!own_topology(c) || c->transaction_callbacks || c->generation == UINT32_MAX) return false;
+    if (!own_topology(c) || c->stream_scope || c->transaction_callbacks || c->generation == UINT32_MAX) return false;
     mongoc_client_reset(c->client);
     ++c->generation;
     mongo_clear(c);
     return true;
+}
+
+/* libmongoc installs the same hook on the client and its topology scanner.
+ * Both call synchronously on standalone clients. Never let either keep a VM
+ * callback, stack request or user context once the body returns. */
+typedef struct {
+    MongoConnection *client;
+    XlStreamDispatch invoke;
+    void *user;
+    bool cancelled;
+} MongoStreamScope;
+
+typedef struct {
+    const mongoc_host_list_t *host;
+    int timeout_ms;
+    mongoc_stream_t *stream;
+} MongoStreamRequest;
+
+API void *xl_mongo_stream_host(void *request)
+{
+    return (void *)((MongoStreamRequest *)request)->host;
+}
+
+API int xl_mongo_stream_timeout(void *request)
+{
+    return ((MongoStreamRequest *)request)->timeout_ms;
+}
+
+API bool xl_mongo_stream_take(void *request, void *stream)
+{
+    MongoStreamRequest *r = request;
+    if (!r || r->stream || !stream) return false;
+    r->stream = stream;
+    return true;
+}
+
+static mongoc_stream_t *BSON_CALL mongo_initiate_stream(const mongoc_uri_t *uri, const mongoc_host_list_t *host,
+                                                       void *data, bson_error_t *error)
+{
+    MongoStreamScope *scope = data;
+    MongoConnection *c = scope->client;
+    if (!scope->cancelled && !c->in_initiator && !mongoc_uri_get_tls(uri)) {
+        MongoStreamRequest request = {
+            host, mongoc_uri_get_option_as_int32(uri, MONGOC_URI_CONNECTTIMEOUTMS, MONGOC_DEFAULT_CONNECTTIMEOUTMS), NULL};
+        c->in_initiator = true;
+        int rc = scope->invoke(scope->user, &request);
+        c->in_initiator = false;
+        if (rc == 1 && request.stream) return request.stream;
+        if (request.stream) mongoc_stream_destroy(request.stream);
+        if (rc < 0) scope->cancelled = true;
+    }
+    bson_set_error(error, MONGOC_ERROR_STREAM, MONGOC_ERROR_STREAM_CONNECT, "MongoDB stream initiator declined connection");
+    return NULL;
+}
+
+API bool xl_mongo_stream_dialing(void *connection)
+{
+    return connection && mongo_root_client(connection)->in_initiator;
+}
+
+API bool xl_mongo_stream_scope(void *connection)
+{
+    MongoConnection *c = connection;
+    return c && c->stream_scope;
+}
+
+API int xl_mongo_with_initiator(void *connection, XlStreamDispatch invoke, void *user)
+{
+    MongoConnection *c = connection;
+    if (!own_topology(c) || !invoke || c->stream_scope || c->transaction_callbacks ||
+        mongoc_uri_get_tls(mongoc_client_get_uri(c->client))) return 0;
+    MongoStreamScope scope = {c, invoke, user, false};
+    ++c->references;
+    c->stream_scope = true;
+    mongoc_client_set_stream_initiator(c->client, mongo_initiate_stream, &scope);
+    int rc = invoke(user, NULL);
+    mongoc_client_set_stream_initiator(c->client, NULL, NULL);
+    c->stream_scope = false;
+    xl_mongo_close(c);
+    return rc == 1 && !scope.cancelled ? 1 : -1;
 }
 
 static int64_t mongo_wait_sum(int64_t current, int64_t amount)

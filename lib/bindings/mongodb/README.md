@@ -560,6 +560,23 @@ end
 - 传给 `connect(uri, api)` 或 `Pool(uri, api)`，驱动在第一次使用客户端之前复制选项。之后修改或关闭原配置不会改变现有连接。会话和借出的连接沿用父客户端或连接池配置，不能再传入一份。参见[命令事件验证](test/api_commands.xl)和[独立配置副本](test/server_api.xl)。
 - `driverVersion()` 和 `bsonVersion()` 返回本地加载的 libmongoc 和 libbson 版本字符串。对应的 `driverVersionParts()` 和 `bsonVersionParts()` 返回主、次、修订版本。可调用 `checkDriverVersion(2, 5, 10)` 和 `checkBsonVersion(2, 5, 10)` 检查最低要求。服务端对 Stable API 的支持以实际命令结果为准。
 
+## 为客户端提供已连接的套接字流
+
+运行 [预留装车通道](examples/shipment_channel.xl) 可看到 `1 shipment queued for a reserved channel`。
+范例模拟暂时没有可用通道的发货台。它在首次选服时明确拒绝连接，保留待处理的货单。
+[本机副本集用例](test/stream_initiator.xl) 展示如何在进入回调前建立一条连接并交给驱动。
+
+- `SocketStream.withInitiator(client, factory, work)` 只接受独立、单线程、未启用 TLS 的客户端。
+  同步执行 `work(client)`，返回或抛错后恢复驱动默认的建连方式。驱动可以复用已建立的连接。
+  每次新建连接都会请求一个流，也可能完全不调用工厂。需要强制指定路径时请使用全新客户端，
+  在同一作用域中完成工作后关闭它。这个接口不适合作为长期的连接访问控制策略。
+- 工厂接收目标 `UriHost` 副本和 `connectTimeoutMS` 毫秒值。请按目标准备连接并尽快返回，
+  不要在工厂内重入该客户端或操作其会话、游标等派生对象。返回 `null` 会让驱动报告连接失败，
+  可以从命令返回的 `Reply` 查看服务器选择错误。工厂抛出的异常会中止此次回调。
+- 工厂返回一个新的 `SocketStream` 后，驱动接管该流。原对象及其别名都不能再次读写或移交。
+  关闭旧别名不会关闭驱动接管的连接。请勿复用已关闭的流。工作期间无法关闭、重置该客户端或
+  为它嵌套安装另一套工厂。驱动会生成经典调试日志，范例用 `classicLogs()` 单独接收这些日志。
+
 ## 子进程清理继承的客户端
 
 如果宿主在创建独立客户端后执行了 `fork()`，在子进程清理旧资源之前调用
@@ -567,7 +584,7 @@ end
 后续释放旧游标和会话时不会在服务器上终止父进程仍在使用的游标和会话。
 
 - 只对独立、单线程客户端调用。在连接池借出的客户端、会话或同一客户端的
-  `withTransaction` 回调中调用会返回 `false`，不会触发重置。关闭后调用会抛出异常。
+  `withTransaction` 回调或 `withInitiator` 工作函数中调用会返回 `false`，不会触发重置。关闭后调用会抛出异常。
 - 原有会话的 `isOpen()` 变为 `false`，会话派生的数据库、集合和批处理也停止接受操作。
   释放时仍要对它们调用 `close()`。普通客户端的数据库和集合不依赖旧会话。
 - 继承的游标调用 `next()` 或 `readInto()` 返回失败的 `Reply`，不得再克隆或续读。

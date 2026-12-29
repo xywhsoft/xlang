@@ -334,6 +334,13 @@ void xl_mongo_session_set_time(void *options, unsigned int timestamp, unsigned i
 int xl_mongo_session_options_time(void *options, unsigned int *timestamp, unsigned int *increment);
 void xl_mongo_session_set_defaults(void *options, void *transaction);
 bool xl_mongo_append_handshake(const char *name, const char *version, const char *platform);
+typedef int (*XlStreamDispatch)(void *, void *);
+int xl_mongo_with_initiator(void *, XlStreamDispatch, void *);
+bool xl_mongo_stream_dialing(void *connection);
+bool xl_mongo_stream_scope(void *connection);
+void *xl_mongo_stream_host(void *request);
+int xl_mongo_stream_timeout(void *request);
+bool xl_mongo_stream_take(void *request, void *stream);
 bool xl_mongo_reset_after_fork(void *connection);
 bool xl_mongo_bulk_current(void *bulk);
 bool xl_mongo_watch_waits(void *connection, bool enabled);

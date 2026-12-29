@@ -5,6 +5,18 @@ from check_mongodb_api import catalog_evidence, signature, vector_inline_paths
 
 
 class FieldRangesTest(unittest.TestCase):
+    def test_scoped_stream_callback(self):
+        attrs = '@c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h")'
+        params = 'point client, _StreamDispatch invoke'
+        self.assertEqual(signature(attrs, params, 'c_int'), 'int (*)(void*, XlStreamDispatch, void*)')
+        for invalid in ('', attrs.replace('1,-1,-1', '1,-1,0'), attrs.replace('"first"', '"last"')):
+            with self.assertRaises(ValueError):
+                signature(invalid, params, 'c_int')
+        with self.assertRaises(ValueError):
+            signature(attrs, params, 'bool')
+        with self.assertRaises(ValueError):
+            signature(attrs, 'c_int id, _StreamDispatch invoke', 'c_int')
+
     def test_bounded_string_buffers(self):
         span = '@c_span(1,"char*","size_t")'
         fields = 'string pattern, c_int kind, string text, int64 value, c_double number'

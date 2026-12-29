@@ -16,18 +16,22 @@ DECL = re.compile(r'^extern "(\w+)" (.*?)func \w+\(([^)]*)\)(?: as (.+))?$', re.
 TYPES = {'c_int': 'int', 'c_uint': 'unsigned int', 'int64': 'int64_t', 'c_double': 'double',
          'string': 'const char*', 'bool': 'bool', 'point': 'void*', 'Buffer': 'char*', '_Bson': 'bson_t*',
          '_ArrayNative': 'bson_array_builder_t*', '_Iter': 'bson_iter_t*', 'bytes': 'xbytesview', '_BsonRead': 'XlBsonRead', '_GridWrite': 'XlGridWrite',
-         '_BsonVisitor': 'XlBsonVisitor', '_TransactionBody': 'XlTransactionBody', '': 'void'}
+         '_BsonVisitor': 'XlBsonVisitor', '_TransactionBody': 'XlTransactionBody',
+         '_StreamDispatch': 'XlStreamDispatch', '': 'void'}
 
 
 def signature(attributes, inputs, result):
     params = [TYPES[x.split()[0].rstrip('?')] for x in inputs.split(',') if x]
+    if 'XlStreamDispatch' in params and (params != ['void*', 'XlStreamDispatch'] or
+            '@c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h")' not in attributes or result != 'c_int'):
+        raise ValueError('Invalid MongoDB stream callback ABI')
     view_indices = {int(i) for i in re.findall(r'@c_bytes_view\((\d+)\)', attributes)}
     if view_indices != {i for i, value in enumerate(params) if value == 'xbytesview'}:
         raise ValueError(f'BSON byte view annotation mismatch for {inputs}')
     if (result == 'bytes') != ('@c_result("bytes_view")' in attributes):
         raise ValueError(f'BSON byte result annotation mismatch for {result}')
     if '@c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
-        assert params in (['bson_t*', 'XlBsonVisitor'], ['void*', 'XlBsonRead'])
+        assert params in (['bson_t*', 'XlBsonVisitor'], ['void*', 'XlBsonRead'], ['void*', 'XlStreamDispatch'])
         params.append('void*')
     if '@c_sync_callback(2,-1,0,"first","mongodb_binding_abi.h")' in attributes:
         assert params in (['void*', 'void*', 'XlBsonRead'], ['void*', 'void*', 'XlTransactionBody'])
@@ -691,6 +695,12 @@ def main():
         if not {'xl_mongo_watch_waits', 'xl_mongo_driver_waits'} <= set(checked) or not expected <= used:
             raise ValueError('Incomplete MongoDB driver wait imports')
         report['driverWaitImports'] = sorted(expected)
+    if 'test/stream_initiator.xl' in metadata['coverage']['tests']:
+        hooks = {'xl_mongo_with_initiator', 'xl_mongo_stream_host', 'xl_mongo_stream_timeout',
+                 'xl_mongo_stream_take', 'xl_mongo_stream_scope', 'xl_mongo_stream_dialing'}
+        if not hooks <= set(checked) or 'mongoc_client_set_stream_initiator' not in report['catalogEvidence']['nativeOnly']:
+            raise ValueError('Incomplete MongoDB stream initiator bridge')
+        report['streamInitiator'] = sorted(hooks)
     if 'test/client_reset.xl' in metadata['coverage']['tests']:
         guards = {'xl_mongo_reset_after_fork', 'xl_mongo_bulk_current', 'xl_mongo_ready'}
         if not guards <= set(checked) or 'mongoc_client_reset' not in report['catalogEvidence']['nativeOnly']:

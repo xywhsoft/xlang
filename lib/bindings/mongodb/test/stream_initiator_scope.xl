@@ -1,0 +1,46 @@
+import mongodb
+
+func main(...)
+    auto diagnostics = mongodb.classicLogs()
+    auto config = mongodb.Uri()
+    auto client = config.connect()
+    int runs = 0
+    mongodb.StreamInitiator unused = func(mongodb.UriHost host, int timeoutMs) as mongodb.SocketStream?
+        throw RuntimeError "Unexpected dial"
+    end
+    mongodb.StreamWork count = func(mongodb.Connection db)
+        runs += 1
+    end
+    int refused = 0
+    try
+        mongodb.SocketStream.withInitiator(client, unused, func(mongodb.Connection db)
+            assert db.isOpen() and not db.resetAfterFork()
+            try
+                db.close()
+            catch RuntimeError
+                refused += 1
+            end
+            try
+                mongodb.SocketStream.withInitiator(db, unused, count)
+            catch RuntimeError
+                refused += 1
+            end
+            throw ValueError "Stop the body"
+        end)
+    catch ValueError
+        refused += 1
+    end
+    assert refused == 3 and runs == 0 and client.isOpen()
+    mongodb.SocketStream.withInitiator(client, unused, count)
+    assert runs == 1
+    client.close()
+    try
+        mongodb.SocketStream.withInitiator(client, unused, count)
+    catch RuntimeError
+        refused += 1
+    end
+    assert refused == 4 and runs == 1
+    config.close()
+    diagnostics.close()
+    println("MongoDB stream scope and callback unwind ok")
+end

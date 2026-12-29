@@ -476,9 +476,92 @@ static void test_process_reset(void)
 #endif
 }
 
+typedef struct {
+    MongoConnection *client;
+    int bodies, dials;
+} InitiatorProbe;
+
+static int probe_initiator(void *data, void *request)
+{
+    InitiatorProbe *probe = data;
+    MongoConnection *c = probe->client;
+    assert(xl_mongo_stream_scope(c) && c->references == 2);
+    assert(!xl_mongo_reset_after_fork(c) && !xl_mongo_with_initiator(c, probe_initiator, data));
+    if (request) {
+        ++probe->dials;
+        assert(!xl_mongo_ready(c));
+        assert(xl_mongo_stream_host(request));
+        assert(xl_mongo_stream_timeout(request) == 725);
+        assert(!xl_mongo_stream_take(request, NULL));
+        return -1;
+    }
+    ++probe->bodies;
+    assert(xl_mongo_ready(c));
+    bson_error_t error = {0};
+    assert(!mongoc_client_select_server(c->client, false, NULL, &error));
+    assert(error.domain == MONGOC_ERROR_SERVER_SELECTION && error.code);
+    assert(strstr(error.message, "initiator declined"));
+    assert(xl_mongo_ready(c));
+    return 1;
+}
+
+static int cancel_dial(void *data, void *request)
+{
+    assert(request);
+    ++*(int *)data;
+    return -1;
+}
+
+static void test_stream_initiator(void)
+{
+    assert(mongo_initialize());
+    Monitor *diagnostics = xl_mongo_classic_logs(8, 4096);
+    assert(diagnostics);
+    mongoc_uri_t *settings = xl_mongo_uri_default();
+    assert(settings && mongoc_uri_set_option_as_int32(settings, MONGOC_URI_CONNECTTIMEOUTMS, 725));
+    assert(mongoc_uri_set_option_as_bool(settings, MONGOC_URI_SERVERSELECTIONTRYONCE, true));
+    MongoConnection *c = xl_mongo_uri_connect(settings, NULL);
+    assert(c && c->references == 1 && !xl_mongo_stream_scope(c));
+    InitiatorProbe probe = {c, 0, 0};
+    ++c->transaction_callbacks;
+    assert(!xl_mongo_with_initiator(c, probe_initiator, &probe));
+    --c->transaction_callbacks;
+    assert(xl_mongo_with_initiator(c, probe_initiator, &probe) == -1);
+    assert(probe.bodies == 1 && probe.dials == 1);
+    assert(c->references == 1 && xl_mongo_ready(c) && !xl_mongo_stream_scope(c));
+    int calls = 0;
+    MongoStreamScope scope = {c, cancel_dial, &calls, false};
+    bson_error_t error = {0};
+    assert(!mongo_initiate_stream(settings, mongoc_uri_get_hosts(settings), &scope, &error));
+    assert(error.domain == MONGOC_ERROR_STREAM && error.code == MONGOC_ERROR_STREAM_CONNECT);
+    assert(scope.cancelled && !c->in_initiator);
+    assert(!mongo_initiate_stream(settings, mongoc_uri_get_hosts(settings), &scope, &error));
+    assert(calls == 1);
+    assert(mongoc_uri_set_option_as_bool(settings, MONGOC_URI_TLS, true));
+    assert(mongoc_uri_get_tls(settings));
+    scope.cancelled = false;
+    assert(!mongo_initiate_stream(settings, mongoc_uri_get_hosts(settings), &scope, &error));
+    assert(calls == 1 && !scope.cancelled);
+    xl_mongo_close(c);
+#ifdef MONGOC_ENABLE_SSL
+    c = xl_mongo_uri_connect(settings, NULL);
+    probe.client = c;
+    assert(c && c->client && !xl_mongo_with_initiator(c, probe_initiator, &probe));
+    assert(probe.bodies == 1 && probe.dials == 1);
+    xl_mongo_close(c);
+#endif
+    xl_mongo_uri_destroy(settings);
+    xl_mongo_monitor_close(diagnostics);
+}
+
 #ifdef XL_MONGO_TEST_POOL_ONLY
 int main(int argc, char **argv)
 {
+    if (argc == 2 && !strcmp(argv[1], "--initiator")) {
+        test_stream_initiator();
+        puts("MongoDB initiator ownership and stream errors ok");
+        return 0;
+    }
     if (argc == 2 && !strcmp(argv[1], "--reset")) {
         test_process_reset();
         puts("MongoDB client generations and SDK cursor errors ok");
@@ -1728,6 +1811,8 @@ static void test_server_api_ownership(void)
 
 int mongo_test_ownership(void)
 {
+    test_stream_initiator();
+    puts("MongoDB initiator ownership and stream errors ok");
     test_process_reset();
     test_uri_ownership();
     test_driver_settings();

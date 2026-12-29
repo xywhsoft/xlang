@@ -10,6 +10,25 @@ extern "xl_mongo_net_io" @header("mongodb_binding_abi.h") @no_raise func _netIo(
 extern "xl_mongo_socket_move" @header("mongodb_binding_abi.h") @no_raise func _socketMove(point handle, c_int read_buffer) as point
 extern "xl_mongo_net_poll" @header("mongodb_binding_abi.h") @no_raise func _netPoll(c_int count) as point
 
+export typedef StreamInitiator = func(UriHost, int) as SocketStream?
+export typedef StreamWork = func(Connection)
+typedef _StreamDispatch = func(point) as c_int
+extern "xl_mongo_with_initiator" @header("mongodb_binding_abi.h") @c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h") func _withInitiator(point client, _StreamDispatch invoke) as c_int
+extern "xl_mongo_stream_dialing" @header("mongodb_binding_abi.h") @no_raise func _streamDialing(point client) as bool
+extern "xl_mongo_stream_scope" @header("mongodb_binding_abi.h") @no_raise func _streamScope(point client) as bool
+extern "xl_mongo_stream_host" @header("mongodb_binding_abi.h") @no_raise func _streamHost(point request) as point
+extern "xl_mongo_stream_timeout" @header("mongodb_binding_abi.h") @no_raise func _streamTimeout(point request) as c_int
+extern "xl_mongo_stream_take" @header("mongodb_binding_abi.h") @no_raise func _streamTake(point request, point stream) as bool
+
+func _checkStreamIdle(point client)
+    if _streamDialing(client) then throw RuntimeError "Cannot reenter a MongoDB client from its stream factory" end
+end
+
+// Internal capability, never passed to the user's factory.
+class _StreamRequest
+    point slot
+end
+
 // The native stream owns the entire chain. No borrowed socket escapes to xlang.
 class _SocketStreamOwner
     point handle
@@ -105,6 +124,32 @@ export class SocketStream
         finally
             _partsClose(batch)
         end
+    end
+
+    func _transfer(_StreamRequest request)
+        if not _streamTake(request.slot, self.checked()) then throw RuntimeError "Cannot transfer MongoDB stream" end
+        self.state.handle = null
+    end
+
+    // Only new connections use the factory. Return a fresh stream to transfer
+    // ownership to the driver, or null to report a connection failure.
+    static func withInitiator(Connection client, StreamInitiator factory, StreamWork work)
+        _StreamDispatch invoke = func(point request) as c_int
+            if request == null then
+                work(client)
+                return 1
+            end
+            auto target = _copyUriHost(_streamHost(request))
+            auto stream = factory(target, int(_streamTimeout(request)))
+            if stream == null then return 0 end
+            auto handoff = _StreamRequest()
+            handoff.slot = request
+            stream._transfer(handoff)
+            return 1
+        end
+        auto status = _withInitiator(client.nativeHandle(), invoke)
+        if status == 0 then throw RuntimeError "Stream initiation requires an idle standalone client without TLS" end
+        if status < 0 then throw RuntimeError "MongoDB stream initiation interrupted" end
     end
 
     // Poll observes the underlying socket, not bytes already prefetched.

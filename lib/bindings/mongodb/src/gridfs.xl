@@ -41,6 +41,7 @@ export class Bucket
     end
 
     func close()
+        if self.handle != null then _checkStreamIdle(_bucketOwner(self.handle)) end
         if self.transferring then throw RuntimeError "Cannot close a bucket during a GridFS transfer" end
         point old = self.handle
         self.handle = null
@@ -49,6 +50,7 @@ export class Bucket
 
     func nativeHandle() as point
         if self.handle == null then throw RuntimeError "GridFS bucket is closed" end
+        _checkStreamIdle(_bucketOwner(self.handle))
         if self.transferring then throw RuntimeError "Cannot reenter a bucket during a GridFS transfer" end
         return self.handle
     end
@@ -175,6 +177,7 @@ export class GridFile
     end
 
     func close()
+        if self.handle != null then _checkStreamIdle(_fileOwner(self.handle)) end
         point old = self.handle
         self.handle = null
         _fileClose(old)
@@ -182,6 +185,7 @@ export class GridFile
 
     private func checked() as point
         if self.handle == null then throw RuntimeError "GridFS stream is closed" end
+        _checkStreamIdle(_fileOwner(self.handle))
         return self.handle
     end
 

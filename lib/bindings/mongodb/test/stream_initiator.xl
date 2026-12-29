@@ -1,0 +1,79 @@
+import mongodb
+
+func main(...)
+    auto diagnostics = mongodb.classicLogs()
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Use an isolated local replica set" end
+    auto settings = mongodb.Uri(uri)
+    auto seed = settings.hosts()[0]
+    assert not settings.tls() and (seed.name == "127.0.0.1" or seed.name == "localhost")
+    auto client = settings.connect()
+    auto socket = mongodb.Socket.tcp()
+    socket.connect("127.0.0.1", seed.port, 5000)
+    auto stream = socket.intoStream(16384)
+    auto alias = stream
+    int calls = 0
+    mongodb.StreamInitiator supply = func(mongodb.UriHost host, int timeoutMs) as mongodb.SocketStream?
+        assert host.address == seed.address and timeoutMs > 0
+        calls += 1
+        return stream
+    end
+    mongodb.StreamWork ping = func(mongodb.Connection db)
+        assert db.command("admin", "{\"ping\":1}").ok()
+    end
+    mongodb.SocketStream.withInitiator(client, supply, ping)
+    assert calls == 1 and alias.checkClosed() and stream.checkClosed()
+    alias.close()
+    ping(client)
+    mongodb.SocketStream.withInitiator(client, supply, ping)
+    assert calls == 1
+    auto duplicate = settings.connect()
+    bool rejected = false
+    try
+        mongodb.SocketStream.withInitiator(duplicate, func(mongodb.UriHost host, int timeoutMs) as mongodb.SocketStream?
+            return alias
+        end, func(mongodb.Connection db)
+            db.command("admin", "{\"ping\":1}")
+        end)
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected and duplicate.isOpen()
+    duplicate.close()
+    ping(client)
+    auto session = client.startSession()
+    auto pool = settings.pool()
+    auto checkout = pool.tryAcquire()
+    if checkout == null then throw RuntimeError "No pooled MongoDB client" end
+    int refused = 0
+    try
+        mongodb.SocketStream.withInitiator(session, supply, ping)
+    catch RuntimeError
+        refused += 1
+    end
+    try
+        mongodb.SocketStream.withInitiator(checkout, supply, ping)
+    catch RuntimeError
+        refused += 1
+    end
+    assert refused == 2 and calls == 1
+    checkout.close()
+    pool.close()
+    session.close()
+    client.close()
+
+    auto restored = settings.connect()
+    try
+        mongodb.SocketStream.withInitiator(restored, supply, func(mongodb.Connection db)
+            throw ValueError "Stop before opening a connection"
+        end)
+    catch ValueError
+        refused += 1
+    end
+    ping(restored)
+    assert calls == 1 and refused == 3
+    restored.close()
+    settings.close()
+    diagnostics.close()
+    println("MongoDB custom stream ownership and default reconnect ok")
+end

@@ -1,0 +1,31 @@
+import mongodb
+
+// A dispatch terminal has no reserved channel yet. Keep the load queued.
+// Never let a new connection silently fall back to an unreserved route.
+func main(...)
+    auto diagnostics = mongodb.classicLogs()
+    auto options = mongodb.Uri()
+    assert options.setBool(mongodb.MONGOC_URI_SERVERSELECTIONTRYONCE, true)
+    auto destination = options.hosts()[0]
+    auto client = options.connect()
+    options.close()
+    array<mongodb.SocketStream> reserved = []
+    int pending = 0
+    int requests = 0
+    mongodb.StreamInitiator takeChannel = func(mongodb.UriHost host, int timeoutMs) as mongodb.SocketStream?
+        requests += 1
+        if host.address != destination.address or reserved.length == 0 then return null end
+        return reserved.pop()
+    end
+    try
+        mongodb.SocketStream.withInitiator(client, takeChannel, func(mongodb.Connection db)
+            auto status = db.command("admin", "{\"ping\":1}")
+            if not status.ok() then pending += 1 end
+        end)
+    finally
+        client.close()
+    end
+    assert requests > 0 and pending == 1
+    diagnostics.close()
+    println("1 shipment queued for a reserved channel")
+end

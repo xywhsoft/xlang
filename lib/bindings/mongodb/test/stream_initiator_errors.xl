@@ -1,0 +1,77 @@
+import mongodb
+
+func main(...)
+    auto diagnostics = mongodb.classicLogs()
+    auto config = mongodb.Uri()
+    assert config.setInt32(mongodb.MONGOC_URI_CONNECTTIMEOUTMS, 725)
+    assert config.setInt32(mongodb.MONGOC_URI_SERVERSELECTIONTIMEOUTMS, 1200)
+    assert config.setBool(mongodb.MONGOC_URI_SERVERSELECTIONTRYONCE, true)
+    auto expected = config.hosts()[0]
+    auto client = config.connect()
+    auto saved = mongodb.Document("{\"ok\":1,\"cursor\":{\"id\":{\"$numberLong\":\"0\"},\"ns\":\"store.queue\",\"firstBatch\":[{\"rack\":3}]}}")
+    auto page = mongodb.Cursor.fromCommandReply(client, saved)
+    array<mongodb.UriHost> calls = []
+    int blocked = 0
+    mongodb.StreamInitiator decline = func(mongodb.UriHost host, int timeoutMs) as mongodb.SocketStream?
+        assert timeoutMs == 725
+        calls.append(host)
+        try
+            client.command("admin", "{\"ping\":1}")
+        catch RuntimeError
+            blocked += 1
+        end
+        try
+            page.next()
+        catch RuntimeError
+            blocked += 1
+        end
+        try
+            page.close()
+        catch RuntimeError
+            blocked += 1
+        end
+        return null
+    end
+    mongodb.StreamWork ping = func(mongodb.Connection db)
+        auto reply = db.command("admin", "{\"ping\":1}")
+        assert not reply.ok() and reply.errorCode != 0
+        assert string.indexOf(reply.errorMessage, "initiator declined") >= 0
+    end
+    mongodb.SocketStream.withInitiator(client, decline, ping)
+    client.close()
+    assert calls.length >= 1 and blocked == 3 * calls.length
+    assert page.next().document != null
+    page.close()
+    saved.close()
+    assert calls[0].address == expected.address and calls[0].name == expected.name
+    assert calls[0].family == expected.family and calls[0].port == expected.port
+
+    auto interrupted = config.connect()
+    bool escaped = false
+    try
+        mongodb.SocketStream.withInitiator(interrupted, func(mongodb.UriHost host, int timeoutMs) as mongodb.SocketStream?
+            throw ValueError "Stop dialing"
+        end, ping)
+    catch ValueError
+        escaped = true
+    end
+    assert escaped and interrupted.isOpen()
+    interrupted.close()
+
+    auto closed = mongodb.Socket.tcp().intoStream()
+    closed.close()
+    auto retry = config.connect()
+    bool rejected = false
+    try
+        mongodb.SocketStream.withInitiator(retry, func(mongodb.UriHost host, int timeoutMs) as mongodb.SocketStream?
+            return closed
+        end, ping)
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected and retry.isOpen()
+    retry.close()
+    config.close()
+    diagnostics.close()
+    println("MongoDB declined streams and dial exceptions ok")
+end

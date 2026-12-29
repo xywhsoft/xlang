@@ -114,6 +114,15 @@ export class UriHost
     int family
 end
 
+func _copyUriHost(point item) as UriHost
+    auto host = UriHost()
+    host.name = _uriHostName(item)
+    host.address = _uriHostAddress(item)
+    host.port = int(_uriHostPort(item))
+    host.family = int(_uriHostFamily(item))
+    return host
+end
+
 export class Uri
     private point handle
 
@@ -177,12 +186,7 @@ export class Uri
         array<UriHost> result = []
         point item = _uriHosts(self.nativeHandle())
         while item != null
-            auto host = UriHost()
-            host.name = _uriHostName(item)
-            host.address = _uriHostAddress(item)
-            host.port = int(_uriHostPort(item))
-            host.family = int(_uriHostFamily(item))
-            result.append(host)
+            result.append(_copyUriHost(item))
             item = _uriHostNext(item)
         end
         return result
