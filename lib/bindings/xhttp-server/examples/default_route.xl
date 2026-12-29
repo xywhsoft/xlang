@@ -31,11 +31,12 @@ func check(NetEngine engine, int port, bytes path, string status, string body)
     try
         assert client.send(b"GET " + path + b" HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
         auto wire = Buffer()
-        while not string.contains(wire.text(), "\r\n\r\n" + body)
+        auto marker = Buffer("\r\n\r\n" + body)
+        while wire.indexOf(marker) < 0
             auto part = client.recv(128, 5000)
             assert part.length > 0 and wire.append(part)
         end
-        assert string.startsWith(wire.text(), "HTTP/1.1 " + status + " ")
+        assert wire.indexOf(Buffer("HTTP/1.1 " + status + " ")) == 0
         println(status, body)
     finally
         client.close()

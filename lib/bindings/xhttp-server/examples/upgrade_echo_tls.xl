@@ -51,11 +51,12 @@ func main(...) as int
                 bytes wire = b"GET /hello HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: xl-echo\r\n\r\n"
                 assert peer.send(wire, -1, 5000) == wire.length
                 auto response = Buffer()
-                while not string.contains(response.text(), "\r\n\r\n")
+                auto marker = Buffer(b"\r\n\r\n")
+                while response.indexOf(marker) < 0
                     auto part = peer.recv(128, 5000)
                     assert part.length > 0 and response.append(part)
                 end
-                assert string.startsWith(response.text(), "HTTP/1.1 101 ")
+                assert response.indexOf(Buffer(b"HTTP/1.1 101 ")) == 0
                 assert peer.send(b"hello", -1, 5000) == 5
                 auto data = Buffer()
                 while data.length < 5

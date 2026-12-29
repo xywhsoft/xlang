@@ -20,11 +20,12 @@ func main(...) as int
             try
                 assert client.send(b"GET /digits HTTP/1.1\r\nHost: localhost\r\nRange: bytes=2-4\r\nConnection: close\r\n\r\n") == NetStatus.ok
                 auto wire = Buffer()
-                while not string.contains(wire.text(), "\r\n\r\n234")
+                auto marker = Buffer(b"\r\n\r\n234")
+                while wire.indexOf(marker) < 0
                     auto part = client.recv(128, 5000)
                     assert part.length > 0 and wire.append(part)
                 end
-                assert string.startsWith(wire.text(), "HTTP/1.1 206 Partial Content\r\n")
+                assert wire.indexOf(Buffer(b"HTTP/1.1 206 Partial Content\r\n")) == 0
                 println("206 234")
             finally
                 client.close()

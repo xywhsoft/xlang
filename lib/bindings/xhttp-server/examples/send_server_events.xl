@@ -51,7 +51,8 @@ func main(...) as int
                     job.close()
                 end
                 auto response = Buffer()
-                while not string.contains(response.text(), "\r\n0\r\n\r\n")
+                auto marker = Buffer(b"\r\n0\r\n\r\n")
+                while response.indexOf(marker) < 0
                     auto part = client.recv(256, 10000)
                     assert part.length > 0 and response.append(part)
                 end

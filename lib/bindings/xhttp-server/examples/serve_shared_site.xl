@@ -9,11 +9,12 @@ func exchange(NetEngine engine, int port)
     try
         assert client.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
         auto wire = Buffer()
-        while not string.contains(wire.text(), "\r\n\r\nready")
+        auto marker = Buffer(b"\r\n\r\nready")
+        while wire.indexOf(marker) < 0
             auto part = client.recv(256, 10000)
             assert part.length > 0 and wire.append(part)
         end
-        assert string.startsWith(wire.text(), "HTTP/1.1 200 ")
+        assert wire.indexOf(Buffer(b"HTTP/1.1 200 ")) == 0
         println("200 ready")
     finally
         client.close()

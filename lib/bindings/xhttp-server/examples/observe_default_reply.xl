@@ -34,11 +34,12 @@ func main(...) as int
             try
                 assert peer.send(b"GET /missing HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
                 auto result = Buffer()
-                while not string.contains(result.text(), "\r\n\r\nNot Found")
+                auto marker = Buffer(b"\r\n\r\nNot Found")
+                while result.indexOf(marker) < 0
                     auto part = peer.recv(256, 5000)
                     assert part.length > 0 and result.append(part)
                 end
-                assert string.startsWith(result.text(), "HTTP/1.1 404 ")
+                assert result.indexOf(Buffer(b"HTTP/1.1 404 ")) == 0
             finally
                 peer.close()
             end

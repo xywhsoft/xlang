@@ -26,11 +26,12 @@ func main(...) as int
                 bytes wire = b"GET /hello HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
                 assert peer.send(wire, -1, 5000) == wire.length
                 auto response = Buffer()
-                while not string.contains(response.text(), "\r\n\r\nsecure")
+                auto marker = Buffer(b"\r\n\r\nsecure")
+                while response.indexOf(marker) < 0
                     auto part = peer.recv(128, 5000)
                     assert part.length > 0 and response.append(part)
                 end
-                assert string.startsWith(response.text(), "HTTP/1.1 200 OK\r\n")
+                assert response.indexOf(Buffer(b"HTTP/1.1 200 OK\r\n")) == 0
                 println("200 secure")
             finally
                 peer.close()

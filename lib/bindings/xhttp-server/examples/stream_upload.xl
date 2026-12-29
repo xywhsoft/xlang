@@ -35,11 +35,12 @@ func main(...) as int
             try
                 assert client.send(b"POST /upload HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n2\r\nhe\r\n3\r\nllo\r\n0\r\n\r\n") == NetStatus.ok
                 auto wire = Buffer()
-                while not string.contains(wire.text(), "\r\n\r\nreceived 5")
+                auto marker = Buffer(b"\r\n\r\nreceived 5")
+                while wire.indexOf(marker) < 0
                     auto part = client.recv(128, 5000)
                     assert part.length > 0 and wire.append(part)
                 end
-                assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+                assert wire.indexOf(Buffer(b"HTTP/1.1 200 OK\r\n")) == 0
                 println("200 received 5")
             finally
                 client.close()

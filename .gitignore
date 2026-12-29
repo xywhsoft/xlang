@@ -988,6 +988,7 @@
 !/dev/release-materials/provenance/xrt-desktop901-r2-20261229.json
 !/dev/release-materials/provenance/xrt-http-stream-bytes-20261229.json
 !/dev/release-materials/provenance/xrt-linux900-union-20261229.json
+!/dev/release-materials/provenance/xrt-http-loopback-bytes-20261229.json
 !/dev/release-materials/provenance/xrt-ws-preview-sync-20261228.json
 !/dev/release-materials/provenance/xrt-upgrade48-sync-20261228.json
 !/dev/release-materials/provenance/xrt-ws-server-protocol-20261228.json

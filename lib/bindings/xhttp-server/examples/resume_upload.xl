@@ -45,11 +45,12 @@ func main(...) as int
                 assert ready.waitTimeout(5000) and slot.requestBodyPaused
                 assert slot.resumeRequestBody()
                 auto wire = Buffer()
-                while not string.contains(wire.text(), "\r\n\r\nresumed")
+                auto marker = Buffer(b"\r\n\r\nresumed")
+                while wire.indexOf(marker) < 0
                     auto part = client.recv(128, 5000)
                     assert part.length > 0 and wire.append(part)
                 end
-                assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+                assert wire.indexOf(Buffer(b"HTTP/1.1 200 OK\r\n")) == 0
                 println("200 resumed")
             finally
                 client.close()
