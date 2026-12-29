@@ -1,0 +1,77 @@
+import hnswlib
+
+func bad(hnswlib.Index index, array<array<float>> rows, int k,
+         array<int>? allow=null, array<int>? exclude=null)
+    try
+        index.searchBatch(rows,k,allow,exclude)
+        assert false, "invalid batch accepted"
+    catch ValueError caught
+    end
+end
+
+func main(...) as int
+    array<array<float>> queries = [[0.0,0.0],[7.0,0.0],[0.0,0.0]]
+    int large = 5000000000
+    auto db = hnswlib.Index(2,6,ef=64)
+    assert db.searchBatch([],1).length == 0
+    auto none = db.searchBatch(queries,2)
+    assert none.length == 3 and none[0].length == 0 and none[2].length == 0
+    for i in range(5)
+        db.upsert(i,[float(i),0.0])
+    end
+    db.upsert(large,[6.0,0.0])
+
+    // 查询点自身是最近点，但它不在允许列表中。只过滤前 k 条会漏掉这些命中。
+    auto sparse = db.searchBatch(queries,1,allow=[3,4,large,3,9],exclude=[4,4,9])
+    assert sparse.length == queries.length
+    assert sparse[0].length == 1 and sparse[0][0].id == 3 and sparse[0][0].distance == 9.0
+    assert sparse[1][0].id == large and sparse[1][0].distance == 1.0
+    sparse[0][0].id = 1
+    assert sparse[2][0].id == 3
+    auto full = db.searchBatch(queries,99)
+    for i, row in queries
+        auto single = db.search(row,99)
+        assert single.length == 6 and full[i].length == single.length
+        for j, hit in single
+            assert full[i][j].id == hit.id and full[i][j].distance == hit.distance
+        end
+    end
+    assert db.search(queries[0],3,allow=[]).length == 0
+    assert db.search(queries[0],3,allow=[7,8,9]).length == 0
+    assert db.search(queries[0],3,exclude=[]).length == 3
+    assert db.search(queries[0],99,exclude=[0,1,2,3,4,large,large,7]).length == 0
+    assert db.search(queries[0],99,allow=[large,4],exclude=[large])[0].id == 4
+    assert db.search(queries[0],1,exclude=[0,1,2,3,4])[0].id == large
+
+    assert db.remove(large)
+    assert db.search(queries[1],1,allow=[large]).length == 0
+    assert db.search(queries[1],10,exclude=[large,4,3,3,33]).length == 3
+    db.upsert(large,[7.0,0.0])
+    assert db.search(queries[1],1,allow=[large])[0].distance == 0.0
+    assert sparse[1][0].distance == 1.0
+
+    bad(db,[],0)
+    bad(db,queries,2147483648)
+    bad(db,[],1,[-1])
+    bad(db,queries,1,[],[-1])
+    bad(db,[[1.0,2.0],[1.0]],1)
+    bad(db,[[1.0,2.0],[math.nan,1.0]],1,[])
+    bad(db,[[1e300,0.0]],1)
+    assert db.count() == 6
+    auto filtered = db.searchBatch(queries,5,allow=[large,large,1,3],exclude=[1,1])
+    assert filtered[0].length == 2 and filtered[0][0].id == 3
+    db.close()
+    assert filtered[1][0].id == large and filtered[1][1].distance == 16.0
+    try
+        db.searchBatch([],1)
+        assert false, "closed index"
+    catch RuntimeError caught
+    end
+    auto unit = hnswlib.Index(2,2,"cosine")
+    unit.upsert(0,[1e-300,0.0])
+    unit.upsert(1,[0.0,1e300])
+    bad(unit,queries,1)
+    assert unit.searchBatch([[2.0,0.0]],1,exclude=[0])[0][0].distance == 1.0
+    unit.close()
+    return 0
+end

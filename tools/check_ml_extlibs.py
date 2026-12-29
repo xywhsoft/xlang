@@ -120,7 +120,7 @@ EXPECTED = {
 }
 EXPORTS = {
     "libsvm": ("xl_svm_", "create add close train predict support_count export load"),
-    "hnswlib": ("xl_hnsw_", "create close count contains put remove grow ef query size label distance free load save"),
+    "hnswlib": ("xl_hnsw_", "create close count contains put remove grow ef query batch batch_row batch_free size label distance free load save"),
     "faiss": ("xl_faiss_", "create close load save width lists inner trained probes count contains "
                            "remove train add search stride id score free"),
     "sentencepiece": ("xl_spm_", "load close size special lookup piece encode normalize decode "
@@ -309,8 +309,9 @@ def build(name, source, work, cxx, fetch):
             command([cxx, *flags, source / "svm.cpp", source / f"svm-{cli}.c",
                      "-o", work / (cli + ".exe" if WINDOWS else cli)], work)
     spec = "native/" + library.name
+    versions = {"libsvm": "2.1.0", "hnswlib": "2.2.0", "sentencepiece": "2.1.0"}
     manifest = {
-        "name": name, "version": "2.1.0" if name in ("libsvm", "hnswlib", "sentencepiece") else "2.0.0", "format": "xlang-package-1",
+        "name": name, "version": versions.get(name, "2.0.0"), "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": [f"src/{name}.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -392,7 +393,13 @@ def reference_search(work):
 
     lines = ["import hnswlib", "func populate(hnswlib.Index index)"]
     lines.extend(f"    index.upsert({i}, {literal(row)})" for i, row in enumerate(rows))
-    lines.append("end")
+    matrix = "[" + ",".join(literal(query) for query in queries) + "]"
+    lines.extend(["end", "func checkBatch(array<array<hnswlib.Hit>> rows, array<array<float>> distances)",
+                  "    assert rows.length == distances.length", "    for i, hits in rows",
+                  "        assert hits.length == distances[i].length", "        for j, hit in hits",
+                  "            assert math.abs(hit.distance - distances[i][j]) < 0.000003",
+                  "            println(hit.id)", "        end", "    end", "end",
+                  f"array<array<float>> queries = {matrix}"])
     expected = []
     for metric in ("l2", "ip", "cosine"):
         lines.extend([f'auto {metric} = hnswlib.Index(8, 96, "{metric}", ef = 96)',
@@ -403,6 +410,24 @@ def reference_search(work):
             lines.extend([f"for hit in {metric}.search({literal(query)}, 5)",
                           "    println(hit.id)", "end"])
             expected.extend(str(i) for _, i in ranking[:5])
+        selected = [*range(1, 96, 4), 1, 5000000000]
+        skipped = [*range(0, 96, 3), 0, 5000000000]
+        # The final selection leaves two active labels. Cover duplicates,
+        # unknown labels and the deleted label after a native round trip.
+        profiles = [(None, None), (selected, None), (None, skipped),
+                    (selected, skipped), ([9, 20, 20, 80, 5000000000], None)]
+        lines.extend([f'{metric}.save("{metric}.hnsw")',
+                      f'auto graph_{metric} = hnswlib.load("{metric}.hnsw",8,"{metric}",ef=96)'])
+        for allowed, excluded in profiles:
+            distances = []
+            for query in queries:
+                ranking = sorted((distance(metric, row, query), i) for i, row in enumerate(rows)
+                                 if i != 9 and (allowed is None or i in allowed) and i not in (excluded or []))
+                distances.append([float(score) for score, _ in ranking[:5]])
+                expected.extend(str(i) for _, i in ranking[:5])
+            lines.append(f"checkBatch(graph_{metric}.searchBatch(queries,5,"
+                         f"{json.dumps(allowed)},{json.dumps(excluded)}),{json.dumps(distances)})")
+        lines.extend([f"graph_{metric}.close()", f"{metric}.close()"])
     source = work / "exhaustive.xl"
     source.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return source, "\n".join(expected) + "\n"
@@ -683,6 +708,7 @@ def main():
                               ("check_ml_extlibs.py", "check_core_extlibs.py")}
     if args.name == "hnswlib":
         report["checks"].extend(["exhaustive top-5 comparison after deletion: 3 spaces, 4 queries",
+                                 "60 batched queries after reload, five label filters per space vs Python: 264 IDs and distances",
                                  "unmodified hnswlib v0.8.0 reads and writes native indexes in both directions",
                                  "257-point byte-identical graph round trip, deletion labels, growth and updates",
                                  "three metrics, empty graphs, bounded load, Unicode paths and invalid files"])

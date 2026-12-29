@@ -10,6 +10,7 @@
 #include <limits>
 #include <sstream>
 #include <memory>
+#include <unordered_set>
 #include <vector>
 
 #include "hnswlib/hnswlib.h"
@@ -227,23 +228,85 @@ void xl_hnsw_ef(void *handle, int ef) {
     if (handle && ef > 0) static_cast<Index *>(handle)->graph.setEf(ef);
 }
 
+namespace {
+using Batch = std::vector<Hits>;
+
+// The graph can still traverse nodes that cannot appear in the result.
+struct LabelFilter final : hnswlib::BaseFilterFunctor {
+    bool restricted;
+    std::unordered_set<hnswlib::labeltype> labels;
+
+    explicit LabelFilter(bool only) : restricted(only) {}
+
+    bool operator()(hnswlib::labeltype id) override {
+        return (labels.find(id) != labels.end()) == restricted;
+    }
+};
+
+bool nearest(Index &index, const float *query, size_t limit,
+             hnswlib::BaseFilterFunctor *filter, Hits &hits) {
+    if (!limit) return true;
+    auto queue = index.graph.searchKnn(query, limit, filter);
+    hits.reserve(queue.size());
+    while (!queue.empty()) {
+        if (!std::isfinite(queue.top().first)) return false;
+        hits.push_back(queue.top());
+        queue.pop();
+    }
+    std::reverse(hits.begin(), hits.end());
+    return true;
+}
+}
+
 void *xl_hnsw_query(void *handle, const float *query, int width, int k) {
     auto *index = static_cast<Index *>(handle);
     if (!index || !index->valid(query, width) || k < 1) return nullptr;
     try {
         auto hits = std::make_unique<Hits>();
         size_t limit = std::min(index->count(), static_cast<size_t>(k));
-        if (!limit) return hits.release();
-        auto queue = index->graph.searchKnn(query, limit);
-        hits->reserve(queue.size());
-        while (!queue.empty()) {
-            if (!std::isfinite(queue.top().first)) return nullptr;
-            hits->push_back(queue.top());
-            queue.pop();
-        }
-        std::reverse(hits->begin(), hits->end());
+        if (!nearest(*index, query, limit, nullptr, *hits)) return nullptr;
         return hits.release();
     } catch (...) { return nullptr; }
+}
+
+void *xl_hnsw_batch(void *handle, const float *values, int length, int k,
+                    const size_t *labels, int count, int allowed) {
+    auto *index = static_cast<Index *>(handle);
+    if (!index || length < 0 || length % index->width || (length && !values) || k < 1 ||
+        count < 0 || (count && !labels) || allowed < -1 || allowed > count) return nullptr;
+    try {
+        LabelFilter filter(allowed >= 0);
+        for (int i = 0; i < count; ++i) {
+            const auto id = labels[i];
+            if (id > LLONG_MAX) return nullptr;
+            if (filter.restricted && i >= allowed) {
+                filter.labels.erase(id);
+            } else if (index->active(static_cast<long long>(id))) {
+                filter.labels.insert(id);
+            }
+        }
+        const size_t eligible = filter.restricted ? filter.labels.size() : index->count() - filter.labels.size();
+        const size_t limit = std::min(eligible, static_cast<size_t>(k));
+        const size_t rows = length / index->width;
+        auto output = std::make_unique<Batch>(rows);
+        auto *selection = eligible == index->count() ? nullptr : &filter;
+        for (size_t i = 0; i < rows; ++i) {
+            const float *query = values + i * index->width;
+            if (!index->valid(query, index->width) ||
+                !nearest(*index, query, limit, selection, (*output)[i])) return nullptr;
+        }
+        return output.release();
+    } catch (...) { return nullptr; }
+}
+
+void *xl_hnsw_batch_row(void *batch, int index) {
+    auto *rows = static_cast<Batch *>(batch);
+    if (!rows || index < 0 || static_cast<size_t>(index) >= rows->size()) return nullptr;
+    return &(*rows)[index];
+}
+
+void xl_hnsw_batch_free(void *batch) {
+    delete static_cast<Batch *>(batch);
 }
 
 int xl_hnsw_size(void *hits) {

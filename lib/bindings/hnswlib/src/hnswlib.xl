@@ -9,6 +9,9 @@ extern "xl_hnsw_remove" @no_raise func _remove(point handle, c_longlong id) as c
 extern "xl_hnsw_grow" @no_raise func _grow(point handle, c_int capacity) as c_int
 extern "xl_hnsw_ef" @no_raise func _ef(point handle, c_int ef)
 extern "xl_hnsw_query" @header("xl_hnsw.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const float*","value") func _query(point handle, array<c_float> row, int width, c_int k) as point
+extern "xl_hnsw_batch" @header("xl_hnsw.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const float*","value") @c_array_group(4,4,1,"int",5) @c_array_input(4,0,"const size_t*","value") func _batch(point handle, array<c_float> data, int length, c_int k, array<c_size> labels, int count, c_int allowed) as point
+extern "xl_hnsw_batch_row" @no_raise func _batchRow(point batch, c_int index) as point
+extern "xl_hnsw_batch_free" @no_raise func _batchFree(point batch)
 extern "xl_hnsw_size" @no_raise func _size(point hits) as c_int
 extern "xl_hnsw_label" @no_raise func _label(point hits, c_int index) as c_longlong
 extern "xl_hnsw_distance" @no_raise func _distance(point hits, c_int index) as c_double
@@ -32,6 +35,24 @@ end
 func fileName(string filename) as string
     if filename == "" or string.contains(filename,"\0") then throw ValueError "Invalid HNSW filename" end
     return path.abs(filename)
+end
+
+func readHits(point hits) as array<Hit>
+    if hits == null then throw RuntimeError "HNSW search failed" end
+    array<Hit> result = []
+    int size = int(_size(hits))
+    for i in range(size)
+        result.push(Hit(int(_label(hits, c_int(i))), float(_distance(hits, c_int(i)))))
+    end
+    return result
+end
+
+func appendLabels(array<c_size> labels, array<int> ids)
+    if ids.length > 2147483647 - labels.length then throw ValueError "Too many HNSW labels" end
+    for id in ids
+        if id < 0 then throw ValueError "Expected a non-negative label" end
+        labels.push(c_size(id))
+    end
 end
 
 export class Index
@@ -79,14 +100,13 @@ export class Index
         return self.handle
     end
 
-    private func vector(array<float> values) as array<c_float>
+    private func appendVector(array<float> values, array<c_float> result)
         if values.length != self.width then throw ValueError "Vector dimension mismatch" end
         float scale = 0.0
         for x in values
             if not math.isFinite(x) then throw ValueError "Non-finite vector" end
             if math.abs(x) > scale then scale = math.abs(x) end
         end
-        array<c_float> result = []
         if self.cosine then
             if scale == 0.0 then throw ValueError "Zero vector has no cosine" end
             float sum = 0.0
@@ -104,7 +124,6 @@ export class Index
                 result.push(c_float(x))
             end
         end
-        return result
     end
 
     private func mutation(int status)
@@ -154,7 +173,8 @@ export class Index
 
     func upsert(int id, array<float> values)
         if id < 0 then throw ValueError "Expected a non-negative label" end
-        auto row = self.vector(values)
+        array<c_float> row = []
+        self.appendVector(values, row)
         int status = int(_put(self.checked(), c_longlong(id), row, row.length))
         self.mutation(status)
         if status == 0 then throw ValueError "Index capacity reached, call grow" end
@@ -166,21 +186,46 @@ export class Index
         return status == 1
     end
 
-    func search(array<float> values, int k) as array<Hit>
-        auto row = self.vector(values)
+    // 有筛选条件时，在图搜索过程中选择可返回的标签。
+    func search(array<float> values, int k, array<int>? allow=null, array<int>? exclude=null) as array<Hit>
+        if allow != null or exclude != null then return self.searchBatch([values], k, allow, exclude)[0] end
+        array<c_float> row = []
+        self.appendVector(values, row)
         point hits = _query(self.checked(), row, row.length, positive(k))
-        if hits == null then throw RuntimeError "HNSW search failed" end
         try
-            array<Hit> result = []
-            int size = int(_size(hits))
-            int i = 0
-            while i < size
-                result.push(Hit(int(_label(hits, c_int(i))), float(_distance(hits, c_int(i)))))
-                i += 1
-            end
-            return result
+            return readHits(hits)
         finally
             _free(hits)
+        end
+    end
+
+    // 整批共享一组标签条件，所有原生结果在释放批次之前复制到 xlang。
+    func searchBatch(array<array<float>> queries, int k, array<int>? allow=null, array<int>? exclude=null) as array<array<Hit>>
+        point owner = self.checked()
+        c_int limit = positive(k)
+        if queries.length > 2147483647 / self.width then throw ValueError "Query batch too large" end
+        array<c_size> labels = []
+        int allowed = -1
+        if allow != null
+            appendLabels(labels, allow)
+            allowed = labels.length
+        end
+        if exclude != null then appendLabels(labels, exclude) end
+        array<array<Hit>> results = []
+        if queries.length == 0 then return results end
+        array<c_float> data = []
+        for row in queries
+            self.appendVector(row, data)
+        end
+        point batch = _batch(owner, data, data.length, limit, labels, labels.length, c_int(allowed))
+        if batch == null then throw RuntimeError "HNSW batch search failed" end
+        try
+            for i in range(queries.length)
+                results.push(readHits(_batchRow(batch, c_int(i))))
+            end
+            return results
+        finally
+            _batchFree(batch)
         end
     end
 end

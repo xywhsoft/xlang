@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stddef.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -15,6 +17,13 @@ int xl_hnsw_remove(void *handle, long long id);
 int xl_hnsw_grow(void *handle, int capacity);
 void xl_hnsw_ef(void *handle, int ef);
 void *xl_hnsw_query(void *handle, const float *query, int width, int k);
+// Labels contain the permitted prefix followed by exclusions. A negative
+// prefix length means unrestricted selection before applying exclusions.
+void *xl_hnsw_batch(void *handle, const float *values, int length, int k,
+                    const size_t *labels, int count, int allowed);
+// Rows are borrowed from the batch and must not be freed separately.
+void *xl_hnsw_batch_row(void *batch, int index);
+void xl_hnsw_batch_free(void *batch);
 int xl_hnsw_size(void *hits);
 long long xl_hnsw_label(void *hits, int index);
 double xl_hnsw_distance(void *hits, int index);
