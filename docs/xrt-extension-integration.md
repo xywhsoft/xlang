@@ -10294,3 +10294,11 @@ Windows 通过 6 个程序的检查、JIT、独立构建及 24 次额外运行�
 | 按字节键定位 | 动态 | 0.0781 | 1.3633 |
 | 按文本键读值 | 静态 | 0.1273 | 7.8758 |
 | 按文本键读值 | 动态 | 0.1273 | 7.6328 |
+
+## 2026-12-29 Linux 899 版第四批六包运行
+
+[本批验收记录](../dev/release-materials/provenance/xrt-linux899-group4-20261229.json) · [第三批](../dev/release-materials/provenance/xrt-linux899-group3-20261229.json)
+
+XLLM-Session 71 个、XLLM 57 个、XREDIS 40 个、XTP 27 个、XSMTP 14 个和 XOAUTH2 12 个程序，共 221 个。全部通过 JIT、静态构建和独立运行。源码、原生归档和编译记录已核对，输出与同版 Windows 一致。临时启动镜像和输入树已回收。
+
+本批 8 个程序与起步组重叠。四批覆盖全部 899 个程序，按名称去重后 897 个通过。第二批的 `ximap/exchange_local_parts` 和 `xmqtt/forward_a_local_mqtt_message` 在该版本未通过。后续修订的验证单独记录。
