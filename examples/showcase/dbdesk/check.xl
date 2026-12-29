@@ -98,6 +98,15 @@ func verify(string dirName)
         reject(func()
             work.query(sql,0,"#2:")
         end)
+        assert work.query(sql,0,"#2=货物-1").rows.length == 1
+        assert work.query(sql,100,"#2=货物-1").rows.length == 0
+        assert work.query("SELECT 'A:b=c'",0,"#1=a:B=c").rows.length == 1
+        assert work.query("SELECT ''",0,"#1=").rows.length == 1
+        assert work.query("SELECT '#1=y'",0,"##1=y").rows.length == 1
+        assert work.query("SELECT '001'",0,"#1=1").rows.length == 0
+        assert work.exportCsv(sql,path.join(dirName,"one.csv"),"#2=货物-1") == 1
+        assert work.exportLines(sql,path.join(dirName,"one.jsonl"),"#2=货物-1") == 1
+        println("exact filter OK")
         println("column filter OK")
         println("dbdesk JSONL OK")
         println("dbdesk filter OK")

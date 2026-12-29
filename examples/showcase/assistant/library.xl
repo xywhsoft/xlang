@@ -30,6 +30,14 @@ end
 func keywords(string query) as array<string>
     array<string> terms = []
     string text = string.lower(string.trim(query))
+    if string.startsWith(text,"「") then
+        int length = string.len(text)
+        if length < 3 or length > 98 or not string.endsWith(text,"」") then throw ValueError "请用「」括起 1 到 96 字的短语" end
+        string phrase = string.slice(text,1,length-2)
+        if string.trim(phrase)=="" then throw ValueError "短语不能为空" end
+        terms.push(phrase)
+        return terms
+    end
     if string.len(text) > 96 or text == "" then throw ValueError "请输入 1 到 96 个字符检索" end
     for word in string.split(text," ")
         int n = string.len(word)
@@ -135,7 +143,8 @@ export class Shelf
                     while offset < n
                         rank(best,filename,string.slice(paragraph,offset,420),terms)
                         if offset + 420 >= n then break end
-                        offset += 340
+                        // 相邻摘录重叠 96 字，最长的短语跨片段边界也能命中。
+                        offset += 324
                     end
                 end
                 results.add(best)

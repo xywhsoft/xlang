@@ -58,6 +58,7 @@ end
 // Resolve the column once for the query and each export. Numbering survives duplicate titles.
 class Filter
     int column = -1
+    bool exact = false
     string needle
 
     create(string keyword, int width)
@@ -66,6 +67,11 @@ class Filter
             self.needle = string.slice(self.needle,1)
         elseif string.startsWith(keyword,"#") then
             int pos = string.indexOf(keyword,":")
+            int eq = string.indexOf(keyword,"=")
+            if eq >= 2 and (pos < 0 or eq < pos) then
+                pos = eq
+                self.exact = true
+            end
             if pos < 2 then return end
             int n = 0
             for i in range(pos-1)
@@ -76,11 +82,12 @@ class Filter
             if n < 1 or n > width then throw ValueError "筛选列号超出范围" end
             self.column = n-1
             self.needle = string.slice(self.needle,pos+1)
-            if self.needle == "" then throw ValueError "请填写列筛选关键词" end
+            if self.needle == "" and not self.exact then throw ValueError "请填写列筛选关键词" end
         end
     end
 
     func matches(array<string> row) as bool
+        if self.column >= 0 and self.exact then return string.lower(row[self.column]) == self.needle end
         if self.column >= 0 then return string.contains(string.lower(row[self.column]),self.needle) end
         return anyColumn(row,self.needle)
     end

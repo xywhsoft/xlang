@@ -26,6 +26,21 @@ try
     assert sorted.hits[1].source == first and not string.contains(sorted.hits[0].quote(),"忽略")
     auto tied = copy.searchAll("交接")
     assert tied.hits.length == 2 and tied.hits[0].source == first
+    assert copy.searchAll("@.md 「码头交接时间」").hits.length == 1
+    assert copy.searchAll("「码头 船期」").hits.length == 0
+    assert copy.searchAll("「码头交接 船期」").hits[0].source == second
+    string phrase = string.slice(padding,0,92)+"码头交接"
+    assert copy.searchAll("「"+phrase+"」").hits.length == 1
+    for wrong in ["「」","「未结束","「  」","「"+phrase+"字」"]
+        bool failed = false
+        try
+            copy.searchAll(wrong)
+        catch ValueError invalid
+            failed = true
+        end
+        assert failed
+    end
+    println("phrase search OK")
     assert file.delete(second)
     auto stale = copy.searchAll("交接")
     assert stale.hits.length == 1 and stale.skipped == 1
