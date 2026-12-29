@@ -154,6 +154,7 @@ OFFLINE = {
         'price_table': 'Milk 190, tea 240 cents',
         'dispatch_trace': 'N12 ready 1 earlier record dropped',
         'bin_audit': 'N12 2 lots 23 crates',
+        'decode_manifest': 'B03 moved from D8 to D4',
         'bin_lookup': 'Pick B03 from C2',
         'shelf_index': 'B018 is on shelf C2',
         'scan_manifest': 'B017 dispatched, B018 in bin B2',

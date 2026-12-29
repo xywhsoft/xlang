@@ -1,0 +1,96 @@
+import leveldb
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    auto fs = leveldb.Environment(memory=(root == ""))
+    auto options = leveldb.OpenOptions()
+    options.setEnvironment(fs)
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    if root == "" then root = "db-views" end
+    auto db = leveldb.open(root, options)
+    options.close()
+    fs.close()
+    auto reads = leveldb.ReadOptions(true, false)
+    auto writes = leveldb.WriteOptions(true)
+    auto frame = leveldb.Slice(b"#a\0b:v\0w!")
+    auto key = frame.view(1, 3)
+    auto value = frame.view(5, 3)
+    auto empty = frame.view(9, 0)
+    auto missing, none = db.getStatus(key)
+    assert missing.isNotFound() and none == null and db.get(key) == null
+    assert db.putStatus(key, value, writes).ok()
+    assert (db.get(b"a\0b") ?? b"") == b"v\0w"
+    auto previous = db.snapshot(true, false)
+    reads.setSnapshot(previous)
+    db.put(key, empty)
+    auto old, earlier = db.getStatus(key, reads)
+    assert old.ok() and (earlier ?? b"") == b"v\0w"
+    assert (db.get(key, reads) ?? b"") == b"v\0w"
+    assert (db.get(key) ?? b"missing") == b""
+    assert (previous.get(key) ?? b"") == b"v\0w"
+    assert key.data() == b"a\0b" and value.data() == b"v\0w"
+    db.put(empty, key, writes)
+    assert (db.get(empty) ?? b"") == b"a\0b"
+    db.remove(empty, writes)
+    assert db.get(b"") == null
+    auto retained = previous.get(key)
+    assert db.removeStatus(key).ok() and db.removeStatus(key, writes).ok()
+    db.put(b"a\0b", b"fresh")
+    assert (db.get(key) ?? b"") == b"fresh"
+    db.remove(key)
+    auto gone, blank = db.getStatus(key)
+    assert gone.isNotFound() and blank == null
+
+    auto otherFs = leveldb.Environment(memory=true)
+    auto otherOptions = leveldb.OpenOptions()
+    otherOptions.setEnvironment(otherFs)
+    otherOptions.setCreateIfMissing(true)
+    auto other = leveldb.open("elsewhere", otherOptions)
+    int rejected = 0
+    try
+        other.get(key, reads)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        other.getStatus(key, reads)
+    catch ValueError
+        rejected += 1
+    end
+    other.close()
+    otherOptions.close()
+    otherFs.close()
+    reads.close()
+    writes.close()
+    try
+        db.put(key, value, writes)
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        db.getStatus(key, reads)
+    catch RuntimeError
+        rejected += 1
+    end
+    db.close()
+    auto good, data = previous.getStatus(key)
+    assert good.ok() and (data ?? b"") == b"v\0w"
+    previous.close()
+    try
+        previous.get(key)
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        db.removeStatus(key)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 6
+    frame.clear()
+    key.clear()
+    value.clear()
+    assert (retained ?? b"") == b"v\0w" and (data ?? b"") == b"v\0w"
+    println("leveldb database and snapshot slice ownership ok")
+end

@@ -2339,6 +2339,46 @@ void *xl_leveldb_cpp_remove(void *handle, void *settings,
     return capture([&] { return db->rep->Delete(options->rep, counted(key, size)); });
 }
 
+// Keep the SDK call and result ownership identical to the full-byte APIs.
+// Reject invalid spans before they can be mistaken for the empty key.
+static void *invalid_db_view()
+{
+    return capture([] { return Status::InvalidArgument("Invalid LevelDB database field"); });
+}
+
+void xl_leveldb_cpp_get_view(void *handle, void *settings,
+    const char *key, size_t size, size_t start, size_t count, void **data, size_t *length, void **error)
+{
+    if (!handle || !settings || !valid_slice_range(key, size, start, count)) {
+        *data = nullptr;
+        *length = 0;
+        *error = invalid_db_view();
+        return;
+    }
+    const Slice field = bounded_slice(key, size, start, count);
+    xl_leveldb_cpp_get(handle, settings, field.data(), field.size(), data, length, error);
+}
+
+void *xl_leveldb_cpp_put_views(void *handle, void *settings,
+    const char *key, size_t size, size_t start, size_t count,
+    const char *value, size_t length, size_t offset, size_t n)
+{
+    // DB::Put and DB::Delete may encode the fields into a WriteBatch.
+    if (!handle || !settings || !batch_field(key, size, start, count) ||
+        !batch_field(value, length, offset, n)) return invalid_db_view();
+    const Slice k = bounded_slice(key, size, start, count);
+    const Slice v = bounded_slice(value, length, offset, n);
+    return xl_leveldb_cpp_put(handle, settings, k.data(), k.size(), v.data(), v.size());
+}
+
+void *xl_leveldb_cpp_remove_view(void *handle, void *settings,
+    const char *key, size_t size, size_t start, size_t count)
+{
+    if (!handle || !settings || !batch_field(key, size, start, count)) return invalid_db_view();
+    const Slice k = bounded_slice(key, size, start, count);
+    return xl_leveldb_cpp_remove(handle, settings, k.data(), k.size());
+}
+
 void *xl_leveldb_cpp_write(void *handle, void *settings, leveldb_writebatch_t *batch)
 {
     auto db = static_cast<leveldb_t *>(handle);

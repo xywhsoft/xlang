@@ -31,6 +31,13 @@ XL_LEVELDB_SST_API void *xl_leveldb_cpp_put(void *handle, void *settings,
                          const char *key, size_t key_size, const char *value, size_t value_size);
 XL_LEVELDB_SST_API void *xl_leveldb_cpp_remove(void *handle, void *settings,
                             const char *key, size_t size);
+XL_LEVELDB_SST_API void xl_leveldb_cpp_get_view(void *handle, void *settings,
+    const char *key, size_t size, size_t start, size_t count, void **data, size_t *length, void **error);
+XL_LEVELDB_SST_API void *xl_leveldb_cpp_put_views(void *handle, void *settings,
+    const char *key, size_t size, size_t start, size_t count,
+    const char *value, size_t length, size_t offset, size_t n);
+XL_LEVELDB_SST_API void *xl_leveldb_cpp_remove_view(void *handle, void *settings,
+    const char *key, size_t size, size_t start, size_t count);
 XL_LEVELDB_SST_API void *xl_leveldb_cpp_write(void *handle, void *settings, leveldb_writebatch_t *batch);
 
 XL_LEVELDB_SST_API void xl_leveldb_slice_data(const char *data, size_t size, size_t start, size_t count,

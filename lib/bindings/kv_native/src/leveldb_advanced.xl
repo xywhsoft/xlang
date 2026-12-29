@@ -198,6 +198,16 @@ export class Snapshot
         return _readValue(_snapshotGet(self.checkedHandle(), key))
     end
 
+    func get(Slice key) as cbytes?
+        auto data, length, error = key._readDb(self)
+        return _viewValue(data, length, error)
+    end
+
+    func getStatus(Slice key) as (Status,bytes?)
+        auto data, length, error = key._readDb(self)
+        return _sstReadResult(data, length, error)
+    end
+
     func getStatus(bytes key) as (Status,bytes?)
         auto native, config = _snapshotHandles(self.checkedHandle())
         auto data, length, error = _dbGetStatus(native, config, key)

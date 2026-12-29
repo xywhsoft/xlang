@@ -100,8 +100,59 @@ static void check_open_and_repair()
     assert(!handle && !slot.release);
 }
 
+static void check_database_views()
+{
+    Probe probe;
+    leveldb_t db{&probe};
+    leveldb_writeoptions_t writes;
+    leveldb_readoptions_t reads;
+    writes.rep.sync = true;
+    reads.rep.verify_checksums = true;
+    reads.rep.fill_cache = false;
+    char row[] = "!k\0-a\0b-bad-missing-oom-exception";
+    const size_t size = sizeof(row) - 1;
+    void *data = nullptr, *error = nullptr;
+    size_t length = 0;
+    xl_leveldb_cpp_get_view(&db, &reads, row, size, 4, 3, &data, &length, &error);
+    row[4] = 'X';
+    assert(!error && data && length == 3 && !std::memcmp(data, "a\0b", 3));
+    xl_leveldb_sst_free(data);
+    xl_leveldb_cpp_get_view(&db, &reads, row, size, size, 0, &data, &length, &error);
+    assert(!error && data && length == 0);
+    xl_leveldb_sst_free(data);
+
+    check(xl_leveldb_cpp_put_views(&db, &writes, row, size, 1, 2, row, size, size, 0),
+          io_error, Status::IOError(Slice("put\0log", 7)));
+    check(xl_leveldb_cpp_remove_view(&db, &writes, row, size, 1, 2),
+          invalid_argument, Status::InvalidArgument(Slice("bad\0key", 7)));
+    auto get_error = [&](size_t start, size_t n, int code) {
+        data = &probe;
+        length = size;
+        xl_leveldb_cpp_get_view(&db, &reads, row, size, start, n, &data, &length, &error);
+        assert(!data && length == 0 && error && xl_leveldb_status_code(error) == code);
+        xl_leveldb_status_dispose(error);
+    };
+    get_error(8, 3, corruption);
+    get_error(12, 7, not_found);
+    get_error(20, 3, no_memory);
+    get_error(24, 9, native_failure);
+    get_error(size, 1, invalid_argument);
+    get_error(SIZE_MAX, 1, invalid_argument);
+    get_error(1, SIZE_MAX, invalid_argument);
+    const auto invalid = Status::InvalidArgument("Invalid LevelDB database field");
+    check(xl_leveldb_cpp_put_views(&db, &writes, row, size, 1, 2, row, size, size, 1),
+          invalid_argument, invalid);
+    check(xl_leveldb_cpp_put_views(&db, &writes, nullptr, 1, 0, 1, row, size, size, 0),
+          invalid_argument, invalid);
+    check(xl_leveldb_cpp_remove_view(&db, &writes, row, size, 0, SIZE_MAX),
+          invalid_argument, invalid);
+    check(xl_leveldb_cpp_remove_view(&db, &writes, row, SIZE_MAX, 0, SIZE_MAX),
+          invalid_argument, invalid);
+}
+
 int main()
 {
+    check_database_views();
     check_open_and_repair();
     void *failures[5];
     {

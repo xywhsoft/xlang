@@ -28,6 +28,45 @@
         self.handle = _openedDatabase(_openConfigured(path, options.ownerHandle(), c_int(syncWrite)))
     end
 
+    func _viewReadHandles(ReadOptions? options) as (point,point)
+        point db = self.checkedHandle()
+        point read = null
+        if options != null then read = options.nativeHandleFor(db) end
+        return _readHandles(db, read)
+    end
+
+    func _viewWriteHandles(WriteOptions? options) as (point,point)
+        _NativeWriteOptions? settings = null
+        if options != null then settings = options.nativeHandle() end
+        return _writeHandles(self.checkedHandle(), settings)
+    end
+
+    func put(Slice key, Slice value, WriteOptions? options=null)
+        _cppThrow(key._putDb(self, value, options))
+    end
+
+    func remove(Slice key, WriteOptions? options=null)
+        _cppThrow(key._removeDb(self, options))
+    end
+
+    func get(Slice key, ReadOptions? options=null) as cbytes?
+        auto data, length, error = key._readDb(self, options)
+        return _viewValue(data, length, error)
+    end
+
+    func getStatus(Slice key, ReadOptions? options=null) as (Status,bytes?)
+        auto data, length, error = key._readDb(self, options)
+        return _sstReadResult(data, length, error)
+    end
+
+    func putStatus(Slice key, Slice value, WriteOptions? options=null) as Status
+        return _cppStatus(key._putDb(self, value, options))
+    end
+
+    func removeStatus(Slice key, WriteOptions? options=null) as Status
+        return _cppStatus(key._removeDb(self, options))
+    end
+
     func put(bytes key, bytes value, WriteOptions options)
         _raise(_putWith(self.checkedHandle(), options.nativeHandle(), key, value))
     end

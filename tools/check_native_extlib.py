@@ -2144,6 +2144,9 @@ def main():
             cases.update({'examples/bin_audit.xl': 'N12 2 lots 23 crates',
                           'test/leveldb_iterator_prefix.xl': 'leveldb binary prefix cursors ok',
                           'test/leveldb_iterator_wrap.xl': 'leveldb decorated table and error cursors ok'})
+        if 'test/leveldb_database_views.xl' in tests:
+            cases.update({'examples/decode_manifest.xl': 'B03 moved from D8 to D4',
+                          'test/leveldb_database_views.xl': 'leveldb database and snapshot slice ownership ok'})
         if 'test/leveldb_cache_views.xl' in tests:
             cases.update({'examples/bin_lookup.xl': 'Pick B03 from C2',
                           'test/leveldb_cache_views.xl': 'leveldb cache slices and retired handles ok'})

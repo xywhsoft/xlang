@@ -1,4 +1,19 @@
 
+## 直接读写扫描记录中的两个字段
+
+[调整发货月台](examples/decode_manifest.xl)把记录中的运单号和月台号直接作为键和值，
+改派时从快照读取原月台，从数据库读取新月台。默认使用内存数据库，设置
+`XLANG_KV_PATH` 后可在新目录中运行。
+
+- `Database.put(key, value)` 和 `putStatus` 可以接收两个 `Slice`，允许两个字段共享同一份输入。
+  `remove`、`removeStatus`、`get` 和 `getStatus` 可以接收单个 `Slice` 键。
+  写操作的末尾可以传 `WriteOptions`，读操作可以传 `ReadOptions`。
+- `Snapshot.get(key)` 和 `getStatus` 也接受 `Slice`。查询结果独立于原记录和视图游标。
+  视图只在这次调用中借用原始数据，不会先用 `data()` 复制字段。写入仍按 LevelDB 的规则复制数据。
+- 保留嵌入的零字节。空键与空值都有效。查不到键时，`get` 返回 `null`，
+  `getStatus` 返回 `isNotFound()` 为真的状态与 `null`。其他读取错误会让 `get` 抛出异常。
+  读取选项中的快照必须来自同一数据库。
+
 ## Database operations with native status
 
 Use `db.getStatus(key, reads)` for a pair of `Status` and optional bytes.

@@ -1,0 +1,39 @@
+import leveldb
+
+// 变更月台后，用发货前快照打印运单的调度变化。
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    auto fs = leveldb.Environment(memory=(root == ""))
+    auto options = leveldb.OpenOptions()
+    options.setEnvironment(fs)
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    if root == "" then root = "dispatch" end
+    auto db = leveldb.open(root, options)
+    options.close()
+    fs.close()
+    try
+        // 每行的运单号和月台号来自同一块只读数据。
+        for line in [b"|A17|D3|", b"|B03|D8|"]
+            auto source = leveldb.Slice(line)
+            auto number = source.view(1, 3)
+            auto dock = source.view(5, 2)
+            db.put(number, dock)
+        end
+        auto planned = db.snapshot()
+        try
+            auto change = leveldb.Slice(b"move:B03:D4")
+            auto key = change.view(5, 3)
+            auto status = db.putStatus(key, change.view(9, 2))
+            if not status.ok() then throw RuntimeError "Cannot update dispatch" end
+            auto old = planned.get(key)
+            auto current = db.get(key)
+            if old == null or current == null then throw RuntimeError "Missing dispatch" end
+            println("B03 moved from", Buffer(old).text(), "to", Buffer(current).text())
+        finally
+            planned.close()
+        end
+    finally
+        db.close()
+    end
+end

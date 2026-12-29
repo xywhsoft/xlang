@@ -9,6 +9,20 @@ extern "xl_leveldb_sst_builder_add_views" @header("leveldb_sst_abi.h") @no_raise
 extern "xl_leveldb_sst_table_offset_view" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(5,6) func _tableOffsetView(point table, bytes key, c_size start, c_size count) as (uint64,point)
 extern "xl_leveldb_sst_iterator_seek_view" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") func _tableIterSeekView(point iterator, bytes key, c_size start, c_size count) as point
 
+extern "xl_leveldb_cpp_get_view" @header("leveldb_sst_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_outputs(6,7,8) func _dbGetView(point database, point options, bytes key, c_size start, c_size count) as (point,c_size,point)
+extern "xl_leveldb_cpp_put_views" @header("leveldb_sst_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(5,"const char*","size_t") func _dbPutViews(point database, point options, bytes key, c_size start, c_size count, bytes value, c_size offset, c_size n) as point
+extern "xl_leveldb_cpp_remove_view" @header("leveldb_sst_abi.h") @no_raise @c_span(2,"const char*","size_t") func _dbRemoveView(point database, point options, bytes key, c_size start, c_size count) as point
+
+// Unlike a file read, a failed DB::Get never returns partial bytes.
+func _viewValue(point data, c_size length, point error) as cbytes?
+    if error != null and _cppStatusCode(error) == STATUS_NOT_FOUND then
+        _cppStatusDrop(error)
+        return null
+    end
+    _cppThrow(error)
+    return _ownedSstBytes(data, length)
+end
+
 // Each view owns a reference to the source bytes and its own cursor.
 export class Slice
     private bytes storage
@@ -40,6 +54,29 @@ export class Slice
     // Use the current view without copying the payload or moving its cursor.
     func appendTo(WritableFile file) as Status
         return _cppStatus(_appendSliceRange(file.nativeHandle(), self.storage, int64(self.offset), int64(self.count)))
+    end
+
+    // The owners stay live for the entire native call. Never expose the
+    // backing record when callers only have a view into it.
+    func _readDb(Database database, ReadOptions? options) as (point,c_size,point)
+        auto native, settings = database._viewReadHandles(options)
+        return _dbGetView(native, settings, self.storage, c_size(self.offset), c_size(self.count))
+    end
+
+    func _readDb(Snapshot snapshot) as (point,c_size,point)
+        auto native, settings = _snapshotHandles(snapshot.nativeHandle())
+        return _dbGetView(native, settings, self.storage, c_size(self.offset), c_size(self.count))
+    end
+
+    func _putDb(Database database, Slice value, WriteOptions? options) as point
+        auto native, settings = database._viewWriteHandles(options)
+        return _dbPutViews(native, settings, self.storage, c_size(self.offset), c_size(self.count),
+            value.storage, c_size(value.offset), c_size(value.count))
+    end
+
+    func _removeDb(Database database, WriteOptions? options) as point
+        auto native, settings = database._viewWriteHandles(options)
+        return _dbRemoveView(native, settings, self.storage, c_size(self.offset), c_size(self.count))
     end
 
     // LevelDB copies the visible fields into the batch before returning.
