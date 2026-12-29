@@ -3,6 +3,7 @@ extern "xl_yaml_allocator_available" @header("yaml_io_abi.h") @no_raise func _al
 extern "xl_yaml_aligned_size" @header("yaml_io_abi.h") @no_raise func _alignedSize(c_size size, c_size alignment) as int64
 extern "xl_yaml_heap_create" @header("yaml_io_abi.h") @no_raise func _heapCreate() as point
 extern "xl_yaml_heap_limited" @header("yaml_io_abi.h") @no_raise func _heapLimited(c_uint maxGroups) as point
+extern "xl_yaml_heap_mapped" @header("yaml_io_abi.h") @no_raise func _heapMapped(c_size minimum, c_uint maxGroups) as point
 extern "xl_yaml_heap_segmented" @header("yaml_io_abi.h") @no_raise func _heapSegmented(c_size minimum, c_uint maxGroups) as point
 extern "xl_yaml_heap_caps" @header("yaml_io_abi.h") @no_raise func _heapCaps(point heap) as c_uint
 extern "xl_yaml_heap_segments" @header("yaml_io_abi.h") @no_raise @c_outputs(-1,1,2,3) func _heapSegments(point heap) as (c_int,c_size,c_size,c_size)
@@ -131,16 +132,26 @@ export class ByteAllocator
         if self.handle == null then throw RuntimeError "Unable to open the YAML malloc allocator" end
     end
 
-    private create(int minimum, int maxGroups)
+    private create(int minimum, int maxGroups, bool mapped)
         self.handle = null
         if minimum < 1 or minimum > 2147483647 then throw ValueError "Invalid YAML segment minimum" end
         if maxGroups < 1 or maxGroups > 31 then throw ValueError "Expected 1..31 YAML allocation groups" end
-        self.handle = _heapSegmented(c_size(minimum), c_uint(maxGroups))
+        if mapped then
+            self.handle = _heapMapped(c_size(minimum), c_uint(maxGroups))
+        else
+            self.handle = _heapSegmented(c_size(minimum), c_uint(maxGroups))
+        end
         if self.handle == null then throw RuntimeError "Unable to open the segmented YAML allocator" end
     end
 
     static func segmented(int minimum=4096, int maxGroups=31) as ByteAllocator
-        return ByteAllocator(minimum, maxGroups)
+        return ByteAllocator(minimum, maxGroups, false)
+    end
+
+    // Anonymous pages. trim() can return unused tail pages without
+    // invalidating live blocks. The minimum only applies to new segments.
+    static func mapped(int minimum=65536, int maxGroups=31) as ByteAllocator
+        return ByteAllocator(minimum, maxGroups, true)
     end
 
     private create(point owner)

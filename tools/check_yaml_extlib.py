@@ -237,6 +237,8 @@ def main():
                 'test/allocator_reset.xl': 'YAML group reset, reuse and trim ok',
                 'test/allocator_reset_lifetime.xl': 'YAML reset handles outlive pool safely',
                 'test/group_resize.xl': 'YAML live allocation limits and delayed release ok',
+                'test/mapped_groups.xl': 'YAML mapped tail pages and stable live blocks ok',
+                'test/mapped_groups_errors.xl': 'YAML mapped limits reset and closed groups ok',
                 'test/group_arenas.xl': 'YAML segmented batches and independent storage ok',
                 'test/group_arenas_errors.xl': 'YAML segmented limits and invalid handles ok',
                 'test/group_limits.xl': 'YAML allocation group limits and closed handles ok',
@@ -348,6 +350,7 @@ def main():
              ('examples/label_batches.xl', 'Printed B03, active batches 2'),
              ('examples/cold_chain.xl', 'N12 peak 5.13 C, hold for review'),
              ('examples/dispatch_route.xl', 'Dispatch N12 via gate 6'),
+             ('examples/seal_routes.xl', '3 labels sealed, sample B02'),
              ('examples/sort_parcels.xl', '3 parcels dispatched, 1 held for pickup'),
              ('examples/pallet_weights.xl', '2 pallets, 100 kg, 3 to review'),
              ('examples/arrival_index.xl', 'Two trucks, 4 labels, 1 repeat'),
@@ -406,6 +409,7 @@ def main():
                    source_root / 'include/yaml_io_abi.h', source_root / 'test/allocation_failures.c',
                    source_root / 'include/yaml_tree_abi.h', source_root / 'native/yaml_path.c',
                    cli.parent / 'include/__xl_runtime/xrt_decl.h']
+        inputs.append(headers.parent / 'src/util/fy-win32.h')
         inputs += [headers.parent / 'src/lib/fy-docbuilder.h', headers.parent / 'src/lib/fy-doc.h',
                    headers.parent / 'src/thread/fy-thread.h', headers.parent / 'src/lib/fy-parse.h',
                    headers.parent / 'src/lib/fy-input.h', archive.parent / 'config.h']
@@ -446,21 +450,27 @@ def main():
             source = package / relative
             executable = deployed / (source.parent.name + '_' + source.stem + executable_suffix)
             run([cli, 'check', source], cli.parent, compiler_env, timeout=args.timeout)
-            target = work / (source.stem + '-线路 #2.yaml')
+            target = work / (source.parent.name + '_' + source.stem + '-线路 #2.yaml')
             jit = dict(compiler_env, XLANG_YAML_OUTPUT=str(target))
             aot = dict(artifact_env, XLANG_YAML_OUTPUT=str(target.with_suffix('.aot.yaml')))
             stdin = {'test/descriptor_input.xl': 'name: 西仓\n---\nname: 东仓\n',
                      'examples/manifest_pipe.xl': 'dock: A17\nunits: 24\n---\ndock: B03\nunits: 8\n'}.get(relative)
-            run([cli, 'run', source], cli.parent, jit, output, timeout=args.timeout, stdin=stdin)
-            run([cli, 'build', source, '-o', executable], cli.parent, compiler_env, timeout=args.timeout)
-            run([executable], deployed, aot, output, timeout=args.timeout, stdin=stdin)
-            if relative in ('test/blake3_files.xl', 'test/file_output.xl', 'test/file_output_errors.xl', 'examples/dispatch_plan.xl'):
-                data = Path(jit['XLANG_YAML_OUTPUT']).read_bytes()
-                if not data or data != Path(aot['XLANG_YAML_OUTPUT']).read_bytes():
-                    raise ValueError(f'Inconsistent JIT and AOT file output for {relative}')
-                if relative == 'test/file_output.xl' and data != b'{"count": 3}\n':
-                    raise ValueError('Unexpected JSON output or trailing bytes after replacement')
-            return {'case': relative, 'check': True, 'jit': True, 'aot': True}
+            try:
+                run([cli, 'run', source], cli.parent, jit, output, timeout=args.timeout, stdin=stdin)
+                run([cli, 'build', source, '-o', executable], cli.parent, compiler_env, timeout=args.timeout)
+                run([executable], deployed, aot, output, timeout=args.timeout, stdin=stdin)
+                if relative in ('test/blake3_files.xl', 'test/file_output.xl', 'test/file_output_errors.xl', 'examples/dispatch_plan.xl'):
+                    data = Path(jit['XLANG_YAML_OUTPUT']).read_bytes()
+                    if not data or data != Path(aot['XLANG_YAML_OUTPUT']).read_bytes():
+                        raise ValueError(f'Inconsistent JIT and AOT file output for {relative}')
+                    if relative == 'test/file_output.xl' and data != b'{"count": 3}\n':
+                        raise ValueError('Unexpected JSON output or trailing bytes after replacement')
+                return {'case': relative, 'check': True, 'jit': True, 'aot': True}
+            finally:
+                # Keep only the shared runtime and fixtures between cases.
+                # Clean a failed build or run before scheduling another case.
+                for artifact in (executable, target, Path(aot['XLANG_YAML_OUTPUT'])):
+                    artifact.unlink(missing_ok=True)
 
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             results.extend(pool.map(verify_case, cases))
@@ -510,6 +520,7 @@ def main():
                             'individual_block_release': True, 'block_alignments': 13,
                             'pool_readiness_gate': True, 'pool_completion_samples': True,
                             'pool_input_faults': True, 'pool_join_lifetime': True,
+                            'mapped_reset_cycles': 32, 'mapped_trim_preserves_addresses': True,
                             'segmented_reset_cycles': 128, 'segmented_address_alignment': 65536,
                             'aligned_arena_offsets': True, 'aligned_arena_faults': True,
                             'composition_batches': True,

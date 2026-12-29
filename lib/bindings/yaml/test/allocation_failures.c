@@ -343,6 +343,74 @@ static void check_display(void)
     xl_yaml_close(doc);
 }
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+static void check_mapped_groups(void)
+{
+    size_t count, used, before, after, other;
+    assert(!xl_yaml_heap_mapped(0, 1) && !xl_yaml_heap_mapped(SIZE_MAX, 1));
+    assert(!xl_yaml_heap_mapped(1, 0) && !xl_yaml_heap_mapped(1, 32));
+    for (int step = 1; step <= 2; ++step) {
+        fail_allocation = call_count + step;
+        assert(!xl_yaml_heap_mapped(1, 1) && call_count == fail_allocation);
+        fail_allocation = 0;
+    }
+    void *root = xl_yaml_heap_mapped(262144, 2);
+    assert(root);
+    void *peer = xl_yaml_heap_group(root);
+    assert(peer && !xl_yaml_heap_group(root));
+    void *keep = xl_yaml_heap_allocate(peer, 3, 1);
+    assert(keep && xl_yaml_block_write(keep, 0, (const uint8_t *)"B03", 3));
+    assert(xl_yaml_heap_segments(peer, &count, &used, &other) == 1 && used == 3);
+    for (unsigned round = 0; round < 32; ++round) {
+        xl_yaml_heap_trim(root);
+        void *ticket = xl_yaml_heap_allocate(root, 3, 4096);
+        assert(ticket && xl_yaml_block_write(ticket, 0, (const uint8_t *)"A07", 3));
+        xbytesview view;
+        xl_yaml_block_snapshot(ticket, &view);
+        const uint8_t *address = view.Data;
+        assert(view.Size == 3 && !((uintptr_t)address & 4095));
+        assert(xl_yaml_heap_segments(root, &count, &used, &before) == 1);
+        assert(count == 1 && used == 3 + 4095 && before >= 262144);
+#ifdef _WIN32
+        MEMORY_BASIC_INFORMATION page;
+        const void *tail = (const void *)((uintptr_t)address + 131072);
+        assert(VirtualQuery(tail, &page, sizeof(page)) && page.State == MEM_COMMIT);
+#endif
+        xl_yaml_heap_trim(root);
+        xl_yaml_heap_trim(root);
+        assert(xl_yaml_heap_segments(root, &count, &used, &after) == 1);
+        assert(count == 1 && used == 3 + 4095 && after > used && after < before);
+#ifdef _WIN32
+        assert(VirtualQuery(tail, &page, sizeof(page)) && page.State == MEM_RESERVE);
+#endif
+        xl_yaml_block_snapshot(ticket, &view);
+        assert(view.Data == address && !memcmp(view.Data, "A07", 3));
+        assert(xl_yaml_block_write(ticket, 2, (const uint8_t *)"8", 1));
+        fail_allocation = call_count + 1;
+        assert(!xl_yaml_heap_allocate(root, 64, 8) && call_count == fail_allocation);
+        fail_allocation = 0;
+        void *more = xl_yaml_heap_allocate(root, 131072, 64);
+        assert(more && xl_yaml_block_write(more, 131071, (const uint8_t *)"X", 1));
+        xl_yaml_heap_trim(root);
+        assert(xl_yaml_heap_segments(root, &count, &used, &after) == 1 && count == 2);
+        assert(!memcmp(address, "A08", 3));
+        xl_yaml_block_snapshot(more, &view);
+        assert(view.Size == 131072 && ((const uint8_t *)view.Data)[131071] == 'X');
+        assert(xl_yaml_heap_reset(root) == 2);
+        assert(!xl_yaml_block_valid(ticket) && !xl_yaml_block_valid(more));
+        xl_yaml_block_close(ticket);
+        xl_yaml_block_close(more);
+        assert(xl_yaml_heap_segments(peer, &count, &used, &after) == 1 && after == other);
+        xl_yaml_block_snapshot(keep, &view);
+        assert(view.Size == 3 && !memcmp(view.Data, "B03", 3));
+    }
+    xl_yaml_heap_close(root);
+    xl_yaml_heap_close(peer);
+    xl_yaml_block_close(keep);
+}
+
 static void check_segmented_groups(void)
 {
     size_t count, used, total, first_total = 0;
@@ -2461,6 +2529,7 @@ int main(void)
 #endif
     check_path_scan();
     check_display();
+    check_mapped_groups();
     check_segmented_groups();
     check_group_allocation();
     check_group_reset();

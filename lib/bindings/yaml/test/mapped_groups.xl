@@ -1,0 +1,44 @@
+import yaml
+
+func main(...)
+    auto lane = yaml.ByteAllocator.mapped(262144, 2)
+    auto other = lane.group()
+    auto keep = other.allocate(4)
+    keep.write(0, b"DOCK")
+    auto n, bytesUsed, available = other.segmentUsage()
+    assert n == 1 and bytesUsed == 4 and available >= 262144
+    for passNo in range(12)
+        lane.trim()
+        auto label = lane.allocate(4, 64)
+        label.write(0, b"BOX1")
+        auto count, used, total = lane.segmentUsage()
+        assert count == 1 and used == 67 and total >= 262144
+        lane.trim()
+        lane.trim()
+        auto segments, after, smaller = lane.segmentUsage()
+        assert segments == count and after == used and smaller > used and smaller < total
+        assert label.snapshot() == b"BOX1" and label.valid()
+        label.write(3, b"2")
+        // A fresh segment is needed after returning the unused pages.
+        auto more = lane.allocate(131072)
+        more.write(131071, b"x")
+        lane.trim()
+        auto both, payload, capacity = lane.segmentUsage()
+        assert both == 2 and payload == used + 131072 and capacity > payload
+        assert label.snapshot() == b"BOX2" and more.snapshot()[131071] == 120
+        auto saved = label.snapshot()
+        assert lane.reset() == 2 and not label.valid() and not more.valid()
+        auto left, length, size = lane.segmentUsage()
+        assert left == 0 and length == 0 and size == 0
+        assert saved == b"BOX2" and keep.snapshot() == b"DOCK"
+        label.close()
+        more.close()
+    end
+    auto last, bytesLeft, untouched = other.segmentUsage()
+    assert last == 1 and bytesLeft == bytesUsed and untouched == available
+    lane.close()
+    other.close()
+    assert keep.snapshot() == b"DOCK"
+    keep.close()
+    println("YAML mapped tail pages and stable live blocks ok")
+end

@@ -1,0 +1,26 @@
+import yaml
+
+// Reserve space for a busy route. Once dispatch closes, return unused
+// end pages while the scanner can still read the shipping labels.
+func main(...)
+    auto route = yaml.ByteAllocator.mapped(262144)
+    auto batch = yaml.parse("{north: [A17, B02, C15]}")
+    array<yaml.ByteBlock> labels = []
+    for item in batch.requireNode("/north").items()
+        string sku = item.scalar() ?? ""
+        bytes code = string.bytes(sku)
+        auto ticket = route.allocate(code.length)
+        ticket.write(0, code)
+        labels.append(ticket)
+    end
+    batch.close()
+    auto count, used, before = route.segmentUsage()
+    route.trim()
+    auto kept, payload, after = route.segmentUsage()
+    assert kept == count and payload == used and after < before
+    bytes receipt = labels[1].snapshot()
+    assert receipt == b"B02" and labels[2].snapshot() == b"C15"
+    assert route.reset() == labels.length and not labels[1].valid()
+    route.close()
+    println(labels.length, "labels sealed, sample", encoding.decodeUtf8(receipt, 1))
+end

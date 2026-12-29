@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.69.0')
+    parser.add_argument('--package-version', default='2.70.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -69,6 +69,11 @@ def main():
 
     work.mkdir(parents=True, exist_ok=True)
     source = source_tree(work)
+    # The mapped allocator relies on VirtualAlloc and whole-view release
+    # in this Windows shim. Recheck its semantics on an SDK upgrade.
+    win32 = source / 'src/util/fy-win32.h'
+    if hashlib.sha256(win32.read_bytes()).hexdigest() != 'dedd7c149a486a3c2ca9e3165e4e72ab9d8b3bd8d9c6a067250d217d3438304d':
+        raise ValueError('Unexpected libfyaml memory mapping shim')
     # The 0.9.6 per-object release adapter depends on the malloc entry layout
     # and the exact argument convention in fy_malloc_tag_free.
     # Fixed dedup indexes share a linear parent using the in-place constructor's private call.
@@ -154,6 +159,7 @@ def main():
              'test/allocator_reset.xl', 'test/allocator_reset_lifetime.xl',
              'test/byte_blocks.xl', 'test/block_bounds.xl',
              'test/group_arenas.xl', 'test/group_arenas_errors.xl',
+             'test/mapped_groups.xl', 'test/mapped_groups_errors.xl',
              'test/allocation_groups.xl', 'test/group_limits.xl', 'test/group_resize.xl',
              'test/pool_progress.xl', 'test/pool_poll.xl',
              'test/pool.xl', 'test/pool_jobs.xl',

@@ -1,0 +1,50 @@
+import yaml
+
+func main(...)
+    int errors = 0
+    for minimum in [0, -1, 2147483648]
+        try
+            yaml.ByteAllocator.mapped(minimum)
+        catch ValueError
+            errors += 1
+        end
+    end
+    for limit in [0, 32]
+        try
+            yaml.ByteAllocator.mapped(65536, limit)
+        catch ValueError
+            errors += 1
+        end
+    end
+    auto pool = yaml.ByteAllocator.mapped()
+    assert pool.setMaxGroups(1)
+    try
+        pool.group()
+    catch RuntimeError
+        errors += 1
+    end
+    auto blank = pool.allocate(0)
+    assert blank.snapshot() == b""
+    blank.close()
+    pool.trim()
+    assert pool.liveBlocks() == 0
+    auto count, used, total = pool.segmentUsage()
+    assert count == 1 and used == 1 and total > used
+    assert pool.reset() == 0
+    auto stale = pool.allocate(6)
+    assert pool.reset() == 1
+    try
+        stale.write(0, b"x")
+    catch RuntimeError
+        errors += 1
+    end
+    stale.close()
+    pool.close()
+    try
+        pool.trim()
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 8
+    println("YAML mapped limits reset and closed groups ok")
+end

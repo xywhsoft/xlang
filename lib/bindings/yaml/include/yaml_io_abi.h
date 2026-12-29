@@ -43,6 +43,7 @@ int xl_yaml_allocator_available(const char *name);
 int64_t xl_yaml_aligned_size(size_t size, size_t alignment);
 void *xl_yaml_heap_create(void);
 void *xl_yaml_heap_limited(unsigned max_groups);
+void *xl_yaml_heap_mapped(size_t minimum, unsigned max_groups);
 void *xl_yaml_heap_segmented(size_t minimum, unsigned max_groups);
 unsigned xl_yaml_heap_caps(void *handle);
 int xl_yaml_heap_segments(void *handle, size_t *count, size_t *used, size_t *reserved);

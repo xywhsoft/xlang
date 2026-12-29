@@ -1,4 +1,7 @@
 #include <limits.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include <libfyaml/libfyaml-align.h>
 #include <libfyaml/libfyaml-allocator.h>
 
@@ -227,6 +230,7 @@ typedef struct {
     unsigned groups;
     unsigned limit;
     bool segmented;
+    bool mapped;
 } XlYamlHeapPool;
 
 typedef struct {
@@ -280,6 +284,7 @@ static void *create_heap(unsigned max_groups, const struct fy_mremap_allocator_c
     XlYamlHeapPool *pool = calloc(1, sizeof(*pool));
     if (!pool) return NULL;
     pool->segmented = segments != NULL;
+    pool->mapped = segments && segments->arena_type == FYMRAT_MMAP;
     pool->allocator = fy_allocator_create(segments ? "mremap" : "malloc", segments);
     unsigned required = segments ? FYACF_CAN_FREE_TAG : FYACF_CAN_FREE_INDIVIDUAL;
     if (pool->allocator &&
@@ -306,6 +311,19 @@ XL_YAML_API void *xl_yaml_heap_segmented(size_t minimum, unsigned max_groups)
     // target. Use the requested size (at least minimum) on every miss.
     const struct fy_mremap_allocator_cfg cfg = {
         .minimum_arena_size = minimum, .big_alloc_threshold = 1, .arena_type = FYMRAT_MALLOC,
+    };
+    return create_heap(max_groups, &cfg);
+}
+
+XL_YAML_API void *xl_yaml_heap_mapped(size_t minimum, unsigned max_groups)
+{
+    if (!minimum || minimum > INT_MAX) return NULL;
+    // A threshold of one prevents growth or relocation after trimming.
+    // The default balloon ratio is 32. Ask for the smallest practical
+    // over-allocation because Windows commits the initial mapping in full.
+    const struct fy_mremap_allocator_cfg cfg = {
+        .minimum_arena_size = minimum, .big_alloc_threshold = 1,
+        .arena_type = FYMRAT_MMAP, .balloon_ratio = 1.000001f,
     };
     return create_heap(max_groups, &cfg);
 }
@@ -486,7 +504,30 @@ XL_YAML_API size_t xl_yaml_heap_reset(void *handle)
 XL_YAML_API void xl_yaml_heap_trim(void *handle)
 {
     XlYamlHeap *heap = handle;
-    if (heap && !heap->closed) fy_allocator_trim_tag(heap->pool->allocator, heap->tag);
+    if (!heap || heap->closed) return;
+#ifdef _WIN32
+    if (heap->pool->mapped) {
+        // In the pinned SDK, anonymous mappings use VirtualAlloc. Its
+        // munmap shim can release only whole mappings. Decommit unused
+        // pages here and publish the shorter writable extent on success.
+        // The SDK still owns the base and releases it on tag reset.
+        _Static_assert(offsetof(struct fy_mremap_allocator, a) == 0, "Review mapped allocator layout");
+        struct fy_mremap_allocator *pool = (struct fy_mremap_allocator *)heap->pool->allocator;
+        struct fy_mremap_tag *tag = &pool->tags[heap->tag];
+        SYSTEM_INFO info;
+        GetSystemInfo(&info);
+        size_t page = info.dwPageSize;
+        for (struct fy_mremap_arena *a = fy_atomic_load(&tag->arenas); a; a = a->next_arena) {
+            size_t next = fy_atomic_load(&a->next);
+            size_t keep = fy_size_t_align(next, page);
+            if (keep >= next && keep < a->size &&
+                VirtualFree((uint8_t *)a + keep, a->size - keep, MEM_DECOMMIT))
+                a->size = keep;
+        }
+        return;
+    }
+#endif
+    fy_allocator_trim_tag(heap->pool->allocator, heap->tag);
 }
 
 // Keep the index, descriptors and key bytes inside a single owned block.
