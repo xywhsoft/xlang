@@ -1,0 +1,95 @@
+{
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "sdkSha256": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+  "linuxCompiler": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+  "windowsCompiler": "gcc (GCC) 15.2.0",
+  "tests": 10,
+  "parserSha256": "bce7975f89d0b4c9754e758b1cb7cb102a7eaf1c85f5fde25b33058c001b1dd8",
+  "summary": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "packages": 25,
+  "translationUnits": 135,
+  "changesToPreviousLinuxPaths": {
+    "xwork/xworkAgentCreateWithRuntime": [
+      [
+        "Agent.openWithRuntime",
+        "xl6WorkAgentOpenWithToken",
+        "xl6WorkAgentCreateBound",
+        "xworkAgentCreateWithRuntime"
+      ],
+      [
+        "Agent.openWithRuntime",
+        "xl6WorkAgentOpen",
+        "xl6WorkAgentCreateBound",
+        "xworkAgentCreateWithRuntime"
+      ]
+    ],
+    "xwork/xworkTaskOutputUnit": [
+      [
+        "TaskOutput.close",
+        "xl6WorkTaskOutputPolicy",
+        "native/data.c:destroyOutput",
+        "xworkTaskOutputUnit"
+      ],
+      [
+        "TaskOutput.reset",
+        "xl6WorkResetOutput",
+        "xworkTaskOutputUnit"
+      ]
+    ],
+    "xwork/xworkToolOutputSetImage": [
+      null,
+      [
+        "ToolOutput.setImage",
+        "xl6WorkToolSetImage",
+        "xworkToolOutputSetImage"
+      ]
+    ],
+    "xws-group/xrtWsGroupOpDestroy": [
+      [
+        "GroupOperation.close",
+        "xl6XwsGroupOperationPolicy",
+        "native/group.c:destroyOperation",
+        "xrtWsGroupOpDestroy"
+      ],
+      [
+        "Group.binaryAsync",
+        "_dropOperation",
+        "xl6XwsGroupDropOperation",
+        "xrtWsGroupOpDestroy"
+      ]
+    ],
+    "xws-group/xrtWsGroupSnapshotDestroy": [
+      [
+        "GroupSnapshot.close",
+        "xl6XwsGroupSnapshotPolicy",
+        "native/group.c:destroySnapshot",
+        "xrtWsGroupSnapshotDestroy"
+      ],
+      [
+        "Group.snapshot",
+        "_dropSnapshot",
+        "xl6XwsGroupDropSnapshot",
+        "xrtWsGroupSnapshotDestroy"
+      ]
+    ]
+  },
+  "scope": "Static evidence for the ea48ba0e snapshot. Native package binaries are platform-specific. All recorded routes agree. No function execution counts or current release claim.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-538/paths.json": "9e8f648afbbcd950dc8d45e59e25877966c9077e3560f3d2be98196ad85ae175",
+    "alias1196/win1/paths.json": "97cdc6f4cc88f2d806e6444e3bb757477f34db34fd76f62060bfce469a43bba1",
+    "pass25e-544/pinned.json": "b9765b550e45900d7a1072342b5117b33459e80d1ca3938e7dd4b9b11d840c12",
+    "pass25e-544/sealed.json": "6d5f57fb5db42b72835b71d72f4c40a3747c846032cfdf32e2097eb08cc4d76d",
+    "pass25e-544/vm.log": "47b2492519ec2889ff427e29d5cd463bdb0e72d34191a74c105805424ea47d2f",
+    "pass25e-544/probe.json": "272bc109c2836680989e3e9a7b864d87a33f9b9c74a7b3310f24a712b46dfad7",
+    "pass25e-544/paths.json": "c01b763efe37e3fcb5e9c186e3887432d0541d3065b315038f47dce502b912b2",
+    "pass25e-544/check1.log": "7df734dcb4daf23d1abb4dfc53b627028609193c2a3f1ec3ab19014f85a7aaea"
+  }
+}
