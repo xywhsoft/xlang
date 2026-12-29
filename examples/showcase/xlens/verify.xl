@@ -60,6 +60,27 @@ class Driver
         println("project OK")
     end
 
+    func batch()
+        string other = path.join(path.dir(self.root),"第二个工程")
+        string entry = path.join(other,"project.xlp")
+        self.call(["new",other,"星屿"])
+        var first = json.parse(self.call(["batch",self.spec,entry]))
+        assert first["passed"] == 2 and first["failed"] == 0 and first["errors"] == 0
+        string helper = path.join(other,"greeting.xl")
+        string src = file.readText(helper)
+        assert file.writeText(helper,"export func hello(string who) as string\n    return 42\nend\n")
+        var bad = json.parse(self.call(["batch",entry,self.spec],1))
+        assert bad["failed"] == 1 and bad["passed"] == 1 and bad["projects"][0]["diagnostics"].length > 0
+        assert file.writeText(helper,src)
+        self.call(["add",entry,"unused"])
+        assert file.delete(path.join(other,"unused.xl"))
+        var mixed = json.parse(self.call(["batch",entry,path.join(other,"missing.xlp"),self.spec],2))
+        assert mixed["passed"] == 1 and mixed["failed"] == 1 and mixed["errors"] == 1
+        assert mixed["projects"][0]["missing"][0] == "unused.xl"
+        assert mixed["projects"][2]["project"] == "山茶" and mixed["projects"][2]["ok"] == true
+        println("batch OK")
+    end
+
     func checks()
         var index = json.parse(self.call(["index",self.spec]))
         assert index["ok"] == true and index["apiOk"] == true
@@ -150,6 +171,7 @@ func main(...) as int
     try
         auto driver = Driver(path.abs(string(arg[1])),path.abs(string(arg[2])),path.join(folder,"中文 工程 #2"))
         driver.project()
+        driver.batch()
         driver.checks()
         driver.execute()
         driver.navigation()

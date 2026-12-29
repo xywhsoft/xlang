@@ -78,6 +78,16 @@ SDK 0.8.0 将直接传给 xlcAddSourceFile 的 .xlp 解析成表达式，因此�
 - 标准输出写一个 JSON 对象，protocol 为 1，issues 为数组。每项包含 file、line、column、severity、message。路径相对工程目录，行列从 1 起算，级别为 info、warning 或 error。错误或未通过工程检查时返回 1，无效响应返回 2。
 - 一次最多 500 条诊断。输入上限 4 MiB，标准输出上限 1 MiB，错误输出上限 16 KiB，等待上限 60 秒。每次调用的信任不延续到下一次启动。
 
+## 一次检查多个工程
+
+~~~powershell
+& $lens batch .\examples\showcase\dbdesk\dbdesk.xlp .\examples\showcase\xlens\xlens.xlp
+~~~
+
+按命令行顺序依次检查清单、已登记文件和编译诊断。标准输出是一份 JSON，包含 passed、failed、errors 和有序的 projects。单项保留清单绝对路径、项目名、缺失文件、编译器 API 状态和工程诊断。调用有误或清单损坏时在对应位置记录 error，后续工程继续检查。调用不会自动构建、运行程序或加载插件。
+
+全部通过返回 0。存在编译错误或登记文件缺失返回 1。只要存在调用错误就返回 2。Windows x64 黑盒测试已核对双工程通过、类型错误、登记文件缺失和坏清单后的继续执行。
+
 ## 验收
 
 ~~~powershell

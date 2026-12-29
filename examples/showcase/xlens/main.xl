@@ -8,6 +8,7 @@ func usage()
     println("  xlens new DIR [NAME]                  在新目录创建两文件工程")
     println("  xlens info PROJECT.xlp                检查入口和 IDE 登记文件")
     println("  xlens add PROJECT.xlp UNIT            登记或新建 UNIT.xl，备份清单")
+    println("  xlens batch PROJECT.xlp [...]         逐项检查工程和登记路径，输出 JSON")
     println("  xlens check PROJECT.xlp [FILE DRAFT]  编译检查，可选择一份未保存的源码")
     println("  xlens index PROJECT.xlp [FILE DRAFT]  输出编译器索引摘要 JSON")
     println("  xlens outline PROJECT.xlp [FILE]      语言服务文档大纲")
@@ -18,6 +19,37 @@ func usage()
     println("  xlens run PROJECT.xlp [ARGS...]       从工程目录执行，保留参数边界")
 end
 
+// 显式接收工程路径。单个工程损坏时继续检查余下工程，始终输出有序报告。
+func batch(array<string> args) as int
+    string sdk = actions.sdkRoot()
+    int passed = 0
+    int failed = 0
+    int errors = 0
+    var results = []
+    for i in range(1,args.length)
+        string name = path.abs(args[i])
+        try
+            auto project = projects.Project(name)
+            var report = actions.summary(project,sdk)
+            var missing = []
+            for item in report["files"]
+                if item["exists"] != true then missing.append(item["path"]) end
+            end
+            bool ok = report["ok"] == true and missing.length == 0
+            if ok then passed += 1 else failed += 1 end
+            results.append({"manifest":name,"project":project.name,"ok":ok,"missing":missing,
+                            "apiOk":report["apiOk"],"diagnostics":report["diagnostics"]})
+        catch error
+            errors += 1
+            results.append({"manifest":name,"ok":false,"error":error.message})
+        end
+    end
+    println(json.stringify({"protocol":1,"passed":passed,"failed":failed,"errors":errors,"projects":results}))
+    if errors > 0 then return 2 end
+    if failed > 0 then return 1 end
+    return 0
+end
+
 func dispatch(array<string> args) as int
     int count = args.length
     if count == 0 or args[0] == "--help" or args[0] == "help" then
@@ -26,6 +58,7 @@ func dispatch(array<string> args) as int
     end
     if count < 2 then throw ValueError "缺少工程参数" end
     string command = args[0]
+    if command == "batch" then return batch(args) end
     if command == "new" and count <= 3 then
         string folder = path.abs(args[1])
         string name = path.name(folder)
