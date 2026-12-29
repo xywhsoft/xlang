@@ -1,0 +1,58 @@
+import glad
+
+func invalid(glad.GL gl, array<glad.ShaderUnit> stages, int limit)
+    bool caught = false
+    try
+        gl.buildStages(stages, limit)
+    catch ValueError
+        caught = true
+    end
+    assert caught
+end
+
+func main(...)
+    auto window = glad.Context(32, 32, "Stage errors", false, null, 4, 3)
+    auto gl = window.api()
+    auto compute = glad.ShaderUnit(glad.GL_COMPUTE_SHADER, "#version 430 core\nlayout(local_size_x=1) in; void main(){}")
+    auto broken = glad.ShaderUnit(glad.GL_COMPUTE_SHADER, "#version 430 core\n#error stage diagnostic\n")
+    array<glad.ShaderUnit> empty = []
+    array<glad.ShaderUnit> unknown = [broken, glad.ShaderUnit(glad.GL_TEXTURE_2D, "")]
+    array<glad.ShaderUnit> good = [compute]
+    invalid(gl, empty, 0)
+    invalid(gl, unknown, 0)
+    invalid(gl, good, -1)
+    invalid(gl, good, 2147483647)
+    array<glad.ShaderUnit> bad = [compute, broken, compute]
+    auto shortLog = gl.buildStages(bad, 4)
+    assert not shortLog.ok() and not shortLog.link.attempted
+    assert shortLog.stages.length == 3 and shortLog.stages[0].passed
+    assert shortLog.stages[1].attempted and not shortLog.stages[1].passed
+    assert shortLog.stages[1].truncated and not shortLog.stages[2].attempted
+    assert not shortLog.vertex.attempted and not shortLog.fragment.attempted
+    bytes saved = shortLog.stages[1].data
+    assert saved.length > 0 and saved.length <= 4
+    auto silent = gl.buildStages(bad, 0)
+    assert silent.stages[1].truncated and silent.stages[1].data.length == 0
+    auto vertex = glad.ShaderUnit(glad.GL_VERTEX_SHADER, "#version 430 core\nvoid main(){gl_Position=vec4(0,0,0,1);}")
+    array<glad.ShaderUnit> mixed = [compute, vertex]
+    for round in range(8)
+        auto fail = gl.buildStages(mixed)
+        assert not fail.ok() and fail.stages[0].passed and fail.stages[1].passed
+        assert fail.link.attempted and not fail.link.passed
+        auto retry = gl.buildStages(good)
+        assert retry.ok() and retry.stages[0].passed and retry.link.passed
+        gl.glDeleteProgram(retry.program)
+        assert gl.glIsProgram(retry.program) == 0
+    end
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    assert saved == shortLog.stages[1].data
+    bool closed = false
+    try
+        gl.buildStages(good)
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    println("GLAD per-unit logs, mixed link failure and retry ok")
+end

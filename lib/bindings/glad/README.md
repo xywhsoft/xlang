@@ -118,6 +118,36 @@ a selected extension that supplies the command, and a valid address. `gl.hasExte
 `window.procedure(name)` for a raw address with a separately declared ABI.
 Keep that window alive and current while using the address.
 
+## 按阶段构建着色器程序
+
+[周转箱计数](examples/tote_totals.xl)用一个计算着色器汇总四只箱子里的零件。
+它在读取结果前设置缓冲区内存屏障，并逐箱核对。需要 OpenGL 4.3 和带计算命令的 4.6 包。
+
+```xlang
+array<glad.ShaderUnit> units = [glad.ShaderUnit(glad.GL_COMPUTE_SHADER, source)]
+auto result = gl.buildStages(units, 4096)
+if result.ok() then
+    try
+        gl.glUseProgram(result.program)
+        gl.glDispatchCompute(1, 1, 1)
+    finally
+        gl.glUseProgram(0)
+        gl.glDeleteProgram(result.program)
+    end
+end
+```
+
+- 每个 `ShaderUnit(kind, source)` 对应一个独立着色器对象。可按顺序提交同一阶段的多个编译单元。
+  支持顶点、片元、几何、细分控制、细分求值和计算阶段。细分要求 4.0 或对应扩展，计算要求 4.3 或对应扩展。
+  3.3 包可以使用[几何着色器](test/compute_state.xl)，不声明计算和细分常量。
+- `ProgramBuild.stages` 与输入一一对应。`kind` 记录着色器类型，`vertex` 和 `fragment`
+  分别指向各自的首份报告。编译出错时，后续单元和链接报告的 `attempted` 为假。
+  全部编译成功后由驱动决定能否链接，例如混用计算和图形阶段会产生链接错误。
+  日志预算按每个单元和链接步骤单独计算，字节串在关闭窗口后仍可读。
+- 空列表、无效阶段或无效预算会抛出 `ValueError`，驱动缺少相应能力时抛出 `RuntimeError`。
+  构建过程不绑定新程序。失败时回收已创建的着色器及程序，成功时分离并删除临时着色器。
+  调用者负责在有效的上下文中删除成功返回的程序。
+
 ## 更换着色器前检查编译和链接
 
 [信号灯预览](examples/program_reload.xl)先用有效程序绘制绿色指示灯，在替换片元着色器时故意引入编译错误。

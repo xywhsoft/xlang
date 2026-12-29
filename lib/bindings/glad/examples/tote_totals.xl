@@ -1,0 +1,45 @@
+import glad
+
+// 四只周转箱各装两种零件。每个工作项核算一箱，写回实装总数。
+func main(...)
+    auto window = glad.Context(32, 32, "Outbound totes", false, null, 4, 3)
+    auto gl = window.api()
+    auto data = glad.Memory(48)
+    auto id = glad.Memory(4)
+    c_uint program = 0
+    id.writeInt(0, 0)
+    try
+        string source = "#version 430 core\nlayout(local_size_x=4) in;\nlayout(std430, binding=0) buffer Manifest { int parts[8]; int totals[4]; };\nvoid main(){ uint i=gl_LocalInvocationID.x; totals[i]=parts[2*i]+parts[2*i+1]; }"
+        array<glad.ShaderUnit> stages = [glad.ShaderUnit(glad.GL_COMPUTE_SHADER, source)]
+        auto built = gl.buildStages(stages)
+        if not built.ok() then throw RuntimeError "Cannot build tote counter" end
+        program = built.program
+        array<int> parts = [12, 4, 7, 8, 5, 3, 2, 9]
+        for i in range(parts.length)
+            data.writeInt(4 * i, c_int(parts[i]))
+        end
+        gl.glGenBuffers(1, id.pointer())
+        gl.glBindBufferBase(glad.GL_SHADER_STORAGE_BUFFER, 0, id.readUInt())
+        gl.glBufferData(glad.GL_SHADER_STORAGE_BUFFER, c_ssize(48), null, glad.GL_DYNAMIC_COPY)
+        gl.glBufferSubData(glad.GL_SHADER_STORAGE_BUFFER, c_intptr(0), c_ssize(32), data.pointer())
+        gl.glUseProgram(program)
+        gl.glDispatchCompute(1, 1, 1)
+        gl.glMemoryBarrier(glad.GL_BUFFER_UPDATE_BARRIER_BIT)
+        gl.glGetBufferSubData(glad.GL_SHADER_STORAGE_BUFFER, c_intptr(32), c_ssize(16), data.pointer())
+        assert gl.glGetError() == glad.GL_NO_ERROR
+        int total = 0
+        for i in range(4)
+            int count = int(data.readInt(4 * i))
+            assert count == parts[i * 2] + parts[i * 2 + 1]
+            total += count
+        end
+        println("4 totes packed,", total, "parts ready")
+    finally
+        gl.glUseProgram(0)
+        gl.glDeleteBuffers(1, id.pointer())
+        if program != 0 then gl.glDeleteProgram(program) end
+        id.close()
+        data.close()
+        window.close()
+    end
+end

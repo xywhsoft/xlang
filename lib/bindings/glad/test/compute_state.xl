@@ -1,0 +1,46 @@
+import glad
+
+// A geometry stage expands one point to a green triangle. Building the new
+// program must not replace the previously bound program in either window.
+func main(...)
+    auto window = glad.Context(32, 32, "Geometry", false)
+    auto gl = window.api()
+    auto field = glad.Memory(8)
+    field.writeInt(0, 0)
+    string position = "#version 330 core\nvoid main(){gl_Position=vec4(0,0,0,1);}"
+    string paint = "#version 330 core\nout vec4 color; void main(){color=vec4(0,1,0,1);}"
+    auto base = gl.buildProgram(position, paint)
+    assert base.ok()
+    gl.glUseProgram(base.program)
+    auto other = glad.Context(32, 32, "Independent", false)
+    c_uint program = 0
+    try
+        other.makeCurrent()
+        string expand = "#version 330 core\nlayout(points) in; layout(triangle_strip,max_vertices=3) out; void main(){gl_Position=vec4(-1,-1,0,1);EmitVertex();gl_Position=vec4(1,-1,0,1);EmitVertex();gl_Position=vec4(0,1,0,1);EmitVertex();EndPrimitive();}"
+        array<glad.ShaderUnit> stages = [glad.ShaderUnit(glad.GL_VERTEX_SHADER, position), glad.ShaderUnit(glad.GL_GEOMETRY_SHADER, expand), glad.ShaderUnit(glad.GL_FRAGMENT_SHADER, paint)]
+        auto built = gl.buildStages(stages)
+        program = built.program
+        assert built.ok() and built.stages[1].passed
+        gl.glGetIntegerv(glad.GL_CURRENT_PROGRAM, field.pointer(4))
+        assert field.readUInt(4) == base.program
+        other.api().glGetIntegerv(glad.GL_CURRENT_PROGRAM, field.pointer(4))
+        assert field.readUInt(4) == 0
+        gl.glGenVertexArrays(1, field.pointer())
+        gl.glBindVertexArray(field.readUInt())
+        gl.glUseProgram(program)
+        gl.glViewport(0, 0, 32, 32)
+        window.clear(0, 0, 0)
+        gl.glDrawArrays(glad.GL_POINTS, 0, 1)
+        assert window.pixel(16, 16) == 65280 and window.pixel(1, 30) == 0
+        assert gl.glGetError() == glad.GL_NO_ERROR
+        println("GLAD geometry pixels and active programs ok")
+    finally
+        gl.glUseProgram(0)
+        gl.glDeleteVertexArrays(1, field.pointer())
+        gl.glDeleteProgram(base.program)
+        if program != 0 then gl.glDeleteProgram(program) end
+        field.close()
+        other.close()
+        window.close()
+    end
+end

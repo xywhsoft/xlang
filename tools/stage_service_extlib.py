@@ -350,7 +350,8 @@ def main():
             for path in ('examples/texture_quality.xl', 'test/extensions.xl', 'test/residency.xl'):
                 (package / path).unlink()
         if glad_version == '3.3':
-            for path in ('examples/compute.xl', 'examples/debug_log.xl', 'test/core4.xl',
+            for path in ('test/compute_program.xl', 'test/compute_errors.xl', 'examples/tote_totals.xl',
+                         'examples/compute.xl', 'examples/debug_log.xl', 'test/core4.xl',
                          'examples/debug_events.xl', 'examples/frame_budget.xl',
                          'test/debug_queue.xl', 'test/debug_lifetime.xl'):
                 (package / path).unlink()
@@ -388,7 +389,7 @@ def main():
                         'sciter': '2.45.1', 'webview': '2.17.0', 'mysql': '2.42.0', 'glad': '2.1.7',
                         'imgui': '2.43.0', 'mongodb': '2.76.0', 'jieba': '2.21.0'}
     if args.name == 'glad' and glad_version == '4.6':
-        default_versions['glad'] = ('2.19.0' if glad_profile == 'compatibility' else
+        default_versions['glad'] = ('2.20.0' if glad_profile == 'compatibility' else
                                     '2.7.6' if len(glad_extensions) == 619 else
                                     '2.4.8' if glad_extensions else '2.3.8')
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
@@ -702,9 +703,12 @@ def main():
                                               'test/mapped_bytes.xl', 'test/mapped_errors.xl', 'examples/lane_buffer.xl',
                                               'test/uniform_blocks.xl', 'test/uniform_block_errors.xl',
                                               'examples/status_palette.xl',
+                                              'test/compute_state.xl',
                                               'test/program_build.xl', 'test/program_errors.xl'))
         if glad_version == '4.6':
-            manifest['coverage']['tests'].extend(('examples/compute.xl', 'examples/debug_log.xl', 'test/core4.xl',
+            manifest['coverage']['tests'].extend(('test/compute_program.xl', 'test/compute_errors.xl',
+                                                  'examples/tote_totals.xl',
+                                                  'examples/compute.xl', 'examples/debug_log.xl', 'test/core4.xl',
                                                   'examples/debug_events.xl', 'examples/frame_budget.xl',
                                                   'test/debug_queue.xl',
                                                   'test/debug_lifetime.xl'))

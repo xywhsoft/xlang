@@ -427,9 +427,22 @@ export func bufferOffset(int offset) as point
     return _bufferOffset(c_uintptr(offset))
 end
 
+// Each unit is compiled as a separate shader object. Several units may
+// contribute functions to the same stage.
+export class ShaderUnit
+    c_uint kind
+    string source
+
+    create(c_uint kind, string source)
+        self.kind = kind
+        self.source = source
+    end
+end
+
 // The driver owns the program ID. Log bytes are independent of its lifetime
 // and do not include the terminating NUL that counts towards GL_INFO_LOG_LENGTH.
 export class ShaderLog
+    c_uint kind
     bool attempted
     bool passed
     bool truncated
@@ -437,6 +450,7 @@ export class ShaderLog
 end
 
 export class ProgramBuild
+    array<ShaderLog> stages = []
     c_uint program
     ShaderLog vertex = ShaderLog()
     ShaderLog fragment = ShaderLog()
@@ -821,46 +835,85 @@ export class GL
         end
     end
 
-    // Compile and link without changing the active program. A caller that
-    // accepts a successful build must delete its program on a live context.
-    func buildProgram(string vertexSource, string fragmentSource, int maxLogBytes=65536) as ProgramBuild
+    // A 3.3 SDK does not declare the three later shader type constants.
+    private func checkShaderKind(c_uint kind)
+        if kind == GL_VERTEX_SHADER or kind == GL_FRAGMENT_SHADER or kind == GL_GEOMETRY_SHADER then return end
+        if kind == 36488 or kind == 36487 then // GL_TESS_CONTROL_SHADER, GL_TESS_EVALUATION_SHADER
+            if self.hasVersion(4, 0) or self.loadedExtension("GL_ARB_tessellation_shader") then return end
+            throw RuntimeError "Tessellation shaders unavailable"
+        end
+        if kind == 37305 then // GL_COMPUTE_SHADER
+            if self.hasVersion(4, 3) or self.loadedExtension("GL_ARB_compute_shader") then return end
+            throw RuntimeError "Compute shaders unavailable"
+        end
+        throw ValueError "Unknown OpenGL shader type"
+    end
+
+    // Compile in input order. A failed unit leaves later reports untouched.
+    // A successfully linked program belongs to the caller.
+    func buildStages(array<ShaderUnit> units, int maxLogBytes=65536) as ProgramBuild
         if maxLogBytes < 0 or maxLogBytes > 2147483646 then throw ValueError "Invalid OpenGL log limit" end
+        if units.length == 0 then throw ValueError "Missing OpenGL shader sources" end
         auto result = ProgramBuild()
-        c_uint vertex = self.glCreateShader(GL_VERTEX_SHADER)
-        if vertex == 0 then throw RuntimeError "Cannot create vertex shader" end
-        c_uint fragment = 0
+        array<c_uint> ids = []
+        bool hasVertex = false
+        bool hasFragment = false
+        for unit in units
+            self.checkShaderKind(unit.kind)
+            auto log = ShaderLog()
+            log.kind = unit.kind
+            if unit.kind == GL_VERTEX_SHADER and not hasVertex then
+                result.vertex = log
+                hasVertex = true
+            elseif unit.kind == GL_FRAGMENT_SHADER and not hasFragment then
+                result.fragment = log
+                hasFragment = true
+            end
+            result.stages.push(log)
+            ids.push(c_uint(0))
+        end
+
         c_uint program = 0
         try
-            self.shaderSource(vertex, vertexSource)
-            self.glCompileShader(vertex)
-            self.recordBuild(vertex, false, result.vertex, maxLogBytes)
-            if not result.vertex.passed then return result end
-
-            fragment = self.glCreateShader(GL_FRAGMENT_SHADER)
-            if fragment == 0 then throw RuntimeError "Cannot create fragment shader" end
-            self.shaderSource(fragment, fragmentSource)
-            self.glCompileShader(fragment)
-            self.recordBuild(fragment, false, result.fragment, maxLogBytes)
-            if not result.fragment.passed then return result end
+            for i in range(units.length)
+                auto report = result.stages[i]
+                c_uint id = self.glCreateShader(report.kind)
+                if id == 0 then throw RuntimeError "Cannot create OpenGL shader" end
+                ids[i] = id
+                self.shaderSource(id, units[i].source)
+                self.glCompileShader(id)
+                self.recordBuild(id, false, report, maxLogBytes)
+                if not report.passed then return result end
+            end
 
             program = self.glCreateProgram()
             if program == 0 then throw RuntimeError "Cannot create OpenGL program" end
-            self.glAttachShader(program, vertex)
-            self.glAttachShader(program, fragment)
+            for i in range(ids.length)
+                self.glAttachShader(program, ids[i])
+            end
             self.glLinkProgram(program)
             self.recordBuild(program, true, result.link, maxLogBytes)
             if result.link.passed then
-                self.glDetachShader(program, vertex)
-                self.glDetachShader(program, fragment)
+                for i in range(ids.length)
+                    self.glDetachShader(program, ids[i])
+                end
                 result.program = program
                 program = 0
             end
             return result
         finally
             if program != 0 then self.glDeleteProgram(program) end
-            if fragment != 0 then self.glDeleteShader(fragment) end
-            self.glDeleteShader(vertex)
+            int remaining = ids.length
+            while remaining > 0
+                remaining -= 1
+                if ids[remaining] != 0 then self.glDeleteShader(ids[remaining]) end
+            end
         end
+    end
+
+    func buildProgram(string vertexSource, string fragmentSource, int maxLogBytes=65536) as ProgramBuild
+        array<ShaderUnit> units = [ShaderUnit(GL_VERTEX_SHADER, vertexSource), ShaderUnit(GL_FRAGMENT_SHADER, fragmentSource)]
+        return self.buildStages(units, maxLogBytes)
     end
 
     // Generated GLAD MX methods

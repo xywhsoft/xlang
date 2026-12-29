@@ -1,0 +1,40 @@
+import glad
+
+// The first two units share one shader stage, with just one main function.
+func main(...)
+    auto window = glad.Context(32, 32, "Stage assembly", false, null, 4, 3)
+    auto gl = window.api()
+    auto field = glad.Memory(4)
+    c_uint program = 0
+    c_uint patchProgram = 0
+    try
+        auto helper = glad.ShaderUnit(glad.GL_VERTEX_SHADER, "#version 430 core\nvec4 position(){return vec4(0,0,0,1);}")
+        auto vertex = glad.ShaderUnit(glad.GL_VERTEX_SHADER, "#version 430 core\nvec4 position(); void main(){gl_Position=position();}")
+        auto geometry = glad.ShaderUnit(glad.GL_GEOMETRY_SHADER, "#version 430 core\nlayout(points) in; layout(points,max_vertices=1) out; void main(){gl_Position=gl_in[0].gl_Position; EmitVertex(); EndPrimitive();}")
+        auto color = glad.ShaderUnit(glad.GL_FRAGMENT_SHADER, "#version 430 core\nout vec4 c; void main(){c=vec4(0,1,0,1);}")
+        array<glad.ShaderUnit> pieces = [helper, vertex, geometry, color]
+        auto built = gl.buildStages(pieces)
+        program = built.program
+        assert built.ok() and built.link.passed and built.stages.length == 4
+        for i in range(4)
+            assert built.stages[i].kind == pieces[i].kind and built.stages[i].passed
+        end
+        assert built.vertex.passed and built.fragment.passed
+        gl.glGetProgramiv(program, glad.GL_ATTACHED_SHADERS, field.pointer())
+        assert field.readInt() == 0
+        auto control = glad.ShaderUnit(glad.GL_TESS_CONTROL_SHADER, "#version 430 core\nlayout(vertices=3) out; void main(){gl_out[gl_InvocationID].gl_Position=gl_in[gl_InvocationID].gl_Position; if(gl_InvocationID==0){gl_TessLevelOuter[0]=1;gl_TessLevelOuter[1]=1;gl_TessLevelOuter[2]=1;gl_TessLevelInner[0]=1;}}")
+        auto evaluation = glad.ShaderUnit(glad.GL_TESS_EVALUATION_SHADER, "#version 430 core\nlayout(triangles,equal_spacing,cw) in; void main(){gl_Position=vec4(gl_TessCoord.xy,0,1);}")
+        array<glad.ShaderUnit> patch = [helper, vertex, control, evaluation, color]
+        auto mesh = gl.buildStages(patch)
+        patchProgram = mesh.program
+        assert mesh.ok() and mesh.stages[2].passed and mesh.stages[3].passed
+        gl.glGetProgramiv(patchProgram, glad.GL_ATTACHED_SHADERS, field.pointer())
+        assert field.readInt() == 0 and gl.glGetError() == glad.GL_NO_ERROR
+        println("GLAD separate units, geometry and tessellation ok")
+    finally
+        if patchProgram != 0 then gl.glDeleteProgram(patchProgram) end
+        if program != 0 then gl.glDeleteProgram(program) end
+        field.close()
+        window.close()
+    end
+end
