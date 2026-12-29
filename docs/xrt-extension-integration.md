@@ -6,7 +6,7 @@
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
-仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 922 个独立程序。新增[只发送文件预览](../lib/bindings/xhttp-server/examples/serve_file_preview.xl)、[根据请求压缩响应](../lib/bindings/xhttp-server/examples/negotiate_reply.xl)、[在线切换站点](../lib/bindings/xhttp-server/examples/switch_virtual_host.xl)、[读取多段文件正文](../lib/bindings/xhttp-server/examples/read_multipart_file.xl)、[检查连接对端](../lib/bindings/xhttp-server/examples/inspect_peer.xl)、[在查询快照中按名查找](../lib/bindings/xhttp/examples/find_snapshot_field.xl)、[选择响应存储方式](../lib/bindings/xhttp-server/examples/choose_response_storage.xl)、[检查路由容量](../lib/bindings/xhttp-server/examples/route_budget.xl)、[先发预加载提示](../lib/bindings/xhttp-server/examples/send_early_hints.xl)、[在中间件中检查单位](../lib/bindings/xhttp-server/examples/check_units_in_middleware.xl)、[按请求选择是否重试](../lib/bindings/xhttp-client/examples/choose_retry_per_request.xl)、[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
+仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 923 个独立程序。新增[文件就绪后重试](../lib/bindings/xhttp-server/examples/retry_file_body.xl)、[只发送文件预览](../lib/bindings/xhttp-server/examples/serve_file_preview.xl)、[根据请求压缩响应](../lib/bindings/xhttp-server/examples/negotiate_reply.xl)、[在线切换站点](../lib/bindings/xhttp-server/examples/switch_virtual_host.xl)、[读取多段文件正文](../lib/bindings/xhttp-server/examples/read_multipart_file.xl)、[检查连接对端](../lib/bindings/xhttp-server/examples/inspect_peer.xl)、[在查询快照中按名查找](../lib/bindings/xhttp/examples/find_snapshot_field.xl)、[选择响应存储方式](../lib/bindings/xhttp-server/examples/choose_response_storage.xl)、[检查路由容量](../lib/bindings/xhttp-server/examples/route_budget.xl)、[先发预加载提示](../lib/bindings/xhttp-server/examples/send_early_hints.xl)、[在中间件中检查单位](../lib/bindings/xhttp-server/examples/check_units_in_middleware.xl)、[按请求选择是否重试](../lib/bindings/xhttp-client/examples/choose_retry_per_request.xl)、[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
 
 ### 选择试用版本
 
@@ -10437,3 +10437,11 @@ Windows x64 类型检查、JIT、静态编译、独立运行和 4 次复跑通�
 GCC 12.2 检查的声明清单逐包一致，包括 3,352 个函数、5,375 个字段、1,190 个结构或联合类型、118 个回调和 85 个回调字段。逐包运行的常量程序合计检查 3,073 项，JIT 和独立程序输出一致，程序源码哈希与 896 版记录一致。这里统计声明和常量检查，函数实际执行覆盖另计。
 
 900 版这三项验收完成后正常退出。899 版在完成并传回这三项结果后，另做调用路径追踪时报告 `native/calendar.c` 的 GCC 初始调用图为空，整批退出码为 1。调用图不计入本轮通过项。已核对回传字节数和哈希，并清理两批临时输入树和启动镜像。
+
+## 2026-12-29 XHTTP-Server 文件就绪后重试
+
+[文件就绪后重试](../lib/bindings/xhttp-server/examples/retry_file_body.xl) · [Windows 验收记录](../dev/release-materials/provenance/xrt-server-file-retry-20261229.json)
+
+打开不存在的文件时，`waitFor` 正常返回，任务状态为失败，`raiseCause` 抛出对应异常。创建文件后重新提交任务，取得独立正文并关闭 Future，再用共享的读取函数分块读到文件尾。第 33 个字节是零，程序比较了全部 38 个字节。
+
+Windows x64 类型检查、JIT、静态构建、独立运行和 4 次复跑通过，输出 `missing then ready`。86 项工具测试通过。61 个服务端范例累计观察到 141 个原生入口中的 129 个。Linux 运行另行验收。

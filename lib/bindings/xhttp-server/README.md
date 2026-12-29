@@ -104,6 +104,7 @@ end
 ```sh
 ./xl run extlibs/xhttp-server/examples/serve_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/inspect_peer.xl
+./xl run extlibs/xhttp-server/examples/retry_file_body.xl
 ./xl run extlibs/xhttp-server/examples/serve_file_preview.xl
 ./xl run extlibs/xhttp-server/examples/negotiate_reply.xl
 ./xl run extlibs/xhttp-server/examples/switch_virtual_host.xl
@@ -314,6 +315,8 @@ end
 `tools/check_xhttp_server_bench.py --workload file` 使用同一已打开文件比较长度、元数据、验证器和保留引用的开销。计时区间不包含目录创建和文件读写。
 
 ## 异步准备文件正文和响应
+
+[文件就绪后重试](examples/retry_file_body.xl) 使用 `HttpFileBodyFuture.open` 读取完整文件。第一次等待正常结束，但文件尚未生成，任务状态为失败。写入文件后重新提交，取得正文并关闭 Future，再分块读取到文件尾。示例核对包含零字节的完整内容。
 
 [异步读取](examples/read_file_future.xl) 通过 `HttpFileBodyFuture.rangeOf` 准备指定范围，再从 Future 取得独立的正文引用。调用 `open` 可选择完整文件。`HttpFileReplyFuture.open` 和 `rangeOf` 还接受状态码、内容类型，返回的 Future 通过 `result()` 生成可单独修改的响应副本。正文不可重放，即使取得多个引用也只能打开一次。
 

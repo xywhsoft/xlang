@@ -48,6 +48,7 @@ EXAMPLES = {
     "route_budget": "limit 2\nlatest 10",
     "choose_response_storage": "ref take body",
     "inspect_peer": "peer 127.0.0.1",
+    "retry_file_body": "missing then ready",
     "serve_file_preview": "preview abc",
     "negotiate_reply": "gzip identity 406",
     "switch_virtual_host": "blue green default",
