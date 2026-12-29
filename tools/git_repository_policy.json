@@ -4611,6 +4611,198 @@
     "0db5a1f1bdae94ed37ab88a378081fcfad38ffee": {
       "bytes": 24491594,
       "path": "ide/data/commands.json"
+    },
+    "85c3a069d503e659882ea734c7d6b829b8369461": {
+      "bytes": 26280618,
+      "path": "ide/data/commands.json"
+    },
+    "1318d2c709f3ab57c59d01ddc0c93203ae91a56d": {
+      "bytes": 26280618,
+      "path": "ide/data/commands.json"
+    },
+    "829be824ec105697c9468b49659fb4ddb55ba1e9": {
+      "bytes": 26280618,
+      "path": "ide/data/commands.json"
+    },
+    "af71ab5b28d6cd319c862609ee1d106726764197": {
+      "bytes": 26281770,
+      "path": "ide/data/commands.json"
+    },
+    "8a388ec6230076863f451ba90bb3f9c59de5795a": {
+      "bytes": 26281877,
+      "path": "ide/data/commands.json"
+    },
+    "fd5f67b3bcc6f1b365cb14dd954ac29abd9641d5": {
+      "bytes": 26282726,
+      "path": "ide/data/commands.json"
+    },
+    "98c0331cfa43004a007c06a1de3b43d95852cff8": {
+      "bytes": 26283639,
+      "path": "ide/data/commands.json"
+    },
+    "4d77ae0b4a3ea5a337c6627a1359150f3003c56d": {
+      "bytes": 26283639,
+      "path": "ide/data/commands.json"
+    },
+    "85f82c140f33bef8ec37771e4a5666e5da14663e": {
+      "bytes": 26284863,
+      "path": "ide/data/commands.json"
+    },
+    "b3b09887159a0382a45aaed3e782a29648fee93e": {
+      "bytes": 26284863,
+      "path": "ide/data/commands.json"
+    },
+    "392dff91f97a573633e6f6f7de30cdef6c45a507": {
+      "bytes": 26295032,
+      "path": "ide/data/commands.json"
+    },
+    "2a3561c9f864acdf213912b214c4a4e0bbf3f50b": {
+      "bytes": 26304202,
+      "path": "ide/data/commands.json"
+    },
+    "96f84592bb819727ccb6ac0a25d0e2bf7db147d2": {
+      "bytes": 26312662,
+      "path": "ide/data/commands.json"
+    },
+    "f1de351ce16d79edb61f286a17abdfb413cd5a8a": {
+      "bytes": 26304350,
+      "path": "ide/data/commands.json"
+    },
+    "205a869915d6213703b46187df79e9c21cb74939": {
+      "bytes": 26307761,
+      "path": "ide/data/commands.json"
+    },
+    "26e4f71be51b1c52c105d43459a5d3e36fd30603": {
+      "bytes": 26312200,
+      "path": "ide/data/commands.json"
+    },
+    "394c52aa53b590d701bb7b802ce08f33105bb9eb": {
+      "bytes": 26312074,
+      "path": "ide/data/commands.json"
+    },
+    "ea16bba8c98d9a89e8dcdbcd1847626befa26e36": {
+      "bytes": 26313184,
+      "path": "ide/data/commands.json"
+    },
+    "ea80e4593b3e2bcac0736e7c51610376428101f2": {
+      "bytes": 26314001,
+      "path": "ide/data/commands.json"
+    },
+    "b2fa90f4f384154e061f92f24f2ecf4731e8a099": {
+      "bytes": 26314625,
+      "path": "ide/data/commands.json"
+    },
+    "b6dd71d7114063acd8c03807942705a37a367dd9": {
+      "bytes": 26315707,
+      "path": "ide/data/commands.json"
+    },
+    "b27441d10be6b1497238245b7ba0019d203cfadf": {
+      "bytes": 26316707,
+      "path": "ide/data/commands.json"
+    },
+    "a5276813a8ac9b7f4fc7ead1bb026758d6f616ef": {
+      "bytes": 26319588,
+      "path": "ide/data/commands.json"
+    },
+    "0d4c4230d4d84d74dcd53f13615a38f353f78c66": {
+      "bytes": 26319975,
+      "path": "ide/data/commands.json"
+    },
+    "23a3c00bfd3e55e77c28d19e14c89478a582c213": {
+      "bytes": 26320236,
+      "path": "ide/data/commands.json"
+    },
+    "78e84e3b797e4819394d8574b7030600b4ffe375": {
+      "bytes": 26320541,
+      "path": "ide/data/commands.json"
+    },
+    "b0295f75245eb009198e3182b451c0e89642b3bf": {
+      "bytes": 26321497,
+      "path": "ide/data/commands.json"
+    },
+    "40cde9f22b6976ed879454ffcff33af9ad7aa3f4": {
+      "bytes": 26322373,
+      "path": "ide/data/commands.json"
+    },
+    "113a6962cf3c35e8b4ab9b78f624f8c70c8a3d59": {
+      "bytes": 26323590,
+      "path": "ide/data/commands.json"
+    },
+    "2b0cf04ec49f59705bf171121b3be3d06a98c3da": {
+      "bytes": 26324062,
+      "path": "ide/data/commands.json"
+    },
+    "41bc5c0d33a15dc315c202a51d490187708d3726": {
+      "bytes": 26324413,
+      "path": "ide/data/commands.json"
+    },
+    "80b8e08a1899b4821ee90bcf7c80af336bc53a76": {
+      "bytes": 26325443,
+      "path": "ide/data/commands.json"
+    },
+    "3425a099df026344c8ecc68fb493ada8a9078e33": {
+      "bytes": 26326108,
+      "path": "ide/data/commands.json"
+    },
+    "74401b03ee9435c4cb6bf70652d29269f9148bdc": {
+      "bytes": 26326259,
+      "path": "ide/data/commands.json"
+    },
+    "9ffe86e91eb9df62ccbca79d2f35760df3c72e17": {
+      "bytes": 26326782,
+      "path": "ide/data/commands.json"
+    },
+    "cf24c284b38493d34fe03b3efbb3f4aadf4f0dbc": {
+      "bytes": 26326918,
+      "path": "ide/data/commands.json"
+    },
+    "671da83a2dfa42b9898cc55d345931579ec35e20": {
+      "bytes": 26327105,
+      "path": "ide/data/commands.json"
+    },
+    "5b4f38f4e4826e2ab57aa4996453f1bfc1488692": {
+      "bytes": 26327415,
+      "path": "ide/data/commands.json"
+    },
+    "3001a12c72f14f868ffcca5a4faf368d594a617b": {
+      "bytes": 26327583,
+      "path": "ide/data/commands.json"
+    },
+    "6c7d665868b35a5e072c5e039a32171a7c1d4442": {
+      "bytes": 26327879,
+      "path": "ide/data/commands.json"
+    },
+    "d851ee2617e1eafce6c560ca4eb6142c98e08271": {
+      "bytes": 26372818,
+      "path": "ide/data/commands.json"
+    },
+    "f07446b186d3200f0d41c7dcaa4c7e2483d1e1df": {
+      "bytes": 26373059,
+      "path": "ide/data/commands.json"
+    },
+    "885b9b0d29fe4cad2516a2ce190ef330bff4dee8": {
+      "bytes": 26373211,
+      "path": "ide/data/commands.json"
+    },
+    "9bbfa4747c279c9fce7600606c54da28753bf61e": {
+      "bytes": 26373296,
+      "path": "ide/data/commands.json"
+    },
+    "0262be3c8a420925cf0f9f2a8cb50a6f92cede29": {
+      "bytes": 26373645,
+      "path": "ide/data/commands.json"
+    },
+    "a7a4ff3cc7bd6e6a5ccd1f6638da0d95b5279586": {
+      "bytes": 26373809,
+      "path": "ide/data/commands.json"
+    },
+    "30dab42d1b35d9d0f18b20f28ddabd8a1028c30d": {
+      "bytes": 26373809,
+      "path": "ide/data/commands.json"
+    },
+    "eac0693a77dce2ed349c53c6267d6b17a13ccc73": {
+      "bytes": 26373803,
+      "path": "ide/data/commands.json"
     }
   }
 }
