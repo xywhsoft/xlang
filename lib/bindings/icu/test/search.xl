@@ -1,0 +1,58 @@
+import icu
+
+func reject(icu.Collator order, string text, string pattern, int limit=0)
+    try
+        order.findAll(text,pattern,limit=limit)
+        assert false
+    catch ValueError problem
+    end
+end
+
+auto primary = icu.Collator("fr-FR","primary")
+assert primary.findAll("","a").length == 0
+assert primary.findAll("abc","xyz").length == 0
+reject(primary,"abc","")
+reject(primary,"","")
+reject(primary,"abc","́")
+reject(primary,"abc","a",-1)
+reject(primary,"abc","a",2147483648)
+auto copies = primary.findAll("🙂Café 中CAFÉ\0cafe","café")
+primary.close()
+assert copies.length == 3
+assert copies[0].start == 4 and copies[0].stop == 10 and copies[0].text == "Café"
+assert copies[1].start == 14 and copies[1].stop == 19 and copies[1].text == "CAFÉ"
+assert copies[2].start == 20 and copies[2].stop == 24 and copies[2].text == "cafe"
+try
+    primary.findAll("a","a")
+    assert false
+catch RuntimeError problem
+end
+
+auto strict = icu.Collator("en-US")
+assert strict.findAll("Café Cafe café","Café").length == 1
+assert strict.findAll("aaaaa","aa").length == 2
+auto matches = strict.findAll("banana","ana",overlap=true)
+assert matches.length == 2 and matches[0].start == 1 and matches[1].start == 3
+assert strict.findAll("aaaaa","aa",overlap=true,limit=3).length == 3
+assert strict.findAll("aaaa","a",limit=1)[0].stop == 1
+auto emojis = strict.findAll("🙂🙂🙂","🙂🙂",overlap=true)
+assert emojis.length == 2 and emojis[1].start == 4 and emojis[1].stop == 12
+auto joined = strict.findAll("👩‍💻👩‍💻👩‍💻","👩‍💻👩‍💻",overlap=true)
+assert joined.length == 2 and joined[1].start == 11 and joined[1].stop == 33
+auto accented = strict.findAll("ééé","éé",overlap=true)
+assert accented.length == 2 and accented[1].start == 3 and accented[1].stop == 9
+auto large = strict.findAll(string.repeat("汉",512)+"🙂"+string.repeat("汉",512),"🙂汉")
+assert large.length == 1 and large[0].start == 1536 and large[0].stop == 1543
+assert strict.compare("a","b") < 0
+strict.close()
+
+auto turkish = icu.Collator("tr-TR","primary")
+auto hits = turkish.findAll("i I ı İ","i")
+assert hits.length == 2 and hits[0].text == "i" and hits[1].text == "İ"
+turkish.close()
+
+auto numeric = icu.Collator("en-US",numeric=true)
+reject(numeric,"item12","12")
+reject(numeric,"","a")
+assert numeric.compare("item2","item12") < 0
+numeric.close()

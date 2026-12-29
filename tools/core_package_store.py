@@ -122,12 +122,24 @@ def model_options(store, name, transformer):
     return (["--transformer"] if transformer else []) + ["--tokenizers", archive]
 
 
+def harfbuzz_options(store):
+    """Select the source-matched package and keep its historical receipt intact."""
+    index = reports(ROOT, PROGRESS.read_text(encoding="utf-8-sig"))
+    link, report, data = current_report(ROOT, "harfbuzz", index["harfbuzz"])
+    require(report.get("name") == "harfbuzz" and report.get("installed") is False,
+            "Need a standalone HarfBuzz candidate receipt")
+    archive = retained_zip(store, data)
+    require(archive.is_file() and sha(archive) == data["archiveSha256"], "Missing or changed HarfBuzz ZIP")
+    return ["--harfbuzz-report", ROOT / "dev/release-materials/provenance" / link, "--harfbuzz-archive", archive]
+
+
 def run_check(store, name, inputs, fetch=False, sdk=None, input_root=None, transformer=False,
-              linux_server=None):
+              linux_server=None, harfbuzz=False):
     """Run a single-package Windows checker with isolated scratch space, retaining only ZIP and receipt."""
     names, _ = inventory(PROGRESS.read_text(encoding="utf-8-sig"))
     require(name in names, "Expected a package from the core inventory")
     require(linux_server is None or name in ("etcd", "minio"), "--linux-server needs etcd or minio")
+    require(not harfbuzz or name == "icu", "--harfbuzz is only for icu")
     tool, selection = checker(name)
     require(tool.is_file(), f"No checker for {name}")
     tool_hash = sha(tool)
@@ -141,6 +153,8 @@ def run_check(store, name, inputs, fetch=False, sdk=None, input_root=None, trans
         env = dict(os.environ, TMP=str(tmp), TEMP=str(tmp), TMPDIR=str(tmp))
         cmd = [sys.executable, "-B", "-u", tool, *selection, "--work", work, "--verify-rebuild"]
         cmd.extend(model_options(store, name, transformer))
+        if harfbuzz:
+            cmd.extend(harfbuzz_options(store))
         if linux_server is not None:
             cmd.extend(["--linux-server", linux_server.resolve()])
         if fetch:
@@ -161,6 +175,8 @@ def run_check(store, name, inputs, fetch=False, sdk=None, input_root=None, trans
         require(data["tests"] and {"check", "JIT", "AOT"} <= set(data["checks"]), "Missing execution evidence")
         if transformer:
             require(data["reference"].get("transformer"), "Missing transformer comparison")
+        if harfbuzz:
+            require(data["reference"].get("harfbuzzArchiveSha256"), "Missing HarfBuzz comparison")
         repeat = data["rebuild"]
         require(repeat["archiveSha256"] == data["archiveSha256"], "Rebuild digest mismatch")
         for p in (data["archive"], repeat["archive"]):
@@ -187,11 +203,14 @@ def main():
     parser.add_argument("--preview", type=Path, help="Existing preview root to reconstruct missing ZIPs")
     parser.add_argument("--input", action="append", type=Path, default=[], help="Cached file for the checker's downloads/")
     parser.add_argument("--input-root", type=Path, help="Copy selected --input files relative to this downloads directory")
+    parser.add_argument("--harfbuzz", action="store_true", help="Run ICU layout tests with the stored HarfBuzz package")
     parser.add_argument("--transformer", action="store_true", help="Include embeddings MiniLM verification")
     parser.add_argument("--linux-server", type=Path, help="Use the isolated QEMU server for etcd or minio")
     parser.add_argument("--sdk", type=Path, help="Trusted installed package-cache/<key> containing checksums.json")
     parser.add_argument("--fetch", action="store_true")
     args = parser.parse_args()
+    if args.harfbuzz and args.check != "icu":
+        parser.error("--harfbuzz needs --check icu")
     if args.collect and args.linux_server is not None:
         parser.error("--linux-server needs --check")
     store = args.store.resolve()
@@ -202,7 +221,7 @@ def main():
         collect(store, args.preview)
     else:
         run_check(store, args.check, args.input, args.fetch, args.sdk, args.input_root, args.transformer,
-                  args.linux_server)
+                  args.linux_server, args.harfbuzz)
 
 
 if __name__ == "__main__":

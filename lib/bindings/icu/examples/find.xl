@@ -1,0 +1,12 @@
+import icu
+
+// 按法语的主要排序差异查找，保留原文大小写、重音和字节位置。
+auto order = icu.Collator("fr-FR",strength="primary")
+try
+    auto matches = order.findAll("☕ Café, CAFE","cafe")
+    assert matches.length == 2
+    assert matches[0].text == "Café" and matches[0].start == 4 and matches[0].stop == 9
+    assert matches[1].text == "CAFE" and matches[1].start == 11 and matches[1].stop == 15
+finally
+    order.close()
+end

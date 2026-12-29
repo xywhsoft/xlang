@@ -499,6 +499,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 
 [6 个入口](../dev/release-materials/provenance/core-text-harfbuzz-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用同版 hb-shape 对照 10 组共 66 个字形，每个字形核对 11 项数据。覆盖拉丁连字与字距、组合附标、阿拉伯语、日文横竖排、非均匀缩放和可变字重，另测字体集合和错误恢复。复用同一上游对象的两份归档相同。后续验证 Linux、长文本性能和分段排版联测。
 
+[icu 2.1.0](../lib/bindings/icu/examples/find.xl) 支持按区域和比较强度查找子串，保留原文与 UTF-8 字节位置。重叠搜索按 Unicode 标量推进，避免重复返回由两个 UTF-16 代码单元编码的字符。[Windows x64 的 9 个入口](../dev/release-materials/provenance/core-text-icu-search-win-x64-20261230.json)覆盖土耳其语大小写、规范等价的重音、表情符号、结果限制、Node.js Intl 和 Python Unicode 对照。`core_package_store.py --check icu --harfbuzz` 可复用保留的 HarfBuzz 归档联测双向文字排版，不再依赖旧的编译目录。
+
 [icu 2.0.0](../lib/bindings/icu/README.md) 使用 ICU 77.1，支持正规化、大小写折叠、字素和词句分段、段落双向分析、排序键及区域日期数字格式。运行 `python -B tools/check_icu_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild --harfbuzz-report dev/release-materials/provenance/core-text-harfbuzz-typed-win-x64-20261227.json` 可复查本机完整联测。独立验证可省略最后一项及路径。
 
 [7 个入口](../dev/release-materials/provenance/core-text-icu-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。23 组样本与 Node.js Intl 对照，另有 35 组与 Python Unicode 正规化和大小写折叠对照。联测将双向文本段交给 HarfBuzz，验证连字、阿拉伯语和数字的视觉顺序与原文 UTF-8 字节位置。两次归档一致。后续验证 Linux、更多区域及跨脚本自动分段。

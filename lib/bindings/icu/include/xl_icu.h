@@ -12,6 +12,7 @@ void *xl_icu_segments(xstrview text, int kind, const char *locale, int base);
 void *xl_icu_collator(const char *locale, int strength, int numeric);
 int xl_icu_compare(void *collator, xstrview left, xstrview right);
 void *xl_icu_key(void *collator, xstrview text);
+void *xl_icu_find(void *collator, xstrview input, xstrview pattern, int overlap, int limit);
 void *xl_icu_number(double value, long long exact, int integral, int style, const char *locale, const char *currency);
 void *xl_icu_date(long long millis, const char *pattern, const char *locale, const char *zone);
 void xl_icu_close(void *result);

@@ -4,6 +4,7 @@ extern "xl_icu_transform" @header("xl_icu.h") @no_raise @c_text_view(0) func _tr
 extern "xl_icu_segments" @header("xl_icu.h") @no_raise @c_text_view(0) func _segments(string text, c_int kind, string locale, c_int base) as point
 extern "xl_icu_collator" @no_raise func _collator(string locale, c_int strength, c_int numeric) as point
 extern "xl_icu_compare" @header("xl_icu.h") @no_raise @c_text_view(1) @c_text_view(2) func _compare(point collator, string left, string right) as c_int
+extern "xl_icu_find" @header("xl_icu.h") @no_raise @c_text_view(1) @c_text_view(2) func _find(point collator, string text, string pattern, c_int overlap, c_int limit) as point
 extern "xl_icu_key" @header("xl_icu.h") @no_raise @c_text_view(1) func _key(point collator, string text) as point
 extern "xl_icu_number" @no_raise func _number(c_double value, c_longlong exact, c_int integral, c_int style, string locale, string currency) as point
 extern "xl_icu_date" @no_raise func _date(c_longlong millis, string pattern, string locale, string zone) as point
@@ -97,6 +98,10 @@ end
 
 func splitText(string text, int kind, string locale, int base) as array<Segment>
     point result = checked(_segments(text, c_int(kind), tag(locale), c_int(base)))
+    return takeSegments(result,kind)
+end
+
+func takeSegments(point result, int kind) as array<Segment>
     try
         array<Segment> pieces = []
         for i in range(int(_count(result)))
@@ -166,6 +171,12 @@ export class Collator
         int order = int(_compare(self.requireOpen(), left, right))
         if order == 2 then throw ValueError "Cannot compare input strings" end
         return order
+    end
+
+    func findAll(string text, string pattern, bool overlap=false, int limit=0) as array<Segment>
+        point order = self.requireOpen()
+        if limit < 0 or limit > 2147483647 then throw ValueError "Invalid ICU match limit" end
+        return takeSegments(checked(_find(order,text,pattern,c_int(overlap),c_int(limit))),0)
     end
 
     func sortKey(string text) as bytes

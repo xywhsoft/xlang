@@ -1,0 +1,102 @@
+{
+  "name": "icu",
+  "platform": "win_x64",
+  "upstreamVersion": "77.1",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "cxx": "g++ (GCC) 15.2.0",
+  "tests": [
+    {
+      "source": "extlib_icu.xl",
+      "sha256": "9c9dcad7cc9daf3c1e6c01139c878799651d1260dc3e22a662149ee35d30c005"
+    },
+    {
+      "source": "find.xl",
+      "sha256": "f9cd94561ac7806154b005e1f78a74eb003cdfa6fe8050ba8fb49ba7045c05d1"
+    },
+    {
+      "source": "locales.xl",
+      "sha256": "940f18d010d22037dc24a088cd7f66cb1e1bea7770ec36052741725884b88fcf"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "ba90a2b39195d4c00ce7d221e319dd9a4d25d72968803916f72690d5e2c43b4b"
+    },
+    {
+      "source": "search.xl",
+      "sha256": "abeff8b46a880b9ed5e52714289486dbf137ae6fe19d44e38ecc0d8200a3e01e"
+    },
+    {
+      "source": "unicode.xl",
+      "sha256": "ced520287958589e4a0ef58f18d2c6786198f3787f42d3225a4a402094842f8f"
+    },
+    {
+      "source": "01_read_utf8_scalar_width.xl",
+      "sha256": "d93ee55b253226d7ad1cb7f98f8b0cb59c7abb73d45c93e9639d41e9a8e62eef"
+    },
+    {
+      "source": "reference.xl",
+      "sha256": "3aab300be744b88013a039bb196ba2fb2735dfc4eb67ebdf1fb424cc869a8e27"
+    },
+    {
+      "source": "layout.xl",
+      "sha256": "daa20279e114185467077c5dab0a0bf8000ec991fd31e59461635ba10fec8f8e"
+    }
+  ],
+  "sources": {
+    "examples/find.xl": "f9cd94561ac7806154b005e1f78a74eb003cdfa6fe8050ba8fb49ba7045c05d1",
+    "examples/locales.xl": "940f18d010d22037dc24a088cd7f66cb1e1bea7770ec36052741725884b88fcf",
+    "include/xl_icu.h": "5214b2e1ae3b3f67d5633b72e2c3ce2c56bad103d36c668bf043d7d109a37f94",
+    "integration/layout.xl": "daa20279e114185467077c5dab0a0bf8000ec991fd31e59461635ba10fec8f8e",
+    "native/binding.cc": "ae82b787f9959d077245afb234660335e9bfdc02e3290e99dc7e23e0545cf291",
+    "README.md": "6ba323201c96c6fd56f4b40315d27dcdb114337956d0437e82e3d954e99dde30",
+    "src/icu.xl": "4ea844959fed5676220c20978aaff480d103828c82d898ec17ed08479a8b2a5d",
+    "test/errors.xl": "ba90a2b39195d4c00ce7d221e319dd9a4d25d72968803916f72690d5e2c43b4b",
+    "test/search.xl": "abeff8b46a880b9ed5e52714289486dbf137ae6fe19d44e38ecc0d8200a3e01e",
+    "test/unicode.xl": "ced520287958589e4a0ef58f18d2c6786198f3787f42d3225a4a402094842f8f"
+  },
+  "installed": false,
+  "reference": {
+    "node": "24.24.0",
+    "icu": "78.3",
+    "intlCases": 23,
+    "pythonUnicodeVersion": "15.0.0",
+    "unicodeCases": 35,
+    "expectedSha256": "6ef13e12435c085bcfb9fd690e11e83d283ae9c33df27441b817cd6deeea2467",
+    "harfbuzzArchiveSha256": "a0714195384368faaab3fa28a43b3af63388460329a37600b5d108e3f87683d7"
+  },
+  "native": {
+    "icudt77.dll": "34802b95108b76308f4b25b99010fd99bf0e4e320241efade51218a53a4e9ee0",
+    "icuin77.dll": "9c3773bbe7ddafdf7aaa0ac2d40d310e043f144028bef3a22ea2da3a8bcf4cc4",
+    "icuuc77.dll": "c32696ca01b35c1b26a9146f3fd7544abbbec9586a6ef30765e618ed9c0f486d",
+    "xlang_icu.dll": "bf415d8644aaa916f08b99ff0fa5e41c2adc934f8684a8690e213bca6075d986"
+  },
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-icu-376flp6w/icu-win_x64-4jssl8gi/icu-win_x64.zip",
+  "archiveSha256": "2210db88ba5f12d6177c2d6c8b78a70b736afd6ae2dec6fe036b170383abefbb",
+  "builders": {
+    "check_icu_extlib.py": "e874c48820cf8370a24669063805f9145566cf8f67df9f13e8503306ef8970c2",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "build_harfbuzz.py": "9a18d4dd382c7fea9b71063415ece9dbe8286483646605300f92df16f4241d0b"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "Intl segment boundaries, collation, date, number and locale casing",
+    "collation search: accents, canonical equivalents, Turkish case, overlap, limits and UTF-8 offsets",
+    "Python Unicode normalization and case folding",
+    "UTF-8 offsets, visual runs, invalid options",
+    "HarfBuzz visual run shaping and UTF-8 cluster positions",
+    "byte-identical package rebuild in another directory",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "upstreamSha256": "6b62471ed2895959d6a85c64c58572ac677734547fe8383e6e3fd706a06dc3fa",
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-icu-376flp6w/icu-win_x64-repeat-zuwlvsa4/icu-win_x64.zip",
+    "archiveSha256": "2210db88ba5f12d6177c2d6c8b78a70b736afd6ae2dec6fe036b170383abefbb"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/2210db88ba5f12d6177c2d6c8b78a70b736afd6ae2dec6fe036b170383abefbb.zip"
+}

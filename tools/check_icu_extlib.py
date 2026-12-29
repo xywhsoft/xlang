@@ -60,7 +60,7 @@ def build(work, cxx, fetch):
     command([cxx, *flags, BINDING / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "icu", "version": "2.0.0", "format": "xlang-package-1", "kind": "demo6-extlib",
+        "name": "icu", "version": "2.1.0", "format": "xlang-package-1", "kind": "demo6-extlib",
         "abiVersion": "1", "dependencies": [], "links": [spec],
         "loadlibs": ["native/" + name for name in DLLS] + [spec],
         "artifact": {"kind": "source", "xlSources": ["src/icu.xl"], "includeDirs": ["include"]},
@@ -171,11 +171,11 @@ def reference(work, node):
     return (script, text), data
 
 
-def paired(work, package, report, fetch):
+def paired(work, package, report, fetch, archive=None):
     import build_harfbuzz as hb
 
     info = json.loads(report.read_text(encoding="utf-8"))
-    archive = Path(info["archive"])
+    archive = archive or Path(info.get("retainedArchive") or info["archive"])
     if info["name"] != "harfbuzz" or info["platform"] != PLATFORM or sha(archive) != info["archiveSha256"]:
         raise ValueError("Unexpected HarfBuzz archive")
     with zipfile.ZipFile(archive) as z:
@@ -199,9 +199,12 @@ def main():
     parser.add_argument("--cxx", default="g++")
     parser.add_argument("--node", default="node")
     parser.add_argument("--harfbuzz-report", type=Path)
+    parser.add_argument("--harfbuzz-archive", type=Path)
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--verify-rebuild", action="store_true")
     args = parser.parse_args()
+    if args.harfbuzz_archive and not args.harfbuzz_report:
+        parser.error("--harfbuzz-archive needs --harfbuzz-report")
     base = args.work.resolve()
     if base.is_relative_to(ROOT):
         parser.error("Choose a directory outside the repository")
@@ -218,7 +221,7 @@ def main():
     dependencies = [native / name for name in DLLS]
     scripts = ["check_icu_extlib.py", "check_ml_extlibs.py"]
     if args.harfbuzz_report:
-        companion, digest = paired(work, package, args.harfbuzz_report, args.fetch)
+        companion, digest = paired(work, package, args.harfbuzz_report, args.fetch, args.harfbuzz_archive)
         dependencies.extend(companion)
         data["harfbuzzArchiveSha256"] = digest
         extra.append((package / "integration/layout.xl", ""))
@@ -238,6 +241,7 @@ def main():
         "native": tree(native), "archive": archive.as_posix(), "archiveSha256": sha(archive),
         "builders": {name: sha(ROOT / "tools" / name) for name in scripts},
         "checks": ["check", "JIT", "AOT", "Intl segment boundaries, collation, date, number and locale casing",
+                   "collation search: accents, canonical equivalents, Turkish case, overlap, limits and UTF-8 offsets",
                    "Python Unicode normalization and case folding", "UTF-8 offsets, visual runs, invalid options"],
     }
     if WINDOWS:

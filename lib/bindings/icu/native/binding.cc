@@ -7,6 +7,7 @@
 #include <unicode/unorm2.h>
 #include <unicode/unum.h>
 #include <unicode/uscript.h>
+#include <unicode/usearch.h>
 #include <unicode/ustring.h>
 #include <unicode/utf16.h>
 
@@ -231,6 +232,52 @@ void *xl_icu_key(void *collator, xstrview input) {
         if (ucol_getSortKey(coll, source.data(), n, reinterpret_cast<uint8_t *>(r.text.data()), size) != size)
             throw U_INTERNAL_PROGRAM_ERROR;
         r.text.pop_back();
+    });
+}
+
+void *xl_icu_find(void *collator, xstrview input, xstrview pattern, int overlap, int limit) {
+    return make_result([&](Result &r) {
+        if (!collator || limit < 0) throw U_ILLEGAL_ARGUMENT_ERROR;
+        auto *coll = static_cast<Result *>(collator)->collator.get();
+        if (!coll) throw U_ILLEGAL_ARGUMENT_ERROR;
+        UErrorCode status = U_ZERO_ERROR;
+        auto numeric = ucol_getAttribute(coll, UCOL_NUMERIC_COLLATION, &status);
+        check(status);
+        if (numeric == UCOL_ON) throw U_UNSUPPORTED_ERROR;
+
+        auto needle = utf16(pattern);
+        int32_t length = static_cast<int32_t>(needle.size());
+        // Reject zero-width searches, including patterns ignored at this strength.
+        if (!length || ucol_strcoll(coll, needle.data(), length, u"", 0) == UCOL_EQUAL)
+            throw U_ILLEGAL_ARGUMENT_ERROR;
+        auto source = utf16(input);
+        if (source.empty()) return;
+        const int32_t n = static_cast<int32_t>(source.size());
+        std::unique_ptr<UStringSearch, decltype(&usearch_close)> search(
+            usearch_openFromCollator(needle.data(), length, source.data(), n, coll, nullptr, &status),
+            usearch_close);
+        check(status);
+        auto offsets = byte_offsets(source);
+        int32_t previous = -1;
+        while (!limit || r.pieces.size() < static_cast<size_t>(limit)) {
+            int32_t start = usearch_next(search.get(), &status);
+            check(status);
+            if (start == USEARCH_DONE) break;
+            int32_t count = usearch_getMatchedLength(search.get());
+            if (start <= previous || start >= n || count <= 0 || count > n - start ||
+                offsets[start] < 0 || offsets[start + count] < 0) throw U_INTERNAL_PROGRAM_ERROR;
+            r.pieces.push_back({offsets[start], offsets[start + count], 0});
+            previous = start;
+            if (overlap && count > 1) {
+                // A one-code-unit step can land inside a surrogate pair. ICU
+                // may then return the previous match again. Advance one scalar.
+                int32_t next = start;
+                U16_FWD_1(source.data(), next, n);
+                usearch_setOffset(search.get(), next, &status);
+                check(status);
+            }
+        }
+        if (!r.pieces.empty()) r.text.assign(input.Data, input.Size);
     });
 }
 

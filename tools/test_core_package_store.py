@@ -84,6 +84,27 @@ class StoreTests(unittest.TestCase):
             retained.unlink()
             self.assertEqual(packages.model_options(self.store, "clip", False), ["--tokenizers", original])
 
+    def test_harfbuzz_companion_uses_verified_retained_bytes(self):
+        archive = self.store / "original.zip"
+        archive.write_bytes(b"archived package")
+        digest = sha(archive)
+        retained = self.store / (digest + ".zip")
+        archive.rename(retained)
+        info = {"name": "harfbuzz", "installed": False, "archive": str(archive), "archiveSha256": digest}
+        with patch.object(packages, "reports", return_value={"harfbuzz": []}), \
+                patch.object(packages, "current_report", return_value=("hb.json", info, info)):
+            self.assertEqual(packages.harfbuzz_options(self.store), [
+                "--harfbuzz-report", packages.ROOT / "dev/release-materials/provenance/hb.json",
+                "--harfbuzz-archive", retained])
+            retained.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "HarfBuzz ZIP"):
+                packages.harfbuzz_options(self.store)
+            info["installed"] = True
+            with self.assertRaisesRegex(ValueError, "candidate receipt"):
+                packages.harfbuzz_options(self.store)
+        with self.assertRaisesRegex(ValueError, "only for icu"):
+            packages.run_check(self.store, "embeddings", [], harfbuzz=True)
+
     def test_checker_exists_for_every_listed_package(self):
         names, _ = packages.inventory(packages.PROGRESS.read_text(encoding="utf-8-sig"))
         for name in names:
