@@ -1,0 +1,104 @@
+{
+  "name": "pkg.math",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/measurements.xl": "56390b7937d667db210f03345fc6bdffe3ac3c3f7857f81382478f043bd9c7fc",
+    "examples/trend.xl": "12f062ad9219a0be73c6caf1b6360fb297cdf794fb1bd84891b907ebea8b01a4",
+    "README.md": "9cbce9f07bfa4a9aa2c08711e1f708b79ac2c89a4d14a0b001093fa894883d75",
+    "src/legacy.xl": "594b458ebe45749c16ac3f0ddf488aee75d5780b4b0e55e3591fcc556df3ab62",
+    "src/numerical.xl": "864beef43b545dc23361d962bf2da4ef3a93026efa60f665545988dbec575bba",
+    "src/paired.xl": "a3579071182591f30a1ddc739e39fc2f7f54460a0a17e8aea21843dfd0854c17",
+    "src/statistics.xl": "79ff9f59dbb44946ea5844ccee9b776ff79446e535948a844f8cb50e057c8ed4",
+    "test/comparison.xl": "15db470bf2599d43128df224226407cd378bf1730c6b637ee0dca6056efa0652",
+    "test/errors.xl": "da662f7718eb6d4ac7a76e3b11cf2236c03f15307581c67b6abcc0ca0dc2b897",
+    "test/numerical.xl": "2b0cb5565ef07d569a2662924b77b4ea68df7b8f5b9c4ce4c611c6b1e1d84ac6",
+    "test/paired.xl": "fac2f7d833e2b274a0f2057ff36bfdfaf785d0df386032d9e06e3f2d7c7f87ae",
+    "test/statistics.xl": "4e73549098fd349b1a2e4275eb3076a7a83927f743629b1fc523e4e63223e957",
+    "xlang.package.json": "eb2c959244e03faa02e1987c0b95ee254bf78bc9f780508508e5a0b72ccd3f2b"
+  },
+  "tests": [
+    {
+      "source": "extlib_pkg_math.xl",
+      "sha256": "79bf05da2945befa7daaf4fc098044ab71f9b6a7a4710166c8f047c276626535"
+    },
+    {
+      "source": "measurements.xl",
+      "sha256": "56390b7937d667db210f03345fc6bdffe3ac3c3f7857f81382478f043bd9c7fc"
+    },
+    {
+      "source": "trend.xl",
+      "sha256": "12f062ad9219a0be73c6caf1b6360fb297cdf794fb1bd84891b907ebea8b01a4"
+    },
+    {
+      "source": "comparison.xl",
+      "sha256": "15db470bf2599d43128df224226407cd378bf1730c6b637ee0dca6056efa0652"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "da662f7718eb6d4ac7a76e3b11cf2236c03f15307581c67b6abcc0ca0dc2b897"
+    },
+    {
+      "source": "numerical.xl",
+      "sha256": "2b0cb5565ef07d569a2662924b77b4ea68df7b8f5b9c4ce4c611c6b1e1d84ac6"
+    },
+    {
+      "source": "paired.xl",
+      "sha256": "fac2f7d833e2b274a0f2057ff36bfdfaf785d0df386032d9e06e3f2d7c7f87ae"
+    },
+    {
+      "source": "statistics.xl",
+      "sha256": "4e73549098fd349b1a2e4275eb3076a7a83927f743629b1fc523e4e63223e957"
+    },
+    {
+      "source": "01_call_dotted_package.xl",
+      "sha256": "62cf746f7e4bac5d0ad59f978a5ec33c9e9352d452fd454acd649f9faea7c90c"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-pkg.math-94mnlmy0/pkg.math-win_x64-r4_cojr2/pkg.math-win_x64.zip",
+  "archiveSha256": "b562905b4a06cbd59fc6a53b59a13f275be43330a8ee99e4dcaa51f96f89c3da",
+  "reference": {
+    "python": "3.12.16",
+    "inputs": 70,
+    "inputsSha256": "c7278d9d19dd56e9dd80fcab0edaa65447096f883e40503b7eb04b20055a4904",
+    "results": {
+      "jit": {
+        "comparisons": 1252,
+        "maxRelativeError": 3.915725911014677e-15,
+        "sha256": "9cbe5ace7d96c5ba812c2d78a983c3b455d13daac9479046b284d9f709c4fe04"
+      },
+      "aot": {
+        "comparisons": 1252,
+        "maxRelativeError": 3.915725911014677e-15,
+        "sha256": "9cbe5ace7d96c5ba812c2d78a983c3b455d13daac9479046b284d9f709c4fe04"
+      }
+    }
+  },
+  "builders": {
+    "check_pkg_math_extlib.py": "ef998a54988f556e9becdc89df716885b0c09ed41003062bccf65dd104fd64d2",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "statistics and vectors against Python statistics, math.fsum, hypot and dist",
+    "covariance, Pearson correlation, least-squares slope, intercept and prediction vs fractions.Fraction",
+    "cancellation, tiny data, high offsets and large finite magnitudes",
+    "Simpson integration and bisection, invalid callback results, convergence and domain errors",
+    "dotted import, legacy default arguments and exports",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-pkg.math-94mnlmy0/pkg.math-win_x64-repeat-pa9bf00_/pkg.math-win_x64.zip",
+    "archiveSha256": "b562905b4a06cbd59fc6a53b59a13f275be43330a8ee99e4dcaa51f96f89c3da"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/b562905b4a06cbd59fc6a53b59a13f275be43330a8ee99e4dcaa51f96f89c3da.zip"
+}

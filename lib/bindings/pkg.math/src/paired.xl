@@ -12,8 +12,8 @@ class CenteredAxis
         end
         if scale == 0.0 then return end
         if math.isFinite(scale)
-            auto fraction, power = math.frexp(scale)
-            self.exponent = power
+            // 正有限值的二进制阶码加一即可将最大偏差缩放到 [0.5, 1)。
+            self.exponent = math.ilogb(scale) + 1
         else
             // 两个有限数相减可能溢出，先缩放再相减。
             self.exponent = 1025

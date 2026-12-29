@@ -1,0 +1,119 @@
+{
+  "name": "pkg.math",
+  "platform": "linux_x64",
+  "host": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "installed": false,
+  "sources": {
+    "examples/measurements.xl": "56390b7937d667db210f03345fc6bdffe3ac3c3f7857f81382478f043bd9c7fc",
+    "examples/trend.xl": "12f062ad9219a0be73c6caf1b6360fb297cdf794fb1bd84891b907ebea8b01a4",
+    "README.md": "9cbce9f07bfa4a9aa2c08711e1f708b79ac2c89a4d14a0b001093fa894883d75",
+    "src/legacy.xl": "594b458ebe45749c16ac3f0ddf488aee75d5780b4b0e55e3591fcc556df3ab62",
+    "src/numerical.xl": "864beef43b545dc23361d962bf2da4ef3a93026efa60f665545988dbec575bba",
+    "src/paired.xl": "a3579071182591f30a1ddc739e39fc2f7f54460a0a17e8aea21843dfd0854c17",
+    "src/statistics.xl": "79ff9f59dbb44946ea5844ccee9b776ff79446e535948a844f8cb50e057c8ed4",
+    "test/comparison.xl": "15db470bf2599d43128df224226407cd378bf1730c6b637ee0dca6056efa0652",
+    "test/errors.xl": "da662f7718eb6d4ac7a76e3b11cf2236c03f15307581c67b6abcc0ca0dc2b897",
+    "test/numerical.xl": "2b0cb5565ef07d569a2662924b77b4ea68df7b8f5b9c4ce4c611c6b1e1d84ac6",
+    "test/paired.xl": "fac2f7d833e2b274a0f2057ff36bfdfaf785d0df386032d9e06e3f2d7c7f87ae",
+    "test/statistics.xl": "4e73549098fd349b1a2e4275eb3076a7a83927f743629b1fc523e4e63223e957",
+    "xlang.package.json": "eb2c959244e03faa02e1987c0b95ee254bf78bc9f780508508e5a0b72ccd3f2b"
+  },
+  "tests": [
+    {
+      "source": "test/cases/extlib_pkg_math.xl",
+      "sha256": "79bf05da2945befa7daaf4fc098044ab71f9b6a7a4710166c8f047c276626535",
+      "elfSha256": "ae4a97d81f70fbfb3554cfc537bc3839446f0c794addd8c696938048f96d73b6",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pkg.math/examples/measurements.xl",
+      "sha256": "56390b7937d667db210f03345fc6bdffe3ac3c3f7857f81382478f043bd9c7fc",
+      "elfSha256": "d20a06f7e09172722b56c8a86d3236c68eeea2dcf66e32ec99190434a9104ca7",
+      "stdoutSha256": "229b5335aa9ef78bca8641358be82c782f3196cd31b2b2edab1a00f9427ce154"
+    },
+    {
+      "source": "extlibs/pkg.math/examples/trend.xl",
+      "sha256": "12f062ad9219a0be73c6caf1b6360fb297cdf794fb1bd84891b907ebea8b01a4",
+      "elfSha256": "83c6c56db23f32af59ebbd156a29b9d70b7f35d9467e974c23e48284c02f4e6b",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pkg.math/test/comparison.xl",
+      "sha256": "15db470bf2599d43128df224226407cd378bf1730c6b637ee0dca6056efa0652",
+      "elfSha256": "8854a56461839edc8e6e7721ec67f13060d2361c92e5b8438f8f7393304ae7b9",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pkg.math/test/errors.xl",
+      "sha256": "da662f7718eb6d4ac7a76e3b11cf2236c03f15307581c67b6abcc0ca0dc2b897",
+      "elfSha256": "8d0410193a93c4820dd92f9c2cda9e4c282e0d9ea960e100d6afc2e94034e97b",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pkg.math/test/numerical.xl",
+      "sha256": "2b0cb5565ef07d569a2662924b77b4ea68df7b8f5b9c4ce4c611c6b1e1d84ac6",
+      "elfSha256": "a920aa0f736aeb77e603cca5312e435d32213d696f306ce7b30d9dd0e4bc5c20",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pkg.math/test/paired.xl",
+      "sha256": "fac2f7d833e2b274a0f2057ff36bfdfaf785d0df386032d9e06e3f2d7c7f87ae",
+      "elfSha256": "bf1bb0f53579378fab2f391c5a6b6cad5483deba68ca1254d0fe20c09a892723",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pkg.math/test/statistics.xl",
+      "sha256": "4e73549098fd349b1a2e4275eb3076a7a83927f743629b1fc523e4e63223e957",
+      "elfSha256": "360562be1158f0eede9f62e4711571f1d58163f0c68ce6eddef54395fe22be40",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "examples/learn/extlibs/pkg.math/01_call_dotted_package.xl",
+      "sha256": "62cf746f7e4bac5d0ad59f978a5ec33c9e9352d452fd454acd649f9faea7c90c",
+      "elfSha256": "809e16d341490226f934fb553b7ba530062b5dea9878485a2a85c4070355ced2",
+      "stdoutSha256": "cb7dbbb6d97c9a78850c97c9649a849b1a4a08225eab9ded7260c2d48c91c51b"
+    }
+  ],
+  "guest": {
+    "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+    "iso": "CorePure64-16.2.iso",
+    "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+    "bootSha256": {
+      "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+      "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+    },
+    "clangSha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef"
+  },
+  "dependencies": {},
+  "builders": {
+    "check_core_linux_aot.py": "5a208679f7273c210eb4ba2da04b86b23d8330b968f5eba9c1d72711200ef7a8",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e",
+    "core_device_guest.py": "14417d3853560fb5e0397bed6321fde6d2845cbc0a9ad455629e213630cc4e4f",
+    "check_pkg_math_extlib.py": "ef998a54988f556e9becdc89df716885b0c09ed41003062bccf65dd104fd64d2"
+  },
+  "serialSha256": "5bfdc5a61e66a3717e6a3f7a4d839e7db62df07ca34ee8e5b7bdcf5fca9f84e0",
+  "checks": [
+    "check",
+    "AOT",
+    "Linux ELF x86-64",
+    "guest exit status and byte-exact output",
+    "Linux statistical and vector results vs Python fsum, statistics, hypot and dist"
+  ],
+  "reference": {
+    "inputs": 70,
+    "inputsSha256": "c7278d9d19dd56e9dd80fcab0edaa65447096f883e40503b7eb04b20055a4904",
+    "results": {
+      "comparisons": 1252,
+      "maxRelativeError": 3.915725911014677e-15,
+      "sha256": "f195dedfbbfccd34faec60bcede2c25afba3f9d30402c84b8ffb7f476fda5635"
+    }
+  },
+  "scratchRemoved": true
+}

@@ -38,6 +38,16 @@ func main(...) as int
     assert near.predict(adjacent[1]) == 12.0
     assert pkg.math.covariance(adjacent, adjacent) == 1.0
 
+    // 覆盖最小非正规数、最小正规数和最大有限二次幂的指数边界。
+    for power in [-1074, -1022, -1, 0, 1, 1023]
+        float p = math.ldexp(1.0, power)
+        assert p > 0.0 and math.isFinite(p)
+        array<float> opposite = [-p, p]
+        auto identity = pkg.math.LinearFit(opposite, opposite)
+        assert identity.slope() == 1.0 and identity.predict(p) == p
+        assert pkg.math.correlation(opposite, opposite) == 1.0
+    end
+
     array<float> huge = [-1e308,1e308]
     array<float> tiny = [-1e-308,1e-308]
     assert math.abs(pkg.math.covariance(huge, tiny) - 1.0) < 1e-14
