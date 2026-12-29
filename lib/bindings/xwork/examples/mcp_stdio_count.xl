@@ -1,0 +1,87 @@
+// 一个程序承担两个角色。父进程发现并调用工具，子进程在标准输入输出上提供工具。
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 每行一个 JSON-RPC 消息。标准输出只写协议回复，通知不需要应答。
+func provideBooks() as int
+    while true
+        auto line = console.readLine()
+        if line == null then return 0 end
+        var rpc = json.parse(line)
+        string method = string(rpc["method"])
+        if method == "notifications/initialized" then continue end
+        string result = ""
+        if method == "initialize" then
+            string version = json.stringify(rpc["params"]["protocolVersion"])
+            result = `{"protocolVersion":` + version + `,"capabilities":{"tools":{}},"serverInfo":{"name":"books","version":"1.0"}}`
+        elseif method == "tools/list" then
+            result = `{"tools":[{"name":"count","description":"Count books","inputSchema":{"type":"object","properties":{},"additionalProperties":false},"annotations":{"readOnlyHint":true,"destructiveHint":false,"openWorldHint":false}}]}`
+        elseif method == "tools/call" then
+            assert string(rpc["params"]["name"]) == "count"
+            result = `{"content":[{"type":"text","text":"three books"}],"isError":false}`
+        else
+            throw RuntimeError "unexpected method"
+        end
+        console.writeLine(`{"jsonrpc":"2.0","id":` + json.stringify(rpc["id"]) + `,"result":` + result + "}")
+        console.flush()
+    end
+    return 0
+end
+
+func countBooks(string entry, work.Agent agent, work.WorkError issue)
+    auto options = work.McpStdioConfig.open()
+    options.defaultToolEffects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    options.startupTimeoutMs = c_uint(180000)
+    options.requestTimeoutMs = c_uint(15000)
+    auto deadline = options.deadline
+    // JIT 模式再次启动当前 xl，独立程序直接启动自身。两种方式都只传固定的服务角色。
+    if string.endsWith(entry, ".xl", true) then
+        assert options.setArguments(array<string>["run", entry, "--", "--book-service"])
+    else
+        assert options.setArguments(array<string>["--book-service"])
+    end
+    auto client = work.McpClient.open(options, issue, "books", path.executable())
+    options.close()
+    if client == null then throw RuntimeError issue.message end
+    auto output = work.ToolOutput.open()
+    try
+        if not client.connect(issue) then throw RuntimeError issue.message end
+        if not client.refreshTools(agent, issue) then throw RuntimeError issue.message end
+        assert agent.toolCount == 1
+        if client.callTool("count", "{}", deadline, output, issue) != work.XWORK_RESULT_OK then
+            throw RuntimeError issue.message
+        end
+        string answer = output.content ?? ""
+        assert output.success and answer == "three books"
+        println(answer)
+    finally
+        output.close()
+        client.close()
+    end
+end
+
+func main(...) as int
+    if arg.length == 2 and string(arg[1]) == "--book-service" then return provideBooks() end
+    assert arg.length == 1
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    config.close()
+    if agent == null then throw RuntimeError issue.message end
+    try
+        countBooks(string(arg[0]), agent, issue)
+    finally
+        // 代理也持有导入工具的客户端引用。释放代理后子进程才能收到输入结束。
+        agent.close()
+        session.close()
+        issue.close()
+    end
+    return 0
+end

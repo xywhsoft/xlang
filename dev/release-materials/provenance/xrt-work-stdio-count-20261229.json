@@ -1,0 +1,105 @@
+{
+  "scope": "Windows x64. Self-hosted standard IO tool with no external service or provider. Tested locally with the candidate CLI and as a standalone process. Separate protocol controls feed the child directly. Instrumented dynamic counts include indirect calls.",
+  "sample": {
+    "sourceSha256": "7e251b491d074fb94c1cffafb23bcb001055d43910eae584a9bd7e69f5df08a5",
+    "packages": [
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xllm",
+      "xllm-session",
+      "xwork"
+    ],
+    "archives": {
+      "xwork": "da0bf7c77dacf8c8ad2ff4c3ec6c10bd1430e55fbc241b3dd36a1056f2b422f0",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xhttp-policy": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5",
+      "xhttp-client": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335",
+      "xllm": "99e7b0ba0ef8351932e4c817950c6b96328d0c84aba6e8aaff6a96700acecec4",
+      "xllm-session": "a6c5f610a171a4fa9ae198af161c3f869eb976816751a5b96e93b8d033d31bff"
+    },
+    "binarySha256": "576bf3f20a999b4da1448ae433da5fad73d24a73d6fda57a4599927249a9e30e",
+    "inputsSha256": "b9e070345d98450988789532992da9e4a795bd93981002ff56c6be188eb4263b",
+    "outputSha256": "0cdbeeeb0c492e6dd41d70a3dccda4d85e3ca97732e4e227a7a87c4ef36bf874",
+    "helpers": {},
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xwork": {
+        "source": "7e251b491d074fb94c1cffafb23bcb001055d43910eae584a9bd7e69f5df08a5",
+        "binding": "d87369616c095860b816e05dfa0951c0fcf591087ccd2f53ff52c24ce2f07c03",
+        "guide": "11e6c659acb9fc1f21f3da69c5bce3b5242d66f894ec1f8bbae88f870805ebe6",
+        "readme": "a2fe0a1cdd861c1dc70c5b67ecdfbe1e8988fbcc921a3d0a1c2df5fe9e950f11",
+        "dependencies": [],
+        "counts": {
+          "programs": 94,
+          "support": 0
+        }
+      }
+    },
+    "files": 920,
+    "support": 12,
+    "examples": 908,
+    "tests": 84
+  },
+  "frames": {
+    "child": {
+      "methods": [
+        "initialize",
+        "notifications/initialized",
+        "tools/list",
+        "tools/call",
+        "tools/call"
+      ],
+      "lines": 4,
+      "endOfInputExit": 0
+    },
+    "sourceSha256": "7e251b491d074fb94c1cffafb23bcb001055d43910eae584a9bd7e69f5df08a5",
+    "executableSha256": "86243d7eac678cb45c6c3c2a1af1b8e2163cadf4ea23068488f263974c6f0b47",
+    "inputsSha256": "e3ab57b70c3428c270575729f0e6d9a811a24bf302b1c783cbbcafb02ceec36d",
+    "client": "three books"
+  },
+  "profile": "c9632a1cc66351a300974100fb859272f340963b3406a07b68b359c6f1c74b6b",
+  "additionalFunctions": {
+    "xworkMcpClientConnect": 1,
+    "xworkMcpClientRefreshTools": 1,
+    "xworkMcpClientCallTool": 1
+  },
+  "baseline": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+  "previous": {
+    "xworkRuntimeRefreshMcpServer": 1,
+    "xworkRuntimeMcpRead": 1,
+    "xworkAgentMcpSelection": 1,
+    "xworkAgentFindMcpSelection": 1,
+    "xworkAgentLoadMcpTool": 1,
+    "xworkAgentRestoreMcpTool": 1
+  },
+  "packaged": false,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "stdio992/validate.py": "f5c29de5118915363a0f1a092d630651ff79d71361aae059e89679108d99b4ec",
+    "stdio992/meter.py": "8107998279c1453ff0d498234cb868721811578fd45e6d592df34486e698dc31",
+    "stdio992/catalog.py": "8e43780350fc67c30e3143f219628e042ad9b3e3f440078da0e70f454c263f02",
+    "stdio992/protocol.py": "bed3bf447424b48cc7209f932bad8b3e4c066e01d405c26394bd7d8582ed70cb",
+    "stdio992/programs.json": "18997ccf7a84359b85f3247e807768e4cf48cf65b14e19cae5f1ebd8c7df3c6f",
+    "stdio992/meter1/xwork.json": "fcab3fe4f96f8fd291353c5e526d7b8b711250ac2f2999907e7afdaddce5747d",
+    "stdio992/try2/xwork.json": "61c3ff931218176a3cddaef59213ec6069e3bc349c7d8d8bd29b3b9fb13970c5",
+    "stdio992/guide1/checked.json": "7d03a9259da6370691abd641e0395a5312f40ad2e259321554bbb7e887cb0d4e",
+    "stdio992/try2.log": "5a0d6d497189713a709f3b6a9181e2d4cf67d9ee9caf77b69823b24fe52040ac",
+    "stdio992/meter1.log": "03a623e8b83912093f6969241cefb70542d249ac89ec8fd2789fc183716e3a6a",
+    "stdio992/guide1.log": "81d06ec22eee93149806bcaea2f1cf89210dc3359998733ef296c9d9a230bfd2",
+    "stdio992/frames1.log": "c76041b76fb6695396802d467afe29e55ec618c321b8cffcaf7d3c0d13cd4c89",
+    "stdio992/frames1/result.json": "76bee2326f2d9996e87747e2d7db32537428a670205e73472d4e0b57025ddf37",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "release945/trial2/inputs.json": "d06ddff74a41807b9f9d067a2154cf841d7b9661f8504b8561fa2e6994d3c00b",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "mcplesson987/meter1/xwork.json": "647806e2e74fd243c5a613552a464be5645153fcfa1b8ca9b83f03c48501537d"
+  },
+  "sourceSha256": {
+    "lib/bindings/xwork/examples/mcp_stdio_count.xl": "7e251b491d074fb94c1cffafb23bcb001055d43910eae584a9bd7e69f5df08a5",
+    "lib/bindings/xwork/README.md": "e004334116ca9b5d40d9cfb0a0d205bf64a2dc7433ab1da3c3f5f9510c558590",
+    "tools/check_xwork.py": "9bc0ea28e7aad3a9b04802273c8ef63780a885ba8f4e68b1a4bcc54a393db57b",
+    "dev/extlibs/portable.lock.json": "8e0bdffdcf78e8bcee1cf94dd3ce6f3ae844a0378c876af4811e89abf4a005ff"
+  }
+}

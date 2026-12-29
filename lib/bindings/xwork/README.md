@@ -108,6 +108,10 @@
 
 ## 管理 MCP 服务
 
+[用标准输入输出调用工具](examples/mcp_stdio_count.xl)在两个本地进程之间传递 JSON-RPC 消息。运行 `./xl run extlibs/xwork/examples/mcp_stdio_count.xl`，客户端输出 `three books`。无需联网，也无需安装 Python。
+
+客户端用 `McpClient.connect` 建立连接，调用 `refreshTools` 把工具加入代理，然后向 `callTool` 提交空对象。服务端只提供固定的书目计数，每行写一份协议回复，调用 `console.flush()` 后再读下一行。代理持有已注册工具的客户端引用，因此结束时也要关闭代理。
+
 [在本机发现和恢复工具](examples/mcp_local_catalog.xl)启动临时 HTTP 服务，公布一个只读的书目统计工具。运行 `./xl run extlibs/xwork/examples/mcp_local_catalog.xl`，预期输出 `library count restored 1`。无需外部服务、模型或账号。
 
 1. 用 `refreshMcpServer` 取得工具目录，限定代理只能使用 `library`。

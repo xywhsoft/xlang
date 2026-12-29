@@ -6,13 +6,13 @@
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
-仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 907 个独立程序。新增[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
+仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 908 个独立程序。新增[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
 
 ### 选择试用版本
 
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
-| 在 Windows 试用较新的范例 | [904 版](#2026-12-29-windows-904-试用包) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release945/trial2/xrt25-904.html) | 每包一例和新增三例，另有三个下载副本。暂停下载、HTTPS 票据和 MCP 工具恢复仅在主线提供 |
+| 在 Windows 试用较新的范例 | [904 版](#2026-12-29-windows-904-试用包) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release945/trial2/xrt25-904.html) | 每包一例和新增三例，另有三个下载副本。暂停下载、HTTPS 票据和两个 MCP 范例仅在主线提供 |
 | 查看 Windows 完整运行记录 | [900 版](#2026-12-29-windows-900-版完整运行) | 900 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 901 第二版](#2026-12-29-windows-901-第二版的-242-组性能对照) | 总表的范例数和 242 组对照来自同一套安装文件 |
 
@@ -10078,3 +10078,13 @@ Windows 900 版的 900 个独立程序全部通过 JIT、静态编译和独立�
 带日志的副本依次收到 `server/discover`、`tools/list`、`tools/list`、`resources/list`。动态原生计数确认刷新目录、读取资源、按两种名称查找选择、加载和恢复六个入口均执行一次。此前 900 版中，这六项只在测试中有调用记录。
 
 Windows 类型检查、JIT、静态构建和独立运行通过，独立程序额外运行 4 次。核对六包的链接输入。主线指南校验覆盖 907 个独立程序和 12 个辅助文件，其中 XWORK 有 93 个独立程序。工具测试通过 84 项。Linux 执行和打包另计。
+
+## 2026-12-29 XWORK 用标准输入输出调用本机工具
+
+[客户端与服务端](../lib/bindings/xwork/examples/mcp_stdio_count.xl) · [Windows 运行和协议检查](../dev/release-materials/provenance/xrt-work-stdio-count-20261229.json)
+
+一份程序分别充当客户端和书目服务。JIT 模式由当前命令行工具运行同一份源码，独立程序启动自身。客户端连接、读取工具清单并调用 `count`，输出 `three books`。两个进程通过标准输入输出交换 JSON-RPC 消息，无需模型、网络或额外脚本。
+
+类型检查、JIT、静态构建和独立运行通过，独立程序额外运行 4 次。在路径含空格的副本中再次运行，并直接向服务端分段写入初始化、通知、目录查询和两次调用。四行回复匹配字符串与数字请求编号，通知没有多余回复。关闭输入后子进程正常退出。
+
+动态计数观察到 `xworkMcpClientConnect`、`xworkMcpClientRefreshTools` 和 `xworkMcpClientCallTool`。连同[本机 HTTP 目录](#2026-12-29-xwork-从本机目录加载和恢复工具)，覆盖了 900 版中仅测试调用的 9 个 XWORK 入口。计数只证明执行到这些入口。主线指南校验覆盖 908 个程序和 12 个辅助文件。工具测试通过 84 项。Linux 和打包另计。
