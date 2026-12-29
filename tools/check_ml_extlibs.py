@@ -162,9 +162,9 @@ def compiler_identity():
     return {f.name: sha(f) for f in [XL, *(XL.parent / name for name in libraries)]}
 
 
-def command(args, cwd, env=None, stdin=None):
+def command(args, cwd, env=None, stdin=None, *, timeout=240):
     p = subprocess.run(args, cwd=cwd, env=env, capture_output=True, encoding="utf-8",
-                       errors="replace", timeout=240, input=stdin)
+                       errors="replace", timeout=timeout, input=stdin)
     if p.returncode:
         raise RuntimeError(f"{args} exited {p.returncode}\n{p.stdout}{p.stderr}")
     return p.stdout
@@ -557,7 +557,10 @@ def compare_export(work, case, mode, output):
         raise RuntimeError(f"{mode} differs from upstream svm-predict")
 
 
-def verify(package, library, work, *, extra=(), prepare=None, companions=()):
+def verify(package, library, work, *, extra=(), prepare=None, companions=(), run_timeout=240):
+    """Apply the case execution budget to JIT and AOT only, keeping compilation bounded separately."""
+    if type(run_timeout) is not int or not 1 <= run_timeout <= 3600:
+        raise ValueError("Expected an execution timeout in seconds between 1 and 3600")
     from check_core_extlibs import require_typed_catches
     from itertools import chain
 
@@ -599,7 +602,7 @@ def verify(package, library, work, *, extra=(), prepare=None, companions=()):
             for filename in SPM_MODELS:
                 shutil.copy2(work / "upstream/python/test" / filename, case)
         jit_args = arguments("jit")
-        jit = command([XL, "run", source, *(["--", *jit_args] if jit_args else [])], case, env)
+        jit = command([XL, "run", source, *(["--", *jit_args] if jit_args else [])], case, env, timeout=run_timeout)
         command([XL, "build", source, "-o", binary], case, env)
         if library is not None:
             shutil.copy2(library, case)
@@ -608,7 +611,7 @@ def verify(package, library, work, *, extra=(), prepare=None, companions=()):
         deploy = dict(os.environ)
         if not WINDOWS:
             deploy["LD_LIBRARY_PATH"] = str(case)
-        aot = command([binary, *arguments("aot")], case, deploy)
+        aot = command([binary, *arguments("aot")], case, deploy, timeout=run_timeout)
         if exchange:
             for mode in ("jit", "aot"):
                 command([probe, "inspect", f"{mode}.{extension}"], case, probe_env)

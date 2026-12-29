@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 import zipfile
 
 from check_core_extlibs import require_typed_catches
@@ -25,6 +26,29 @@ class TypedCatchTest(unittest.TestCase):
             script = Path(tmp) / "typed.xl"
             script.write_text("catch TimeoutError caught\ncatch error\n", encoding="utf-8")
             require_typed_catches(script)
+
+
+class ExecutionTimeoutTest(unittest.TestCase):
+    def test_case_budget_is_separate_from_check_and_compilation(self):
+        for options, expected in (({}, 240), ({"run_timeout": 900}, 900)):
+            with self.subTest(options=options), TemporaryDirectory() as tmp:
+                work = Path(tmp)
+                package = work / "extlibs/fixture"
+                package.mkdir(parents=True)
+                source = package / "run.xl"
+                source.write_text("println(1)\n", encoding="utf-8")
+                with patch("check_ml_extlibs.fixtures", return_value=[(source, "1\n")]), \
+                        patch("check_ml_extlibs.subprocess.run") as run:
+                    run.return_value.returncode = 0
+                    run.return_value.stdout = "1\n"
+                    verify(package, None, work, **options)
+                    self.assertEqual([call.kwargs["timeout"] for call in run.call_args_list],
+                                     [240, expected, 240, expected])
+
+    def test_case_budget_must_be_bounded(self):
+        for value in (0, -1, None, False, 3.5, 3601):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "timeout"):
+                verify(None, None, None, run_timeout=value)
 
 
 class PackageArchiveTest(unittest.TestCase):
