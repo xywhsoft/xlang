@@ -46,7 +46,7 @@
 
 [交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/query692/controls1/xrt25-899b.html) · [194 组性能对照](#2026-12-29-windows-899b-版的-194-组性能对照) · [联合导入和卸载](#2026-12-29-windows-899b-版联合导入和模块卸载)
 
-[Windows x64 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/query692/xlang-xrt25-windows-x64-899b-sync.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/query692/xrt25-899b.html) · [归档和运行记录](#2026-12-29-windows-899b-试用包)
+[Windows x64 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/query692/xlang-xrt25-windows-x64-899b-sync.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/query692/xrt25-899b.html) · [归档和运行记录](#2026-12-29-windows-899b-试用包) · [全部 899 个程序](#2026-12-29-windows-899b-版完整执行)
 
 解压到新目录后打开 `xrt25-899b.html`，搜索 `matchesAt`。运行 `read_query_snapshot.xl` 查看无等号的键与空值的区别，以及如何直接比较二进制字段。此包不含后续增加的 `HttpClient.scoped`。
 
@@ -9696,3 +9696,11 @@ Linux x86-64 上，900 个独立程序与 12 个辅助文件均通过 `xl check`
 25 个程序和入门页一致。与原 Windows 901 手册相比，901 个程序、12 个辅助文件、109 个多文件下载包和 16,314 条接口记录的数据均保持一致。本页顶部提供独立更新版，原归档内的手册保持原样。
 
 26 项工具测试和四组浏览器交互测试通过。另在离线浏览器的 1280、360 和 320 像素宽度逐个打开 25 个程序，核对了文件路径和命令。浏览器测试模拟平台选择，程序执行结果见入门页验收记录。
+
+## 2026-12-29 Windows 899b 版完整执行
+
+[归档与执行记录](../dev/release-materials/provenance/xrt-runs899b-sync-20261229.json) · [此前的 899 版](#2026-12-29-windows-899-版完整执行)
+
+899b 版的 25 个包共 899 个程序，逐一重新执行 JIT、编译并运行独立程序。全部输出与预期一致，899 个独立程序的哈希各不相同。复核了 1,682 个包内输入、3 个系统文件、归档中的 911 份源码和 109 个多文件下载包。
+
+与 899 版相比，范例源码只有 [read_query_snapshot.xl](../lib/bindings/xhttp/examples/read_query_snapshot.xl) 发生变化。所有程序输出与 899 版一致，也与本版已单独执行的 108 个服务端范例逐项相符。
