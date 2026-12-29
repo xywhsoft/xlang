@@ -49,12 +49,48 @@ func edit(string ext, string prefix, bytes cover)
     assert untouched.get("title") == "原题" and untouched.pictureCount() == 0
 end
 
+func fromMemory(string ext, string prefix, bytes cover)
+    bytes original = file.readBytes("reference." + ext)
+    auto snapshot = taglib.File(original)
+    assert snapshot.rate() == 48000 and snapshot.channels() == 2
+    assert snapshot.get("title") == "原题" and snapshot.saveBytes() == original
+    try
+        snapshot.keys()
+        assert false
+    catch RuntimeError caught
+    end
+    auto input = taglib.File(original)
+    assert input.remove("genre")
+    input.set("title", "内存成品")
+    input.set("tracknumber", "7")
+    if ext == "flac" then input.setValues("artist", ["甲", "乙"]) end
+    if ext == "flac" or ext == "mp3"
+        input.addPicture(cover, "image/png", "正面")
+    end
+    bytes edited = input.saveBytes()
+    assert file.writeBytes(prefix + "-memory." + ext, edited)
+    auto result = taglib.File(edited)
+    assert result.get("title") == "内存成品" and result.get("genre") == ""
+    assert result.get("album") == "专辑" and result.get("tracknumber") == "7"
+    if ext == "flac" or ext == "mp3"
+        auto picture = result.picture()
+        result.removePicture()
+        bytes plain = result.saveBytes()
+        assert taglib.File(plain).pictureCount() == 0
+        assert picture.data == cover and picture.mimeType == "image/png"
+        assert file.writeBytes(prefix + "-memory-plain." + ext, plain)
+    end
+    result.close()
+    assert original == file.readBytes("reference." + ext)
+end
+
 func main(...) as int
     if arg.length != 2 then throw ValueError "Specify the verifier output prefix" end
     bytes cover = file.readBytes("cover.png")
     array<string> formats = ["mp3", "flac", "ogg", "opus", "m4a"]
     for ext in formats
         edit(ext, string(arg[1]), cover)
+        fromMemory(ext, string(arg[1]), cover)
     end
     return 0
 end

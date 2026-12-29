@@ -89,7 +89,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 ### 本轮进度
 
-2026-12-29 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索、传感器汇总、文章检索和音频处理四个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows 和 Linux x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。CoAP 已在本地与 aiocoap 双向验证 Block1 上传。pdfium 已验证中文、英文和跨行匹配位置。FTP 已验证断点下载和失败保留。vectordb 1.4.0 分组检索已在 Linux x64 复验。独立预览已复查分块收发和 CSV 汇总。opus 已验证压缩帧重组和定长填充。libsndfile 已验证内存读写及输出限额。已在组合预览中复验四个跨库范例。Linux x64 的 embeddings 已搭配 vectordb 1.4.0 复验。SoX 已校验混音矩阵和五种渐变曲线。PortAudio 已验证回调输出队列。下一批完善标签编辑。
+2026-12-29 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索、传感器汇总、文章检索和音频处理四个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows 和 Linux x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。CoAP 已在本地与 aiocoap 双向验证 Block1 上传。pdfium 已验证中文、英文和跨行匹配位置。FTP 已验证断点下载和失败保留。vectordb 1.4.0 分组检索已在 Linux x64 复验。独立预览已复查分块收发和 CSV 汇总。opus 已验证压缩帧重组和定长填充。libsndfile 已验证内存读写及输出限额。已在组合预览中复验四个跨库范例。Linux x64 的 embeddings 已搭配 vectordb 1.4.0 复验。SoX 已校验混音矩阵和五种渐变曲线。PortAudio 已验证回调输出队列。TagLib 已验证内存标签编辑。下一批完善多库音频协作。
 
 ### 原生机器学习包设计
 
@@ -168,6 +168,8 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 构建命令增加 `--verify-rebuild` 可重复此检查。脚本固定 ZIP 内文件时间和权限，使用相对 DLL 输出路径，并去掉编译时文件名中的临时目录。Faiss 独立对照程序曾有一次写出文件后超时，现将这个仅处理两条记录的程序限制为单线程，包本身的测试仍使用原环境。
 
 ### 音频处理候选
+
+[taglib 2.1.0](../lib/bindings/taglib/README.md) 新增用完整文件字节串打开和保存标签。内存方式与路径方式共用字段和图片回读校验，失败后可修改并重试。[Windows x64 记录](../dev/release-materials/provenance/core-audio-taglib-memory-win-x64-20261229.json)覆盖 MP3、FLAC、Ogg Vorbis、Ogg Opus 和 M4A。Mutagen 独立核对标签、删除结果、多值艺术家以及 MP3 和 FLAC 的封面。两种执行方式生成的 28 份文件均用 FFmpeg 解码，PCM 与原文件一致。基于相同的静态 SDK 两次构建 ZIP 相同，已保留一份成品并回收临时目录。
 
 [portaudio 2.1.0](../lib/bindings/portaudio/README.md) 在现有阻塞流之外提供预分配的回调输出队列。支持启动前预填、非阻塞整块写入、队列剩余量、欠载补零计数、排空和中止。[Windows x64 记录](../dev/release-materials/provenance/core-audio-portaudio-queue-win-x64-20261229.json)覆盖检查、JIT 和 AOT。原生队列与 FIFO 比较 4096 轮，另用两个线程核对 100003 帧立体声样本。默认 MME 端点在 44.1 kHz 下消费了 2563 帧并补零 1533 帧，另在 48 kHz WASAPI 端点写入 16384 帧。实际设备仅传静音，未使用麦克风。归档重复构建一致。输入回调和 Linux 尚待验证。
 

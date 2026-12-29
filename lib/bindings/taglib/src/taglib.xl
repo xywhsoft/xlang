@@ -1,4 +1,7 @@
 extern "xl_tag_open" @no_raise func _open(string filename) as point
+extern "xl_tag_open_bytes" @header("xl_taglib.h") @no_raise @c_span(0,"const char*","size_t") func _openBytes(bytes data) as point
+extern "xl_tag_encode" @no_raise func _encode(point handle) as c_int
+extern "xl_tag_encoded" @header("xl_taglib.h") @no_raise @c_result("bytes_view") func _encoded(point handle) as bytes
 extern "xl_tag_close" @no_raise func _close(point handle)
 extern "xl_tag_info" @no_raise func _info(point handle, c_int field) as c_int
 extern "xl_tag_list" @no_raise func _list(point handle, string key) as c_int
@@ -52,13 +55,19 @@ end
 
 export class File
     private point handle
-    private string filename
+    private string filename = ""
 
     create(string filename)
         requireText(filename)
         self.filename = path.abs(filename)
         self.handle = _open(self.filename)
         if self.handle == null then throw RuntimeError "Cannot read audio file " + filename end
+    end
+
+    create(bytes audio)
+        if audio.length == 0 or audio.length > 536870912 then throw ValueError "Invalid encoded audio size" end
+        self.handle = _openBytes(audio)
+        if self.handle == null then throw RuntimeError "Cannot read audio from memory" end
     end
 
     destroy()
@@ -150,8 +159,18 @@ export class File
         if int(_erase(self.handle, c_int(index))) != 1 then throw RuntimeError "Cannot remove picture" end
     end
 
+    func saveBytes() as bytes
+        point handle = checked(self.handle)
+        if self.filename != "" then throw ValueError "Use save or saveAs for a path" end
+        if int(_encode(handle)) != 1 then throw RuntimeError _error(handle) end
+        bytes result = _encoded(handle)
+        self.close()
+        return result
+    end
+
     func saveAs(string target)
         point handle = checked(self.handle)
+        if self.filename == "" then throw ValueError "Use saveBytes for audio in memory" end
         requireText(target)
         string destination = path.abs(target)
         string suffix = path.ext(destination)

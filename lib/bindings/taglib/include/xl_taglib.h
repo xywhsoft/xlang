@@ -6,6 +6,9 @@ extern "C" {
 #endif
 
 void *xl_tag_open(const char *path);
+void *xl_tag_open_bytes(const char *data, size_t length);
+int xl_tag_encode(void *handle);
+xbytesview xl_tag_encoded(void *handle);
 void xl_tag_close(void *handle);
 int xl_tag_info(void *handle, int field);
 int xl_tag_list(void *handle, const char *key);

@@ -100,3 +100,48 @@ try
 finally
     assert dir.delete(work)
 end
+
+try
+    taglib.File(b"")
+    assert false
+catch ValueError caught
+end
+try
+    taglib.File(b"broken-audio")
+    assert false
+catch RuntimeError caught
+end
+auto memory = taglib.File(file.readBytes("reference.m4a"))
+try
+    memory.save()
+    assert false
+catch ValueError caught
+end
+try
+    memory.saveAs("should-not-exist.m4a")
+    assert false
+catch ValueError caught
+end
+assert not file.exists("should-not-exist.m4a")
+memory.set("tracknumber", "not-a-number")
+try
+    memory.saveBytes()
+    assert false
+catch RuntimeError caught
+end
+memory.set("tracknumber", "5")
+bytes fixed = memory.saveBytes()
+assert taglib.File(fixed).get("tracknumber") == "5"
+try
+    memory.saveBytes()
+    assert false
+catch RuntimeError caught
+end
+auto disk = taglib.File("reference.mp3")
+try
+    disk.saveBytes()
+    assert false
+catch ValueError caught
+end
+assert disk.get("title") == "原题"
+disk.close()

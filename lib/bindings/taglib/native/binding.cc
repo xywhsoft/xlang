@@ -1,6 +1,7 @@
 #include <taglib/audioproperties.h>
 #include <taglib/fileref.h>
 #include <taglib/tfile.h>
+#include <taglib/tbytevectorstream.h>
 #include <taglib/tpropertymap.h>
 #include <taglib/tvariant.h>
 
@@ -32,7 +33,9 @@ xstrview view(const std::string &text) {
 struct Audio {
     fs::path source;
     fs::file_time_type stamp;
-    uintmax_t size;
+    uintmax_t size = 0;
+    ByteVector original;
+    ByteVector encoded;
     int duration;
     int rate;
     int channels;
@@ -60,25 +63,33 @@ struct Audio {
                file.audioProperties()->channels() > 0 && file.audioProperties()->sampleRate() > 0;
     }
 
-    // The source stays closed during editing. A failed save only affects the staging file.
-    int stage(const fs::path &path) {
-        if (!unchanged()) return fail("Source changed during editing");
-        if (!fs::copy_file(source, path, fs::copy_options::overwrite_existing))
-            return fail("Cannot copy source for editing");
-        if (!changed.empty() || pictures_changed) {
-            FileRef file(path.c_str());
-            if (!valid(file) || file.file()->readOnly()) return fail("Cannot edit audio copy");
-            if (!changed.empty() && !file.setProperties(tags).isEmpty())
-                return fail("Tag format cannot represent all requested fields");
-            if (pictures_changed) {
-                TagLib::List<VariantMap> images;
-                for (const auto &image : pictures) images.append(image);
-                if (!file.setComplexProperties("PICTURE", images))
-                    return fail("Cannot write pictures in this audio format");
-            }
-            if (!file.save()) return fail("TagLib could not save the audio copy");
+    bool snapshot(FileRef &file) {
+        if (!valid(file)) return false;
+        duration = file.audioProperties()->lengthInMilliseconds();
+        rate = file.audioProperties()->sampleRate();
+        channels = file.audioProperties()->channels();
+        bitrate = file.audioProperties()->bitrate();
+        tags = file.properties();
+        const auto images = file.complexProperties("PICTURE");
+        pictures.assign(images.begin(), images.end());
+        return true;
+    }
+
+    int apply(FileRef &file) {
+        if (!valid(file) || file.file()->readOnly()) return fail("Cannot edit audio copy");
+        if (!changed.empty() && !file.setProperties(tags).isEmpty())
+            return fail("Tag format cannot represent all requested fields");
+        if (pictures_changed) {
+            TagLib::List<VariantMap> images;
+            for (const auto &image : pictures) images.append(image);
+            if (!file.setComplexProperties("PICTURE", images))
+                return fail("Cannot write pictures in this audio format");
         }
-        FileRef verify(path.c_str());
+        if (!file.save()) return fail("TagLib could not save the audio copy");
+        return 1;
+    }
+
+    int matches(FileRef &verify) {
         if (!valid(verify) || verify.audioProperties()->sampleRate() != rate ||
             verify.audioProperties()->channels() != channels)
             return fail("Audio properties changed during save");
@@ -99,7 +110,39 @@ struct Audio {
                     return fail("Audio format cannot preserve the picture metadata");
             }
         }
+        return 1;
+    }
+
+    // The source stays closed during editing. A failed save only affects the staging file.
+    int stage(const fs::path &path) {
+        if (source.empty()) return fail("Use saveBytes for in-memory audio");
+        if (!unchanged()) return fail("Source changed during editing");
+        if (!fs::copy_file(source, path, fs::copy_options::overwrite_existing))
+            return fail("Cannot copy source for editing");
+        if (!changed.empty() || pictures_changed) {
+            FileRef file(path.c_str());
+            if (!apply(file)) return 0;
+        }
+        FileRef verify(path.c_str());
+        if (!matches(verify)) return 0;
         if (!unchanged()) return fail("Source changed during save");
+        return 1;
+    }
+
+    // Stage each attempt in a separate stream. A failed write leaves the
+    // original snapshot intact for the next attempt.
+    int encode() {
+        if (original.isEmpty()) return fail("Use save or saveAs for file-backed audio");
+        encoded.clear();
+        TagLib::ByteVectorStream copy(original);
+        if (!changed.empty() || pictures_changed) {
+            FileRef file(&copy);
+            if (!apply(file)) return 0;
+        }
+        copy.seek(0);
+        FileRef verify(&copy);
+        if (!matches(verify)) return 0;
+        encoded = *copy.data();
         return 1;
     }
 };
@@ -114,16 +157,35 @@ void *xl_tag_open(const char *path) {
         a->size = fs::file_size(a->source);
         a->stamp = fs::last_write_time(a->source);
         FileRef file(a->source.c_str(), true, TagLib::AudioProperties::Accurate);
-        if (!a->valid(file)) return nullptr;
-        a->duration = file.audioProperties()->lengthInMilliseconds();
-        a->rate = file.audioProperties()->sampleRate();
-        a->channels = file.audioProperties()->channels();
-        a->bitrate = file.audioProperties()->bitrate();
-        a->tags = file.properties();
-        const auto pictures = file.complexProperties("PICTURE");
-        a->pictures.assign(pictures.begin(), pictures.end());
-        return a->unchanged() ? a.release() : nullptr;
+        return a->snapshot(file) && a->unchanged() ? a.release() : nullptr;
     } catch (...) { return nullptr; }
+}
+
+void *xl_tag_open_bytes(const char *data, size_t length) {
+    if (!data || length == 0 || length > 512u * 1024u * 1024u) return nullptr;
+    try {
+        auto a = std::make_unique<Audio>();
+        a->original = ByteVector(data, static_cast<unsigned int>(length));
+        TagLib::ByteVectorStream input(a->original);
+        FileRef file(&input, true, TagLib::AudioProperties::Accurate);
+        return a->snapshot(file) ? a.release() : nullptr;
+    } catch (...) { return nullptr; }
+}
+
+int xl_tag_encode(void *handle) {
+    auto *a = static_cast<Audio *>(handle);
+    if (!a) return 0;
+    try { return a->encode(); }
+    catch (...) {
+        a->error.clear();
+        return 0;
+    }
+}
+
+xbytesview xl_tag_encoded(void *handle) {
+    const auto *a = static_cast<const Audio *>(handle);
+    if (!a || a->encoded.isEmpty()) return {nullptr, 0};
+    return {reinterpret_cast<const unsigned char *>(a->encoded.data()), a->encoded.size()};
 }
 
 void xl_tag_close(void *handle) { delete static_cast<Audio *>(handle); }

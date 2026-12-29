@@ -50,7 +50,7 @@ def build(work, cxx, sdk):
     command([cxx, *flags, BINDING / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "taglib", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "taglib", "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/taglib.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -106,9 +106,13 @@ def compare(mutagen, ffmpeg, fixtures, case):
             expected["artist"] = ["甲", "乙"]
         covers = ext in ("mp3", "flac")
         for mode in ("jit", "aot"):
-            for suffix in (("成品", "plain") if covers else ("成品",)):
+            suffixes = ["成品", "memory"]
+            if covers:
+                suffixes.extend(["plain", "memory-plain"])
+            for suffix in suffixes:
                 output = case / f"{mode}-{suffix}.{ext}"
-                expected["title"] = ["最终标题" if suffix == "成品" else "新标题"]
+                title = "内存成品" if suffix.startswith("memory") else "最终标题" if suffix == "成品" else "新标题"
+                expected["title"] = [title]
                 if dict(mutagen.File(output, easy=True)) != expected:
                     raise ValueError(f"Wrong tags in {output}")
                 if pcm(output) != digest:
@@ -116,7 +120,7 @@ def compare(mutagen, ffmpeg, fixtures, case):
                 if covers:
                     media = mutagen.File(output)
                     pictures = media.pictures if ext == "flac" else media.tags.getall("APIC")
-                    if suffix == "plain":
+                    if suffix.endswith("plain"):
                         if pictures:
                             raise ValueError(f"Picture not removed in {output}")
                     else:
@@ -124,7 +128,7 @@ def compare(mutagen, ffmpeg, fixtures, case):
                         if (picture.mime, picture.desc, picture.type, picture.data) != ("image/png", "正面", 3, COVER):
                             raise ValueError(f"Picture mismatch in {output}")
         result[ext] = {"sourceSha256": sha(original), "decodedPcmSha256": digest,
-                       "identicalPcmOutputs": 4 if covers else 2, "checkedPictures": covers}
+                       "identicalPcmOutputs": 8 if covers else 4, "checkedPictures": covers, "memory": True}
     return result
 
 
@@ -157,9 +161,9 @@ def main():
             (case / "cover.png").write_bytes(COVER)
             exchanges.append(case)
             return lambda mode: [mode]
-        if source.name in ("errors.xl", "inspect.xl"):
+        if source.name in ("errors.xl", "inspect.xl", "memory.xl"):
             shutil.copy2(fixtures / "reference.mp3", case)
-            if source.name == "inspect.xl":
+            if source.name != "errors.xl":
                 return ["reference.mp3"]
             shutil.copy2(fixtures / "reference.m4a", case)
         return []
@@ -180,6 +184,7 @@ def main():
                      for name in ("build_taglib.py", "check_taglib_extlib.py",
                                   "check_libsndfile_extlib.py", "check_ml_extlibs.py")},
         "checks": ["check", "JIT", "AOT", "Mutagen input and output tags, MP3 and FLAC pictures",
+                   "file and in-memory edits in five formats, failed memory save recovery",
                    "FFmpeg decoded PCM identity", "invalid input, source changes and failed save recovery"],
     }
     if args.verify_rebuild:

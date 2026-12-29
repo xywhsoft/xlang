@@ -1,0 +1,124 @@
+{
+  "name": "taglib",
+  "platform": "win_x64",
+  "upstreamVersion": "2.3.2",
+  "upstreamSha256": "3ca2d8afaa7f1cf7f6ed10e511ebc368bfacd6dcaa3dbfa690b89e502e8963dc",
+  "staticLibrarySha256": "748ca14068a611d178c504e9eb0a3456e12b157e50db2fd69c7962415e7b9db8",
+  "zlib": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "cxx": "g++ (GCC) 15.2.0",
+  "cmake": "cmake version 3.31.6",
+  "ffmpeg": "ffmpeg version 7.1-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+  "ffmpegSha256": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3",
+  "mutagen": "mutagen-1.47.0-py3-none-any.whl",
+  "mutagenSha256": "edd96f50c5907a9539d8e5bba7245f62c9f520aef333d13392a79a4f70aca719",
+  "tests": [
+    {
+      "source": "extlib_taglib.xl",
+      "sha256": "8e0eee426daa48f0554ef675fe75fe849786db0d9768538f5efa4636b4323e55"
+    },
+    {
+      "source": "inspect.xl",
+      "sha256": "5c18fa35b6d38d213e44f3c1c32fbd35a0cf80a540535c7ba517657643c0d704"
+    },
+    {
+      "source": "memory.xl",
+      "sha256": "6a9efea36658e57d79483b9afb31f9a1a1e5a556f7e04938e4a73e91a275411a"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "f3a5b3853666d9306eb75adaf4b6b4567d1d13328cac218e189a036c454fda98"
+    },
+    {
+      "source": "exchange.xl",
+      "sha256": "0eb268cd7dcf18bf29d35476a3c75fdf6f824c0626f7f785b32827d0cfc7a4ff"
+    },
+    {
+      "source": "01_label_common_id3_fields.xl",
+      "sha256": "10fed0d234dafb4426ffa879b22a46f3c74675f0b199bbf04b57230032eacabd"
+    },
+    {
+      "source": "02_check_isrc_text_shape.xl",
+      "sha256": "a712f5db44e6370e082ffa03fc4494c259b5ecb16d42c1ae062b55e6e474e87f"
+    }
+  ],
+  "sources": {
+    "examples/inspect.xl": "5c18fa35b6d38d213e44f3c1c32fbd35a0cf80a540535c7ba517657643c0d704",
+    "examples/memory.xl": "6a9efea36658e57d79483b9afb31f9a1a1e5a556f7e04938e4a73e91a275411a",
+    "include/xl_taglib.h": "7fe8d39fcbe8eeb2777a3ff2d5bd94f93714f712422286990660280ef30bb2f3",
+    "native/binding.cc": "9735d2533a2db707d6704279f618481f08494b1941172abdb9ba5c1eef1c2aa1",
+    "README.md": "d2fbd42d0e96b2ba5362a8a0c92e62d43d8d95a3c03161ef50019c888a892562",
+    "src/taglib.xl": "4af2b200c9c21a94474a7519735f60c60c4025d6fafc295ce93624abb0610350",
+    "test/errors.xl": "f3a5b3853666d9306eb75adaf4b6b4567d1d13328cac218e189a036c454fda98",
+    "test/exchange.xl": "0eb268cd7dcf18bf29d35476a3c75fdf6f824c0626f7f785b32827d0cfc7a4ff"
+  },
+  "reference": {
+    "mp3": {
+      "sourceSha256": "fb257de8bd8e0ac6634bf427d793a08dce97c4b28dc8bd892520779289f2a268",
+      "decodedPcmSha256": "3a228f8c3b8d0bae81479bdd153a03b12d16f035450f39c478de10fb0661b804",
+      "identicalPcmOutputs": 8,
+      "checkedPictures": true,
+      "memory": true
+    },
+    "flac": {
+      "sourceSha256": "fda4655b1b23d05e5b0f4b5090539dbf9840be0e4bbfeeb40d6edf25782f6514",
+      "decodedPcmSha256": "d2dd81641ed189cd31df15248615bc88d1008e15d82974fc97258829da734c62",
+      "identicalPcmOutputs": 8,
+      "checkedPictures": true,
+      "memory": true
+    },
+    "ogg": {
+      "sourceSha256": "17ddb9dc3aa587201692c5c0103956d7b47e37147b065087b9b517ee01585ecc",
+      "decodedPcmSha256": "e9e0911be8fb18a5354ab4ce4a2fd36ae1a76be0e60247954bae6306f8949dd2",
+      "identicalPcmOutputs": 4,
+      "checkedPictures": false,
+      "memory": true
+    },
+    "opus": {
+      "sourceSha256": "1a677f4b4ea5d9ddb5f1058eebe938ed5a1baeb661138dde096f0517d1d3a1ce",
+      "decodedPcmSha256": "ed91c2a581ffb03834a73475213b9150df851d7389abe891ce60b992b66ca338",
+      "identicalPcmOutputs": 4,
+      "checkedPictures": false,
+      "memory": true
+    },
+    "m4a": {
+      "sourceSha256": "1c5827e6dc17eab471067a5a40bc99ddeb89079c702e846827fd14de3bfc70a1",
+      "decodedPcmSha256": "05235b01a44f8475204d739f168d3a3aff43c5165ea364cd3791c18bbb240847",
+      "identicalPcmOutputs": 4,
+      "checkedPictures": false,
+      "memory": true
+    }
+  },
+  "installed": false,
+  "native": {
+    "xlang_taglib.dll": "d09a134bf9358c07f7f54b9c51255315c98576ee7435c54b4b56a177e1545dae"
+  },
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-taglib-cihg26sb/taglib-win_x64-4x7r5qu_/taglib-win_x64.zip",
+  "archiveSha256": "d97bf1902765ab348b9ee855cb41a0573f1c226fc9672db51ae39ff2ee991f96",
+  "builders": {
+    "build_taglib.py": "3e95050aeb67a645190bede841c7ea5e49f4f58baa701bc739e1272b5eeaff08",
+    "check_taglib_extlib.py": "a8dbef7e76d2925d89f1e9c46eb930f54adcf0ea4409c65692c9facc6f9e9df1",
+    "check_libsndfile_extlib.py": "d21a9c107adc29860f3329421288b027ca878a49000d29c54e69772d4a6ed418",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "Mutagen input and output tags, MP3 and FLAC pictures",
+    "file and in-memory edits in five formats, failed memory save recovery",
+    "FFmpeg decoded PCM identity",
+    "invalid input, source changes and failed save recovery",
+    "byte-identical package rebuild using the same static SDK",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-taglib-cihg26sb/taglib-win_x64-repeat-ncgkng2i/taglib-win_x64.zip",
+    "archiveSha256": "d97bf1902765ab348b9ee855cb41a0573f1c226fc9672db51ae39ff2ee991f96"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/d97bf1902765ab348b9ee855cb41a0573f1c226fc9672db51ae39ff2ee991f96.zip"
+}

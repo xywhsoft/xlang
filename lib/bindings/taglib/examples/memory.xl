@@ -1,0 +1,14 @@
+import taglib
+
+// Update a title in memory. The input file is never opened for writing.
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Supply an audio file" end
+    bytes original = file.readBytes(string(arg[1]))
+    auto tags = taglib.File(original)
+    tags.set("title", "内存副本")
+    bytes updated = tags.saveBytes()
+    auto check = taglib.File(updated)
+    assert check.get("title") == "内存副本"
+    check.close()
+    return 0
+end
