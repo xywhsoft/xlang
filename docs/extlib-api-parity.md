@@ -858,6 +858,10 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 
 [2026 年 12 月 29 日的清理记录](../dev/release-materials/provenance/extlib-verification-storage-20261229.json)列出 9 个已清理的验证目录和第 25 至 38 批的 14 个重复构建目录。历史报告中的原路径保持不变。若原路径位于已清理的目录，可按 `builds` 中的 `before` 找到对应的 `records`，用相同的相对路径读取保留的记录。先核对 `ledgerRoot` 下清单的 SHA-256，再对照清单中的文件摘要。
 
+[同日补充记录](../dev/release-materials/provenance/extlib-verification-storage-supplement-20261229.json)覆盖 ImGui 和 YAML 的 4 批专项验证。只清理已核对的临时子目录，保留原生探针源码、成功与失败日志、验收报告和候选包。二进制和已核对副本的文件长度合计 47,983,267 字节。此处按文件长度计数，不代表卷上物理空间的变化。
+
+运行 `python tools/check_extlib_verification_storage.py` 可核对两份索引中 `builds` 列出的清单、保留记录及可比对的候选包原件。若连同候选包迁移了记录，传入 `--ledger-root 新的清单目录`。已删除的构建产物只能核对清理前登记的摘要格式和字节数合计，无法再次按原文件计算摘要。此检查不需要重新创建原验证目录。
+
 临时编译产物只保留删除前的大小与摘要。复测时要从对应提交重新编译。重复构建的 47,334 个文件已与交付副本逐个比对，复核交付文件请使用各批次报告的 `localDirectory`。新一轮复建在比对结束后自动删除临时副本。服务测试只清理本任务创建且已停止的临时实例数据。
 
 ## ImGui 2.36.0 双端绘制标记验收

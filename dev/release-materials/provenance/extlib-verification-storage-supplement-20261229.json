@@ -1,0 +1,76 @@
+{
+  "schema": "xlang-extlib-verification-storage-v1",
+  "date": "2026-12-29",
+  "published": false,
+  "releaseModified": false,
+  "ledgerRoot": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229",
+  "builds": [
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/imgui237",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/imgui237",
+      "subdirectories": [
+        "final",
+        "native-tests",
+        "quick"
+      ],
+      "ledger": "imgui237.json",
+      "ledgerSha256": "54625bb69356e3e8696e88f7a18884dda0f28366eaba2f8e8c8bdedccbad812c",
+      "acceptance": "extlib-api-parity-windows-drag-components-20261228.json",
+      "removedFiles": 10,
+      "binaryBytes": 6618690,
+      "stagingCopies": 173,
+      "copyBytes": 3651754
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/y267build",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/y267build",
+      "subdirectories": [
+        "focused",
+        "index-native-O1",
+        "index-native-O1b"
+      ],
+      "ledger": "y267build.json",
+      "ledgerSha256": "cde5b835a172502f2d1ccaa81d970ea168414a843a589f9e56bc0545bd556e7f",
+      "acceptance": "extlib-api-parity-windows-fixed-index-20261228.json",
+      "removedFiles": 18,
+      "binaryBytes": 12657997,
+      "stagingCopies": 0,
+      "copyBytes": 0
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/y268build",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/y268build",
+      "subdirectories": [
+        "focused",
+        "scan-native-O1"
+      ],
+      "ledger": "y268build.json",
+      "ledgerSha256": "2137fa451b427ab16aedc98c2ff9c59c0f9e454ad35870183ea4c489cf6ab0ed",
+      "acceptance": "extlib-api-parity-windows-scan-exact-20261228.json",
+      "removedFiles": 12,
+      "binaryBytes": 11701644,
+      "stagingCopies": 1,
+      "copyBytes": 938902
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/y269build",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/y269build",
+      "subdirectories": [
+        "focused",
+        "group-native-O1"
+      ],
+      "ledger": "y269build.json",
+      "ledgerSha256": "ae457f8566396981fb14fa49c5db031c3f4522ea2bea057fb819cfcce0cd53b1",
+      "acceptance": "extlib-api-parity-windows-segmented-groups-20261228.json",
+      "removedFiles": 12,
+      "binaryBytes": 11474135,
+      "stagingCopies": 1,
+      "copyBytes": 940145
+    }
+  ],
+  "verification": [
+    "Only the named verification subdirectories were removed after checking source ownership, local receipts and file hashes. Retain all source inputs, candidate packages and historical receipts.",
+    "The first YAML fixed-index native probe failed. Its diagnostic source and logs are archived along with the corrected run. Its focused test DLL had the same 332 bridge exports as the final package but different bytes. Only the separate full suite identifies the final candidate.",
+    "removedFiles and binaryBytes count disposable binaries. stagingCopies and copyBytes count temporary duplicates whose retained originals were compared byte for byte. These figures describe logical file lengths."
+  ]
+}
