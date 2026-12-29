@@ -1,0 +1,36 @@
+import imgui
+
+// Apply the warning color only to bins outside the storage band.
+func main(...)
+    auto ui = imgui.Context()
+    array<int> degrees = [3, 7, 11, 1, 5]
+    int held = 0
+    try
+        ui.newFrame(560, 360)
+        auto ordinary = ui.styleColor(imgui.ImGuiCol_Text)
+        ui.withStyleVar(imgui.ImGuiStyleVar_WindowPadding, imgui.vec2(16, 12), func()
+            ui.beginWindow("Cold storage", 350, 240)
+            ui.text("Target 2 to 8 C")
+            ui.separator()
+            int bin = 0
+            for value in degrees
+                bin += 1
+                string label = "Bin " + string(bin) + "   " + string(value) + " C"
+                if value < 2 or value > 8 then
+                    held += 1
+                    ui.withStyleColor(imgui.ImGuiCol_Text, imgui.vec4(1, 0.45, 0.2, 1), func()
+                        ui.text(label + "   HOLD")
+                    end)
+                else
+                    ui.text(label + "   OK")
+                end
+            end
+            assert ui.styleColor(imgui.ImGuiCol_Text) == ordinary
+            ui.endWindow()
+        end)
+        ui.render()
+    finally
+        ui.close()
+    end
+    println(string(degrees.length - held) + " bins ready, " + string(held) + " on temperature hold")
+end

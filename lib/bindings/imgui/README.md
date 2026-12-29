@@ -12,6 +12,37 @@ Both examples work without a display. Widgets return the new value. Save it
 for the next frame. Use `imgui.ImGui_IsItemEdited()` immediately after the
 widget to query edits.
 
+## Temporary colors and spacing
+
+Run [cold_storage.xl](examples/cold_storage.xl) with `xl run examples/cold_storage.xl`.
+Five bins are checked against the 2 to 8 °C storage range. Only the two exceptions
+use the orange text color. The example prints `3 bins ready, 2 on temperature hold`.
+
+```xlang
+ui.withStyleColor(imgui.ImGuiCol_Text, imgui.vec4(1, 0.45, 0.2, 1), func()
+    ui.withStyleVarY(imgui.ImGuiStyleVar_ItemSpacing, 8, func()
+        ui.text("Check the refrigeration unit")
+    end)
+end)
+```
+
+- Call these methods during an active frame. A callback may cover a whole window
+  or some of its widgets. Finish each window inside the callback that opens it.
+  The wrapper ends any window left open by the callback, pops its own style and
+  reports the imbalance. Exceptions propagate after restoration. Do not mix raw
+  stack operations with these callbacks.
+- `withStyleColor` accepts an ImVec4 or a packed ImU32. `styleColor(slot)` returns
+  the packed color with the current global alpha applied. Passing that result
+  back as an override at reduced alpha would apply the multiplier again.
+- Use `withStyleVar` for scalar or ImVec2 values. `withStyleVarX` and
+  `withStyleVarY` change only the named axis of a vector. The methods validate
+  the 39 variable shapes and 60 color indices before calling Dear ImGui.
+- Use finite values, opacity and alignment in [0, 1], nonnegative dimensions,
+  window minimums of at least one pixel and table header angles in radians
+  within ±50 degrees. Nested callbacks restore the enclosing value and context.
+  Closing the context, finishing the frame or closing a caller's window inside
+  the callback raises a runtime error.
+
 ## Adjust a light with horizontal sliders
 
 [Set the inspection light](examples/light_panel.xl) raises the green channel

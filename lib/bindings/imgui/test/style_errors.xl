@@ -1,0 +1,116 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    imgui.StyleAction unused = func()
+        throw RuntimeError "Unexpected style callback"
+    end
+    int blocked = 0
+    try
+        ui.withStyleVar(imgui.ImGuiStyleVar_Alpha, 1, func()
+            assert false
+        end)
+    catch RuntimeError
+        blocked += 1
+    end
+    ui.newFrame(600, 380)
+    try
+        ui.withStyleColor(imgui.ImGuiCol_COUNT, imgui.vec4(1, 1, 1, 1), unused)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.styleColor(-1)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.withStyleColor(imgui.ImGuiCol_Text, imgui.vec4(0, 0, 1, 2), unused)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.withStyleVar(imgui.ImGuiStyleVar_COUNT, 1, unused)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.withStyleVar(imgui.ImGuiStyleVar_DisabledAlpha, -1, unused)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.withStyleVar(imgui.ImGuiStyleVar_FramePadding, 1, unused)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.withStyleVar(imgui.ImGuiStyleVar_Alpha, imgui.vec2(1, 1), unused)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.withStyleVarX(imgui.ImGuiStyleVar_WindowMinSize, 0, unused)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.withStyleVarY(imgui.ImGuiStyleVar_WindowRounding, 0, unused)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.withStyleVarY(imgui.ImGuiStyleVar_ButtonTextAlign, 1.5, unused)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.withStyleVar(imgui.ImGuiStyleVar_TableAngledHeadersAngle, -1, unused)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.withStyleVar(imgui.ImGuiStyleVar_ItemSpacing, imgui.vec2(2, -4), unused)
+    catch ValueError
+        blocked += 1
+    end
+    assert blocked == 13
+    try
+        ui.withStyleVar(imgui.ImGuiStyleVar_FrameRounding, 3, func()
+            ui.beginWindow("Forgotten")
+        end)
+    catch RuntimeError
+        blocked += 1
+    end
+    ui.withStyleVar(imgui.ImGuiStyleVar_FrameRounding, 2, func()
+        try
+            ui.render()
+        catch RuntimeError
+            blocked += 1
+        end
+        try
+            ui.cancelFrame()
+        catch RuntimeError
+            blocked += 1
+        end
+        try
+            ui.close()
+        catch RuntimeError
+            blocked += 1
+        end
+        ui.beginWindow("Panel")
+        ui.withStyleVar(imgui.ImGuiStyleVar_FrameRounding, 4, func()
+            try
+                ui.endWindow()
+            catch RuntimeError
+                blocked += 1
+            end
+            ui.text("Recovered")
+        end)
+        ui.endWindow()
+    end)
+    assert blocked == 18
+    ui.render()
+    ui.close()
+    println("ImGui style guards and window recovery ok")
+end

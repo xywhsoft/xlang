@@ -120,6 +120,7 @@ extern "xl_imgui_visit_markers" @header("imgui_widgets.h") @c_sync_callback(5,-1
 export typedef CanvasAction = func()
 extern "xl_imgui_canvas" @header("imgui_widgets.h") @no_raise @c_array_group(0,0,1,"int",1) @c_array_input(0,0,"const ImVec2_t*","value") func _canvas(array<ImVec2> points, int count, ImVec2 origin, ImVec4 color, c_int mode, c_float thickness) as c_int
 export typedef DisabledAction = func()
+export typedef StyleAction = func()
 export typedef FontAction = func()
 extern "xl_imgui_prepare_font" @no_raise func _prepareFont(c_int pixels) as c_uint
 extern "xl_imgui_find_font" @no_raise func _findFont(c_uint id, c_int pixels) as point
@@ -507,6 +508,33 @@ func colorValue(ImVec4 value)
     colorComponent(value.w)
 end
 
+func checkStyleColor(c_int slot)
+    if slot < 0 or slot >= ImGuiCol_COUNT then throw ValueError "Invalid ImGui style color" end
+end
+
+func styleUnit(c_float value)
+    if not (value >= 0 and value <= 1) then throw ValueError "ImGui opacity and alignment require values from 0 to 1" end
+end
+
+// The pinned SDK asserts on scalar/vector mismatches in PushStyleVar.
+func checkStyleValue(c_int slot, bool vector, c_float value)
+    if slot < 0 or slot >= ImGuiStyleVar_COUNT then throw ValueError "Invalid ImGui style variable" end
+    bool alignment = slot == ImGuiStyleVar_WindowTitleAlign or slot == ImGuiStyleVar_ButtonTextAlign or slot == ImGuiStyleVar_SelectableTextAlign or slot == ImGuiStyleVar_SeparatorTextAlign or slot == ImGuiStyleVar_TableAngledHeadersTextAlign
+    bool spacing = slot == ImGuiStyleVar_WindowPadding or slot == ImGuiStyleVar_FramePadding or slot == ImGuiStyleVar_ItemSpacing or slot == ImGuiStyleVar_ItemInnerSpacing or slot == ImGuiStyleVar_CellPadding or slot == ImGuiStyleVar_SeparatorTextPadding
+    if vector != (alignment or spacing or slot == ImGuiStyleVar_WindowMinSize) then
+        throw ValueError "ImGui style variable expects a different number of components"
+    end
+    finite(value)
+    if alignment or slot == ImGuiStyleVar_Alpha or slot == ImGuiStyleVar_DisabledAlpha then
+        styleUnit(value)
+    elseif slot == ImGuiStyleVar_TableAngledHeadersAngle then
+        c_float limit = 0.87266463
+        if value < -limit or value > limit then throw ValueError "Angled headers support at most 50 degrees in radians" end
+    elseif value < 0 or value >= 2147483648.0 or (slot == ImGuiStyleVar_WindowMinSize and value < 1) then
+        throw ValueError "Invalid ImGui style dimension"
+    end
+end
+
 func sizeRange(c_float low, c_float high)
     finite(low)
     finite(high)
@@ -878,6 +906,8 @@ export class Context
     private int treeCallbacks
     private int menuDepth
     private int disabledDepth
+    private int styleDepth
+    private int styleWindowBase
     private int fontDepth
     private array<c_uint> fontIds
     private array<NamedFont> namedFonts
@@ -909,6 +939,7 @@ export class Context
     end
 
     func close()
+        if self.styleDepth != 0 then throw RuntimeError "Cannot finish an ImGui frame during a style callback" end
         if self.clipboardDepth != 0 then throw RuntimeError "Cannot close ImGui with a local clipboard" end
         self.checkScope()
         if self.inCallback then throw RuntimeError "Cannot close ImGui from a widget callback" end
@@ -1083,6 +1114,90 @@ export class Context
     func fontGlyphSource(string name, int codepoint) as int
         auto handle = self.glyphLookup(name, codepoint)
         return _glyphSource(handle, c_ushort(codepoint))
+    end
+
+    // Styles may wrap an entire window or a group of widgets. A callback
+    // owns only windows opened after the push. Restore those before popping.
+    private func styled(bool color, StyleAction body)
+        int previous = self.styleWindowBase
+        self.styleWindowBase = self.windows
+        self.styleDepth += 1
+        bool balanced = false
+        try
+            body()
+            balanced = self.windows == self.styleWindowBase
+        finally
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+            while self.windows > self.styleWindowBase
+                ImGui_End()
+                self.windows -= 1
+            end
+            if color then
+                ImGui_PopStyleColor()
+            else
+                ImGui_PopStyleVar()
+            end
+            self.styleDepth -= 1
+            self.styleWindowBase = previous
+        end
+        if not balanced then throw RuntimeError "Unclosed window in ImGui style callback" end
+    end
+
+    private func selectStyle()
+        self.makeCurrent()
+        if not self.active then throw RuntimeError "Start an ImGui frame before applying a style" end
+    end
+
+    // Packed output includes the current global alpha.
+    func styleColor(c_int slot) as ImU32
+        checkStyleColor(slot)
+        self.makeCurrent()
+        return ImGui_GetColorU32(slot)
+    end
+
+    func withStyleColor(c_int slot, ImVec4 color, StyleAction body)
+        checkStyleColor(slot)
+        colorValue(color)
+        styleUnit(color.w)
+        self.selectStyle()
+        ImGui_PushStyleColorImVec4(slot, color)
+        self.styled(true, body)
+    end
+
+    func withStyleColor(c_int slot, ImU32 color, StyleAction body)
+        checkStyleColor(slot)
+        self.selectStyle()
+        ImGui_PushStyleColor(slot, color)
+        self.styled(true, body)
+    end
+
+    func withStyleVar(c_int slot, c_float value, StyleAction body)
+        checkStyleValue(slot, false, value)
+        self.selectStyle()
+        ImGui_PushStyleVar(slot, value)
+        self.styled(false, body)
+    end
+
+    func withStyleVar(c_int slot, ImVec2 value, StyleAction body)
+        checkStyleValue(slot, true, value.x)
+        checkStyleValue(slot, true, value.y)
+        self.selectStyle()
+        ImGui_PushStyleVarImVec2(slot, value)
+        self.styled(false, body)
+    end
+
+    func withStyleVarX(c_int slot, c_float value, StyleAction body)
+        checkStyleValue(slot, true, value)
+        self.selectStyle()
+        ImGui_PushStyleVarX(slot, value)
+        self.styled(false, body)
+    end
+
+    func withStyleVarY(c_int slot, c_float value, StyleAction body)
+        checkStyleValue(slot, true, value)
+        self.selectStyle()
+        ImGui_PushStyleVarY(slot, value)
+        self.styled(false, body)
     end
 
     func withNamedFont(string name, FontAction body)
@@ -2933,11 +3048,15 @@ export class Context
 
     func endWindow()
         self.checkScope()
+        if self.styleDepth != 0 and self.windows <= self.styleWindowBase then
+            throw RuntimeError "Cannot end an outer ImGui window during a style callback"
+        end
         _end(self.widgetWindow())
         self.windows -= 1
     end
 
     func cancelFrame()
+        if self.styleDepth != 0 then throw RuntimeError "Cannot finish an ImGui frame during a style callback" end
         self.checkScope()
         self.makeCurrent()
         if not self.active then throw RuntimeError "No ImGui frame to cancel" end
@@ -2950,6 +3069,7 @@ export class Context
     end
 
     func render() as DrawStats
+        if self.styleDepth != 0 then throw RuntimeError "Cannot finish an ImGui frame during a style callback" end
         point handle = self.checked()
         if not self.active or self.windows != 0 then throw RuntimeError "ImGui frame is inactive or has unbalanced windows" end
         self.draw = _render(handle)

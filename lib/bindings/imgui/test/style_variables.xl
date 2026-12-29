@@ -1,0 +1,44 @@
+import imgui
+
+// Slot shapes follow the Dear Bindings enum in the pinned SDK.
+func main(...)
+    auto ui = imgui.Context()
+    ui.newFrame(640, 380)
+    int calls = 0
+    imgui.StyleAction counted = func()
+        calls += 1
+    end
+    for i in range(int(imgui.ImGuiStyleVar_COUNT))
+        c_int slot = c_int(i)
+        if i == 2 or i == 5 or i == 6 or i == 11 or i == 14 or i == 15 or i == 17 or i == 31 or i == 34 or i == 35 or i == 37 or i == 38 then
+            auto value = imgui.vec2(0.25, 0.75)
+            if slot == imgui.ImGuiStyleVar_WindowMinSize then value = imgui.vec2(30, 40) end
+            ui.withStyleVar(slot, value, counted)
+            ui.withStyleVarX(slot, value.x, counted)
+            ui.withStyleVarY(slot, value.y, counted)
+        else
+            ui.withStyleVar(slot, 0.25, counted)
+        end
+    end
+    assert calls == 63
+    auto style = imgui.ImGui_GetStyle()
+    auto saved = style.ItemSpacing
+    c_int spacing = imgui.ImGuiStyleVar_ItemSpacing
+    ui.withStyleVar(spacing, imgui.vec2(16, 12), func()
+        ui.beginWindow("Controls")
+        ui.withStyleVarX(spacing, 8, func()
+            assert style.ItemSpacing.x == 8 and style.ItemSpacing.y == 12
+            ui.withStyleVarY(spacing, 4, func()
+                assert style.ItemSpacing.x == 8 and style.ItemSpacing.y == 4
+                ui.button("Apply")
+            end)
+            assert style.ItemSpacing.y == 12
+        end)
+        assert style.ItemSpacing.x == 16
+        ui.endWindow()
+    end)
+    assert style.ItemSpacing.x == saved.x and style.ItemSpacing.y == saved.y
+    ui.render()
+    ui.close()
+    println("ImGui 39 style variables and axis overrides ok")
+end

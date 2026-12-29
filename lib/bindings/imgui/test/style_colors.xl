@@ -1,0 +1,36 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    ui.newFrame(580, 360)
+    ui.beginWindow("Color proof")
+    auto red = imgui.vec4(1, 0, 0, 1)
+    auto blue = imgui.vec4(0, 0, 1, 1)
+    auto packed = imgui.ImGui_GetColorU32ImVec4(blue)
+    auto solid = imgui.ImGui_GetColorU32ImVec4(red)
+    int tested = 0
+    for i in range(int(imgui.ImGuiCol_COUNT))
+        c_int slot = c_int(i)
+        auto saved = ui.styleColor(slot)
+        ui.withStyleColor(slot, red, func()
+            assert ui.styleColor(slot) == solid
+            ui.withStyleColor(slot, packed, func()
+                assert ui.styleColor(slot) == packed
+                ui.withStyleVar(imgui.ImGuiStyleVar_Alpha, 0.5, func()
+                    assert ui.styleColor(slot) == imgui.ImGui_GetColorU32ImVec4(blue)
+                    assert ui.styleColor(slot) != packed
+                end)
+                assert ui.styleColor(slot) == packed
+            end)
+            assert ui.styleColor(slot) == solid
+        end)
+        assert ui.styleColor(slot) == saved
+        tested += 1
+    end
+    assert tested == 60
+    ui.text("Color proof")
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    println("ImGui 60 style colors and alpha ok")
+end

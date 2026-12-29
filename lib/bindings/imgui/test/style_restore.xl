@@ -1,0 +1,36 @@
+import imgui
+
+func main(...)
+    auto a = imgui.Context()
+    auto b = imgui.Context()
+    a.newFrame(620, 420)
+    auto style = imgui.ImGui_GetStyle()
+    auto padding = style.FramePadding
+    c_int text = imgui.ImGuiCol_Text
+    auto saved = a.styleColor(text)
+    auto other = b.styleColor(text)
+    bool escaped = false
+    try
+        a.withStyleColor(text, imgui.vec4(1, 0, 0, 1), func()
+            a.beginWindow("Rollback")
+            a.withStyleVar(imgui.ImGuiStyleVar_FramePadding, imgui.vec2(13, 9), func()
+                assert style.FramePadding.x == 13 and a.styleColor(text) != saved
+                a.text("Rollback")
+                assert b.styleColor(text) == other
+                throw ValueError "Stop the view"
+            end)
+        end)
+    catch ValueError
+        escaped = true
+    end
+    assert escaped and imgui.ImGui_GetColorU32(text) == saved
+    assert style.FramePadding.x == padding.x and style.FramePadding.y == padding.y
+    a.beginWindow("Recovery")
+    a.text("Ready")
+    a.endWindow()
+    a.render()
+    a.close()
+    assert b.styleColor(text) == other
+    b.close()
+    println("ImGui style exception and context restore ok")
+end

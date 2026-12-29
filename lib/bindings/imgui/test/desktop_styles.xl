@@ -1,0 +1,53 @@
+import imgui
+
+// Read the centers of three opaque, label-free buttons. The outer color
+// must be restored after the middle button's override.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(560, 340, "Storage status", false)
+        ui.focus(true)
+        ui.mousePosition(530, 310)
+        for frame in range(4)
+            assert ui.desktopFrame()
+            ui.beginWindow("Cooling", 390, 210)
+            array<imgui.ImVec2> points = []
+            c_int slot = imgui.ImGuiCol_Button
+            auto normal = ui.styleColor(slot)
+            ui.withStyleColor(slot, imgui.vec4(0, 1, 0, 1), func()
+                for i in range(3)
+                    if i == 1 then
+                        ui.withStyleColor(slot, imgui.vec4(1, 0, 0, 1), func()
+                            imgui.ImGui_ButtonEx("##alert", imgui.vec2(90, 34))
+                        end)
+                    else
+                        imgui.ImGui_ButtonEx("##ready" + string(i), imgui.vec2(90, 34))
+                    end
+                    auto start = imgui.ImGui_GetItemRectMin()
+                    points.append(imgui.vec2(start.x + 45, start.y + 17))
+                end
+            end)
+            assert ui.styleColor(slot) == normal
+            ui.endWindow()
+            ui.drawDesktop()
+            if frame == 3 then
+                auto snap = ui.drawSnapshot()
+                int i = 0
+                for p in points
+                    int pixel = ui.desktopPixel(int(p.x * snap.scaleX), int(p.y * snap.scaleY))
+                    if i == 1 then
+                        assert pixel == 0xff0000
+                    else
+                        assert pixel == 0x00ff00
+                    end
+                    i += 1
+                end
+                assert i == 3
+            end
+            ui.presentDesktop()
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui desktop nested button colors ok")
+end
