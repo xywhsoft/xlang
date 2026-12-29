@@ -229,6 +229,7 @@ typedef struct {
     struct fy_allocator *allocator;
     unsigned groups;
     unsigned limit;
+    size_t live, payload;
     bool segmented;
     bool mapped;
 } XlYamlHeapPool;
@@ -237,7 +238,7 @@ typedef struct {
     XlYamlHeapPool *pool;
     int tag;
     bool closed;
-    size_t live;
+    size_t live, payload;
     struct XlYamlBlock *first;
 } XlYamlHeap;
 
@@ -332,6 +333,66 @@ XL_YAML_API unsigned xl_yaml_heap_caps(void *handle)
 {
     XlYamlHeap *heap = handle;
     return heap && !heap->closed ? fy_allocator_get_caps(heap->pool->allocator) : 0;
+}
+
+// Use the tag totals for both scopes. Top-level totals also include
+// allocator internals, and are not filtered when a single tag is requested.
+XL_YAML_API int xl_yaml_heap_usage(void *handle, int all, size_t *groups, size_t *blocks,
+                                   size_t *payload, size_t *units, size_t *used, size_t *available,
+                                   size_t *total)
+{
+    XlYamlHeap *heap = handle;
+    if (!groups || !blocks || !payload || !units || !used || !available || !total) return 0;
+    *groups = *blocks = *payload = *units = *used = *available = *total = 0;
+    if (!heap || heap->closed) return 0;
+    XlYamlHeapPool *pool = heap->pool;
+    struct fy_allocator_info *info = fy_allocator_get_info(pool->allocator, all ? FY_ALLOC_TAG_NONE : heap->tag);
+    if (!info) return 0;
+    size_t count = 0, allocations = 0, occupied = 0, unused = 0, reserved = 0;
+    for (unsigned i = 0; i < info->num_tag_infos; ++i) {
+        const struct fy_allocator_tag_info *tag = &info->tag_infos[i];
+        if (!tag->tag) continue;  // Reserved by the SDK, never handed to a ByteAllocator.
+        if (!all && tag->tag != heap->tag) continue;
+        ++count;
+        allocations += tag->num_arena_infos;
+        occupied += tag->used;
+        unused += tag->free;
+        reserved += tag->total;
+    }
+    free(info);
+    if (count != (all ? pool->groups : 1)) return 0;
+    *groups = count;
+    *blocks = all ? pool->live : heap->live;
+    *payload = all ? pool->payload : heap->payload;
+    *units = allocations;
+    *used = occupied;
+    *available = unused;
+    *total = reserved;
+    return 1;
+}
+
+XL_YAML_API int xl_yaml_heap_dump(void *handle)
+{
+    XlYamlHeap *heap = handle;
+    if (!heap || heap->closed) return 0;
+    if (!heap->pool->segmented) {
+        fy_allocator_dump(heap->pool->allocator);
+        return 1;
+    }
+
+    // The pinned mremap dump divides by zero for unused tags. Emit the
+    // group sizes from the same allocator, including empty active groups.
+    struct fy_allocator_info *info = fy_allocator_get_info(heap->pool->allocator, FY_ALLOC_TAG_NONE);
+    if (!info) return 0;
+    int ok = fprintf(stderr, "mremap: %u groups\n", heap->pool->groups) >= 0;
+    for (unsigned i = 0; ok && i < info->num_tag_infos; ++i) {
+        const struct fy_allocator_tag_info *tag = &info->tag_infos[i];
+        if (!tag->tag) continue;
+        ok = fprintf(stderr, "  %d: count %u used %zu free %zu total %zu\n",
+                     tag->tag, tag->num_arena_infos, tag->used, tag->free, tag->total) >= 0;
+    }
+    free(info);
+    return ok;
 }
 
 XL_YAML_API int xl_yaml_heap_segments(void *handle, size_t *count, size_t *used, size_t *reserved)
@@ -441,6 +502,9 @@ XL_YAML_API void *xl_yaml_heap_allocate(void *handle, size_t length, size_t alig
     if (heap->first) heap->first->prev = block;
     heap->first = block;
     heap->live++;
+    heap->payload += length;
+    heap->pool->live++;
+    heap->pool->payload += length;
     return block;
 }
 
@@ -476,6 +540,9 @@ static void detach_block(XlYamlBlock *block)
     // fy_malloc_tag_free in 0.9.6 uses container_of(data, ..., mem) and
     // frees entry->mem. It takes the address of that field for this backend.
     if (block->entry) fy_allocator_free(heap->pool->allocator, heap->tag, &block->entry->mem);
+    heap->pool->live--;
+    heap->pool->payload -= block->length;
+    heap->payload -= block->length;
     *block = (XlYamlBlock){0};
     heap->live--;
     if (heap->closed && !heap->live) destroy_heap(heap);

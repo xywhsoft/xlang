@@ -46,6 +46,9 @@ void *xl_yaml_heap_limited(unsigned max_groups);
 void *xl_yaml_heap_mapped(size_t minimum, unsigned max_groups);
 void *xl_yaml_heap_segmented(size_t minimum, unsigned max_groups);
 unsigned xl_yaml_heap_caps(void *handle);
+int xl_yaml_heap_usage(void *handle, int all, size_t *groups, size_t *blocks, size_t *payload,
+                       size_t *units, size_t *used, size_t *available, size_t *total);
+int xl_yaml_heap_dump(void *handle);
 int xl_yaml_heap_segments(void *handle, size_t *count, size_t *used, size_t *reserved);
 void *xl_yaml_heap_group(void *handle);
 unsigned xl_yaml_heap_capacity(void *handle);

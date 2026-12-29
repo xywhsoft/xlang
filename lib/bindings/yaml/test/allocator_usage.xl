@@ -1,0 +1,52 @@
+import yaml
+
+func accounting(yaml.ByteAllocator root, bool individual)
+    auto peer = root.group()
+    auto initial = root.usage(allGroups=true)
+    assert initial.groups == 2 and initial.storageUnits == 0 and initial.totalBytes == 0
+    auto keep = root.allocate(3)
+    keep.write(0, b"A07")
+    auto paper = peer.allocate(5, 8)
+    auto empty = peer.allocate(0)
+    peer.dump()
+    auto local = peer.usage()
+    auto all = root.usage(true)
+    assert local.groups == 1 and local.liveBlocks == 2 and local.payloadBytes == 5
+    assert all.groups == 2 and all.liveBlocks == 3 and all.payloadBytes == 8
+    assert all.storageUnits == local.storageUnits + 1
+    assert all.usedBytes == local.usedBytes + 3
+    assert all.totalBytes == local.totalBytes + root.usage().totalBytes
+    assert all.freeBytes == local.freeBytes + root.usage().freeBytes
+    assert all.totalBytes > all.freeBytes + all.usedBytes
+    if individual then
+        assert local.storageUnits == 2 and local.usedBytes == 6 and local.freeBytes == 0
+    else
+        auto segments, used, reserved = peer.segmentUsage()
+        assert local.storageUnits == segments and local.usedBytes == used and local.totalBytes == reserved
+        assert local.usedBytes == 13
+    end
+    paper.close()
+    empty.close()
+    auto retained = peer.usage()
+    assert retained.liveBlocks == 0 and retained.payloadBytes == 0
+    if individual then
+        assert retained.storageUnits == 0 and retained.totalBytes == 0
+    else
+        assert retained.storageUnits == local.storageUnits and retained.usedBytes == 13
+    end
+    assert peer.reset() == 0 and peer.usage().totalBytes == 0
+    assert keep.snapshot() == b"A07"
+    assert root.reset() == 1 and not keep.valid()
+    keep.close()
+    peer.close()
+    assert root.usage(true).groups == 1 and root.usage(true).totalBytes == 0
+    root.close()
+    assert local.liveBlocks == 2 and all.payloadBytes == 8
+end
+
+func main(...)
+    accounting(yaml.ByteAllocator(), true)
+    accounting(yaml.ByteAllocator.segmented(), false)
+    accounting(yaml.ByteAllocator.mapped(), false)
+    println("YAML live payload and storage across allocation groups ok")
+end

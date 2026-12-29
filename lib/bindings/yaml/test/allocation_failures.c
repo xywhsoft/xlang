@@ -346,6 +346,59 @@ static void check_display(void)
 #ifdef _WIN32
 #include <windows.h>
 #endif
+static void check_heap_usage(void)
+{
+    size_t groups, blocks, payload, units, used, available, total;
+    assert(!xl_yaml_heap_usage(NULL, 0, &groups, &blocks, &payload, &units, &used, &available, &total));
+    assert(!groups && !blocks && !payload && !units && !used && !available && !total);
+    assert(!xl_yaml_heap_dump(NULL));
+    for (int kind = 0; kind < 3; ++kind) {
+        void *pool = kind == 0 ? xl_yaml_heap_limited(3) :
+                     kind == 1 ? xl_yaml_heap_segmented(4096, 3) : xl_yaml_heap_mapped(65536, 3);
+        assert(pool && !xl_yaml_heap_usage(pool, 1, &groups, &blocks, NULL, &units, &used, &available, &total));
+        void *keep = xl_yaml_heap_allocate(pool, 4, 1);
+        assert(keep && xl_yaml_block_write(keep, 0, (const uint8_t *)"B119", 4));
+        for (int round = 0; round < 32; ++round) {
+            void *peer = xl_yaml_heap_group(pool);
+            assert(peer);
+            fail_allocation = call_count + 1;
+            assert(!xl_yaml_heap_allocate(peer, 23, 8) && call_count == fail_allocation);
+            fail_allocation = 0;
+            assert(xl_yaml_heap_usage(peer, 0, &groups, &blocks, &payload, &units, &used, &available, &total));
+            assert(groups == 1 && !blocks && !payload && !units && !used && !available && !total);
+            void *empty = xl_yaml_heap_allocate(peer, 0, 1);
+            void *data = xl_yaml_heap_allocate(peer, 17, 16);
+            assert(empty && data);
+            assert(xl_yaml_heap_usage(peer, 1, &groups, &blocks, &payload, &units, &used, &available, &total));
+            assert(groups == 2 && blocks == 3 && payload == 21 && units >= 2);
+            assert(used == (kind == 0 ? 22 : 37) && total > used + available);
+            if (!round) assert(xl_yaml_heap_dump(pool));
+            xl_yaml_block_close(empty);
+            if (round % 2) {
+                xl_yaml_heap_close(peer);
+                assert(!xl_yaml_heap_dump(peer));
+                assert(!xl_yaml_heap_usage(peer, 0, &groups, &blocks, &payload, &units, &used, &available, &total));
+                assert(xl_yaml_heap_usage(pool, 1, &groups, &blocks, &payload, &units, &used, &available, &total));
+                assert(groups == 2 && blocks == 2 && payload == 21);
+                xl_yaml_block_close(data);
+            } else {
+                assert(xl_yaml_heap_reset(peer) == 1);
+                assert(xl_yaml_heap_usage(peer, 0, &groups, &blocks, &payload, &units, &used, &available, &total));
+                assert(groups == 1 && !blocks && !payload && !units && !total);
+                xl_yaml_block_close(data);
+                xl_yaml_heap_close(peer);
+            }
+            assert(xl_yaml_heap_usage(pool, 1, &groups, &blocks, &payload, &units, &used, &available, &total));
+            assert(groups == 1 && blocks == 1 && payload == 4 && units == 1 && used == 4);
+            xbytesview view;
+            xl_yaml_block_snapshot(keep, &view);
+            assert(view.Size == 4 && !memcmp(view.Data, "B119", 4));
+        }
+        xl_yaml_heap_close(pool);
+        xl_yaml_block_close(keep);
+    }
+}
+
 static void check_mapped_groups(void)
 {
     size_t count, used, before, after, other;
@@ -2529,6 +2582,7 @@ int main(void)
 #endif
     check_path_scan();
     check_display();
+    check_heap_usage();
     check_mapped_groups();
     check_segmented_groups();
     check_group_allocation();

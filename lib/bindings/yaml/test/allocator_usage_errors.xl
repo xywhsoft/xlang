@@ -1,0 +1,51 @@
+import yaml
+
+func lifetime(yaml.ByteAllocator pool)
+    auto peer = pool.group()
+    auto retained = peer.allocate(4)
+    retained.write(0, b"kept")
+    auto before = pool.usage(true)
+    peer.close()
+    int errors = 0
+    try
+        peer.usage()
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        peer.usage(true)
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        peer.dump()
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        pool.group()
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 4
+    auto after = pool.usage(true)
+    assert after.groups == 2 and after.liveBlocks == 1 and after.payloadBytes == 4
+    assert after.totalBytes == before.totalBytes and retained.snapshot() == b"kept"
+    assert pool.usage().liveBlocks == 0
+    retained.close()
+    assert pool.usage(true).groups == 1 and pool.usage(true).totalBytes == 0
+    auto reused = pool.group()
+    auto result = reused.usage()
+    assert result.totalBytes == 0 and result.liveBlocks == 0 and result.payloadBytes == 0
+    pool.close()
+    assert reused.usage(true).groups == 1
+    reused.close()
+    assert after.groups == 2 and after.totalBytes > 0
+end
+
+func main(...)
+    lifetime(yaml.ByteAllocator(2))
+    lifetime(yaml.ByteAllocator.segmented(maxGroups=2))
+    lifetime(yaml.ByteAllocator.mapped(maxGroups=2))
+    println("YAML usage of retained closed groups and recycled tags ok")
+end

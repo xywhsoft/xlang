@@ -1,0 +1,36 @@
+import yaml
+
+// Keep accepted labels in a separate group. Recycle the staging area
+// when its reserved storage exceeds the budget for one batch.
+func main(...)
+    auto plan = yaml.parse("{budget: 4096, labels: [A07, B19, C03]}")
+    auto staging = yaml.ByteAllocator.segmented(minimum=8192)
+    auto accepted = staging.group()
+    array<yaml.ByteBlock> saved = []
+    for node in plan.requireNode("/labels").items()
+        bytes label = string.bytes(node.scalar() ?? "")
+        auto draft = staging.allocate(label.length)
+        draft.write(0, label)
+        if label != b"B19" then
+            auto ticket = accepted.allocate(label.length)
+            ticket.write(0, draft.snapshot())
+            saved.append(ticket)
+        end
+        draft.close()
+    end
+    auto limit = plan.scanExact("/budget %u")[0].unsignedValue
+    plan.close()
+    auto usage = staging.usage()
+    assert usage.liveBlocks == 0 and usage.usedBytes == 9
+    if uint64(usage.totalBytes) > limit then staging.reset() end
+    assert staging.usage().totalBytes == 0
+    auto retained = accepted.usage(allGroups=true)
+    assert retained.liveBlocks == 2 and retained.payloadBytes == 6
+    assert saved[0].snapshot() == b"A07" and saved[1].snapshot() == b"C03"
+    println("2 labels retained, 6 live bytes, staging released")
+    for ticket in saved
+        ticket.close()
+    end
+    accepted.close()
+    staging.close()
+end

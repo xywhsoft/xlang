@@ -6,6 +6,8 @@ extern "xl_yaml_heap_limited" @header("yaml_io_abi.h") @no_raise func _heapLimit
 extern "xl_yaml_heap_mapped" @header("yaml_io_abi.h") @no_raise func _heapMapped(c_size minimum, c_uint maxGroups) as point
 extern "xl_yaml_heap_segmented" @header("yaml_io_abi.h") @no_raise func _heapSegmented(c_size minimum, c_uint maxGroups) as point
 extern "xl_yaml_heap_caps" @header("yaml_io_abi.h") @no_raise func _heapCaps(point heap) as c_uint
+extern "xl_yaml_heap_usage" @header("yaml_io_abi.h") @no_raise @c_outputs(-1,2,3,4,5,6,7,8) func _heapUsage(point heap, c_int allGroups) as (c_int,c_size,c_size,c_size,c_size,c_size,c_size,c_size)
+extern "xl_yaml_heap_dump" @header("yaml_io_abi.h") @no_raise func _heapDump(point heap) as c_int
 extern "xl_yaml_heap_segments" @header("yaml_io_abi.h") @no_raise @c_outputs(-1,1,2,3) func _heapSegments(point heap) as (c_int,c_size,c_size,c_size)
 extern "xl_yaml_heap_group" @header("yaml_io_abi.h") @no_raise func _heapGroup(point heap) as point
 extern "xl_yaml_heap_capacity" @header("yaml_io_abi.h") @no_raise func _heapCapacity(point heap) as c_uint
@@ -118,6 +120,17 @@ export class ByteBlock
     end
 end
 
+// A value snapshot. No group or payload is retained by this object.
+export class AllocationUsage
+    int groups
+    int64 liveBlocks
+    int64 payloadBytes
+    int64 storageUnits
+    int64 usedBytes
+    int64 freeBytes
+    int64 totalBytes
+end
+
 export class ByteAllocator
     private point handle
 
@@ -178,6 +191,25 @@ export class ByteAllocator
 
     func capabilities() as c_uint
         return _heapCaps(self.checked())
+    end
+
+    func usage(bool allGroups=false) as AllocationUsage
+        auto ok, groups, blocks, payload, units, used, available, total = _heapUsage(self.checked(), c_int(allGroups))
+        if ok == 0 then throw RuntimeError "Unable to measure YAML allocation groups" end
+        auto result = AllocationUsage()
+        result.groups = int(groups)
+        result.liveBlocks = int64(blocks)
+        result.payloadBytes = int64(payload)
+        result.storageUnits = int64(units)
+        result.usedBytes = int64(used)
+        result.freeBytes = int64(available)
+        result.totalBytes = int64(total)
+        return result
+    end
+
+    // Diagnostics cover all groups sharing the underlying allocator.
+    func dump()
+        if _heapDump(self.checked()) == 0 then throw RuntimeError "Unable to dump YAML allocator" end
     end
 
     // Current tag only. Closed blocks still consume space until reset.
