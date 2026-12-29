@@ -1,0 +1,221 @@
+{
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "suite": "all",
+  "installed": false,
+  "builders": {
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_dataframe_extlib.py": "410d320ad4ef5ac51f3e8e8dea152f89eb5c89a0301baa59fb5933280392dc07"
+  },
+  "packages": {
+    "dataframe": {
+      "archiveSha256": "3cad47af51f68296b8ee7964ba8fd85ccf2031785c33b671e62426bb9c1e473d",
+      "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/3cad47af51f68296b8ee7964ba8fd85ccf2031785c33b671e62426bb9c1e473d.zip",
+      "sourceReport": "dev/release-materials/provenance/core-data-dataframe-reshape-win-x64-20261229.json"
+    },
+    "embeddings": {
+      "archiveSha256": "dcc89697b1bd172751f4207c88ce2f7a82396caafc4fc62fa5fd24253e75f08f",
+      "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/dcc89697b1bd172751f4207c88ce2f7a82396caafc4fc62fa5fd24253e75f08f.zip",
+      "sourceReport": "dev/release-materials/provenance/core-data-embeddings-neighbors-win-x64-20261229.json"
+    },
+    "vectordb": {
+      "archiveSha256": "d1c23a3cd4da11255206ce16c6f7eb1b318d5d42054790eb31b870b239bd142f",
+      "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/d1c23a3cd4da11255206ce16c6f7eb1b318d5d42054790eb31b870b239bd142f.zip",
+      "sourceReport": "dev/release-materials/provenance/core-data-vectordb-recommend-win-x64-20261229.json"
+    }
+  },
+  "checks": [
+    "typed catch scan",
+    "check",
+    "JIT",
+    "AOT",
+    "byte-identical rebuild",
+    "all three archive digests match previously verified individual packages"
+  ],
+  "tests": [
+    {
+      "source": "test/cases/extlib_dataframe.xl",
+      "sha256": "56aa7ef32e89a46dcb9c36992e4a8fd5ef73f1535be484927d7eba5415c4bf8f"
+    },
+    {
+      "source": "dataframe/test/aggregate.xl",
+      "sha256": "e3e3b5c400eb590486e608f1034f746f027517baf6b82b8952171b7ead66d5d5"
+    },
+    {
+      "source": "dataframe/test/delimited.xl",
+      "sha256": "e30f4f0f0f3c0ac127af19e908e32ce694489dda2fa0787a88e65f1ce9648628"
+    },
+    {
+      "source": "dataframe/test/errors.xl",
+      "sha256": "6e91cb191d1ab690d54f101fd708b778656f9a0616ae085c156c56785e95537e"
+    },
+    {
+      "source": "dataframe/test/joins.xl",
+      "sha256": "11f45b42ce76c68a7e6321aa93b4f0f13cb970e2ac4bdba56ae482a84010a3bc"
+    },
+    {
+      "source": "dataframe/test/missing.xl",
+      "sha256": "7d5487d9d1611cd29ced933955ed358d8f79393ddeb72695d28aeff326a0a77f"
+    },
+    {
+      "source": "dataframe/test/order.xl",
+      "sha256": "eee5d20d9b6408f9bee79df7d515bedaaf3e1df358112dcfe1809e2edbc333f5"
+    },
+    {
+      "source": "dataframe/test/reshape.xl",
+      "sha256": "c81bd84df570383e33fd2d5d55d3512572a7df539e8ebd18c51a68b3ff49bb30"
+    },
+    {
+      "source": "dataframe/test/tables.xl",
+      "sha256": "1433f3e119ac018f2c8182b938abbc234e975ade287ee6b727f4b7b3919ee07d"
+    },
+    {
+      "source": "dataframe/test/window.xl",
+      "sha256": "a34deb5a326751f0598c734ee0f411608fdbd4be2b43cefd920810d5fa376dad"
+    },
+    {
+      "source": "dataframe/examples/delimited.xl",
+      "sha256": "42bc40ec7daf621bd60549557fa433e233e7459255e0402412251a41ded1697f"
+    },
+    {
+      "source": "dataframe/examples/inventory.xl",
+      "sha256": "9879fc5cd67f0166486084778074bd956da23309536c3bde83ea7c95e097164d"
+    },
+    {
+      "source": "dataframe/examples/orders.xl",
+      "sha256": "299d00e6bfa8c3886c78755d6b05e4148a1dd9d80eef56ce679c68d3a65983cd"
+    },
+    {
+      "source": "dataframe/examples/stations.xl",
+      "sha256": "544cedb02862035df684a73ce296cfe1712813231e4a568c110bc059c99832e5"
+    },
+    {
+      "source": "dataframe/examples/weekly.xl",
+      "sha256": "4f858cb05df91938311173dba4cf63046c60447d1ddab945bab7a92647a75b8a"
+    },
+    {
+      "source": "sqlite_joins.xl",
+      "sha256": "ef8e16809a92ace0529fb40e8b0106a4042fc9c945b646f45a4141f3377bc453"
+    },
+    {
+      "source": "test/cases/extlib_embeddings.xl",
+      "sha256": "e9c6e6809e6eb34efbb85811fde4a52dbb34dd6da504fbb547995af135b482b6"
+    },
+    {
+      "source": "embeddings/test/binary.xl",
+      "sha256": "34b440fc8723cd5ced5fed1b96e486ca0ecccd23f7528df953c4f3e114faad85"
+    },
+    {
+      "source": "embeddings/test/errors.xl",
+      "sha256": "adc0b2558b8ebb2e0dbff6d516a3bcd0d3f0c932fb42623fe73a72389c76a574"
+    },
+    {
+      "source": "embeddings/test/neighbors.xl",
+      "sha256": "a5f7c1c82ca9c62177ed63d18db684d67dd3fae1695dc617ddccbdc777fc9dcc"
+    },
+    {
+      "source": "embeddings/test/stream.xl",
+      "sha256": "814113956f8da1ef2f3535d9b7561e0cdfded0ef56666dd611738e17dd26056e"
+    },
+    {
+      "source": "embeddings/test/stream_errors.xl",
+      "sha256": "923705dc1c8415fa6113590ce578e41fffa1d9aae7b14726dc8a12be9bea42cc"
+    },
+    {
+      "source": "embeddings/test/vectors.xl",
+      "sha256": "63b89802932ee012ad21f877f3d2eb84401679eb3065500422d1d12b113dbcd3"
+    },
+    {
+      "source": "embeddings/test/weighted.xl",
+      "sha256": "8800a5ca171ac74f4d6be5c948b4eafafdd5439ab8fd990eb2e13496ba2181a1"
+    },
+    {
+      "source": "embeddings/examples/analogy.xl",
+      "sha256": "062cfceb50d58972686f4bf734fa919a1fb94c36937775a6a3ea371487bcc412"
+    },
+    {
+      "source": "embeddings/examples/drinks.xl",
+      "sha256": "d57fa375d8cb892016b57a401ec5f482720ac029b08bbcdee87cdc4c5356d285"
+    },
+    {
+      "source": "embeddings/examples/index.xl",
+      "sha256": "8a1b5b12a3afc15000c448b82a3f05d9a78fb4aeae583add97ed949227d18d04"
+    },
+    {
+      "source": "test/cases/extlib_vectordb.xl",
+      "sha256": "43dd84d490570849cc50aaecc5fdf2b056c99c19e2db31d024fac4b9d0740724"
+    },
+    {
+      "source": "vectordb/test/groups.xl",
+      "sha256": "8f8372b20e34929ca60818b7e5699caad6d2257919d8c7d3e098c2fb04b30ce0"
+    },
+    {
+      "source": "vectordb/test/index.xl",
+      "sha256": "b4d81e74335db9a1758cf252ce5e817916f862bcf505a52e3f80e80c5a87c644"
+    },
+    {
+      "source": "vectordb/test/neighbors.xl",
+      "sha256": "dea78296229add2aaeab5c1d7b093abf65e5691c8b359d597578e83d85a9fe3d"
+    },
+    {
+      "source": "vectordb/test/persistence.xl",
+      "sha256": "5a7adfb60b64bd70d53d09952e9c0e37a2cd60e2bd39388d00acd3a2629321c7"
+    },
+    {
+      "source": "vectordb/test/records.xl",
+      "sha256": "e605b4a90c90868380983a77ddf556941a4592dde9111a4194a5a1d8671b6afe"
+    },
+    {
+      "source": "vectordb/test/stream.xl",
+      "sha256": "fa928d084e533e562d221cba500d248c2352b20072336b616e0c7bdcdbff01f3"
+    },
+    {
+      "source": "vectordb/test/tag_index.xl",
+      "sha256": "018ca324a3b5c6fab0a1eb832a77c4e42411e001c5032c81c165e3d6215521ee"
+    },
+    {
+      "source": "vectordb/examples/catalog.xl",
+      "sha256": "0bad037c44f3c4809c5d755e9bd410474d9319def2bc6dd553387e1af4430f76"
+    },
+    {
+      "source": "vectordb/examples/documents.xl",
+      "sha256": "1f078976fda268804956da3cf1083bfd628abdfc58f365462385e4a9afe46207"
+    },
+    {
+      "source": "vectordb/examples/recommend.xl",
+      "sha256": "7287a64b0e820d8e5bef48b9273ee46e9b960ee118c7988cc50009547b2503cd"
+    },
+    {
+      "source": "vectordb/examples/search.xl",
+      "sha256": "07581b35a3ebe19a9871d89c691dd8c5e6efab0fc27aeb617e15eaefb8ca23a7"
+    },
+    {
+      "source": "reference.xl",
+      "sha256": "0b7b859a899584e2f36ce671d4c1638f9db73ea477c39b5ab14eff74a3714269"
+    },
+    {
+      "source": "examples/learn/extlibs/dataframe/01_compare_mean_and_median.xl",
+      "sha256": "d3a9bac33b693bda1f1feb7738b83a1f89618674fd74055927929939fc9acadd"
+    },
+    {
+      "source": "examples/learn/extlibs/embeddings/01_normalize_vector.xl",
+      "sha256": "ef45a97c9f090c43b7585679df1ac25b335ff1136125b61dd505bc467aa4a48c"
+    },
+    {
+      "source": "examples/learn/extlibs/embeddings/02_read_model_input_limits.xl",
+      "sha256": "4ef029966b4d4b85988d3f1f69602e04c7f2d4dd8ca3fa3c5ba5125788d52118"
+    },
+    {
+      "source": "examples/learn/extlibs/vectordb/01_compare_search_budgets.xl",
+      "sha256": "c03555cc69137e739e2303e28ca59a5460ddfe6e2c43b2d008ee32cb189c0cfe"
+    }
+  ],
+  "scratchRemoved": true,
+  "rawReceipt": "D:/xlang-dev-materials/core-extlibs/packages/core-win_x64-i1obz53o.json",
+  "rawReceiptSha256": "4dafeaea4c475fa0e128bfd56afb059479c1aaef8d7c3cb1be9d91385795c21e"
+}

@@ -59,13 +59,17 @@ def vector_cases(work, bindings=PACKAGES):
     yield ROOT / "test/cases/extlib_embeddings.xl", ""
     for source in sorted((embeddings / "test").glob("*.xl")):
         yield source, ""
-    for path, expected in EXPECTED["embeddings"].items():
-        yield embeddings / path, expected, embeddings / "examples/drinks.vec"
+    for source in sorted((embeddings / "examples").glob("*.xl")):
+        path = source.relative_to(embeddings).as_posix()
+        if path in ("examples/drinks.xl", "examples/index.xl"):
+            yield source, EXPECTED["embeddings"][path], embeddings / "examples/drinks.vec"
+        else:
+            yield source, EXPECTED["embeddings"].get(path, "")
     yield ROOT / "test/cases/extlib_vectordb.xl", ""
     for source in sorted((db / "test").glob("*.xl")):
         yield source, ""
-    for path, expected in EXPECTED["vectordb"].items():
-        yield db / path, expected
+    for source in sorted((db / "examples").glob("*.xl")):
+        yield source, EXPECTED["vectordb"].get(source.relative_to(db).as_posix(), "")
     yield reference_case(work)
 
 
@@ -104,7 +108,7 @@ def require_typed_catches(source):
             raise ValueError(f"{source}:{line}: bind a variable after the exception type")
 
 
-def stage_packages(base, suite):
+def stage_packages(folder, suite):
     from check_ml_extlibs import PLATFORM, archive_package, compiler_identity, sha, tree
 
     names = []
@@ -112,9 +116,6 @@ def stage_packages(base, suite):
         names.append("dataframe")
     if suite in ("all", "vectors"):
         names.extend(["embeddings", "vectordb"])
-    base.mkdir(parents=True, exist_ok=True)
-    folder = Path(tempfile.mkdtemp(prefix=f"core-{PLATFORM}-", dir=base))
-    print(folder, flush=True)
     report = {"platform": PLATFORM, "compiler": compiler_identity(), "suite": suite, "installed": False,
               "builders": {p: sha(ROOT / "tools" / p) for p in
                            ("check_core_extlibs.py", "check_ml_extlibs.py", "check_dataframe_extlib.py")},
@@ -135,27 +136,16 @@ def stage_packages(base, suite):
             raise ValueError(f"Rebuild mismatch: {name}")
         report["packages"][name] = {"sources": sources, "archive": paths[0].as_posix(),
                                     "archiveSha256": digest, "rebuild": paths[1].as_posix()}
-    return folder, report
+    return report
 
 
-def main():
+def exercise(suite, bindings, output=None, report=None):
     from check_ml_extlibs import compiler_identity, sha, tree
 
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", choices=("all", "vectors", "dataframe"), default="all")
-    parser.add_argument("--work", type=Path, help="Build twice and verify unpacked packages outside the repository")
-    options = parser.parse_args()
-    bindings = PACKAGES
-    output = None
-    if options.work:
-        base = options.work.resolve()
-        if base.is_relative_to(ROOT):
-            parser.error("Use an external work directory")
-        output, report = stage_packages(base, options.suite)
-        bindings = output / "unpacked/extlibs"
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(bindings))
     with tempfile.TemporaryDirectory(prefix="xlang-core-extlibs-", dir=output) as folder:
         work = Path(folder)
+        env.update(TEMP=str(work), TMP=str(work), TMPDIR=str(work))
 
         def run(*args):
             result = subprocess.run(args, cwd=work, env=env, timeout=180, capture_output=True,
@@ -165,7 +155,7 @@ def main():
             return result.stdout
 
         print(run(XL, "--version").strip(), flush=True)
-        for number, (source, expected, *args) in enumerate(cases(work, options.suite, bindings), 1):
+        for number, (source, expected, *args) in enumerate(cases(work, suite, bindings), 1):
             if source.parent.name == "test" and source.is_relative_to(bindings):
                 require_typed_catches(source)
             run(XL, "check", source)
@@ -189,7 +179,46 @@ def main():
             raise RuntimeError("Compiler or bindings changed during verification")
         if any(sha(ROOT / "tools" / name) != digest for name, digest in report["builders"].items()):
             raise RuntimeError("Verification tools changed during verification")
-        (output / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+
+def verify_in_temp(base, suite):
+    """Keep one complete archive per digest and a receipt, even when a run reuses existing packages."""
+    from check_core_progress import check_zip
+    from check_ml_extlibs import PLATFORM
+    from core_package_store import retain
+
+    base.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=base, prefix=f".core-{PLATFORM}-") as directory:
+        work = Path(directory).resolve()
+        if work.parent != base:
+            raise RuntimeError("Unexpected verification directory")
+        report = stage_packages(work, suite)
+        exercise(suite, work / "unpacked/extlibs", work, report)
+        for name, package in report["packages"].items():
+            check_zip(name, package, False)
+            package["retainedArchive"] = retain(name, package, Path(package["archive"]), base).as_posix()
+        receipt = base / (work.name[1:] + ".json")
+    if work.exists():
+        raise RuntimeError("Verification directory remains")
+    report["scratchRemoved"] = True
+    with receipt.open("x", encoding="utf-8", newline="\n") as out:
+        json.dump(report, out, indent=2)
+        out.write("\n")
+    return receipt
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--suite", choices=("all", "vectors", "dataframe"), default="all")
+    parser.add_argument("--work", type=Path, help="Verify two builds and keep only the verified ZIPs and receipt")
+    options = parser.parse_args()
+    if options.work is None:
+        exercise(options.suite, PACKAGES)
+        return
+    base = options.work.resolve()
+    if base.is_relative_to(ROOT):
+        parser.error("Use an external work directory")
+    print(verify_in_temp(base, options.suite), flush=True)
 
 
 if __name__ == "__main__":

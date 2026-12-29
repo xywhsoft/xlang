@@ -88,6 +88,7 @@ python -B tools/check_core_progress.py --store $store
 python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs --store $store --verify-only
 ```
 
+- 三库联合复查用 `python -B tools/check_core_extlibs.py --work $store`。在独立临时目录重复构建并解包，验证后只留每个摘要对应的一份 ZIP 和小型 JSON。失败或中断时同样清理本次目录。[Windows x64 联合复查](../dev/release-materials/provenance/core-data-combined-cleanup-win-x64-20261229.json)覆盖 dataframe、embeddings、vectordb 的全部包内测试和范例、兼容入口、教学课程及独立对照，共 44 个入口。三份成品与单包验证的摘要一致。
 - 对支持 `--work`、`--verify-rebuild` 和单包报告的 Windows 检查脚本，`--check` 在临时目录运行验证，核对两个独立构建的 ZIP 后，按 SHA-256 保留一份成品及小型 JSON。用 `--input` 传入校验所需的缓存文件，或在对应脚本支持时传 `--fetch`。单包报告须按原流程复核并登记到本页，组合检查才会选用它。
 - 共享脚本中的 `hnswlib`、`libsvm`、`faiss`、`sentencepiece`、`nanomsg` 和 `zeromq` 也按单包名运行，例如 `python -B tools/core_package_store.py --store $store --check hnswlib --input D:/xlang-dev-materials/core-extlibs/downloads/hnswlib-v0.8.0.tar.gz`。用 `python -B tools/test_core_package_store.py` 检查清单中的脚本路径及失败清理。
 - `--input-root` 指向下载缓存根目录。给出的 `--input` 路径按该目录解析，保留相对层级，仅复制列出的文件。例如 `--input-root E:/xlang-dev-materials/core-extlibs/downloads --input gensim-4.3.3/test_glove.txt` 只选择一份词表。省略根目录时仍按文件名平铺。
