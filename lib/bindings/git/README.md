@@ -1,6 +1,6 @@
-# git 2.1.0
+# git 2.2.0
 
-通过本机 Git 操作可信的本地工作树。支持初始化、状态、暂存、差异、提交、创建分支、查询历史、浏览提交目录和统计两个版本间的变更。使用 xlang 的 `process.cmd` 直接传入参数，路径和提交内容不经过 shell。仓库操作需要 PATH 中可找到支持 `--initial-branch` 和 `--end-of-options` 的 Git。对象 ID 函数和枚举不启动子进程。
+通过本机 Git 操作可信的本地工作树。支持初始化、状态、暂存、差异、提交、创建分支、查询历史、浏览提交目录、统计两个版本间的变更和比较提交历史。使用 xlang 的 `process.cmd` 直接传入参数，路径和提交内容不经过 shell。仓库操作需要 PATH 中可找到支持 `--initial-branch` 和 `--end-of-options` 的 Git。对象 ID 函数和枚举不启动子进程。
 
 ## 读取历史
 
@@ -18,6 +18,24 @@ end
 ```
 
 [只读范例](examples/history.xl)无参数时打印 `tea` 的 blob ID。传入工作树根路径后打印当前分支和最新提交标题。还可给出相对文件路径，按 UTF-8 打印最近一次提交里的正文。
+
+## 按文件查询和比较历史
+
+[提交历史范例](examples/revisions.xl)接收仓库根目录和两个提交，输出双方独有的提交数、最佳共同祖先和右侧第一父链最近的三次提交。可选第四个参数将结果写入文件。下面的代码固定查询起点，再分页读取改名之前的记录。
+
+```xl
+import git
+
+auto repo = git.Repository(".")
+string tip = repo.resolve("HEAD")
+for item in repo.history(10, tip, skip=10, paths=["README.md"], follow=true)
+    println(item.id + " " + item.subject)
+end
+```
+
+- `history(limit=50, revision="HEAD", skip=0, paths=null, follow=false, firstParent=false)` 保留原有的前两个参数。skip 跳过匹配结果中的前几项，范围为 0 到 2147483647。paths 接收非空的仓库相对路径列表，文件名中的方括号按原字符匹配。省略时查询全部路径。默认不跟随重命名。
+- `follow=true` 需要指定一个文件，能否识别旧名取决于 Git 的重命名判断。为避免跳过改名记录，追踪时从查询起点读取到当前页末尾，skip 加 limit 不得超过 2147483647。查询很深的页可能触及输出上限。合并历史中的路径筛选遵循 Git 的历史简化规则。`firstParent=true` 对合并提交只沿第一父提交继续查询。
+- `divergence(left, right)` 只读取本地可达的提交。返回的 `leftOnly` 和 `rightOnly` 分别表示只在对应一侧可达的提交数。`bases` 列出所有最佳共同祖先的完整 ID，交叉合并时可能有多个，不保证顺序。没有共同祖先时数组为空。浅克隆的结论受本地历史深度限制。
 
 ## 比较两个版本
 
@@ -65,4 +83,4 @@ end
 python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check git
 ```
 
-在外部工作目录中隔离 Git 配置和索引，解包后运行静态检查、JIT 和 AOT。用 Git CLI 在隔离的 SHA-256 仓库中创建两份不检出的快照，检查嵌套目录、可执行模式、特殊文件名、二进制及文本变更和重命名统计。对 xlang 创建的 SHA-1 仓库运行 `git fsck --strict`，并用 Python 解压核对提交、目录树与二进制对象。验证器也会在找到 1.0.0 运行包时单独验证旧课例。最后重新构建并比较归档，自动回收验证目录。
+在外部工作目录中隔离 Git 配置和索引，解包后运行静态检查、JIT 和 AOT。用 Git CLI 在隔离的 SHA-256 仓库中创建不检出的快照和合并提交，检查嵌套目录、可执行模式、特殊文件名、二进制及文本变更和重命名统计。[历史测试](test/graph.xl)核对分页、字面路径、追踪改名、第一父链、无共同祖先和多个共同祖先。对 xlang 创建的 SHA-1 仓库运行 `git fsck --strict`，并用 Python 解压核对提交、目录树与二进制对象。验证器也会在找到 1.0.0 运行包时单独验证旧课例。最后重新构建并比较归档，自动回收验证目录。

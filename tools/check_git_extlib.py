@@ -108,6 +108,19 @@ def seed_comparison(root, parent):
     return before, after, child
 
 
+def seed_graph(root, tip, after):
+    """Two children with reversed merge parents and an independent root. No refs or checkout."""
+    tree_id = git(root, "rev-parse", tip + "^{tree}").decode().strip()
+
+    def node(subject, *parents):
+        args = [arg for parent in parents for arg in ("-p", parent)]
+        return git(root, "-c", "user.name=Demo", "-c", "user.email=example@example.invalid",
+                   "commit-tree", tree_id, *args, "-m", subject).decode().strip()
+
+    side = node("并行记录", tip)
+    return side, node("合并一", after, side), node("合并二", side, after), node("独立记录")
+
+
 def exercise(work, package):
     cases = {}
     sentinel = work / "unused.index"
@@ -121,6 +134,10 @@ def exercise(work, package):
             return [str(external), "note.txt"]
         if source.name == "changes.xl":
             return lambda mode: [str(external), *comparison[:2], mode + ".txt"]
+        if source.name == "graph.xl":
+            return [str(external), *comparison[:2], *graph]
+        if source.name == "revisions.xl":
+            return lambda mode: [str(external), graph[0], comparison[1], mode + ".txt"]
         if source.name == "comparison.xl":
             return [str(external), *comparison]
         if source.name == "blob_ids.xl":
@@ -137,6 +154,7 @@ def exercise(work, package):
         external = work / "external"
         tip = seed(external)
         comparison = seed_comparison(external, tip)
+        graph = seed_graph(external, tip, comparison[1])
         expected = [git(work, "hash-object", "--stdin", data=item).decode().strip() for item in data]
         with patch.dict(os.environ, GIT_INDEX_FILE=str(sentinel)):
             tests = verify(package, None, work, prepare=prepare)
@@ -148,6 +166,10 @@ def exercise(work, package):
             summary = (cases["changes.xl"] / f"{mode}.txt").read_text(encoding="utf-8")
             if summary != "快照条目 5，变更 5，文本行 +3 -2，二进制 1":
                 raise ValueError(f"Unexpected revision summary: {summary!r}")
+            revisions = (cases["revisions.xl"] / f"{mode}.txt").read_text(encoding="utf-8")
+            if revisions.splitlines() != ["左侧独有 1，右侧独有 2", f"共同祖先 {tip}", f"{comparison[1]} 目录对照",
+                                          f"{comparison[0]} 目录对照", f"{tip} 保存第一份笔记"]:
+                raise ValueError(f"Unexpected graph report: {revisions!r}")
             actual = (cases["blob_ids.xl"] / f"{mode}.ids").read_text(encoding="utf-8").splitlines()
             if expected != actual:
                 raise ValueError("Object IDs differ from git hash-object")
@@ -161,6 +183,7 @@ def exercise(work, package):
                 raise ValueError("Released 1.0.0 demonstration changed")
     return tests, {"git": git(work, "--version").decode().strip(), "sha256Repository": tip, "legacyLesson": legacy,
                    "comparison": {"before": comparison[0], "after": comparison[1], "nestedBlob": comparison[2]},
+                   "graph": dict(zip(("side", "merged", "reverse", "isolated"), graph)),
                    "blobIds": expected, "results": results}
 
 
@@ -190,6 +213,8 @@ def main():
                    "git fsck, decoded commit, tree and blob bytes, authors, branches, parent links",
                    "rename, literal paths, index isolation, invalid arguments, failed commit and retry",
                    "tree browsing and numstat for literal paths, rename, add, delete, binary and text changes",
+                   "history pagination, first parent, literal file and directory queries, renamed path tracking",
+                   "divergence and merge bases on identical, linear, forked, unrelated and criss-cross histories",
                    "read external SHA-256 repository and verify version-specific lesson output"],
     }
     if args.verify_rebuild:

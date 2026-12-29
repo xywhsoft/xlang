@@ -1,0 +1,23 @@
+import git
+
+// 比较两段历史，并列出右侧第一父链最近的三个提交。
+func main(...) as int
+    if arg.length < 4 then throw ValueError "Expected repository, left, right and optional report path" end
+    auto repo = git.Repository(string(arg[1]))
+    string left = repo.resolve(string(arg[2]))
+    string right = repo.resolve(string(arg[3]))
+    auto difference = repo.divergence(left, right)
+    string output = "左侧独有 " + string(difference.leftOnly) + "，右侧独有 " + string(difference.rightOnly)
+    for id in difference.bases
+        output += "\n共同祖先 " + id
+    end
+    for item in repo.history(3, right, firstParent=true)
+        output += "\n" + item.id + " " + item.subject
+    end
+    if arg.length > 4
+        assert file.writeBytesAtomic(string(arg[4]), encoding.encodeUtf8(output))
+    else
+        println(output)
+    end
+    return 0
+end

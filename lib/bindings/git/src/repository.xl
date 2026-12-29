@@ -123,6 +123,30 @@ export class DiffStat
     end
 end
 
+// 两边独有的提交数量和所有最佳共同祖先。
+export class Divergence
+    int leftOnly
+    int rightOnly
+    array<string> bases
+
+    create(int leftOnly, int rightOnly, array<string> bases)
+        self.leftOnly = leftOnly
+        self.rightOnly = rightOnly
+        self.bases = bases
+    end
+end
+
+func appendPaths(array<string> args, array<string>? paths)
+    args.push("--")
+    if paths == null then return end
+    if paths.length == 0 then throw ValueError "Expected at least one path" end
+    array<string> selected = paths
+    for filename in selected
+        validPath(filename)
+        args.push(filename)
+    end
+end
+
 export class Repository
     private string root
 
@@ -229,15 +253,7 @@ export class Repository
         array<string> args = ["diff", "--numstat", "-z", "--no-ext-diff", "--no-textconv", "--no-color", "--find-renames=50%"]
         args.push(self.resolve(before))
         args.push(self.resolve(after))
-        args.push("--")
-        if paths != null
-            if paths.length == 0 then throw ValueError "Expected at least one path" end
-            array<string> selected = paths
-            for filename in selected
-                validPath(filename)
-                args.push(filename)
-            end
-        end
+        appendPaths(args, paths)
         array<DiffStat> stats = []
         auto data = self.run(args)
         if data.length == 0 then return stats end
@@ -284,16 +300,55 @@ export class Repository
         return changes
     end
 
-    func history(int limit=50, string revision="HEAD") as array<Commit>
+    // 固定两端的提交，再分别读取对称差计数和共同祖先。无共同祖先时 Git 返回 1。
+    func divergence(string left, string right) as Divergence
+        string a = self.resolve(left)
+        string b = self.resolve(right)
+        string counts = self.line(["rev-list", "--left-right", "--count", a + "..." + b, "--"])
+        auto parts = string.split(counts, "\t")
+        if parts.length != 2 then throw RuntimeError "Malformed Git revision counts" end
+        auto data = self.run(["merge-base", "--all", a, b], b"", true)
+        array<string> bases = []
+        for row in string.split(encoding.decodeUtf8(data), "\n")
+            string id = string.trim(row)
+            if id != "" then bases.push(id) end
+        end
+        return Divergence(int(parts[0]), int(parts[1]), bases)
+    end
+
+    func history(int limit=50, string revision="HEAD", int skip=0, array<string>? paths=null,
+                 bool follow=false, bool firstParent=false) as array<Commit>
         if limit < 1 or limit > 10000 then throw ValueError "Invalid history limit" end
+        if skip < 0 or skip > 2147483647 then throw ValueError "Invalid history offset" end
+        if follow and (paths == null or paths.length != 1) then throw ValueError "Expected one file to follow" end
         array<Commit> commits = []
+        // --follow 与 --skip 并用会跳过改名记录，导致无法继续追踪旧名。
+        // 跟随改名时先向前读取到这一页的末尾，再跳过已读的提交。
+        int requested = limit
+        int offset = skip
+        if follow
+            if skip > 2147483647 - limit then throw ValueError "History page too large" end
+            requested += skip
+            offset = 0
+        end
+        array<string> args = ["log", "-z", "--no-show-signature", "--no-notes", "--no-decorate",
+                              "--format=%H%x00%P%x00%an%x00%ae%x00%at%x00%s", "-n", string(requested), "--skip=" + string(offset)]
+        if follow
+            args.push("--follow")
+        else
+            args.push("--no-follow")
+        end
+        if firstParent then args.push("--first-parent") end
         string tip = ""
         if revision == "HEAD" then tip = self.head() else tip = self.resolve(revision) end
+        args.push(tip)
+        appendPaths(args, paths)
         if tip == "" then return commits end
-        auto data = self.run(["log", "-z", "--no-show-signature", "--format=%H%x00%P%x00%an%x00%ae%x00%at%x00%s", "-n", string(limit), tip, "--"])
+        auto data = self.run(args)
         auto parts = string.split(encoding.decodeUtf8(data), "\0")
         if (parts.length - 1) % 6 != 0 then throw RuntimeError "Malformed Git log" end
         int i = 0
+        if follow then i = skip * 6 end
         while i < parts.length - 1
             commits.push(Commit(parts, i))
             i += 6

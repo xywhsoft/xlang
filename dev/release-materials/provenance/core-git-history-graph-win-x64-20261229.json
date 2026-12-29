@@ -1,0 +1,136 @@
+{
+  "name": "git",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/changes.xl": "ea695f686b7835adaaae026c1575da229d45ef5665fe69fecebe2963d110dc60",
+    "examples/history.xl": "6e9d920795803dd594190cd3c9aefd03a525ed24287111ce435dbc210bd55244",
+    "examples/revisions.xl": "6334b90085a524ca884c75585675e1181ff40e41f5ed1e3ba4c554525112c3b3",
+    "README.md": "68f9fc95c90e69ff1719c75ee31604eef26720143a294358fca5abb4c87defef",
+    "src/objects.xl": "efee37f39c47e4e71609e7efc5a34028f2d1b57ef0b27fe4c9880e12ecd6bfd1",
+    "src/repository.xl": "48d68e71672710ba9b2bab022dc232bbde15d27cdbb439115d52f900e63fde60",
+    "test/blob_ids.xl": "c61e3b62705b25187b8603c3968e65b66b323784d2083e66b72ea04f36af08d7",
+    "test/comparison.xl": "b6b8bcc52fa2e770395146c933f6fe0b4737f2b43148c0784715087577d87ace",
+    "test/errors.xl": "2293572bedd98cde1d35059f90776185fc43fc6b2c44da19b9c418aa98b65232",
+    "test/graph.xl": "6d00862457ce9d9060f58a52825b6e52164096bfcf9ef478d51203687c554974",
+    "test/repository.xl": "84cc54bea63a22f008a143b157a38d06cda619a8638706cb5b62bcff38a5af5f",
+    "xlang.package.json": "10126856664b5f1c401de6b40162ab885063d83f2aab0bf02b701d841c124d3f"
+  },
+  "tests": [
+    {
+      "source": "extlib_git.xl",
+      "sha256": "79ed5599ec65545d5513c4ce1dd100eeacc333633d517dd4a6328018da53e34a"
+    },
+    {
+      "source": "changes.xl",
+      "sha256": "ea695f686b7835adaaae026c1575da229d45ef5665fe69fecebe2963d110dc60"
+    },
+    {
+      "source": "history.xl",
+      "sha256": "6e9d920795803dd594190cd3c9aefd03a525ed24287111ce435dbc210bd55244"
+    },
+    {
+      "source": "revisions.xl",
+      "sha256": "6334b90085a524ca884c75585675e1181ff40e41f5ed1e3ba4c554525112c3b3"
+    },
+    {
+      "source": "blob_ids.xl",
+      "sha256": "c61e3b62705b25187b8603c3968e65b66b323784d2083e66b72ea04f36af08d7"
+    },
+    {
+      "source": "comparison.xl",
+      "sha256": "b6b8bcc52fa2e770395146c933f6fe0b4737f2b43148c0784715087577d87ace"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "2293572bedd98cde1d35059f90776185fc43fc6b2c44da19b9c418aa98b65232"
+    },
+    {
+      "source": "graph.xl",
+      "sha256": "6d00862457ce9d9060f58a52825b6e52164096bfcf9ef478d51203687c554974"
+    },
+    {
+      "source": "repository.xl",
+      "sha256": "84cc54bea63a22f008a143b157a38d06cda619a8638706cb5b62bcff38a5af5f"
+    },
+    {
+      "source": "01_compute_sha1_blob_id.xl",
+      "sha256": "45cf91ecd0e589b7408cf80be03bda70e26af8ae8756b993c67f0e129417b931"
+    },
+    {
+      "source": "02_compare_demonstration_hash.xl",
+      "sha256": "da2d5d6cf90e21001d49a2d3d56a4174ead7188e5ea3d45b3444fa0398284abf"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-git-txh7555c/git-win_x64-ro3skjc1/git-win_x64.zip",
+  "archiveSha256": "56593024fd1632519717158347a65235c5207c50085684fd14992bb242a42801",
+  "reference": {
+    "git": "git version 2.53.0.windows.1",
+    "sha256Repository": "58ec16bac950de39674ae4e5dab10b7707a454a02ec5946f2f4b12d3776fdfc0",
+    "legacyLesson": true,
+    "comparison": {
+      "before": "e0939ee6dac7384e657f562d44c2eb26cf45f60ae912bf56a5c8af28717dec8f",
+      "after": "0e1fb3280d5f2736f56d8d60387885448812d5e2fb345f1af6d315438c1a2ae3",
+      "nestedBlob": "dc7ff6401d71b1f67062c50243f27d1ff5fd5a9128c1e5c46aa1002567a9fa35"
+    },
+    "graph": {
+      "side": "73fc223da7ae84d7187e97c63085aa34b6a499224c21a68c68acf657537e4293",
+      "merged": "f0d81797d96d34e25eb5d0d7a025083a408f2d4d7d13da470f1b673a555df650",
+      "reverse": "48be1f323f29acb2c62624a38e12cfce24d8e5b2295d2885a7909ef70799dc8d",
+      "isolated": "06c7a4dd55d914701bd2415a4359d64fee9d1173bdf14f14a6031bff1478cb53"
+    },
+    "blobIds": [
+      "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "895028a03b00d68654f4b2b5031d902a6ad02c70",
+      "20b5be91886d0b6f26dc98a225c0dac05fe2c86e",
+      "0c991fcb4fe1739224d4a0df2973df2de4eef4ad",
+      "a01ebc374d00a6e64f55100ae31cf6aef8858f10",
+      "6aba2673884e0af7cc3c6a3b1b54667a13455537"
+    ],
+    "results": {
+      "jit": {
+        "commits": [
+          "2ecbb54beddf62c463e1a9fb87475964a6a6a1cd",
+          "50139e5b555b92c47a2f657c17e28f2609c670df"
+        ],
+        "blob": "b80b1d96e3104e26b95bea56309e10137f174eb9"
+      },
+      "aot": {
+        "commits": [
+          "ba673590af933382be894cc815541bddb0242946",
+          "1d0c23d94bb6b3fcfbaf5af104d0d6b70d408231"
+        ],
+        "blob": "b80b1d96e3104e26b95bea56309e10137f174eb9"
+      }
+    }
+  },
+  "builders": {
+    "check_git_extlib.py": "220527707e46c8875d28dde9a4f0f042d5ef3dfefd3833f6ed53bb3ad4b525c4",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "git hash-object for text, NULs and binary input",
+    "git fsck, decoded commit, tree and blob bytes, authors, branches, parent links",
+    "rename, literal paths, index isolation, invalid arguments, failed commit and retry",
+    "tree browsing and numstat for literal paths, rename, add, delete, binary and text changes",
+    "history pagination, first parent, literal file and directory queries, renamed path tracking",
+    "divergence and merge bases on identical, linear, forked, unrelated and criss-cross histories",
+    "read external SHA-256 repository and verify version-specific lesson output",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-git-txh7555c/git-win_x64-repeat-uy9w5bvj/git-win_x64.zip",
+    "archiveSha256": "56593024fd1632519717158347a65235c5207c50085684fd14992bb242a42801"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/56593024fd1632519717158347a65235c5207c50085684fd14992bb242a42801.zip"
+}

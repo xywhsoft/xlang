@@ -1,0 +1,75 @@
+import git
+
+func invalid(git.Repository repo, int skip, array<string>? paths, bool follow=false)
+    try
+        repo.history(skip=skip, paths=paths, follow=follow)
+        assert false, "invalid history options"
+    catch ValueError caught
+    end
+end
+
+func main(...) as int
+    auto repo = git.Repository(string(arg[1]))
+    string before = string(arg[2])
+    string after = string(arg[3])
+    string side = string(arg[4])
+    string merged = string(arg[5])
+    string reverse = string(arg[6])
+    string isolated = string(arg[7])
+    string root = repo.head()
+
+    auto split = repo.divergence(after,side)
+    assert split.leftOnly == 2 and split.rightOnly == 1
+    assert split.bases.length == 1 and split.bases[0] == root
+    auto linear = repo.divergence("HEAD",after)
+    assert linear.leftOnly == 0 and linear.rightOnly == 2 and linear.bases[0] == root
+    auto equal = repo.divergence("HEAD",root)
+    assert equal.leftOnly == 0 and equal.rightOnly == 0 and equal.bases[0] == root
+    auto separate = repo.divergence(after,isolated)
+    assert separate.leftOnly == 3 and separate.rightOnly == 1 and separate.bases.length == 0
+    auto crossed = repo.divergence(merged,reverse)
+    assert crossed.leftOnly == 1 and crossed.rightOnly == 1 and crossed.bases.length == 2
+    assert crossed.bases[0] != crossed.bases[1]
+    for id in crossed.bases
+        assert id == after or id == side
+    end
+    assert repo.history(revision=merged).length == 5
+    auto mainline = repo.history(revision=merged,firstParent=true)
+    assert mainline.length == 4 and mainline[0].parents.length == 2
+    assert mainline[1].id == after and mainline[2].id == before and mainline[3].id == root
+    auto page = repo.history(1,merged,2,firstParent=true)
+    assert page.length == 1 and page[0].id == before
+    assert repo.history(2,after,3).length == 0
+    auto folder = repo.history(revision=after,paths=["归档 [1]"])
+    assert folder.length == 1 and folder[0].id == before
+    assert repo.history(revision=after,paths=["absent"]).length == 0
+    assert repo.history(revision=after,paths=["new.txt","旧 名.txt"]).length == 2
+    array<string> moved = ["-新\t名.txt"]
+    auto direct = repo.history(revision=after,paths=moved)
+    assert direct.length == 1 and direct[0].id == after
+    auto tracked = repo.history(revision=after,paths=moved,follow=true)
+    assert tracked.length == 2 and tracked[0].id == after and tracked[1].id == before
+    auto previous = repo.history(1,after,1,moved,true)
+    assert previous.length == 1 and previous[0].id == before
+    assert repo.history(1,after,2,moved,true).length == 0
+
+    invalid(repo,-1,null)
+    invalid(repo,2147483648,null)
+    invalid(repo,0,[])
+    invalid(repo,0,["../a"])
+    invalid(repo,0,null,true)
+    invalid(repo,2147483647,moved,true)
+    invalid(repo,0,["new.txt","sample.bin"],true)
+    try
+        repo.divergence("--help","HEAD")
+        assert false
+    catch ValueError caught
+    end
+    try
+        repo.divergence("HEAD","does-not-exist")
+        assert false
+    catch RuntimeError caught
+    end
+    assert repo.head() == root and repo.status().length == 0
+    return 0
+end
