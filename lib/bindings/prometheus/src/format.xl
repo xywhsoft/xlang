@@ -31,6 +31,15 @@ export func contentType() as string
     return "text/plain; version=0.0.4; charset=utf-8"
 end
 
+// OpenMetrics uses a floating point spelling for integer bucket and quantile labels.
+func labelNumber(float value, bool openMetrics) as string
+    string token = number(value)
+    if openMetrics and not token.contains(".") and not token.contains("e") and not token.contains("E")
+        token += ".0"
+    end
+    return token
+end
+
 func number(float value) as string
     if math.isFinite(value) then return float.toString(value, int(FloatTextFlags.compact)) end
     if value > 0.0 then return "+Inf" end

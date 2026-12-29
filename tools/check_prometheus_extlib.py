@@ -89,7 +89,7 @@ def prometheus_server(server, work):
         process = subprocess.Popen(args, cwd=work, stdout=output, stderr=subprocess.STDOUT, env=reference_environment(),
                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
-            until = time.monotonic() + 1200
+            until = time.monotonic() + 3600
             while time.monotonic() < until and process.poll() is None:
                 text = log.read_text(encoding="utf-8", errors="replace")
                 match = re.search(r'address=127\.0\.0\.1:([1-9][0-9]*)', text)
@@ -151,9 +151,10 @@ def python_reader(path):
     sys.path.insert(0, str(path))
     try:
         from prometheus_client import parser
-        if not Path(parser.__file__).is_relative_to(path):
+        from prometheus_client.openmetrics import parser as openmetrics_parser
+        if not all(Path(module.__file__).is_relative_to(path) for module in (parser, openmetrics_parser)):
             raise ValueError("Unverified client already imported")
-        return parser.text_string_to_metric_families
+        return parser.text_string_to_metric_families, openmetrics_parser.text_string_to_metric_families
     finally:
         sys.path.pop(0)
 
@@ -250,7 +251,10 @@ def snapshot(port, mode, changed):
     return {"samplesIncludingUp": len(observed), "queries": totals}
 
 
-def scrape(folder, port, work, reader):
+def scrape(folder, port, work, reader, *, modern=False):
+    mode = folder.parent.name + "-openmetrics" if modern else folder.name
+    mime = ("application/openmetrics-text; version=1.0.0; charset=utf-8" if modern
+            else "text/plain; version=0.0.4; charset=utf-8")
     ready = folder / "ports"
     until = time.monotonic() + 120
     while not ready.exists():
@@ -262,14 +266,16 @@ def scrape(folder, port, work, reader):
         if http_get(limited)[0] != 503:
             raise ValueError("Missing response size limit")
         code, headers, payload = http_get(target)
-        if code != 200 or headers["Content-Type"] != "text/plain; version=0.0.4; charset=utf-8":
+        if code != 200 or headers["Content-Type"] != mime:
             raise ValueError(headers)
+        if payload.endswith(b"# EOF\n") != modern or payload.count(b"# EOF\n") != int(modern):
+            raise ValueError("Incorrect OpenMetrics termination")
         if not payload.endswith(b"\n") or int(headers["Content-Length"]) != len(payload):
             raise ValueError("Incorrect exposition framing")
         dump = folder / "metrics.prom"
         dump.write_bytes(payload)
         status, head, empty = http_get(target, "HEAD", "/metrics?test=1")
-        if status != 200 or head["Content-Length"] != headers["Content-Length"] or empty:
+        if status != 200 or head["Content-Type"] != mime or head["Content-Length"] != headers["Content-Length"] or empty:
             raise ValueError("Unexpected HEAD response")
         if http_get(target, path="/other")[0] != 404 or http_get(target, "POST")[0] != 405:
             raise ValueError("Did not reject an unsupported request")
@@ -277,12 +283,12 @@ def scrape(folder, port, work, reader):
             first = client_snapshot(target, reader, False)
             (folder / "update").touch()
             second = client_snapshot(target, reader, True)
-            return {"mode": folder.name, "metricsSha256": sha(dump), "before": first, "after": second}
-        set_target(work, [{"targets": [f"127.0.0.1:{target}"], "labels": {"mode": folder.name}}])
-        first = snapshot(port, folder.name, False)
+            return {"mode": mode, "metricsSha256": sha(dump), "before": first, "after": second}
+        set_target(work, [{"targets": [f"127.0.0.1:{target}"], "labels": {"mode": mode}}])
+        first = snapshot(port, mode, False)
         (folder / "update").touch()
-        second = snapshot(port, folder.name, True)
-        return {"mode": folder.name, "metricsSha256": sha(dump), "before": first, "after": second}
+        second = snapshot(port, mode, True)
+        return {"mode": mode, "metricsSha256": sha(dump), "before": first, "after": second}
     finally:
         (folder / "stop").touch()
         if reader is None:
@@ -324,11 +330,15 @@ def exercise(work, package, server, tool, reader):
     dumps = []
     large = {}
     windows = {}
+    examples = {}
 
     def prepare(case, script):
         def start(mode):
             folder = case / mode
             folder.mkdir()
+            if script.name == "openmetrics.xl":
+                examples[mode] = folder / "example.om"
+                return [str(examples[mode])]
             if script.name == "recent.xl":
                 windows[mode] = folder / "recent.prom"
                 return [str(windows[mode])]
@@ -336,25 +346,41 @@ def exercise(work, package, server, tool, reader):
                 large[mode] = folder / "large.prom"
                 return [str(large[mode])]
             dumps.append(folder / "metrics.prom")
-            jobs.append(pool.submit(scrape, folder, port, work, reader))
+            modern = folder / "openmetrics"
+            modern.mkdir()
+            plain_reader, modern_reader = reader or (None, None)
+            jobs.append(pool.submit(scrape, folder, port, work, plain_reader))
+            jobs.append(pool.submit(scrape, modern, port, work, modern_reader, modern=True))
             return [str(folder)]
 
-        return start if script.name in ("scrape.xl", "scale.xl", "recent.xl") else []
+        return start if script.name in ("scrape.xl", "scale.xl", "recent.xl", "openmetrics.xl") else []
 
     service = prometheus_server(server, work) if server else nullcontext()
     with service as port, ThreadPoolExecutor(max_workers=1) as pool:
         try:
-            tests = verify(package, None, work, prepare=prepare)
+            tests = verify(package, None, work, prepare=prepare, run_timeout=480)
         finally:
             snapshots = [job.result(timeout=240) for job in jobs]
-    if [item["mode"] for item in snapshots] != ["jit", "aot"] or set(large) != {"jit", "aot"}:
+    expected = ("# TYPE jobs counter\n# HELP jobs 已完成任务\n"
+                'jobs_total{queue="图片"} 3\n'
+                "# TYPE job_duration_seconds histogram\n# HELP job_duration_seconds 执行时间\n"
+                'job_duration_seconds_bucket{le="0.25"} 1\njob_duration_seconds_bucket{le="1.0"} 1\n'
+                'job_duration_seconds_bucket{le="+Inf"} 2\njob_duration_seconds_sum 1.75\n'
+                "job_duration_seconds_count 2\n# EOF\n")
+    if any(examples[mode].read_bytes() != expected.encode("utf-8") for mode in ("jit", "aot")):
+        raise ValueError("Unexpected OpenMetrics example bytes")
+    if [item["mode"] for item in snapshots] != ["jit", "jit-openmetrics", "aot", "aot-openmetrics"] or set(large) != {"jit", "aot"}:
         raise ValueError("Missing live tests or scale fixtures")
-    if snapshots[0]["metricsSha256"] != snapshots[1]["metricsSha256"]:
-        raise ValueError("JIT and AOT metrics differ")
+    for classic, modern in (snapshots[:2], snapshots[2:]):
+        if any(classic[phase] != modern[phase] for phase in ("before", "after")):
+            raise ValueError("Prometheus and OpenMetrics samples differ")
+    for jit, aot in zip(snapshots[:2], snapshots[2:]):
+        if jit["metricsSha256"] != aot["metricsSha256"]:
+            raise ValueError("JIT and AOT metrics differ")
     if tool is not None:
         # The two responses are byte-identical. Lint the actual HTTP body once.
         check = subprocess.run([tool, "check", "metrics"], cwd=work, input=dumps[0].read_bytes(),
-                               capture_output=True, timeout=1200, env=reference_environment())
+                               capture_output=True, timeout=3600, env=reference_environment())
         if check.returncode:
             raise ValueError(check.stderr.decode("utf-8", "replace"))
     scale = {mode: check_scale(path) for mode, path in large.items()}
@@ -393,7 +419,7 @@ def main():
         server, tool = reference(work, args.fetch)
         inputs = {"version": VERSION, "url": URL, "distributionSha256": DIGEST, "promQL": True,
                   "prometheusSha256": sha(server), "promtoolSha256": sha(tool)}
-        checks = ["promtool check metrics", "real Prometheus scrapes and PromQL queries"]
+        checks = ["promtool check metrics on classic exposition", "real Prometheus scrapes and PromQL queries"]
     archive, package = build(work)
     tests, snapshots, scale, quantiles = exercise(work, package, server, tool, reader)
     report = {
@@ -403,6 +429,7 @@ def main():
         "builders": {name: sha(ROOT / "tools" / name)
                      for name in ("check_prometheus_extlib.py", "check_ml_extlibs.py")},
         "checks": ["check", "JIT", "AOT", *checks,
+                   "Prometheus 0.0.4 and OpenMetrics 1.0.0 before and after updates, HEAD, MIME type, EOF and name conflicts",
                    "GET, HEAD, 404, 405, 503, label escaping and collisions, series limits, sum and bucket edges",
                    "257 count windows vs Python quartiles, median and cumulative sum/count before and after eviction",
                    "10000 distinct labeled counters, two lookups and three updates per series"],

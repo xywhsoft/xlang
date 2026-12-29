@@ -61,9 +61,11 @@ export class Family
 
     func writeTo(Buffer out)
         if self.rows.length == 0 then return end
-        string name = self.spec.name
+        string name = self.spec.familyName
+        string kind = "# TYPE " + name + " " + self.spec.kind + "\n"
+        if self.spec.openMetrics then out.append(kind) end
         if self.spec.help != "" then out.append("# HELP " + name + " " + self.spec.help + "\n") end
-        out.append("# TYPE " + name + " " + self.spec.kind + "\n")
+        if not self.spec.openMetrics then out.append(kind) end
         for key, series in self.rows
             series.writeTo(out, key)
         end
@@ -72,11 +74,18 @@ end
 
 export class Registry
     private Capacity capacity
+    private bool openMetrics
     private dict<Family> families = {}
     private dict<Definition> reserved = {}
 
-    create(int maxSeries=10000)
+    create(int maxSeries=10000, bool openMetrics=false)
         self.capacity = Capacity(maxSeries)
+        self.openMetrics = openMetrics
+    end
+
+    func mimeType() as string
+        if self.openMetrics then return "application/openmetrics-text; version=1.0.0; charset=utf-8" end
+        return contentType()
     end
 
     func seriesCount() as int
@@ -97,20 +106,20 @@ export class Registry
     end
 
     func counter(string name, string help, array<string> labels=[]) as Family
-        return self.register(Definition(name, help, "counter", labels, []))
+        return self.register(Definition(name, help, "counter", labels, [], openMetrics=self.openMetrics))
     end
 
     func gauge(string name, string help, array<string> labels=[]) as Family
-        return self.register(Definition(name, help, "gauge", labels, []))
+        return self.register(Definition(name, help, "gauge", labels, [], openMetrics=self.openMetrics))
     end
 
     func histogram(string name, string help, array<float> bounds, array<string> labels=[]) as Family
-        return self.register(Definition(name, help, "histogram", labels, bounds))
+        return self.register(Definition(name, help, "histogram", labels, bounds, openMetrics=self.openMetrics))
     end
 
     // Quantiles cover the last window observations. Sum and count remain cumulative.
     func summary(string name, string help, array<string> labels=[], array<float> quantiles=[], int window=1024) as Family
-        return self.register(Definition(name, help, "summary", labels, quantiles, window))
+        return self.register(Definition(name, help, "summary", labels, quantiles, window, self.openMetrics))
     end
 
     func unregister(string name) as bool
@@ -130,6 +139,7 @@ export class Registry
         for name, family in self.families
             family.writeTo(out)
         end
+        if self.openMetrics then out.append("# EOF\n") end
         return out.text()
     end
 end

@@ -1,0 +1,55 @@
+import prometheus
+
+auto registry = prometheus.Registry(openMetrics=true)
+assert registry.render() == "# EOF\n"
+auto tasks = registry.counter("tasks", "卡片 \"A\"\n\\", ["state"])
+tasks.labels(["ok"]).inc(4.0)
+string expected = "# TYPE tasks counter\n# HELP tasks 卡片 \\\"A\\\"\\n\\\\\ntasks_total{state=\"ok\"} 4\n# EOF\n"
+assert registry.render() == expected
+for name in ["tasks", "tasks_total", "tasks_created"]
+    try
+        registry.gauge(name, "")
+        assert false, "reserved counter name"
+    catch ValueError problem
+    end
+end
+assert registry.seriesCount() == 1 and registry.unregister("tasks")
+registry.counter("tasks_total", "").inc()
+assert registry.render() == "# TYPE tasks counter\ntasks_total 1\n# EOF\n"
+assert registry.unregister("tasks_total")
+registry.gauge("tasks_created", "").set(-3.5)
+try
+    registry.counter("tasks", "")
+    assert false, "derived name already taken"
+catch ValueError problem
+end
+try
+    registry.counter("_total", "")
+    assert false, "empty metric family"
+catch ValueError problem
+end
+try
+    registry.histogram("a", "", [-1.0])
+    assert false, "negative bound with sum"
+catch ValueError problem
+end
+auto hist = registry.histogram("a", "", [0.0, 1.0])
+auto recent = registry.summary("b", "", quantiles=[0.0, 0.5, 1.0])
+for family in [hist, recent]
+    try
+        family.observe(-1.0)
+        assert false, "negative observation with sum"
+    catch ValueError problem
+    end
+    assert family.labels([]).count() == 0
+    family.observe(1.0)
+end
+string data = registry.render()
+assert data.contains("tasks_created -3.5\n")
+assert data.contains("a_bucket{le=\"1.0\"} 1\n")
+assert data.contains("b{quantile=\"0.0\"} 1\n")
+assert data.endsWith("# EOF\n")
+auto classic = prometheus.Registry()
+classic.counter("tasks", "").inc()
+assert classic.render() == "# TYPE tasks counter\ntasks 1\n"
+assert classic.mimeType() == prometheus.contentType()

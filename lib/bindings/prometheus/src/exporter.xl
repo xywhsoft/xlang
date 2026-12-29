@@ -55,10 +55,10 @@ export class Exporter
 
     private func reply(TcpStream stream, int code, string reason, string body, bool head) as int
         string fields = "Connection: close\r\nContent-Length: " + string(string.byteLen(body)) + "\r\n"
-        if code == 200 then fields = fields + "Content-Type: " + contentType() + "\r\n" end
+        if code == 200 then fields = fields + "Content-Type: " + self.registry.mimeType() + "\r\n" end
         if code == 405 then fields = fields + "Allow: GET, HEAD\r\n" end
         auto wire = Buffer(Http1.responseHead(code, reason, HttpHeaders.parse(fields)))
-        if not head then wire.append(body) end
+        if not head and not wire.append(body) then throw IOError "Cannot encode metrics" end
         if stream.send(wire) != NetStatus.ok then throw IOError "Cannot send metrics" end
         if stream.wait(TcpWait.drain, self.timeout) != NetStatus.ok then throw IOError "Cannot flush metrics" end
         return code

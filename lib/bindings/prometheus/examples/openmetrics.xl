@@ -1,0 +1,18 @@
+import prometheus
+
+// 可选参数为快照路径，直接保存 UTF-8 字节和完整的结束行。
+func main(...) as int
+    auto registry = prometheus.Registry(openMetrics=true)
+    auto jobs = registry.counter("jobs_total", "已完成任务", ["queue"])
+    jobs.labels(["图片"]).inc(3.0)
+    auto seconds = registry.histogram("job_duration_seconds", "执行时间", [0.25, 1.0])
+    seconds.observe(0.25)
+    seconds.observe(1.5)
+    assert registry.mimeType() == "application/openmetrics-text; version=1.0.0; charset=utf-8"
+    if arg.length > 1
+        if not file.writeBytesAtomic(string(arg[1]), string.bytes(registry.render())) then throw IOError "Cannot write metrics" end
+    else
+        print(registry.render())
+    end
+    return 0
+end

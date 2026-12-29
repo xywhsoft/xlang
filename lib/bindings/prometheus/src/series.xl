@@ -1,6 +1,9 @@
 // Specification and label order are snapshots, never aliases of the caller's arrays.
 class Definition
     string name
+    string familyName
+    string sampleName
+    bool openMetrics
     string help
     string kind
     array<string> labels = []
@@ -10,10 +13,21 @@ class Definition
     int cost = 1
     int window = 0
 
-    create(string name, string help, string kind, array<string> labels, array<float> bounds, int window=1024)
+    create(string name, string help, string kind, array<string> labels, array<float> bounds, int window=1024, bool openMetrics=false)
         checkName(name, true)
         self.name = name
-        self.help = escapeText(help, false)
+        self.familyName = name
+        self.sampleName = name
+        self.openMetrics = openMetrics
+        if openMetrics and kind == "counter"
+            if name.endsWith("_total")
+                self.familyName = string.slice(name, 0, name.length - 6)
+                checkName(self.familyName, true)
+            else
+                self.sampleName = name + "_total"
+            end
+        end
+        self.help = escapeText(help, openMetrics)
         self.kind = kind
         dict<int> seen = {}
         for key in labels
@@ -29,8 +43,9 @@ class Definition
                 if not math.isFinite(bound) or (i > 0 and bound <= bounds[i - 1]) then
                     throw ValueError "Histogram bounds must be finite and strictly increasing"
                 end
+                if openMetrics and bound < 0.0 then throw ValueError "OpenMetrics histogram with sum requires nonnegative bounds" end
                 self.bounds.push(bound)
-                self.tokens.push(number(bound))
+                self.tokens.push(labelNumber(bound, openMetrics))
             end
             self.tokens.push("+Inf")
             self.cost = self.tokens.length + 2
@@ -41,7 +56,7 @@ class Definition
                     throw ValueError "Summary quantiles must be strictly increasing probabilities"
                 end
                 self.bounds.push(probability)
-                self.tokens.push(number(probability))
+                self.tokens.push(labelNumber(probability, openMetrics))
             end
             if self.bounds.length > 0 then self.window = window end
             self.cost = self.bounds.length + 2
@@ -50,6 +65,11 @@ class Definition
 
     func names() as array<string>
         array<string> names = [self.name]
+        if self.openMetrics
+            if self.familyName != self.name then names.push(self.familyName) end
+            if self.sampleName != self.name then names.push(self.sampleName) end
+            if self.kind != "gauge" then names.push(self.familyName + "_created") end
+        end
         if self.kind == "histogram" then names.push(self.name + "_bucket") end
         if self.kind == "histogram" or self.kind == "summary"
             names.push(self.name + "_sum")
@@ -194,6 +214,7 @@ export class Series
     func observe(float value)
         if self.spec.kind != "histogram" and self.spec.kind != "summary" then throw ValueError "Expected histogram or summary" end
         if self.samples == 9223372036854775807 then throw ValueError "Observation count overflow" end
+        if self.spec.openMetrics and value < 0.0 then throw ValueError "OpenMetrics observations with sum must be nonnegative" end
         self.add(value)
         self.samples = self.samples + 1
         if self.spec.kind == "summary"
@@ -222,7 +243,7 @@ export class Series
     end
 
     func writeTo(Buffer out, string labels)
-        string name = self.spec.name
+        string name = self.spec.sampleName
         if self.spec.kind == "counter" or self.spec.kind == "gauge"
             out.append(decorated(name, labels) + " " + number(self.value()) + "\n")
             return

@@ -2,8 +2,13 @@ import prometheus
 
 func main(...) as int
     if arg.length != 2 then throw ValueError "Expected an exchange directory" end
-    string root = string(arg[1]) + "/"
-    auto registry = prometheus.Registry()
+    serve(string(arg[1]) + "/", false)
+    serve(string(arg[1]) + "/openmetrics/", true)
+    return 0
+end
+
+func serve(string root, bool modern)
+    auto registry = prometheus.Registry(openMetrics=modern)
     auto requests = registry.counter("xl_jobs_total", "Completed jobs.", ["queue", "result"])
     auto accepted = requests.labels(["茶\"\\\n台", "ok"])
     accepted.inc(5.0)
@@ -51,5 +56,4 @@ func main(...) as int
         limited.close()
         server.close()
     end
-    return 0
 end
