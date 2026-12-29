@@ -27,6 +27,7 @@ label{display:block;margin-top:14px}input,select{width:100%;margin:5px 0}#remove
 </style></head>
 <body><header><section><b class="logo">同页</b><span id="connection" role="status">连接中</span></section></header>
 <main><div class="line"><h1>项目看板</h1><button id="create" class="primary" disabled>＋ 新建卡片</button></div>
+<label>筛选卡片<input id="filter" type="search" maxlength="80" placeholder="标题或负责人，仅影响当前窗口"></label>
 <div class="bar"><small id="progress">正在同步</small><div class="track"><i id="fill"></i></div><small id="revision"></small></div>
 <label>领取人<input id="claimant" maxlength="16" placeholder="填写姓名，再点领取或转交" autocomplete="off"></label>
 <p id="message" role="alert"></p><div id="board"></div>
@@ -56,9 +57,14 @@ function edit(item){
  $('heading').textContent=item?'编辑卡片 #'+item.id:'新建卡片'
  $('remove').hidden=!item;$('error').textContent='';modal.showModal();$('title').focus()
 }
+let latest=null
+$('filter').oninput=()=>{if(latest)render(latest)}
 function render(data){
- const rows=data.cards,n=rows.filter(c=>c.lane==='done').length
- $('progress').textContent='已完成 '+n+' / '+rows.length
+ latest=data
+ const term=$('filter').value.trim().toLowerCase()
+ const rows=data.cards.filter(c=>[c.title,c.owner].some(v=>v.toLowerCase().includes(term)))
+ const n=rows.filter(c=>c.lane==='done').length
+ $('progress').textContent=(term?'匹配 '+rows.length+' · ':'')+'已完成 '+n+' / '+rows.length
  $('fill').style.width=(rows.length?100*n/rows.length:0)+'%'
  $('revision').textContent='版本 '+data.revision
  $('board').replaceChildren()
@@ -66,7 +72,7 @@ function render(data){
    const lane=add($('board'),'section','','lane');lane.id=key
    const cards=rows.filter(c=>c.lane===key)
    add(add(lane,'h2',labels[i]),'span',cards.length)
-   if(!cards.length)add(lane,'div',['新建卡片，安排下一件事','开始一张卡片后会出现在这里','完成的任务会出现在这里'][i],'empty')
+   if(!cards.length)add(lane,'div',term?'没有匹配卡片':['新建卡片，安排下一件事','开始一张卡片后会出现在这里','完成的任务会出现在这里'][i],'empty')
    for(const row of cards){
      const article=add(lane,'article','')
      const line=add(article,'div','','line')

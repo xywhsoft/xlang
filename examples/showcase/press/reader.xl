@@ -34,7 +34,7 @@ footer{border-top:1px solid #ddd8cb;margin-top:36px;padding-top:20px;display:fle
 <header><strong><svg width="34" height="27" viewBox="0 0 34 27" aria-hidden="true"><path d="M1 13L17 2L14 13L31 8L24 23H8Z" fill="#c58635"/><path d="M1 13L31 8L15 17Z" fill="#285369"/></svg> 纸舟</strong>
 <button id="print">打印全册</button></header>
 <input id="search" type="search" aria-label="全文搜索" placeholder="搜索全册内容">
-<div id="marks"><button id="save" aria-pressed="false">收藏本章</button> <button id="only" aria-pressed="false">只看书签</button></div>
+<div id="marks"><button id="save" aria-pressed="false">收藏本章</button> <button id="only" aria-pressed="false">只看书签</button> <button id="read" aria-pressed="false">标为已读</button> <button id="unread" aria-pressed="false">只看未读</button></div>
 <small id="notice" role="status"></small><div id="count" aria-live="polite"></div><nav id="toc" aria-label="目录"></nav>
 </aside><main id="reader"><div id="position"></div>
 `)
@@ -63,6 +63,20 @@ $('save').onclick=()=>{
  contents()
 }
 $('only').onclick=()=>{only=!only;contents()}
+let unread=false
+const finished=new Set(),readKey='press.read.'+document.querySelector('footer').dataset.book
+try{
+ const stored=JSON.parse(localStorage.getItem(readKey)||'[]')
+ if(Array.isArray(stored))for(const {el} of chapters)if(stored.includes(el.id))finished.add(el.id)
+}catch(e){$('notice').textContent='未能读取本机进度'}
+$('read').onclick=()=>{
+ const id=chapters[current].el.id
+ if(finished.has(id))finished.delete(id);else finished.add(id)
+ try{localStorage.setItem(readKey,JSON.stringify([...finished]));$('notice').textContent=''}
+ catch(e){$('notice').textContent='当前环境仅在本页保留阅读进度'}
+ contents()
+}
+$('unread').onclick=()=>{unread=!unread;contents()}
 function contents(){
  const query=$('search').value.trim(), needle=query.toLowerCase(), nav=$('toc')
  const saved=marks.has(chapters[current].el.id)
@@ -70,11 +84,16 @@ function contents(){
  $('save').setAttribute('aria-pressed',String(saved))
  $('only').textContent=(only?'查看全部':'只看书签')+' · '+marks.size
  $('only').setAttribute('aria-pressed',String(only))
+ const done=finished.has(chapters[current].el.id)
+ $('read').textContent=done?'标为未读':'标为已读'
+ $('read').setAttribute('aria-pressed',String(done))
+ $('unread').textContent=(unread?'含已读':'只看未读')+' · '+(chapters.length-finished.size)
+ $('unread').setAttribute('aria-pressed',String(unread))
  let before=-1,after=-1
  nav.replaceChildren()
  chapters.forEach(({el,title,text},i)=>{
    const at=needle?text.toLowerCase().indexOf(needle):0
-   if(at<0||(only&&!marks.has(el.id)))return
+   if(at<0||(only&&!marks.has(el.id))||(unread&&finished.has(el.id)))return
    if(i<current)before=i
    if(i>current&&after===-1)after=i
    const a=document.createElement('a')
@@ -89,10 +108,10 @@ function contents(){
    }
    nav.append(a)
  })
- const filtered=needle||only
+ const filtered=needle||only||unread
  adjacent('previous',before,filtered?'← 上一结果　':'← 上一章　')
  adjacent('next',after,filtered?'下一结果　→　':'下一章　→　')
- $('count').textContent=only&&!marks.size?'还没有书签':needle?(nav.childElementCount?'匹配 '+nav.childElementCount+' 章':'没有匹配的章节'):(only?'已收藏':'目录')+'　/　'+nav.childElementCount+' 章'
+ $('count').textContent=unread?'匹配未读 '+nav.childElementCount+' 章 · 已读 '+finished.size+'/'+chapters.length:only&&!marks.size?'还没有书签':needle?(nav.childElementCount?'匹配 '+nav.childElementCount+' 章':'没有匹配的章节'):(only?'已收藏':'目录')+'　/　'+nav.childElementCount+' 章'
 }
 function adjacent(id,index,prefix){
  const a=$(id), entry=chapters[index]

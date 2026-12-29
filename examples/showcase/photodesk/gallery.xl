@@ -31,7 +31,7 @@ details{padding-top:18px;border-top:1px solid #d4d4cd}#tips{font-size:14px;color
 <input type="search" aria-label="按文件名搜索" id="query" placeholder="按文件名搜索">
 <button id="select">勾选当前</button><button id="deselect">取消当前</button><button id="invert">反选当前</button>
 <button id="undo" disabled>撤销选择</button><button id="reset">每组保留一份</button><button id="pick">下载选择清单</button></nav>
-<main><div id="visible"></div><section id="tiles"></section><p id="tips">选片不会修改原图。下载清单后用 collect 命令复制勾选的原图。相似候选需人工比较。</p>
+<main><p id="estimate" role="status"></p><div id="visible"></div><section id="tiles"></section><p id="tips">选片不会修改原图。下载清单后用 collect 命令复制勾选的原图。相似候选需人工比较。</p>
 <details><summary id="skipped"></summary><ul id="issues"></ul></details></main>
 <dialog><h2 id="reason"></h2><div id="pair"></div><button id="close">关闭对照</button></dialog>
 <script id="catalog" type="application/json">` + payload + `</script>
@@ -93,7 +93,20 @@ for(const id of ['select','deselect','invert'])$(id).onclick=()=>{
  }
  refresh()
 }
-function counter(){$('pick').textContent='下载选择清单 · '+picked.size;$('pick').disabled=!picked.size}
+function counter(){
+ $('pick').textContent='下载选择清单 · '+picked.size
+ $('pick').disabled=!picked.size
+ const groups=new Set()
+ let bytes=0,extra=0
+ for(const i of picked){
+   const p=photos[i],key=p.duplicate>=0?p.duplicate:i
+   bytes+=p.size
+   if(groups.has(key))extra+=p.size
+   groups.add(key)
+ }
+ const size=n=>n.toLocaleString('zh-CN')+' 字节'
+ $('estimate').textContent='已选原图 '+size(bytes)+' · 完全重复 '+(picked.size-groups.size)+' 张，占 '+size(extra)
+}
 function reset(){picked.clear();photos.forEach((p,i)=>{if(p.duplicate<0)picked.add(i)});refresh()}
 $('summary').textContent=photos.length+' 张图像　/　'+data.copies+' 份副本　/　'+data.similar+' 张相似候选'
 $('skipped').textContent='跳过 '+data.skipped.length+' 个文件'
