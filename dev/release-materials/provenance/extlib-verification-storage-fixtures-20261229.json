@@ -1,0 +1,122 @@
+{
+  "schema": "xlang-extlib-verification-storage-v1",
+  "date": "2026-12-29",
+  "published": false,
+  "releaseModified": false,
+  "ledgerRoot": "E:/xlang-ext15-20261221/verification-records-20261229",
+  "builds": [
+    {
+      "before": "E:/xlang-ext15-20261221/tmp/xlang-imgui-test-ho5de9m4",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/xlang-imgui-test-ho5de9m4",
+      "ledger": "xlang-imgui-test-ho5de9m4.json",
+      "ledgerSha256": "87aa57118b6621a55373625b0a59e98a1e553a3926dd06a21c9f06cf9ac0f17d",
+      "removedFiles": 31,
+      "binaryBytes": 33807872,
+      "stagingCopies": 2,
+      "copyBytes": 2276261
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/tmp/xlang-imgui-test-krath3qb",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/xlang-imgui-test-krath3qb",
+      "ledger": "xlang-imgui-test-krath3qb.json",
+      "ledgerSha256": "f1b23573ab2fb1ae719106fe160d51295a090b04c1b6446cc75557f24a113e8c",
+      "removedFiles": 69,
+      "binaryBytes": 76148224,
+      "stagingCopies": 1,
+      "copyBytes": 1900738
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/tmp/xlang-mongodb-test-1r0vaxmc",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/xlang-mongodb-test-1r0vaxmc",
+      "ledger": "xlang-mongodb-test-1r0vaxmc.json",
+      "ledgerSha256": "1106995cc6ad2be15b1d764fd034b439bf935aedbb9dcc6e5eec4ff31a35215f",
+      "removedFiles": 49,
+      "binaryBytes": 58604032,
+      "stagingCopies": 3,
+      "copyBytes": 2653166
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/tmp/xlang-mongodb-test-8cvxbm1k",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/xlang-mongodb-test-8cvxbm1k",
+      "ledger": "xlang-mongodb-test-8cvxbm1k.json",
+      "ledgerSha256": "5be21089b3bbbfa6c6e022af58cca423c76f084728958a3acd7f77492c5a6868",
+      "removedFiles": 7,
+      "binaryBytes": 7826432,
+      "stagingCopies": 3,
+      "copyBytes": 2612179
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/tmp/xlang-mongodb-test-gprgv780",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/xlang-mongodb-test-gprgv780",
+      "ledger": "xlang-mongodb-test-gprgv780.json",
+      "ledgerSha256": "2cc570b38006bffe02c5c9c82b33abcc5be4b7ea7b0c010ab3061971d3c19cc3",
+      "removedFiles": 25,
+      "binaryBytes": 29903360,
+      "stagingCopies": 3,
+      "copyBytes": 2634487
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/tmp/xlang-offline-0bw_wxd3",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/xlang-offline-0bw_wxd3",
+      "ledger": "xlang-offline-0bw_wxd3.json",
+      "ledgerSha256": "e01f5a15d3aa99a5d4b69097d37290af7cc86df264519639a0b1cbfb4718a7db",
+      "removedFiles": 1,
+      "binaryBytes": 1400320,
+      "stagingCopies": 17,
+      "copyBytes": 10478795
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/tmp/xlang-offline-0nbdh6ak",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/xlang-offline-0nbdh6ak",
+      "ledger": "xlang-offline-0nbdh6ak.json",
+      "ledgerSha256": "4554e3bf201e77763ab74c38064460b8cc58cdb2a281df2193f85fa6434a2038",
+      "removedFiles": 0,
+      "binaryBytes": 0,
+      "stagingCopies": 1,
+      "copyBytes": 922172
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/tmp/xlang-offline-e0zl0nv5",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/xlang-offline-e0zl0nv5",
+      "ledger": "xlang-offline-e0zl0nv5.json",
+      "ledgerSha256": "a8099ce405ae5b9637f9d3bbeff1a4715a1cbb8adafd6177ee072371da17b57b",
+      "removedFiles": 0,
+      "binaryBytes": 0,
+      "stagingCopies": 17,
+      "copyBytes": 10479395
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/tmp/xlang-offline-tlh72_e3",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/xlang-offline-tlh72_e3",
+      "ledger": "xlang-offline-tlh72_e3.json",
+      "ledgerSha256": "5623cf045d6b5a46f3aaca9b80ad1638e25d2f790a1558e1a46a00858b97557c",
+      "removedFiles": 0,
+      "binaryBytes": 0,
+      "stagingCopies": 9,
+      "copyBytes": 17170947
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/tmp/xlang-sciter-test-fx7udn3o",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/xlang-sciter-test-fx7udn3o",
+      "ledger": "xlang-sciter-test-fx7udn3o.json",
+      "ledgerSha256": "99c9158504e94d2f5773eb59ad921f5c29ef0a1c6a25c3b301b03ded25db1a0b",
+      "removedFiles": 8,
+      "binaryBytes": 8897536,
+      "stagingCopies": 3,
+      "copyBytes": 28994851
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/tmp/xlang-yaml-test-xhh_za9_",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/xlang-yaml-test-xhh_za9_",
+      "ledger": "xlang-yaml-test-xhh_za9_.json",
+      "ledgerSha256": "08016b3c26312251300023b24adb2f2848916ca1ec9a3f0431d54ca7c39c2dcc",
+      "removedFiles": 104,
+      "binaryBytes": 159610880,
+      "stagingCopies": 1,
+      "copyBytes": 927664
+    }
+  ],
+  "verification": [
+    "Matched each temporary executable with an existing test or example path and checked the expected DLL name in its binary. Compared dependency, font and engine copies with retained originals by SHA-256. Preserved every small input and output file. This storage audit does not change the result of any previous run."
+  ]
+}
