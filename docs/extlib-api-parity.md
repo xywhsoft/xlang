@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 ImGui 拖动数值与区间
+
+[ImGui 2.37.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-drag-components-20261228.json)覆盖 153 个主程序，含 42 个范例。静态检查、JIT 和独立 AOT 均通过。[纸箱称重](../lib/bindings/imgui/examples/weight_window.xl)拖动区间下限到 480 克，按 480 至 530 克复核 5 箱，3 箱合格。
+
+十种原生数值宽度和数组均以多帧输入验证。双端拖动检查端点联动和桌面像素。两个优化级别各交替执行 64 轮输入和拖动分配故障测试。生成接口的声明与导出数量未变。Linux 运行仍待验证。
+
+[第 164 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-164.json)完成两轮静态检查，共 492 个范例。15 个库的 303 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,444 项，含 484 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 163 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 Sciter 无窗口纹理
 
 [Sciter 2.45.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bitmap-textures-20261228.json)覆盖 133 个主程序，含 45 个范例。静态检查、JIT 和独立 AOT 均通过。[冷库警示带](../lib/bindings/sciter/examples/cold_display.xl)在高温时只读取 41 × 5 个警示像素。标准版引擎用同一台 WARP 设备反复创建视图，纠正上下翻转后，区域和整帧均与内存位图逐字节相同。
