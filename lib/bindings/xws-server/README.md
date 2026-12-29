@@ -14,6 +14,7 @@
 6. [按房间注册路由](examples/route_by_room.xl) 通过 `HttpServerRouter` 为多个房间注册一条 WebSocket 路由。运行 `./xl run extlibs/xws-server/examples/route_by_room.xl`，预期输出 `403 101 ready`。授权回调用 `params.matches("room", "public")` 直接检查房间名，无需复制路由参数。第一个请求被拒绝，第二个完成握手并收到问候消息。
 7. [拒绝旧版本握手](examples/version_required.xl) 在握手错误回调中用 `Server.reject` 回复，客户端从 HTTP 426 中读出当前支持的协议与版本。运行 `./xl run extlibs/xws-server/examples/version_required.xl`，预期输出 `426 websocket 13`。
 8. [判断选中的子协议](examples/check_subprotocol.xl) 用内存中的请求演示协商结果。运行 `./xl run extlibs/xws-server/examples/check_subprotocol.xl`，依次输出 `chat.v1 false` 和 `chat.v2 true`。
+9. [在 TLS 连接上升级到 WebSocket](examples/upgrade_over_tls.xl) 先协商 HTTP/1.1，再选择应用子协议并检查首帧。运行 `./xl run extlibs/xws-server/examples/upgrade_over_tls.xl`，预期输出 `101 alerts.v1 online`。配套的 [TLS 课程身份](../xhttp-server/examples/tls_lesson_identity.xl) 仅供本机回环练习。
 
 ## 固定路由
 

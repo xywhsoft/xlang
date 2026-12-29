@@ -24,6 +24,7 @@ EXAMPLES = {
     "check_subprotocol": "chat.v1 false\nchat.v2 true",
     "version_required": "426 websocket 13",
     "configure_server": "1 true", "upgrade_over_loopback": "101 ready",
+    "upgrade_over_tls": "101 alerts.v1 online",
     "add_upgrade_headers": "101 demo-42", "select_deflate_window": "13 12",
     "await_upgrade": "101 ready", "route_by_room": "403 101 ready",
 }

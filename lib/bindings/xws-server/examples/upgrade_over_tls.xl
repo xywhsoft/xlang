@@ -1,0 +1,69 @@
+// 本机 WSS 升级。课程证书和身份仅供回环示例使用。
+import "xhttp-server" as http
+import "xws-server" as websocket
+import "xws" as ws
+import "./loopback_wire.xl" as wire
+from "../../xhttp-server/examples/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func greet(TlsStream peer)
+    // TLS 握手完成后再发 HTTP Upgrade。应用子协议和 TLS 协商的协议分别核对。
+    assert peer.waitOpen(5000)
+    auto pending = WsUpgrade.client("localhost", WsClientOptions("alerts.v1"))
+    auto request = Http1.requestHead("GET", "/alerts", pending.headers())
+    assert peer.send(request, -1, 5000) == request.length
+    auto response = wire.responseHead(peer)
+    assert response.statusCode == 101
+    auto started = pending.checkResponse(response)
+    assert started.ready and started.protocol == "alerts.v1"
+    // 101 后面紧跟一条未掩码的服务器文本帧。
+    assert wire.take(peer, 8) == b"\x81\x06online"
+    println(response.statusCode, started.protocol, "online")
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto config = websocket.Server.defaults()
+        auto role = lessonServerContext().withProtocols([b"http/1.1"], true)
+        auto service = http.HttpServer.startTls(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(), role,
+            func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
+                auto secure = connection.tls()
+                if secure == null then throw RuntimeError "expected TLS" end
+                assert (secure.protocol() ?? b"") == b"http/1.1"
+                assert request.target() == b"/alerts"
+                assert websocket.Server.upgrade(connection, config, "alerts.v1",
+                    func(http.HttpConnection source, websocket.UpgradeCompletion result)
+                        assert result.result == ws.XNET_RESULT_OK and result.error == null
+                        auto channel = result.connection
+                        if channel == null then throw RuntimeError "missing WSS connection" end
+                        assert channel.hasTls and not channel.hasTcp
+                        assert channel.text("online") == ws.XNET_RESULT_OK
+                    end) == ws.XNET_RESULT_OK
+            end)
+        try
+            // 连接地址是回环 IP，证书校验使用证书中的主机名 localhost。
+            auto client = lessonClientContext().withProtocols([b"http/1.1"])
+            auto peer = TlsStream(engine, NetAddress.loopback(4, int(service.localPort())), client, "localhost")
+            try
+                greet(peer)
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == ws.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

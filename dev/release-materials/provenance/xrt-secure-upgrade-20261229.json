@@ -1,0 +1,90 @@
+{
+  "scope": "Windows x64. Actual TLS loopback with the existing course identity. Static and JIT on 901 R2 and instrumented dynamic JIT on 900. Internal calls count. No combined rerun, Linux or final deployment claimed.",
+  "program": {
+    "path": "lib/bindings/xws-server/examples/upgrade_over_tls.xl",
+    "packages": [
+      "xws-server",
+      "xws",
+      "xhttp-server",
+      "xhttp"
+    ],
+    "text": "101 alerts.v1 online",
+    "helpers": [
+      "xws-server/examples/loopback_wire.xl",
+      "xhttp-server/examples/tls_lesson_identity.xl"
+    ]
+  },
+  "results": {
+    "sourceSha256": "0a2e31c46ed6a835ab358dd8169072369dd1be4f35443377340dd2f090d895f9",
+    "packages": [
+      "xhttp",
+      "xhttp-server",
+      "xws",
+      "xws-server"
+    ],
+    "archives": {
+      "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xws-server": "60bc0d4c0ad6f6d0991565c13e901dd25f64b9e6f0099a362b15716687fbb2e3",
+      "xws": "acd74869c0f857ecde9e09727a7ad1f630a6e5374bfc84e5e81a76dee47ffa58"
+    },
+    "binarySha256": "c82919922660a4bbe4f9151de4e2cb75724febf315036c603178faca600ce75f",
+    "inputsSha256": "448e72f5edf285e675dd5a9633f1e48614fa5f4b1121948778d6977e23048cb3",
+    "outputSha256": "c34a0b7c9b58db26b7e78a32fbff579df6607e10cee3438d5ccb92978c77557a",
+    "helpers": {
+      "xws-server/examples/loopback_wire.xl": "91ab5e416b742544f7147ded9217e1765da033db15f32cbf7f7fc633f7251acb",
+      "xhttp-server/examples/tls_lesson_identity.xl": "1aad1866e7aeac5246d36322ba7c7f23168fec543241ebe8c01109708656f4c4"
+    },
+    "additionalRuns": 10
+  },
+  "profile": "c9632a1cc66351a300974100fb859272f340963b3406a07b68b359c6f1c74b6b",
+  "observed": {
+    "xrtWsConnAttachTls": 1
+  },
+  "prior": "dev/release-materials/provenance/xrt-guided-compression-20261229.json",
+  "priorSha256": "41e7cdf9ad0933caf8c49320047463a0c981e2e75d73518ad3e6062f9fdff2b8",
+  "catalog": {
+    "cases": {
+      "xws-server": {
+        "source": "0a2e31c46ed6a835ab358dd8169072369dd1be4f35443377340dd2f090d895f9",
+        "binding": "8684f293bff8f7159d6b016e6d45e79c47179900f7d5fc8b8a665d872ff981cd",
+        "guide": "6b19f1d384833e40e283281e3a632f2732e679763838b07fd7a4ef94e2d707ce",
+        "readme": "35713ad87da13a47d23639f080176fdfeeec34a39fe1e4312895e3cdc628d7f0",
+        "dependencies": [
+          "xhttp-server/examples/tls_lesson_identity.xl",
+          "xws-server/examples/loopback_wire.xl"
+        ],
+        "counts": {
+          "programs": 9,
+          "support": 1
+        }
+      }
+    },
+    "files": 916,
+    "support": 12,
+    "examples": 904,
+    "tests": 38
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "secure934/catalog.py": "9ff950f6e5b1a45c5a0ff24456e7f1d73507c43326ab9e350762bd9de53535c9",
+    "secure934/lesson.py": "92916888222d309fec4f1723667e1f812bce7aa5ea5056e126a9f4c0eb17ea10",
+    "secure934/profiles.py": "fabd4a24d2503d872ed94e625cfa931daf02843e6c5b3104131c43e1690ebda6",
+    "secure934/try1/xws-server.json": "3592e3f9018eb8f7573743f084db031d7ecbc7f20cf125f12b6d51b37def91ce",
+    "secure934/measure1/xws-server.json": "ffebf2ef367472fee11851befabdd80a1a0d113fe360e4a9be956047aa45e152",
+    "secure934/proof1/checked.json": "5b1302d6a1afe16106c8890aba6607f145e411d715ef3e0ef8846f3c975f0ba4",
+    "secure934/proof1.log": "03b34b172e819dc039a1bb754c453c057c1452b259147351ff01aaadfc2d38b7",
+    "secure934/measure1.log": "54e3a15a0ed2e19c2746a8b6abf6b2076c81f22c68eea66f5e34bd4fee61852c",
+    "secure934/try1.log": "a6cde8338c3ef579066e7f947adaba3b48e71142e2cb9cc644a3afbd59bbf7b0",
+    "secure934/programs.json": "f7414beed82924d0119fca5c89465919f774a2e611731d41a05e25299b41ebd1",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "release895/archive3/inputs.json": "312c80e6717ec4b991afbbad8531555d7cd94fe7ddacf2c21005eb37230827c0"
+  },
+  "sourceSha256": {
+    "lib/bindings/xws-server/examples/upgrade_over_tls.xl": "0a2e31c46ed6a835ab358dd8169072369dd1be4f35443377340dd2f090d895f9",
+    "lib/bindings/xws-server/README.md": "ae5e0c3d57a1547b9de6d602df4cc7d49a538d94cf7bb5a82019e34c60f7659a",
+    "tools/check_xws_server.py": "cabdf4833c648f171685af6c6909552f4a62a1fd0b326c53aff202c5b54ec57d",
+    "dev/extlibs/portable.lock.json": "8258c666ab47471b8f9ef5bf86f68df294eed81440d58a6d60487b56c98909f9"
+  }
+}
