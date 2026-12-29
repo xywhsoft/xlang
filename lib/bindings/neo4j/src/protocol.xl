@@ -50,14 +50,31 @@ func transactionId(var response) as string
     return id
 end
 
-func confirmCommit(var response)
-    var bookmarks = response["bookmarks"]
-    if response["transaction"] != null or not (bookmarks is array) or bookmarks.length < 1
-        throw IOError "Missing Neo4j commit acknowledgement"
+// 书签由服务端生成，只核对类型并复制，保持原文和顺序。
+func encodedBookmarks(var bookmarks) as string
+    if bookmarks == null then return "" end
+    if not (bookmarks is array or bookmarks is array<string> or bookmarks is array<var>)
+        throw ValueError "Expected a Neo4j bookmark list"
     end
     for bookmark in bookmarks
-        if not (bookmark is string) or string(bookmark) == "" then throw IOError "Invalid Neo4j bookmark" end
+        if not (bookmark is string) or string(bookmark) == "" then throw ValueError "Invalid Neo4j bookmark" end
     end
+    if bookmarks.length == 0 then return "" end
+    return "\"bookmarks\":" + json.stringify(bookmarks)
+end
+
+func committedBookmarks(var response, bool explicitCommit) as array<string>
+    var bookmarks = response["bookmarks"]
+    if response["transaction"] != null then throw IOError "Unexpected open Neo4j transaction" end
+    array<string> copy = []
+    if not explicitCommit and bookmarks == null then return copy end
+    if not (bookmarks is array) then throw IOError "Invalid Neo4j bookmarks" end
+    if explicitCommit and bookmarks.length == 0 then throw IOError "Missing Neo4j commit acknowledgement" end
+    for bookmark in bookmarks
+        if not (bookmark is string) or string(bookmark) == "" then throw IOError "Invalid Neo4j bookmark" end
+        copy.push(string(bookmark))
+    end
+    return copy
 end
 
 // 保留 Query API 的 JSON 值，节点、关系和路径均可按返回结构访问。

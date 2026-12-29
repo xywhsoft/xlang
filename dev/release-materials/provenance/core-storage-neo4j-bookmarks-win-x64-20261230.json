@@ -1,0 +1,123 @@
+{
+  "name": "neo4j",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/handoff.xl": "937b5711f1bd65541aeb1670034ba11eb811b88e15fcec149e20a06ec05b6057",
+    "examples/station.xl": "fee0a1ad58273a996eaea11ce33819b2fa76a7dc2c2da4bb7e7ac4acb9edc9b2",
+    "README.md": "9197db3a41af6765baf044b2b13f8dba10abb6031ff75a0629c2075fc02bc154",
+    "src/client.xl": "c2c48d064115a43f6d94688c535dece80a415f541a4e1b8f3b0ac66c73985f0b",
+    "src/legacy.xl": "e670cd0e85ecf76aca08b03b1361e3f93b16519bb9ff58921183f1771e918ba4",
+    "src/protocol.xl": "2d7eee7dfdd9502eefc66494c2149133bf53b276661787ca35f1a3d3cbe68b4a",
+    "test/errors.xl": "64f8da848cdd01c4a88f0e7948fd9ae82a3932ef2f1c6ad5502e3cbf6b41ad24",
+    "test/responses.xl": "443507b6704e6fde655787e205464e081d503121a3a433927e0524c6fdb0c0bf",
+    "test/service.xl": "1a5d85a2142a501782af6f93738538b7f8d42cdd4698476c57899e608022ad87",
+    "xlang.package.json": "bfc407be828b19f0273014efacf5a81ad102a8b0a0647fa233a5b1a7bcdb8589"
+  },
+  "tests": [
+    {
+      "source": "extlib_neo4j.xl",
+      "sha256": "abc40ca5bfdfb32db64d73476e9114b6fcdf33bf910385c0f57f0a2ba443b580"
+    },
+    {
+      "source": "handoff.xl",
+      "sha256": "937b5711f1bd65541aeb1670034ba11eb811b88e15fcec149e20a06ec05b6057"
+    },
+    {
+      "source": "station.xl",
+      "sha256": "fee0a1ad58273a996eaea11ce33819b2fa76a7dc2c2da4bb7e7ac4acb9edc9b2"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "64f8da848cdd01c4a88f0e7948fd9ae82a3932ef2f1c6ad5502e3cbf6b41ad24"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "443507b6704e6fde655787e205464e081d503121a3a433927e0524c6fdb0c0bf"
+    },
+    {
+      "source": "service.xl",
+      "sha256": "1a5d85a2142a501782af6f93738538b7f8d42cdd4698476c57899e608022ad87"
+    },
+    {
+      "source": "01_read_host_and_port.xl",
+      "sha256": "594f5d55d090c3fe49eb199c471a0c98295624b78997f3034514fb1623ba8d56"
+    },
+    {
+      "source": "02_label_bolt_result_messages.xl",
+      "sha256": "c14662dbd6c4784b246a5856890798177c4d1e4383df552c43ee0f76f87d683a"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-neo4j-qz5jlyho/neo4j-win_x64-me10ox_i/neo4j-win_x64.zip",
+  "archiveSha256": "57a484bc1cd63207770b49294395e81e8e00544a127bfff6ce5d617f5b7166fa",
+  "reference": {
+    "version": "5.26.21",
+    "downloads": {
+      "https://dist.neo4j.org/neo4j-community-5.26.21-windows.zip": "122d68508a5f24762e76c9a40b14f54dc3d1f7fcb4892e8509cc66f172fbf9f6",
+      "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.11%2B10/OpenJDK21U-jre_x64_windows_hotspot_21.0.11_10.zip": "be26677aaa20b39a62edcaab4c8857a8b76673b0f45abc0b6143b142b62717e4"
+    },
+    "nodes": 4,
+    "routes": 2,
+    "confirmedHandoffs": [
+      [
+        "aot",
+        "签收"
+      ],
+      [
+        "jit",
+        "签收"
+      ]
+    ],
+    "uncommittedNodes": 0,
+    "scriptedRequestsPerMode": [
+      "first",
+      "second",
+      "bad-list",
+      "bad-item",
+      "bad-empty",
+      "begin-after",
+      "inside",
+      "rollback",
+      "errors",
+      "width",
+      "truncated",
+      "invalid",
+      "redirect",
+      "ok",
+      "begin",
+      "mismatch",
+      "rollback",
+      "first",
+      "begin",
+      "commit"
+    ]
+  },
+  "builders": {
+    "check_neo4j_extlib.py": "d312a94faca622d39334d26747e61cdd5506307cbf153f738cd8ec414a966bb2",
+    "check_minio_extlib.py": "1d163669aedeb918917ba71a2309a2ae39927fca5e94eaafaa5f523b82c46d24",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "authenticated Neo4j Community Query API v2 on loopback HTTP and HTTPS",
+    "parameters, exact 64-bit values, nodes, relationships, paths, nulls, counters and Python readback",
+    "explicit commit, rollback, close with uncommitted writes, query error and recovery",
+    "bookmark handoff across clients, two-bookmark requests, malformed results and snapshot isolation",
+    "malformed and truncated replies, HTTP 202 with errors, mismatched transaction and lost commit",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-neo4j-qz5jlyho/neo4j-win_x64-repeat-v4z0m9wy/neo4j-win_x64.zip",
+    "archiveSha256": "57a484bc1cd63207770b49294395e81e8e00544a127bfff6ce5d617f5b7166fa"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/57a484bc1cd63207770b49294395e81e8e00544a127bfff6ce5d617f5b7166fa.zip"
+}

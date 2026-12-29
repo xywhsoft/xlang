@@ -20,7 +20,7 @@ import urllib.request
 import zipfile
 
 from check_minio_extlib import identity as local_identity
-from check_ml_extlibs import PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity, sha, tree, verify
+from check_ml_extlibs import EXPECTED, PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity, sha, tree, verify
 
 
 BINDING = ROOT / "lib/bindings/neo4j"
@@ -141,8 +141,9 @@ def start_db(work, java, dist):
                 path.unlink(missing_ok=True)
 
 
-FAULTS = ["errors", "width", "truncated", "invalid", "redirect", "ok",
-          "begin", "mismatch", "rollback", "begin", "commit"]
+FAULTS = ["first", "second", "bad-list", "bad-item", "bad-empty", "begin-after", "inside", "rollback",
+          "errors", "width", "truncated", "invalid", "redirect", "ok",
+          "begin", "mismatch", "rollback", "first", "begin", "commit"]
 BASE = "/db/neo4j/query/v2"
 
 
@@ -163,19 +164,31 @@ class BadResponse(BaseHTTPRequestHandler):
         if self.path == BASE:
             name = body["statement"]
         elif self.path == BASE + "/tx":
-            name = "begin"
+            name = "begin-after" if "bookmarks" in body else "begin"
             result = {"transaction": {"id": "abcd"}}
         elif self.path == BASE + "/tx/abcd":
             name = body["statement"]
-            result["transaction"] = {"id": "other"}
+            result["transaction"] = {"id": "abcd" if name == "inside" else "other"}
+            result["bookmarks"] = ["FB:uncommitted"]
         elif self.path == BASE + "/tx/abcd/commit":
-            self.server.seen.append("commit")
+            self.server.seen.append("commit" if not body else "unexpected commit body")
             self.close_connection = True
             return
         else:
             self.send_error(404)
             return
         self.server.seen.append(name)
+        expected = {"second": ["FB:A+/=", "FB:B"], "begin-after": ["FB:C"]}
+        if ("bookmarks" in body) != (name in expected) or body.get("bookmarks") != expected.get(name):
+            self.send_error(400)
+            return
+        if name == "second" and body.get("parameters") != {"n": 17}:
+            self.send_error(400)
+            return
+        replies = {"first": ["FB:A+/=", "FB:B"], "second": ["FB:C"], "bad-list": "FB:A",
+                   "bad-item": ["FB:A", 9], "bad-empty": [""]}
+        if name in replies:
+            result["bookmarks"] = replies[name]
         if name == "errors":
             result["errors"] = [{"code": "Neo.ClientError.Statement.SyntaxError"}]
         if name == "width":
@@ -216,12 +229,15 @@ def exercise(work, package, fetch):
     dist = work / f"neo4j-community-{VERSION}"
     java = work / "jdk-21.0.11+10-jre/bin/java.exe"
     modes = []
+    EXPECTED["neo4j"]["examples/handoff.xl"] = "签收\n"
 
     def prepare(case, source):
         if source.name == "responses.xl":
             return [str(peer.server_address[1])]
         if source.name == "station.xl":
             return [str(secure), str(key), str(work / "local/certificates/https/root.der")]
+        if source.name == "handoff.xl":
+            return lambda mode: [str(port), str(key), mode]
         if source.name == "service.xl":
             def seed(mode):
                 modes.append(mode)
@@ -238,12 +254,16 @@ def exercise(work, package, fetch):
                      "RETURN a.run, a.name, a.id, r.minutes, b.name ORDER BY a.run")
         totals = rows(port, password, "MATCH (s:Stop) RETURN count(s)")
         discarded = rows(port, password, "MATCH (a:Abandoned) RETURN count(a)")
+        handoffs = rows(port, password, "MATCH (p:Parcel) RETURN p.batch, p.state ORDER BY p.batch")
     if modes != ["jit", "aot"] or peer.seen != FAULTS * 2:
         raise ValueError("Incomplete execution or unexpected transaction retry")
     expected = [[mode, "O'Neil\\图\n$name", 9007199254740993, 7, "西站"] for mode in sorted(modes)]
     if graph != expected or totals != [[4]] or discarded != [[0]]:
         raise ValueError("Committed graph or rollback differs from reference")
+    if handoffs != [[mode, "签收"] for mode in sorted(modes)]:
+        raise ValueError("Unexpected parcel state after bookmark handoff")
     return tests, {"version": VERSION, "downloads": DIST, "nodes": totals[0][0], "routes": len(graph),
+                   "confirmedHandoffs": handoffs,
                    "uncommittedNodes": discarded[0][0], "scriptedRequestsPerMode": FAULTS}
 
 
@@ -273,6 +293,7 @@ def main():
         "checks": ["check", "JIT", "AOT", "authenticated Neo4j Community Query API v2 on loopback HTTP and HTTPS",
                    "parameters, exact 64-bit values, nodes, relationships, paths, nulls, counters and Python readback",
                    "explicit commit, rollback, close with uncommitted writes, query error and recovery",
+                   "bookmark handoff across clients, two-bookmark requests, malformed results and snapshot isolation",
                    "malformed and truncated replies, HTTP 202 with errors, mismatched transaction and lost commit"],
     }
     if args.verify_rebuild:

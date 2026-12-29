@@ -4,6 +4,44 @@ func main(...) as int
     int port = int(arg[1])
     auto client = neo4j.Client("user", "fixture", "127.0.0.1", port)
     try
+        assert client.lastBookmarks().length == 0
+        for invalid in ["string", [""], ["valid", 1], [null]]
+            try
+                client.query("blocked", bookmarks=invalid)
+                assert false, "invalid query bookmark"
+            catch ValueError problem
+            end
+            try
+                client.begin(invalid)
+                assert false, "invalid transaction bookmark"
+            catch ValueError problem
+            end
+        end
+        client.query("first", bookmarks=[])
+        auto snapshot = client.lastBookmarks()
+        assert snapshot.length == 2 and snapshot[0] == "FB:A+/=" and snapshot[1] == "FB:B"
+        snapshot[0] = "modified"
+        assert client.lastBookmarks()[0] == "FB:A+/="
+        client.query("second", {"n":17}, client.lastBookmarks())
+        assert client.lastBookmarks().length == 1 and client.lastBookmarks()[0] == "FB:C"
+        for malformed in ["bad-list", "bad-item", "bad-empty"]
+            try
+                client.query(malformed)
+                assert false, "invalid bookmark reply"
+            catch IOError problem
+            end
+            assert client.lastBookmarks()[0] == "FB:C"
+        end
+        client.begin(client.lastBookmarks())
+        try
+            client.query("blocked", bookmarks=["FB:D"])
+            assert false, "cannot attach bookmarks mid-transaction"
+        catch ValueError problem
+        end
+        client.query("inside")
+        assert client.lastBookmarks()[0] == "FB:C"
+        client.rollback()
+        assert client.lastBookmarks()[0] == "FB:C"
         for name in ["errors", "width", "truncated", "invalid", "redirect"]
             try
                 client.query(name)
@@ -12,6 +50,7 @@ func main(...) as int
             end
         end
         auto result = client.query("ok")
+        assert client.lastBookmarks().length == 0
         assert int(result.value(0, 0)) == 17
         try
             result.get(0, "absent")
@@ -35,12 +74,14 @@ func main(...) as int
         catch RuntimeError problem
         end
         client.rollback()
+        client.query("first")
         client.begin()
         try
             client.commit()
             assert false, "missing commit acknowledgement"
         catch IOError problem
         end
+        assert client.lastBookmarks()[0] == "FB:A+/="
         try
             client.query("blocked")
             assert false, "unknown commit outcome"

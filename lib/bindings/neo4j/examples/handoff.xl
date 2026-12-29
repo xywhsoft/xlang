@@ -1,0 +1,31 @@
+import neo4j
+
+// 在专用测试库中创建一条交接记录。参数为本机 HTTP 端口、密码文件和本次唯一的批号。
+func main(...) as int
+    int port = int(arg[1])
+    string password = file.readText(string(arg[2]))
+    var params = {"batch":string(arg[3])}
+    auto sender = neo4j.Client("neo4j", password, port=port)
+    auto receiver = neo4j.Client("neo4j", password, port=port)
+    try
+        auto made = sender.query("CREATE (:Parcel {batch:$batch, state:'发出'})", params)
+        assert made.counter("nodesCreated") == 1
+        auto start = sender.lastBookmarks()
+        assert start.length > 0
+
+        receiver.begin(start)
+        auto result = receiver.query("MATCH (p:Parcel {batch:$batch, state:'发出'}) SET p.state='签收' RETURN p.batch", params)
+        assert result.rowCount() == 1 and receiver.lastBookmarks().length == 0
+        receiver.commit()
+        auto finished = receiver.lastBookmarks()
+        assert finished.length > 0
+
+        auto status = sender.query("MATCH (p:Parcel {batch:$batch}) RETURN p.state AS state", params, finished)
+        assert status.rowCount() == 1
+        println(string(status.get(0, "state")))
+    finally
+        receiver.close()
+        sender.close()
+    end
+    return 0
+end

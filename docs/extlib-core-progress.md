@@ -276,6 +276,8 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 [7 个入口](../dev/release-materials/provenance/core-storage-clickhouse-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。真实 ClickHouse 25.8.9.20 LTS 使用 MergeTree 验证建表、筛选、聚合、写入失败后恢复与空结果，Python 独立回读 6 行，覆盖 UInt64 最大值、Decimal、中文及转义、数组与 null。另测响应截断、隐含异常及丢失应答后不重发。两次归档一致。远程 TLS、其他客户端平台、原生 TCP 与流式读取待验证或开发。
 
+[neo4j 2.1.0](../lib/bindings/neo4j/examples/handoff.xl) 新增 `Client.lastBookmarks()`，可将自动提交或显式提交得到的书签传给另一客户端的 `query` 或 `begin`。[Windows x64 验证](../dev/release-materials/provenance/core-storage-neo4j-bookmarks-win-x64-20261230.json)使用本机 Neo4j Community 5.26.21，8 个入口通过检查、JIT 和独立程序测试。两轮分别用两个客户端创建、签收、回读包裹，Python 核对最终状态。每轮另用 20 步本地交互核对多书签原文、错误应答、回滚和提交中断。未验证跨实例复制延迟和集群路由。
+
 [neo4j 2.0.0](../lib/bindings/neo4j/README.md) 使用 Query API v2 执行参数化 Cypher 查询、读写图数据、读取更新统计及管理显式事务。使用安装了 cryptography 的 Python 执行 `python -B tools/check_neo4j_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [7 个入口](../dev/release-materials/provenance/core-storage-neo4j-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。以启用身份验证的 Neo4j Community 5.26.21 和 Temurin JRE 21.0.11+10 实测 HTTP、HTTPS 与事务。Python 核对 4 个站点、2 条路线与 64 位属性，回滚及关闭的事务均无残留节点。另测 HTTP 202 中的错误、应答丢失和事务编号变化。两次归档一致。集群、原生 Bolt、其他平台待验证或开发。

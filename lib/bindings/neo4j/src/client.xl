@@ -9,6 +9,7 @@ export class Client
     private string authorization
     private string target
     private string transaction = ""
+    private array<string> confirmed = []
     private bool failed = false
     private TlsClientContext? security
     private string host
@@ -141,22 +142,43 @@ export class Client
         return self.transaction != ""
     end
 
-    func begin()
+    // 只公开上一次成功自动提交或显式提交的书签，调用方可独立修改返回数组。
+    func lastBookmarks() as array<string>
+        array<string> result = []
+        for bookmark in self.confirmed
+            result.push(bookmark)
+        end
+        return result
+    end
+
+    func begin(var bookmarks=null)
         self.available()
         if self.inTransaction() then throw RuntimeError "Neo4j transaction already active" end
+        string body = "{" + encodedBookmarks(bookmarks) + "}"
+        if string.byteLen(body) > 4194304 then throw ValueError "Neo4j request exceeds 4 MiB" end
         self.failed = true
-        self.transaction = transactionId(self.request("/tx", "{}"))
+        self.transaction = transactionId(self.request("/tx", body))
         self.failed = false
     end
 
-    func query(string statement, var parameters=null) as Result
+    func query(string statement, var parameters=null, var bookmarks=null) as Result
         self.available()
         if string.trim(statement) == "" or statement.contains("\0") then throw ValueError "Invalid Cypher query" end
         if parameters != null and not (parameters is dict) then throw ValueError "Expected a parameter dictionary" end
         string body = "{\"statement\":" + json.stringify(statement) + ",\"includeCounters\":true"
         if parameters != null then body += ",\"parameters\":" + json.stringify(parameters) end
+        string marks = encodedBookmarks(bookmarks)
+        if marks != ""
+            if self.inTransaction() then throw ValueError "Provide bookmarks when opening the transaction" end
+            body += "," + marks
+        end
         body += "}"
-        if not self.inTransaction() then return Result(self.request("", body)) end
+        if not self.inTransaction()
+            var reply = self.request("", body)
+            auto saved = Result(reply)
+            self.confirmed = committedBookmarks(reply, false)
+            return saved
+        end
         self.failed = true
         var response = self.request("/tx/" + self.transaction, body)
         if transactionId(response) != self.transaction then throw IOError "Unexpected Neo4j transaction" end
@@ -172,7 +194,7 @@ export class Client
         string target = "/tx/" + self.transaction + "/commit"
         self.transaction = ""
         self.failed = true
-        confirmCommit(self.request(target, "{}"))
+        self.confirmed = committedBookmarks(self.request(target, "{}"), true)
         self.failed = false
     end
 
