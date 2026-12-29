@@ -4,6 +4,9 @@
 
 | 想练习的能力 | 可运行项目 | 建议先读 | 动手实验 |
 | --- | --- | --- | --- |
+| SMTP 会话与多收件人 | [邮灯](maildrop/README.md) · TCP 8122 | [协议状态](maildrop/session.xl)、[邮箱](maildrop/mailbox.xl)、[投递端](maildrop/client.xl) | 在正文里单独写一行句点，再用同一通知号投递两次 |
+| JSON-RPC 批次、通知与业务单号 | [借物台](toolcrib/README.md) · HTTP 8121 | [请求分派](toolcrib/rpc.xl)、[借用账本](toolcrib/loans.xl)、[客户端](toolcrib/client.xl) | 在批次中混入没有 id 的通知，检查应答条数和账本变化 |
+| UDP 日志与 HTTP 查询 | [夜巡](nightlog/README.md) · UDP 与 HTTP 8123 | [报文解析](nightlog/records.xl)、[双协议循环](nightlog/main.xl)、[页面](nightlog/web.xl) | 交替发送合法和无效报文，观察 last 与 dropped |
 | RESP2 分包与流水线 | [仓格](stockroom/README.md) · TCP 8111 | [分帧](stockroom/resp.xl)、[调拨](stockroom/inventory.xl)、[会话](stockroom/main.xl) | 在中文货架名的字节中间断开一次发送，再把两条命令合在一起发送 |
 | 同号端口上的两种协议 | [冲线](finishline/README.md) · UDP 与 HTTP 8112 | [计时帧与排名](finishline/race.xl)、[收发循环](finishline/main.xl)、[成绩屏](finishline/web.xl) | 两个计时端重发同一轮，查看并列名次和暂停中的成绩屏 |
 | Webhook 可靠投递 | [回邮](outbox/README.md) · HTTP 8113 | [事件存档](outbox/events.xl)、[投递](outbox/delivery.xl)、[接收](outbox/main.xl) | 收件端落盘后丢掉应答，重启后重投并核对事件号 |
@@ -31,6 +34,20 @@
 | [H06 按区间读取](../network/tasks.xl) | 纸舟和拾影的 Site.handle 用 ETag 判断当前副本是否可复用。对照课程中的 Range 读取，区分已有完整副本和只需要一段内容的请求 | [缓存测试](preview_check.cjs)检查命中标签时返回 304。预览服务不实现 Range |
 | [H07 WebSocket](../network/http.xl) | 同页从 Inbox.accept 到 Room.receive，再到 Board.change，分别处理消息组装、会话和卡片版本 | [协作测试](board/check_browser.cjs)检查领取后的两个窗口以及旧版本编辑 |
 | [W08 博客](../network/blog.xl) | 沿岸读 /api/articles/{id} 时传入 publicOnly，跟踪同一篇文章的公开版与新草稿 | [访客测试](journal/check_browser.cjs)核对公开版内容，并确认下架后同一地址返回 404 |
+
+## 第六期 · 同一笔借用会产生多少条记录
+
+先做[器材借用联调](LENDING.md)。第一次让邮箱离线，再恢复邮箱并原样重试两次。假设三次日志都送达，应能看到一笔借用、一封邮件、三条日志。三种记录使用不同的编号，逐层核对最容易找到重试的位置。
+
+| 从哪里开始 | 可观察的行为 | 建议读的测试 |
+| --- | --- | --- |
+| RPC 的 id 和账本的 ref | 同一批请求里的通知不占返回位置。请求 id 用于关联应答，业务重试靠稳定的 ref | [两个客户端争借同一器材](toolcrib/check_network.py) |
+| 信封和正文 | DATA 阶段的 QUIT 只是正文。即使终止行只差最后一个字节也不应保存，另一个客户端仍能投递 | [原始 TCP 与 smtplib 互操作](maildrop/check_network.py) |
+| UDP 的提交与持久化 | 每条有效报文单独编号，重复操作各有一条记录。无效报文不占存档序号，进程重启后丢弃数归零 | [两个 UDP 发送端与看板](nightlog/check_network.py) |
+
+### 再试一次回执丢失
+
+[联调测试](check_lending.py)的 DropReply 在借用服务发回有效结果后关闭客户端连接。关注 [checkout](lending.xl) 的两处提前返回。收不到借用回执时，不能假定相机仍空闲，也不能直接发信。拿到借用回执却没有邮件回执时，应复用原单号和原文。比较[队列交接实验](HANDOVER.md)中会变化的领取票号和保持不变的事件号。
 
 ## 第五期 · 三个协议实验与一次联调
 
@@ -130,6 +147,9 @@ $rain = ".\examples\showcase\weatherhub\weatherhub.xlp"
 | 情况 | 示例行为 | 客户端下一步 |
 | --- | --- | --- |
 | 仓格扣减或调拨后没收到回复 | 库存可能已经改变 | 先用 MGET 查询两个余额，不能直接再扣一次 |
+| 借物台未返回有效应答 | 账本可能已经更新 | 使用原 ref 查单，保持器材和借用人不变 |
+| 邮灯未返回最终 250 | 邮件可能已保存 | 保留信封、通知号和原文，若返回编号冲突需先查信 |
+| 夜巡查不到一条上报 | UDP 没有回执，历史也可能已轮转 | 用借用或邮件记录确认业务状态，避免把日志当作唯一凭证 |
 | 冲线回执迟到 | 同一号码与轮次只保存一个成绩 | 原样重发，时间不一致时核对计时记录 |
 | 回邮接收端已保存但回复丢失 | 重发相同消息会得到重复回执 | 沿用原 id 与内容，确认回执中的编号相符 |
 | 屏幕短暂掉线 | 候铃回看最近 32 条事件 | EventSource 重连时带上最后收到的事件编号 |
@@ -166,15 +186,18 @@ try {
 $py = ".\release\win_x64\toolchains\apk\python\python.exe"
 $verify = ".\examples\showcase\verify.py"
 & $py -I -B -X utf8 $verify --network --playwright playwright
+# 第六期三个新增应用和联调
+& $py -I -B -X utf8 $verify --only maildrop toolcrib nightlog --playwright playwright
+& $py -I -B -X utf8 .\examples\showcase\check_lending.py
 # 第五期三个新增应用和联调
 & $py -I -B -X utf8 $verify --only stockroom finishline outbox --playwright playwright
 & $py -I -B -X utf8 .\examples\showcase\check_handover.py
 # 第四期三个新增应用
 & $py -I -B -X utf8 $verify --only callboard parcel greenhouse
-# 无需浏览器的五个服务
-& $py -I -B -X utf8 $verify --only dispatch weatherhub greenhouse stockroom outbox
+# 无需浏览器的七个服务
+& $py -I -B -X utf8 $verify --only dispatch weatherhub greenhouse stockroom outbox maildrop toolcrib
 ~~~
 
-网络专项共 13 项 27 步，另有一次跨服务联调。验收使用随机端口和独立数据目录。遇到失败，可按相同参数用 --only 加工程目录名单独复测，检查终端首尾输出的 JSON 记录。接力、雨尺、候铃、泊箱、温棚、仓格、冲线和回邮均编译独立程序并至少启动两次，检查重启后的业务状态。完整源码见[接力网络测试](dispatch/check_network.py)、[雨尺网络测试](weatherhub/check_network.py)和[本机进程管理](service_check.py)。
+网络专项共 16 项 33 步，另有两组跨服务联调。验收使用随机端口和独立数据目录。遇到失败，可按相同参数用 --only 加工程目录名单独复测，检查终端首尾输出的 JSON 记录。接力、雨尺、候铃、泊箱、温棚、仓格、冲线、回邮、邮灯、借物台和夜巡均编译独立程序并至少启动两次，检查重启后的业务状态。完整源码见[接力网络测试](dispatch/check_network.py)、[雨尺网络测试](weatherhub/check_network.py)和[本机进程管理](service_check.py)。
 
 所有服务均为本机教学实现。候铃、留席和同页没有账户隔离。泊箱需使用专用文件目录。接力、雨尺和温棚仅供本机客户端，未提供远程传输保护。请使用专门的演示数据，避免直接开放到外网。

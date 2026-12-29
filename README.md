@@ -6,7 +6,7 @@
 
 [Learn xlang with runnable examples](examples/learn/README.md) (Chinese).
 
-Explore [twenty xlang applications](examples/showcase/README.md) with build instructions and tests. The [local network service guide](examples/showcase/NETWORK.md) covers thirteen services, including RESP2 inventory transfers, UDP race timing with HTTP displays and reliable webhook delivery. [Connect the queue to the webhook receiver](examples/showcase/HANDOVER.md) to see what happens when a delivery acknowledgement is lost.
+Explore [23 xlang applications](examples/showcase/README.md) with build instructions and tests. The [network service guide](examples/showcase/NETWORK.md) covers 16 local services. [Connect an equipment desk, an SMTP inbox and a UDP log viewer](examples/showcase/LENDING.md) to retry a notification after an outage, or [link a TCP queue to a webhook receiver](examples/showcase/HANDOVER.md) to reproduce a lost acknowledgement.
 
 Use [Clang cross compilation](docs/clang-targets.md) for Windows x64, Linux x64 and Android ARM64. Run `xl sdk list` to inspect local toolchains.
 

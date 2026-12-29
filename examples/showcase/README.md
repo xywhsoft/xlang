@@ -24,6 +24,52 @@
 | 18 | [仓格 · 双端库存调拨](stockroom/README.md) | 两个终端盘点、扣减和调拨库存，验证分包、流水线与重启恢复 | Windows x64 独立程序已验收 |
 | 19 | [冲线 · 现场计时与排名](finishline/README.md) | 两个计时器上报成绩，两块屏幕分别暂停、追赶和核对并列名次 | Windows x64 与 Chrome 已验收 |
 | 20 | [回邮 · 物流 Webhook 投递](outbox/README.md) | 保存待投通知、重发丢失回执的事件、隔离冲突并核对收件记录 | Windows x64 独立程序已验收 |
+| 21 | [邮灯 · 本机 SMTP 收件箱](maildrop/README.md) | 接受多收件人邮件，处理截断、行首句点和重复通知 | Windows x64 独立程序已验收 |
+| 22 | [借物台 · 器材借还](toolcrib/README.md) | 通过 JSON-RPC 批量查询，处理竞争借用、归还和原单重试 | Windows x64 独立程序已验收 |
+| 23 | [夜巡 · 日志看板](nightlog/README.md) | 用 UDP 汇集日志，在 HTTP 页面筛选、暂停和追看最近事件 | Windows x64 与 Chrome 已验收 |
+
+## 第六期 · 借用登记、邮件通知与运行日志
+
+想马上跑通三个服务，可先执行[借用联调](LENDING.md)的单条命令。想自己写一个客户端，可先从[网络服务学习路线](NETWORK.md)选择协议，跟读各服务的请求、落盘和回执，再回到联调实验。
+
+| 先做什么 | 运行时观察 | 改动一个条件 |
+| --- | --- | --- |
+| [借物台](toolcrib/README.md)借出相机 | 核对 ref、器材与借用人 | 用另一个单号同时借相机，检查哪笔入账 |
+| [邮灯](maildrop/README.md)投递通知 | 比较首次与重复保存的 250 应答 | 改变正文，沿用原通知号，检查是否拒收 |
+| [夜巡](nightlog/README.md)筛选日志 | 区分日志序号和本次启动的丢弃数 | 暂停刷新再发一条，恢复后核对先后顺序 |
+
+### 现有二十项的动手实验
+
+| 应用 | 本期可以尝试的操作 |
+| --- | --- |
+| [表镜](dbdesk/README.md) | 输入 `#1[9..110]` 核对整数区间端点、分页和导出 |
+| [沿岸](journal/README.md) | 修改相关文章但暂不发布，检查文末推荐仍显示公开标题 |
+| [墨页](assistant/README.md) | 从检索摘录的起止行号返回原文核对 |
+| [签收簿](office/README.md) | 下载已登记回执表，把待复核行留给下批处理 |
+| [月笺](ledger/README.md) | 在横屏和竖屏核对同额支出的分类顺序 |
+| [脉冲台](circuit/README.md) | 在测量视图比较交替电平与含未知样本的短脉冲数 |
+| [潮灯邮路](tidepost/README.md) | 改道后重新查看完成投递的最短返港步数与余油 |
+| [工尺](xlens/README.md) | 用 budget 为每份源码设定非空行上限 |
+| [同页](board/README.md) | 筛选负责人，观察另一个窗口转交卡片后的实时变化 |
+| [拾影](photodesk/README.md) | 勾选完全相同和近似的图片，核对两种情况下的可节省字节数 |
+| [纸舟](press/README.md) | 标记已读，在书签与未读条件下翻页，刷新后恢复 |
+| [留席](seat/README.md) | 改签同一座位的另一时段，冲突后核对原预约 |
+| [接力](dispatch/README.md) | 用 stats 查看等待、租用、完成数与最近到期时间 |
+| [雨尺](weatherhub/README.md) | 用 trend 比较最近六次有效读数的前后两组雨量 |
+| [候铃](callboard/README.md) | 跟踪号码，重载后核对排队位置与最近五次叫号 |
+| [泊箱](parcel/README.md) | 完成续传后回读副本，比较长度与摘要 |
+| [温棚](greenhouse/README.md) | 清除一个保留主题，用 report 区分缺报与数值零 |
+| [仓格](stockroom/README.md) | 用 MSETNX 批量开仓，模拟一处已有库存的冲突 |
+| [冲线](finishline/README.md) | 跟踪同一号码的三轮成绩和领先差距 |
+| [回邮](outbox/README.md) | 给 flush 指定单号，确认其余通知的投递次数没有变化 |
+
+### 第六期验收结果
+
+[第六期验收记录](../../dev/release-materials/provenance/showcase-vi-20261230.json)由 12 份互不重叠的本机记录汇总。Windows x64 上 23 个工程共 116 步通过，其中 16 个网络服务 33 步，表镜、墨页和签收簿共 4 步，月笺、脉冲台和潮灯邮路共 8 步，工尺 71 步。工尺逐一读取 23 个工程的清单，核对登记文件并统计各文件行数。
+
+另行运行了[借用通知](check_lending.py)与[队列交接](check_handover.py)两组跨服务实验、三个新客户端和联调程序的 xl run 命令，并复测[汇总工具](check_summary.py)在缺项、重复和源码统计过期时的行为。这些检查不重复计入 116 步。
+
+网络服务只做本机回环验证。墨页使用本机模型夹具和实际 MCP 工具，签收簿只提交本地样单，脉冲台核对了 14 份本机 demo2 文件。月笺重新构建了 Android ARM64 调试包并检查签名、对齐和入口，尚未进行设备实测。
 
 ## 第五期 · 多客户端与服务间协作
 
@@ -225,14 +271,17 @@ $verify = ".\examples\showcase\verify.py"
 # 第五期新增的三个服务与独立联调练习
 & $py -I -B -X utf8 $verify --only stockroom finishline outbox
 & $py -I -B -X utf8 .\examples\showcase\check_handover.py
-# 验证全部十三个本机网络服务
+# 第六期新增的三个服务与借用通知联调
+& $py -I -B -X utf8 $verify --only maildrop toolcrib nightlog --playwright playwright
+& $py -I -B -X utf8 .\examples\showcase\check_lending.py
+# 验证全部十六个本机网络服务
 & $py -I -B -X utf8 $verify --network
 ~~~
 
 全部工程还要准备以下本机依赖，脚本不会安装软件或下载模型。
 
 - 留席和沿岸均需按[沿岸说明](journal/README.md)准备课程锁定的包。需要 Node.js、Playwright 模块和本机 Chrome 或 Edge。浏览器路径可通过 XCDP_BROWSER 指定，模块路径通过 --playwright 指定。
-- 同页、拾影、纸舟、候铃、泊箱和冲线的浏览器回归也需要 Node.js、Playwright 和 Chrome 或 Edge。使用预览成品时无需 Node.js。拾影需要 SDK 中的 stb_image、stb_image_resize2、stb_image_write 和 imagehash。纸舟需要 md4c。
+- 同页、拾影、纸舟、候铃、泊箱、冲线和夜巡的浏览器回归也需要 Node.js、Playwright 和 Chrome 或 Edge。使用预览成品时无需 Node.js。拾影需要 SDK 中的 stb_image、stb_image_resize2、stb_image_write 和 imagehash。纸舟需要 md4c。
 - 温棚需要带有 MQTT 3.1.1 帧接口的 xmqtt 扩展。发布、订阅及重启测试在本机完成，不需要另装消息代理。
 - 按[签收簿说明](office/README.md)设置 OFFICE_PYTHON，指向已安装 pypdf 的解释器。另需 SDK 中的 RapidOCR 模型与 xbot.web。
 - 月笺使用 gcc.exe 编译隔离剪贴板测试，并使用 SDK 中的 Android 工具链。默认重新生成调试 APK。也可以传入 --apk 和已有 APK 的路径，检查指定包。
@@ -248,7 +297,7 @@ $apk = Get-ChildItem .\build\showcase\ledger\Yuejian-*.apk | Sort-Object LastWri
 & $py -I -B -X utf8 $verify --only ledger --apk $apk.FullName
 ~~~
 
-退出码 0 代表选中项目都通过。终端首尾会显示系统临时目录下的 `xlang-showcase-<随机编号>.json` 路径。文件记录每个步骤的退出码、预期标记、缺失标记、耗时与输入文件摘要。selected 列出本轮选中工程，runnerStable 表示验收脚本前后是否一致。脚本比较每项测试前后的源码摘要和整轮执行前后的 xl.exe、xlc.dll、xlangs.exe 摘要，发现变化会判定失败。sameDemo2Inputs 表示所用游戏依赖是否与验收清单一致。androidDeviceTested 固定为 false，设备复测另按[月笺步骤](ledger/README.md)进行。工尺会对每个工程执行 info、inventory 和 stats，脚本根据原始源码独立核对各文件行数。签收簿还会逐行比对复核工作簿和 JSON 报告，检查完毕即清理本轮样单。
+退出码 0 代表选中项目都通过。终端首尾会显示系统临时目录下的 `xlang-showcase-<随机编号>.json` 路径。文件记录每个步骤的退出码、预期标记、缺失标记、耗时与输入文件摘要。selected 列出本轮选中工程，runnerStable 表示验收脚本前后是否一致。脚本比较每项测试前后的源码摘要和整轮执行前后的 xl.exe、xlc.dll、xlangs.exe 摘要，发现变化会判定失败。sameDemo2Inputs 表示所用游戏依赖是否与验收清单一致。androidDeviceTested 固定为 false，设备复测另按[月笺步骤](ledger/README.md)进行。工尺会对每个工程执行 info、inventory 和 stats，脚本根据原始源码独立核对各文件行数。签收簿还会逐行比对复核工作簿、已登记回执工作簿和 JSON 报告，检查完毕即清理本轮样单。
 
 ## 核对分批验收结果
 
@@ -275,6 +324,6 @@ $result = Join-Path $env:TEMP ("showcase-summary-" + [guid]::NewGuid().ToString(
 & $py -I -B -X utf8 $summary $network $desktop $graphics --output $result
 ~~~
 
-用 `--output` 只会创建新文件。失败或中断时重跑对应分组，替换该组记录，避免重复计数。默认重建 APK 时完整验收为 20 项 101 步。用 `--apk` 指定已有包会少一个构建步骤，汇总中的 `android.rebuilt` 会标明差异。网络专项 13 项 27 步已包含在完整验收中。跨服务联调另行执行，不计入 101 步。
+用 `--output` 只会创建新文件。失败或中断时重跑对应分组，替换该组记录，避免重复计数。默认重建 APK 时完整验收为 23 项 116 步。用 `--apk` 指定已有包会少一个构建步骤，汇总中的 `android.rebuilt` 会标明差异。网络专项 16 项 33 步已包含在完整验收中。两组跨服务联调另行执行，不计入 116 步。
 
-用 `& $py -I -B -X utf8 .\examples\showcase\check_summary.py $network` 执行[汇总工具回归](check_summary.py)。它使用临时副本制造缺项、重复、失败和输入变化等情况，最后核实原件未变。
+用 `& $py -I -B -X utf8 .\examples\showcase\check_summary.py $network` 执行[汇总工具回归](check_summary.py)。可传入多份互不重叠的网络记录。传入 `--full $network $desktop $graphics` 还能检查全量步骤和工尺统计。工具使用临时副本模拟缺项、重复、失败和输入变化等情况，最后核实原件未变。
