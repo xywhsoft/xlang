@@ -1,0 +1,107 @@
+import sqlite
+import "../../network/store.xl" as store
+
+func validateDay(string day)
+    auto ok, parsed = time.tryParsePattern(day,"%Y-%m-%d")
+    if not ok or time.dateString(parsed) != day or time.year(parsed)<1900 or time.year(parsed)>2199 then
+        throw ValueError "日期无效"
+    end
+end
+
+func checkCode(string code)
+    if string.len(code)<1 or string.len(code)>48 then throw ValueError "单号应为 1 至 48 位" end
+    for i in range(string.len(code))
+        if not string.contains("abcdefghijklmnopqrstuvwxyz0123456789-_",string.slice(string.lower(code),i,1)) then
+            throw ValueError "单号仅支持英文字母、数字、连字符和下划线"
+        end
+    end
+end
+
+export class Calendar
+    private store.Store data
+
+    create(string filename)
+        self.data = store.Store(filename)
+        try
+            self.data.exec("CREATE TABLE IF NOT EXISTS booking(ref TEXT PRIMARY KEY,day TEXT NOT NULL,desk TEXT NOT NULL,slot TEXT NOT NULL,guest TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1)",[])
+            self.data.exec("CREATE UNIQUE INDEX IF NOT EXISTS occupied ON booking(day,slot,desk) WHERE active=1",[])
+        catch error
+            self.data.close()
+            throw RuntimeError "预约表初始化失败"
+        end
+    end
+
+    func close()
+        self.data.close()
+    end
+
+    func day(string day) as var
+        validateDay(day)
+        var rows = []
+        auto q = self.data.db.prepare("SELECT ref,desk,slot,guest FROM booking WHERE day=? AND active=1 ORDER BY slot,desk")
+        try
+            assert q.bind(1,day) == sqlite.SQLITE_OK
+            while q.row_ready()
+                rows.append({"ref":q.column_text(0),"desk":q.column_text(1),"slot":q.column_text(2),"guest":q.column_text(3)})
+            end
+        finally
+            q.finalize()
+        end
+        return {"day":day,"bookings":rows}
+    end
+
+    // Serialize the idempotency check and slot allocation in one write transaction.
+    private func reserve(var input, string code) as int
+        for key in ["day","desk","slot","guest"]
+            if not (input[key] is string) then throw ValueError "预约信息不完整" end
+        end
+        string day = string(input["day"])
+        string slot = string(input["slot"])
+        string desk = string(input["desk"])
+        string guest = string.trim(string(input["guest"]))
+        validateDay(day)
+        if not (slot in ["am","pm"]) or not (desk in ["A1","A2","A3","B1","B2","B3"]) then throw ValueError "座位或时段无效" end
+        if guest == "" or string.len(guest)>24 or string.contains(guest,"\0") then throw ValueError "请填写 1 至 24 字的姓名" end
+        auto old = self.data.db.prepare("SELECT day,slot,desk,guest,active FROM booking WHERE ref=?")
+        try
+            assert old.bind(1,code) == sqlite.SQLITE_OK
+            if old.row_ready() then
+                if old.column_text(0) != day or old.column_text(1) != slot or old.column_text(2) != desk or old.column_text(3) != guest then return 409 end
+                if old.column_int(4) == 0 then return 410 end
+                return 200
+            end
+        finally
+            old.finalize()
+        end
+        self.data.exec("INSERT OR IGNORE INTO booking(ref,day,desk,slot,guest) VALUES(?,?,?,?,?)",[code,day,desk,slot,guest])
+        if self.data.scalar("SELECT ref FROM booking WHERE ref=?",code) == "" then return 409 end
+        return 201
+    end
+
+    func update(var input, bool cancel=false) as int
+        if not (input is dict) or not (input["ref"] is string) then throw ValueError "请提供单号" end
+        string code = string(input["ref"])
+        checkCode(code)
+        self.data.exec("BEGIN IMMEDIATE",[])
+        try
+            int status = 200
+            if cancel then
+                if self.data.scalar("SELECT ref FROM booking WHERE ref=?",code) == "" then
+                    status = 404
+                else
+                    self.data.exec("UPDATE booking SET active=0 WHERE ref=?",[code])
+                end
+            else
+                status = self.reserve(input,code)
+            end
+            self.data.exec("COMMIT",[])
+            return status
+        catch ValueError invalid
+            self.data.exec("ROLLBACK",[])
+            throw ValueError invalid.message
+        catch error
+            self.data.exec("ROLLBACK",[])
+            throw RuntimeError "预约事务失败"
+        end
+    end
+end

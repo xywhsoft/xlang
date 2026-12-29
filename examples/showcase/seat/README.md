@@ -1,0 +1,46 @@
+# 留席 · 阅览室预约服务
+
+用 xs 监听本机 HTTP，xweb 负责把请求交给一个应用线程，SQLite 保存座位与取消记录。适合学习 HTTP 状态、多个客户端并发、重复提交和事务边界。只适用于可信本机值班人员，所有窗口共享同一份预约，均可取消。请使用示例姓名。
+
+## 运行
+
+在仓库根目录按[沿岸的依赖准备说明](../journal/README.md)安装锁定的网络包。使用同一套 Windows x64 SDK。以下命令把预约表单独放在一个新的临时目录中。
+
+~~~powershell
+$xl = ".\release\win_x64\xl.exe"
+$deps = ".\release\win_x64\examples\network\.xlang\pm\blog.xlp\win_x64"
+$src = ".\examples\showcase\seat"
+$file = Join-Path $env:TEMP ("seat-" + [guid]::NewGuid().ToString("N") + ".sqlite")
+& $xl run "$src\seat.xlp" --extlibs $deps -- 8094 $file
+~~~
+
+打开 [阅览室](http://127.0.0.1:8094/)，选择同一天的上午，在两个窗口输入不同姓名。先后预约 A1，后提交的窗口会收到冲突提示并重新加载。改为下午可以再次预约。取消后名额立即释放。按 Ctrl+C 停止，用相同 $file 重新启动可继续工作。端口传 0 时按控制台给出的网址访问。
+
+## HTTP 契约
+
+| 操作 | 请求 | 返回 |
+| --- | --- | --- |
+| 查询 | GET /api/day?date=2028-02-29 | 200，bookings 只含当天有效预约 |
+| 预约 | POST /api/reserve | 201 新建，200 相同请求重试，409 时间冲突或单号被其他内容使用，410 单号已取消 |
+| 取消 | POST /api/cancel | 200 成功或已取消，404 单号不存在 |
+
+写请求使用 application/json，正文最多 4096 字节。格式或日期错误返回 400，错误媒体类型返回 415。日期支持 1900 至 2199 年，时段为 am、pm，座位为 A1 至 A3、B1 至 B3。单号区分大小写，使用 1 至 48 位英文字母、数字、下划线或连字符。姓名最多 24 个字符。
+
+~~~powershell
+$base = "http://127.0.0.1:8094/api"
+$body = '{"ref":"visit-14","day":"2028-02-29","slot":"am","desk":"B2","guest":"Lin"}'
+Invoke-RestMethod "$base/reserve" -Method Post -ContentType application/json -Body $body
+Invoke-RestMethod "$base/day?date=2028-02-29"
+Invoke-RestMethod "$base/cancel" -Method Post -ContentType application/json -Body '{"ref":"visit-14"}'
+~~~
+
+[路由](main.xl)限制请求大小，应用队列容量 32。[日历](reservations.xl)在同一写事务检查单号并申请座位。只为有效记录建立唯一索引。取消后保留原单号，延迟重发的旧预约无法重新占座。[页面](web.xl)在窗口内保留结果未知的请求单号，刷新页面后先查询余位。示例未提供账户、跨机器访问和旧记录归档。
+
+## 验证
+
+~~~powershell
+& $xl run "$src\check.xl" --extlibs $deps
+node "$src\check_browser.cjs" (Resolve-Path $xl) "C:\Program Files\Google\Chrome\Application\chrome.exe" playwright
+~~~
+
+首条检查事务回滚、重开、重复取消和座位复用。第二条用 Node.js、Playwright 和 Chrome 在独立目录启动真实服务，两客户端同时申请同一座位，验证恰好一个 201 和一个 409。继续检查错误输入、同单重试、取消后的重复提交和 390/1200 像素宽的浏览器交互。末参数可填 Playwright 模块绝对路径。

@@ -1,0 +1,77 @@
+import xs
+import xweb
+import "./reservations.xl" as reservations
+import "./web.xl" as web
+
+// An order number names one operation, including retries after a lost response.
+func change(xweb.Context ctx, reservations.Calendar calendar, bool cancel)
+    ctx.header("Cache-Control","no-store")
+    if string.lower(string.trim(string.split(ctx.contentType,";")[0])) != "application/json" then
+        ctx.json({"error":"请发送 JSON"},415)
+        return
+    end
+    try
+        string text = encoding.decodeUtf8(ctx.body)
+        if not json.valid(text) then throw ValueError "无效 JSON" end
+        var input = json.parse(text)
+        int code = calendar.update(input,cancel)
+        if code == 409 then
+            ctx.json({"error":"该时段已被预约，或单号已用于另一请求"},409)
+        elseif code == 410 then
+            ctx.json({"error":"订单已取消，请更换单号"},410)
+        elseif code == 404 then
+            ctx.json({"error":"单号不存在"},404)
+        else
+            ctx.json({"ref":input["ref"],"active":not cancel,"created":code==201},code)
+        end
+    catch ValueError invalid
+        ctx.json({"error":invalid.message},400)
+    end
+end
+
+func serve(string filename, int port)
+    auto settings = xs.Settings()
+    settings.port = port
+    settings.maxBody = 4096
+    auto calendar = reservations.Calendar(filename)
+    try
+        auto host = xs.Host(settings)
+        auto worker = xweb.Worker(32)
+        try
+            worker.route(host.router,"GET","/",func(xweb.Context ctx)
+                ctx.send(200,"text/html; charset=utf-8",encoding.encodeUtf8(web.page()))
+            end)
+            worker.route(host.router,"GET","/api/day",func(xweb.Context ctx)
+                ctx.header("Cache-Control","no-store")
+                try
+                    ctx.json(calendar.day(ctx.query("date")))
+                catch ValueError invalid
+                    ctx.json({"error":invalid.message},400)
+                end
+            end)
+            worker.route(host.router,"POST","/api/reserve",func(xweb.Context ctx)
+                change(ctx,calendar,false)
+            end)
+            worker.route(host.router,"POST","/api/cancel",func(xweb.Context ctx)
+                change(ctx,calendar,true)
+            end)
+            int bound = host.listen()
+            println(f"http://127.0.0.1:{bound}/")
+            worker.run()
+        finally
+            host.close()
+            worker.close()
+        end
+    finally
+        calendar.close()
+    end
+end
+
+func main(...) as int
+    int port = 8094
+    string fileName = "seat.sqlite"
+    if arg.length > 1 then port = int.parse(string(arg[1])) end
+    if arg.length > 2 then fileName = string(arg[2]) end
+    serve(path.abs(fileName),port)
+    return 0
+end

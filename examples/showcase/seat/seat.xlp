@@ -1,0 +1,31 @@
+{
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "留席",
+		"files": [
+			{
+				"id": "seat-main",
+				"path": "main.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "seat-reservations",
+				"path": "reservations.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "seat-web",
+				"path": "web.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "seat-check",
+				"path": "check.xl",
+				"kind": "xlang"
+			}
+		]
+	}
+}

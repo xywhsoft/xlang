@@ -1,0 +1,40 @@
+import "./reservations.xl" as reservations
+
+func main(...) as int
+    string root = dir.temp(prefix="seat-check-")
+    try
+        string fileName = path.join(root,"预约.sqlite")
+        var item = {"ref":"r1","day":"2028-02-29","slot":"am","desk":"A1","guest":"云"}
+        var competitor = {"ref":"r2","day":"2028-02-29","slot":"am","desk":"A1","guest":"李"}
+        auto calendar = reservations.Calendar(fileName)
+        try
+            assert calendar.update(item)==201 and calendar.update(item)==200
+            assert calendar.update(competitor)==409
+            assert calendar.update({"ref":"r1","day":"2028-02-29","slot":"pm","desk":"A1","guest":"云"})==409
+            assert calendar.update({"ref":"bad"},true)==404
+            bool failed = false
+            try
+                calendar.update({"ref":"r3","day":"2027-02-29","slot":"am","desk":"B3","guest":"李"})
+            catch error
+                failed = true
+            end
+            assert failed and calendar.day("2028-02-29")["bookings"].length==1
+        finally
+            calendar.close()
+        end
+        auto reopened = reservations.Calendar(fileName)
+        try
+            assert reopened.update(item)==200
+            assert reopened.update(item,true)==200 and reopened.update(item,true)==200
+            assert reopened.update(item)==410
+            assert reopened.update(competitor)==201
+            assert reopened.day("2028-02-29")["bookings"][0]["ref"]=="r2"
+            println("seat calendar OK")
+        finally
+            reopened.close()
+        end
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

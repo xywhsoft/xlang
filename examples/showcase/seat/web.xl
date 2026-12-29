@@ -1,0 +1,76 @@
+export func page() as string
+    return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>留席 · 阅览室</title><style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;background:#f5f1e9;color:#233633}
+header{background:#193f3b;color:#fff;padding:26px max(5vw,calc(50vw - 475px));letter-spacing:.12em}
+header b{font:600 27px SimSun,serif}main{width:min(950px,90%);margin:36px auto}h1{font:600 32px/1.3 SimSun,serif;margin-bottom:12px}
+section{display:flex;gap:16px;align-items:end;flex-wrap:wrap}label{flex:1 1 145px;min-width:0;font-size:14px}
+button,input,select{display:block;max-width:100%;font:inherit;border:1px solid #aebab3;border-radius:7px;padding:11px 13px;background:white;color:inherit}
+input,select{margin-top:6px;width:100%;height:47px}button{cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+#reload,.free{background:#155c50;color:white;border:none}#seats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+article{padding:22px;background:#fff;border-radius:12px;overflow-wrap:anywhere;border-top:4px solid #438274}
+article.busy{border-color:#b77945}article b{font:600 28px/1.3 Georgia,serif}article p{margin:7px 0 18px}article button{width:100%}
+#status{overflow-wrap:anywhere;min-height:30px;color:#754424}small{display:block;margin:22px 0;color:#546964}#wall{border-bottom:3px solid #dacfb8;text-align:center;letter-spacing:.5em;font-size:14px;margin:30px 0 18px}
+@media(max-width:640px){#seats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}article{padding:14px}main{margin-top:24px}}
+</style>
+<header><b>留席</b>　/　阅览室</header><main><h1>选择座位</h1>
+<section><label>到访日期<input type="date" id="date"></label><label>时段<select id="slot"><option value="am">上午</option><option value="pm">下午</option></select></label><label>预约人<input id="name" maxlength="24" placeholder="输入姓名"></label><button id="reload">刷新余位</button></section>
+<p id="status" role="status"></p><div id="wall">窗边</div><div id="seats"></div>
+<small>本机共享值班台 · 同一天分上下午开放。取消会立即释放座位。网络中断后再次点击同一预约可重试。</small></main>
+<script>
+const $=id=>document.getElementById(id),day=$('date'),slot=$('slot'),message=text=>$('status').textContent=text
+const now=new Date()
+day.value=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
+let pending=false, attempts=new Map(), read=0
+async function api(path,data){
+ const res=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})
+ const reply=await res.json()
+ if(!res.ok)throw Error(reply.error||'操作失败')
+ return reply
+}
+async function update(desk,booking){
+ if(pending)return
+ const guest=$('name').value.trim()
+ if(booking&&!confirm('取消 '+booking.guest+' 的 '+desk+' 预约？'))return
+ if(!booking&&!guest){message('请先输入预约人');$('name').focus();return}
+ const input={desk,day:day.value,slot:slot.value,guest}
+ const key=JSON.stringify(input)
+ if(!booking&&!attempts.has(key))attempts.set(key,crypto.randomUUID())
+ pending=true
+ for(const e of document.querySelectorAll('button,input,select'))e.disabled=true
+ try{
+   const reply=booking?await api('cancel',{ref:booking.ref}):await api('reserve',{...input,ref:attempts.get(key)})
+   attempts.delete(key)
+   message((booking?'已取消 ':'预约成功 ')+desk+' · '+reply.ref)
+ }catch(e){message(e.message)}
+ finally{
+   pending=false
+   for(const e of document.querySelectorAll('button,input,select'))e.disabled=false
+   await refresh(false)
+ }
+}
+async function refresh(clear=true){
+ const seq=++read
+ $('seats').replaceChildren()
+ if(clear)message('正在更新…')
+ try{
+   const items=(await api('day?date='+encodeURIComponent(day.value))).bookings
+   if(seq!==read)return
+   const rows=items.filter(i=>i.slot===slot.value)
+   if(clear)message('空余 '+(6-rows.length)+' / 6 席')
+   for(const desk of ['A1','A2','A3','B1','B2','B3']){
+     const row=rows.find(i=>i.desk===desk), el=document.createElement('article')
+     el.id=desk;el.className=row?'busy':''
+     for(const [tag,value] of [['b',desk],['p',row?row.guest:'空闲']]){
+       const part=document.createElement(tag);part.textContent=value;el.append(part)
+     }
+     const action=document.createElement('button')
+     action.textContent=row?'取消预约':'预约';action.className=row?'':'free'
+     action.onclick=()=>update(desk,row);el.append(action);$('seats').append(el)
+   }
+ }catch(e){if(seq===read)message(e.message)}
+}
+day.onchange=slot.onchange=$('reload').onclick=()=>refresh()
+refresh()
+</script></html>`
+end
