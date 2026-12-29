@@ -1,5 +1,5 @@
 // xl run lib/bindings/xhttp-client/examples/upgrade_tcp_over_loopback.xl
-// 回环服务切换协议后立即发送三个字节。预期输出 buffered 3。
+// 回环服务分两次发送升级后的消息。预期输出 buffered 3。
 import xhttp
 import "xhttp-client" as client
 
@@ -11,7 +11,7 @@ func serve(TcpStream peer)
         assert input.length > 0 and head.append(input)
     end
     assert string.contains(string.lower(head.text()), "\r\nupgrade: xrt-test\r\n")
-    bytes wire = b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: xrt-test\r\n\r\nRAW"
+    bytes wire = b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: xrt-test\r\n\r\nR"
     assert peer.send(wire) == NetStatus.ok
     assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
 end
@@ -35,28 +35,39 @@ func main(...) as int
             auto result = pending.result()
             if result == null then throw RuntimeError "missing Upgrade result" end
             assert result.upgraded and result.hasTcp
-            c_size buffered = result.buffered
+            assert result.buffered <= c_size(1)
             auto stream = result.takeTcp()
             result.close()
             pending.close()
             if stream == null then throw RuntimeError "missing native TCP stream" end
             try
-                // 流独立于 HTTP 结果。读取时会先交付已经缓冲的协议字节。
-                auto read = stream.recvAsync(buffered)
-                try
-                    assert read.waitFor(5000) == client.XWAIT_OK
-                    read.raiseCause()
-                    auto data = read.result()
-                    if data == null then throw RuntimeError "missing upgraded bytes" end
+                // HTTP 移交时可能还没有协议数据。读完第一个字节，再让对端发送其余字节。
+                auto received = Buffer()
+                while received.len() < 3
+                    int limit = 3 - received.len()
+                    if received.len() == 0 then limit = 1 end
+                    auto read = stream.recvAsync(c_size(limit))
                     try
-                        assert (data.copy() ?? b"") == b"RAW"
+                        assert read.waitFor(10000) == client.XWAIT_OK
+                        read.raiseCause()
+                        auto data = read.result()
+                        if data == null then throw RuntimeError "missing upgraded bytes" end
+                        try
+                            bytes part = data.copy() ?? b""
+                            assert part.length > 0 and received.append(part)
+                        finally
+                            data.close()
+                        end
                     finally
-                        data.close()
+                        read.close()
                     end
-                finally
-                    read.close()
+                    if received.len() == 1 then
+                        assert received.toBytes() == b"R"
+                        assert peer.send(b"AW") == NetStatus.ok
+                    end
                 end
-                println("buffered", buffered)
+                assert received.toBytes() == b"RAW"
+                println("buffered", received.len())
             finally
                 assert stream.abort()
                 stream.close()

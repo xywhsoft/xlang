@@ -39,7 +39,7 @@
 | [接收服务器发送事件](examples/receive_sse_over_loopback.xl) | 通过请求头指定传感器，订阅后关闭原请求。本机对端核对字段，输出 `reading 21.5 7` 后停止订阅 |
 | [流式接收正文](examples/stream_response_body.xl) | 按回调顺序合并正文，输出 `streamed 9 hello sse` |
 | [按需生成正文](examples/post_generated_body.xl) | 提交后再生成正文，输出 `uploaded 7` |
-| [移交 TCP 流](examples/upgrade_tcp_over_loopback.xl) | HTTP 101 后读取随响应头到达的协议数据，输出 `buffered 3` |
+| [移交 TCP 流](examples/upgrade_tcp_over_loopback.xl) | HTTP 101 后先读取 R，再发送 AW。输出的是应用缓冲区拼齐的字节数 `buffered 3` |
 | [提交二进制正文](examples/post_over_loopback.xl) | 使用固定长度的 POST，输出 `accepted 202` |
 
 ## 在新连接上恢复 HTTPS 会话

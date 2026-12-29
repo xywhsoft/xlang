@@ -1,0 +1,74 @@
+{
+  "format": "xlang-xrt25-upgrade-fragments-1",
+  "target": "win_x64",
+  "package": "xhttp-client",
+  "priorFailure": "Old exact buffered count fails at upgrade_loopback.xl:47 under delayed payload, JIT and standalone.",
+  "tests": [
+    "borrow_contract",
+    "upgrade_contract",
+    "upgrade_failures",
+    "upgrade_tcp_over_loopback"
+  ],
+  "phases": [
+    "type",
+    "JIT",
+    "static build",
+    "standalone",
+    "5 additional runs for each of the four listed programs"
+  ],
+  "upgrade": {
+    "transports": [
+      "TCP",
+      "TLS"
+    ],
+    "ownership": [
+      "future",
+      "callback"
+    ],
+    "payload": [
+      "immediate",
+      "after handoff, R then AW"
+    ],
+    "ackBytesPerRead": 1
+  },
+  "oneByteHeaderReads": [
+    "keep_request_snapshot",
+    "receive_sse_over_loopback",
+    "upgrade_tcp_over_loopback"
+  ],
+  "tools": 64,
+  "candidateBinding": "44da209dc330aa114fd2192bb717e89d760acf87918e7b0316cc52cb83fc6b2e",
+  "limitations": "Windows loopback. The SSE lesson also ran at its ordinary read limit. Earlier tool checks of SSE used the old example directory. This run uses the edited examples. Linux verification is separate.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "handoff1055/check.py": "9f4212513174adcd2725a0ce3a51380b43af0d0431cdd3677770ec70aea0fc61",
+    "handoff1055/fragments.py": "c505ed4c75970cd708b18bd1b72b0bc5a09ae782adc31dc1819c0520a0b1ba38",
+    "handoff1055/catalog2.py": "99adf6e83fc426d103dbfc73ca05015b9016efe31a873b19ac45a8ce45a63bb6",
+    "handoff1055/programs.json": "bf73850675dfe560183ad605f1313d82f62a10c2b74cf9a4cce1bf6ddda5fa4c",
+    "handoff1055/links2/checked.json": "0b1a867c7d81b78f5ceb24ca6e1a33fafbe20efcf2728cba9084c78d94a835b1",
+    "handoff1055/links2.log": "4fb5c8a974170be6f01c8c2ffeec15f297270b689cdf9dd921aca3ad21e1e5d6",
+    "handoff1055/control1/previous.json": "5af5c7a54600b2dc77357879f3ac3b040a40824870637b17598d697131ca5050",
+    "handoff1055/control1.log": "65d2ea2cd7576a62f153e30c644340c35d0b1ea58291183ccfa306237991576f",
+    "handoff1055/verify1.log": "05eabe26fbe13dc312bb85f06fd8f803c2e49da45e20d5aae7e5716d6065e074",
+    "handoff1055/byte1/fragmented/report.json": "a8a8437822adf0c78dd2209d25c297cedc45645b9c08a4ac8b5d9b322d9997f4",
+    "handoff1055/byte1/sse.json": "b6fb7789000bab965b78672907990aa00e76c4ae2a51ad36d9c741d1806bc170",
+    "handoff1055/byte1.log": "4f714daff1c2f4685d3c541bcd5aa58df0b38199c5a9e2781090affc8de4944f",
+    "handoff1055/verify1/borrow_contract.json": "62172093edfcb4498f3436e868b568ea550fb45c7730a8c6c0441babf80c4958",
+    "handoff1055/verify1/upgrade_contract.json": "2b33acbf091a7c4053cb33990743ac08fd28c3987045a6d8824db73ee9b3698c",
+    "handoff1055/verify1/upgrade_failures.json": "8a2d8c045e2f4bea35ea689accd0a9010b70637f4ef15dbac653b6e2929e4fea",
+    "handoff1055/verify1/upgrade_tcp_over_loopback.json": "09e8b873a2ab44c6872fe9d465e63d60abc788868bcff15420b93a2bba2c1148",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "subscription1050/try1/xhttp-client.json": "e605041c12c09a3e61534a20368e567763e0d54ef93184a5e2507019e0a0467f"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-client/examples/upgrade_tcp_over_loopback.xl": "76b860dd9d03a1af87ce613d244c2099c757cb9a2500bdd073387775c3b1dbf7",
+    "lib/bindings/xhttp-client/test/upgrade_loopback.xl": "fdad9f8f1c2df2d32b076ed692a44ba72e09954e9bbb98ba22e1db6984c4bc6a",
+    "lib/bindings/xhttp-client/test/upgrade_contract.xl": "4cbf4b4d341fc5d21b73b52540c3515430f4de82bd07b4184012791c744aa943",
+    "lib/bindings/xhttp-client/test/borrow_contract.xl": "753030de392b05f7aab21086a704bc525f10f9ac0de99b56f7b1fe3e63c839e0",
+    "lib/bindings/xhttp-client/README.md": "2b7e029309c1e1abaf1ca9123b07b56b8ae4b727f42f52f3ba49906cb02630a3",
+    "lib/bindings/xhttp-client/examples/receive_sse_over_loopback.xl": "78d111ce1feea031363b636627aad4c3693d2405ecefd58b1205fe36c6c8f53f",
+    "tools/test_check_xhttp_fragments.py": "2d4cb574dfbbf4872c308bd175b1cbd6023fd4b37a101b36738fc8ecc275777d",
+    "dev/extlibs/portable.lock.json": "3b0144da81c9183073cc25a72ff541f10064366c0c6e28f08ffaf65f4678b5bb"
+  }
+}

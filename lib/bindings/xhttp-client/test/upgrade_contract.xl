@@ -23,9 +23,10 @@ func readRaw(client.HttpUpgradeRead pending) as bytes
     end
 end
 
-func checkTcp(client.HttpClient http, TcpListener listener, string origin, bool direct)
+func checkTcp(client.HttpClient http, TcpListener listener, string origin, bool direct, bool delayed)
     auto request = makeRequest(origin)
     auto ready = sem(0, 1)
+    c_size buffered = 0
     auto slot = client.HttpUpgradeSlot.open()
     client.HttpFuture? future = null
     client.HttpCall? call = null
@@ -33,7 +34,8 @@ func checkTcp(client.HttpClient http, TcpListener listener, string origin, bool 
         call = http.submit(request, client.HttpClient.callDefaults(),
             func(client.HttpCallControl control, client.HttpCallCompletion result)
                 assert result.upgraded and result.responseStatus == c_ushort(101)
-                assert result.buffered == c_size(3) and result.transferTcp(slot)
+                buffered = result.buffered
+                assert result.transferTcp(slot)
                 assert not result.transferTcp(slot) and not result.transferTls(slot)
                 assert ready.post()
             end)
@@ -43,10 +45,11 @@ func checkTcp(client.HttpClient http, TcpListener listener, string origin, bool 
     request.close()
     auto peer = listener.accept(5000)
     try
-        reply(peer)
+        reply(peer, delayed)
         client.HttpUpgradeTcp? moved = null
         if future != null then
             auto result = complete(future)
+            buffered = result.buffered
             try
                 auto alias = result.retain()
                 try
@@ -68,10 +71,25 @@ func checkTcp(client.HttpClient http, TcpListener listener, string origin, bool 
         auto stream = moved
         if stream == null then throw RuntimeError "missing TCP Upgrade stream" end
         try
-            assert stream.available >= c_size(3)
-            assert readRaw(stream.recvAsync(c_size(3))) == b"RAW"
+            assert buffered <= c_size(3) and stream.available >= buffered
+            auto received = Buffer()
+            if delayed then
+                // Start with no protocol bytes. Deliver the rest only after the first read.
+                assert buffered == 0
+                assert peer.send(b"R") == NetStatus.ok
+                assert received.append(readRaw(stream.recvAsync(c_size(1))))
+                assert received.toBytes() == b"R"
+                assert peer.send(b"AW") == NetStatus.ok
+            end
+            while received.len() < 3
+                bytes part = readRaw(stream.recvAsync(c_size(3 - received.len())))
+                assert part.length > 0 and received.append(part)
+            end
+            assert received.toBytes() == b"RAW"
             assert stream.send(b"ACK") == c_int(0)
-            assert peer.recv(3, 5000) == b"ACK"
+            assert peer.recv(1, 5000) == b"A"
+            assert peer.recv(1, 5000) == b"C"
+            assert peer.recv(1, 5000) == b"K"
             assert stream.abort()
         finally
             stream.close()
@@ -84,9 +102,10 @@ func checkTcp(client.HttpClient http, TcpListener listener, string origin, bool 
     end
 end
 
-func checkTls(client.HttpClient http, TlsServer listener, string origin, bool direct)
+func checkTls(client.HttpClient http, TlsServer listener, string origin, bool direct, bool delayed)
     auto request = makeRequest(origin)
     auto ready = sem(0, 1)
+    c_size buffered = 0
     auto slot = client.HttpUpgradeSlot.open()
     client.HttpFuture? future = null
     client.HttpCall? call = null
@@ -94,7 +113,8 @@ func checkTls(client.HttpClient http, TlsServer listener, string origin, bool di
         call = http.submit(request, client.HttpClient.callDefaults(),
             func(client.HttpCallControl control, client.HttpCallCompletion result)
                 assert result.upgraded and result.responseStatus == c_ushort(101)
-                assert result.buffered == c_size(3) and result.transferTls(slot)
+                buffered = result.buffered
+                assert result.transferTls(slot)
                 assert not result.transferTls(slot) and not result.transferTcp(slot)
                 assert ready.post()
             end)
@@ -104,10 +124,11 @@ func checkTls(client.HttpClient http, TlsServer listener, string origin, bool di
     request.close()
     auto peer = listener.accept(5000)
     try
-        reply(peer)
+        reply(peer, delayed)
         client.HttpUpgradeTls? moved = null
         if future != null then
             auto result = complete(future)
+            buffered = result.buffered
             try
                 assert result.hasTls and not result.hasTcp and result.takeTcp() == null
                 moved = result.takeTls()
@@ -124,14 +145,29 @@ func checkTls(client.HttpClient http, TlsServer listener, string origin, bool di
         auto stream = moved
         if stream == null then throw RuntimeError "missing TLS Upgrade stream" end
         try
-            assert stream.available >= c_size(3)
-            assert readRaw(stream.recvAsync(c_size(3))) == b"RAW"
+            assert buffered <= c_size(3) and stream.available >= buffered
+            auto received = Buffer()
+            if delayed then
+                // Start with no protocol bytes. Deliver the rest only after the first read.
+                assert buffered == 0
+                assert peer.send(b"R", -1, 5000) == 1
+                assert received.append(readRaw(stream.recvAsync(c_size(1))))
+                assert received.toBytes() == b"R"
+                assert peer.send(b"AW", -1, 5000) == 2
+            end
+            while received.len() < 3
+                bytes part = readRaw(stream.recvAsync(c_size(3 - received.len())))
+                assert part.length > 0 and received.append(part)
+            end
+            assert received.toBytes() == b"RAW"
             auto written = stream.sendAsync(b"ACK")
             try
                 assert written.waitFor(5000) == client.XWAIT_OK
                 written.raiseCause()
                 assert written.state == client.XFUTURE_RESOLVED
-                assert peer.recv(3, 5000) == b"ACK"
+                assert peer.recv(1, 5000) == b"A"
+                assert peer.recv(1, 5000) == b"C"
+                assert peer.recv(1, 5000) == b"K"
             finally
                 written.close()
             end
@@ -155,10 +191,14 @@ func main(...) as int
     try
         string tcpOrigin = "http://127.0.0.1:" + string(clear.localAddress().port)
         string tlsOrigin = "https://localhost:" + string(secure.local().port)
-        checkTcp(http, clear, tcpOrigin, false)
-        checkTcp(http, clear, tcpOrigin, true)
-        checkTls(http, secure, tlsOrigin, false)
-        checkTls(http, secure, tlsOrigin, true)
+        checkTcp(http, clear, tcpOrigin, false, false)
+        checkTcp(http, clear, tcpOrigin, true, false)
+        checkTls(http, secure, tlsOrigin, false, false)
+        checkTls(http, secure, tlsOrigin, true, false)
+        checkTcp(http, clear, tcpOrigin, false, true)
+        checkTcp(http, clear, tcpOrigin, true, true)
+        checkTls(http, secure, tlsOrigin, false, true)
+        checkTls(http, secure, tlsOrigin, true, true)
         retire(http)
     finally
         http.close()

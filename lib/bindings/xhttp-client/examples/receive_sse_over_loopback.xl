@@ -9,9 +9,9 @@ func serve(TcpStream peer)
     try
         int remaining = 8192
         while remaining > 0
-            int limit = 64
-            if limit > remaining then limit = remaining end
-            bytes part = peer.recv(limit, 10000)
+            int maxRead = 64
+            if maxRead > remaining then maxRead = remaining end
+            bytes part = peer.recv(maxRead, 10000)
             assert part.length > 0
             remaining -= part.length
             auto state, used = parser.feed(part)

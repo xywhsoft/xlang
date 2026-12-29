@@ -1,7 +1,7 @@
 import xhttp
 import "xhttp-client" as client
 
-export const bytes switching = b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: xrt-test\r\n\r\nRAW"
+const bytes header = b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: xrt-test\r\n\r\n"
 
 export func makeRequest(string origin) as xhttp.HttpRequest
     auto request = xhttp.HttpRequest.open("GET", origin + "/upgrade")
@@ -17,24 +17,28 @@ export func checkHead(Buffer wire)
     assert string.contains(head, "\r\nupgrade: xrt-test\r\n")
 end
 
-export func reply(TcpStream peer)
+export func reply(TcpStream peer, bool delayed=false)
     auto wire = Buffer()
     while not string.contains(wire.text(), "\r\n\r\n")
         bytes part = peer.recv(128, 5000)
         assert part.length > 0 and wire.append(part)
     end
     checkHead(wire)
+    bytes switching = header
+    if not delayed then switching = header + b"RAW" end
     assert peer.send(switching) == NetStatus.ok
     assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
 end
 
-export func reply(TlsStream peer)
+export func reply(TlsStream peer, bool delayed=false)
     auto wire = Buffer()
     while not string.contains(wire.text(), "\r\n\r\n")
         bytes part = peer.recv(128, 5000)
         assert part.length > 0 and wire.append(part)
     end
     checkHead(wire)
+    bytes switching = header
+    if not delayed then switching = header + b"RAW" end
     assert peer.send(switching, -1, 5000) == switching.length
 end
 
@@ -44,7 +48,7 @@ export func complete(client.HttpFuture pending) as client.HttpResult
         pending.raiseCause()
         auto result = pending.result()
         if result == null then throw RuntimeError "missing HTTP upgrade result" end
-        assert result.upgraded and result.buffered == c_size(3)
+        assert result.upgraded and result.buffered <= c_size(3)
         auto response = result.takeResponse()
         if response == null then throw RuntimeError "missing 101 response" end
         try

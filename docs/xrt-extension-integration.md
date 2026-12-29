@@ -10165,3 +10165,13 @@ Windows 类型检查、JIT、静态构建、独立运行、4 次复跑和 64 项
 在 GET 请求的 `X-Sensor` 字段中指定 `desk-7`，交给 `SseSession.connectRequest` 后关闭原请求。本机对端用 HTTP 解析器分段接收并核对字段。客户端读到一条消息后停止订阅，确认会话已关闭。新旧程序输出均为 `reading 21.5 7`。
 
 Windows 类型检查、JIT、静态构建、独立运行、4 次复跑及 64 项工具测试通过。插桩确认 `xrtHttpSseConnectRequest` 和 `xrtHttpSseClientState` 各执行一次。主线范例总数不变。Linux 复验另记。
+
+## 2026-12-29 HTTP 升级后的分段读写
+
+[TCP 移交范例](../lib/bindings/xhttp-client/examples/upgrade_tcp_over_loopback.xl) · [Windows 验收记录](../dev/release-materials/provenance/xrt-client-upgrade-fragments-20261229.json)
+
+旧测试要求 HTTP 101 响应结束时正好缓冲了三个协议字节。先发送响应头，等连接移交后再发送数据，旧检查在 JIT 和独立程序中都会失败。TCP 范例现先读取 R，再由对端发送 AW。输出 `buffered 3` 表示应用已拼齐三个字节。
+
+测试覆盖 TCP 和 TLS，各自通过 Future 和回调接管连接，并分别验证随响应发送和移交后分段发送。每次只读一个确认字节。升级、资源借用、失败回滚三个契约和 TCP 范例均通过类型检查、JIT、静态构建、独立运行及 5 次复跑。
+
+上一批 SSE 的工具测试读取了旧目录。此次直接从候选目录运行 64 项工具测试，修正了 SSE 读取上限的命名。SSE、TCP 升级和请求副本均已在请求头每次只读取一个字节时通过 JIT 和独立运行。SSE 常规读取复验的输出也保持一致。

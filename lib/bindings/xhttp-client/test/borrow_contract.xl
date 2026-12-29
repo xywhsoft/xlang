@@ -68,10 +68,12 @@ func checkTcp(client.HttpResult result)
         caught = true
     end
     assert caught and result.hasTcp
+    c_size buffered = result.buffered
+    assert buffered <= c_size(3)
     auto alias = result.retain()
     try
         assert result.withTcp(func(client.HttpTcpView view) as bool
-            assert view.available >= 3
+            assert view.available >= buffered
             auto moved = alias.takeTcp()
             if moved == null then throw RuntimeError "missing TCP" end
             assert moved.abort()
@@ -90,10 +92,12 @@ func checkTls(client.HttpResult result)
     assert not result.withTcp(func(client.HttpTcpView view) as bool
         throw RuntimeError "unexpected TCP stream"
     end)
+    c_size buffered = result.buffered
+    assert buffered <= c_size(3)
     auto alias = result.retain()
     try
         assert result.withTls(func(client.HttpTlsView view) as bool
-            assert view.available >= 3
+            assert view.available >= buffered
             auto moved = alias.takeTls()
             if moved == null then throw RuntimeError "missing TLS" end
             assert moved.abort()

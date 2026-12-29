@@ -41,11 +41,13 @@ class FragmentChecks(unittest.TestCase):
         sources = prepare(examples, self.target, [], "xhttp-client")
         self.assertGreaterEqual(len(sources), 17)
         self.assertNotIn("retain_client_policy", sources)
-        for name in ("follow_redirect", "send_binary_methods", "pause_sse", "reconnect_sse", "reuse_connection"):
+        for name in ("follow_redirect", "send_binary_methods", "pause_sse", "reconnect_sse",
+                     "reuse_connection", "keep_request_snapshot"):
             path = name + ".xl"
             self.assertIn(name, sources)
             self.assertEqual((examples / path).read_bytes(), (self.target / path).read_bytes())
-        for path in ("get_over_loopback.xl", "post_over_loopback.xl", "fixtures/http_peer.xl"):
+        for path in ("get_over_loopback.xl", "post_over_loopback.xl", "fixtures/http_peer.xl",
+                     "receive_sse_over_loopback.xl", "upgrade_tcp_over_loopback.xl"):
             self.assertEqual((self.target / path).read_bytes(), fragment((examples / path).read_bytes()))
 
     def test_selection_preserves_helpers_and_does_not_overwrite(self):
