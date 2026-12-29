@@ -69,7 +69,8 @@ EXPECTED = {
     "git": {"examples/history.xl": "main\n保存第一份笔记\ntea\n",
             "extlibs/git/02_compare_demonstration_hash.xl": "6\n40\ntrue\n"},
     "openvino": {"examples/relu.xl": "0.0\n0.5\n3.0\n"},
-    "libsvm": {"examples/classify.xl": "-1\n1\n", "examples/reload.xl": "1\n", "test/model_export.xl": "0\n1\n1\n0\n"},
+    "libsvm": {"examples/classify.xl": "-1\n1\n", "examples/probability.xl": "1\n",
+               "examples/reload.xl": "1\n", "test/model_export.xl": "0\n1\n1\n0\n"},
     "hnswlib": {"examples/nearby.xl": "101 1.0\n103 4.0\n", "examples/snapshot.xl": "10\n"},
     "faiss": {"examples/nearest.xl": "102 0.0\n103 1.0\n"},
     "sentencepiece": {"examples/tokenize.xl": "151 ▁He\n88 ll\n21 o\n887 ▁world\n147 !\nHello world!\n",
@@ -119,7 +120,9 @@ EXPECTED = {
     )},
 }
 EXPORTS = {
-    "libsvm": ("xl_svm_", "create add close train predict support_count export load"),
+    "libsvm": ("xl_svm_", "create add close train predict support_count export load "
+                           "train_probability has_probability predict_probability probability_count "
+                           "probability_label probability_value probability_free"),
     "hnswlib": ("xl_hnsw_", "create close count contains put remove grow ef query batch batch_row batch_free size label distance free load save"),
     "faiss": ("xl_faiss_", "create close load save width lists inner trained probes count contains "
                            "remove train add search stride id score free"),
@@ -309,7 +312,7 @@ def build(name, source, work, cxx, fetch):
             command([cxx, *flags, source / "svm.cpp", source / f"svm-{cli}.c",
                      "-o", work / (cli + ".exe" if WINDOWS else cli)], work)
     spec = "native/" + library.name
-    versions = {"libsvm": "2.1.0", "hnswlib": "2.2.0", "sentencepiece": "2.1.0"}
+    versions = {"libsvm": "2.2.0", "hnswlib": "2.2.0", "sentencepiece": "2.1.0"}
     manifest = {
         "name": name, "version": versions.get(name, "2.0.0"), "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
@@ -332,7 +335,38 @@ def reference_svm(work):
         return str(y) + "".join(f" {i}:{v}" for i, v in enumerate(row, 1) if v) + "\n"
 
     (work / "predict.txt").write_text("".join(sparse(0, x) for x in queries), encoding="ascii")
-    lines = ["import libsvm", "func main(...) as int", "    string mode = string(arg[1])"]
+    lines = r"""import libsvm
+
+func probabilities(libsvm.Model model, array<array<float>> queries, string filename)
+    assert model.supportsProbability()
+    string output = ""
+    for row in queries
+        auto scores = model.predictProbability(row)
+        auto best = scores[0]
+        string values = ""
+        for item in scores
+            if item.probability > best.probability then best = item end
+            values += " " + string(item.label) + " " + string(item.probability)
+        end
+        output += string(best.label) + values + "\n"
+    end
+    assert file.writeBytes(filename,string.bytes(output))
+end
+
+func main(...) as int
+    string mode = string(arg[1])
+    auto trained = libsvm.Model(4)
+    for i in range(20)
+        float x = float(i) / 10.0
+        trained.add(11.0,[x,1.0,2.0,0.0])
+        trained.add(-7.0,[-2.0,x,0.0,0.0])
+        trained.add(3.0,[1.0,-2.0,x,0.0])
+    end
+    trained.train(probability=true)
+    trained.save(mode + "-trained.model")""".splitlines()
+    lines.append(f"    array<array<float>> queries = {json.dumps(queries)}")
+    lines.append('    probabilities(trained,queries,mode + "-trained.scores")')
+    lines.append("    trained.close()")
     for task in ("svc", "svr"):
         def label(x):
             if task == "svc":
@@ -351,6 +385,12 @@ def reference_svm(work):
             if len(expected) != len(queries) or not all(map(math.isfinite, expected)):
                 raise ValueError("Unexpected LIBSVM reference output")
             lines.append(f'    auto {key} = libsvm.load("../{key}.model",4)')
+            if task == "svc":
+                command([work / ("predict.exe" if WINDOWS else "predict"), "-q", "-b", "1",
+                         "predict.txt", key + ".model", key + ".reference"], work)
+                lines.append(f'    probabilities({key},queries,mode + "-{key}.scores")')
+            else:
+                lines.append(f"    assert not {key}.supportsProbability()")
             for row, y in zip(queries, expected):
                 prediction = f"{key}.predict({json.dumps(row)})"
                 if task == "svc":
@@ -364,7 +404,33 @@ def reference_svm(work):
     return source, ""
 
 
+def compare_probabilities(work, case, mode, key):
+    """Compare class order, argmax label and each score with upstream's %g output."""
+    prefix = mode + "-" + key
+    command([work / ("predict.exe" if WINDOWS else "predict"), "-q", "-b", "1",
+             work / "predict.txt", prefix + ".model", prefix + ".reference"], case)
+    output = (case / (prefix + ".reference")).read_bytes()
+    if key != "trained" and output != (work / (key + ".reference")).read_bytes():
+        raise ValueError(f"Probability predictions changed after {mode} re-export of {key}")
+    header, *rows = output.decode("ascii").splitlines()
+    name, *labels = header.split()
+    actual = (case / (prefix + ".scores")).read_text(encoding="ascii").splitlines()
+    if name != "labels" or sorted(labels) != ["-7", "11", "3"] or len(rows) != 32 or len(actual) != 32:
+        raise ValueError(f"Unexpected probability output for {prefix}")
+    for i, (reference, line) in enumerate(zip(rows, actual)):
+        best, *values = reference.split()
+        winner, *pairs = line.split()
+        if (winner != best or len(values) != len(labels) or len(pairs) != 2 * len(labels)
+                or pairs[::2] != labels):
+            raise ValueError(f"Wrong probability labels for {prefix} row {i}")
+        for observed, expected in zip(pairs[1::2], values):
+            if not math.isclose(float(observed), float(expected), rel_tol=0, abs_tol=1e-6):
+                raise ValueError(f"Probability mismatch for {prefix} row {i}")
+
+
 def compare_import(work, case, mode):
+    for key in ("svc_linear", "svc_rbf", "trained"):
+        compare_probabilities(work, case, mode, key)
     for key in ("svc_linear", "svc_rbf", "svr_linear", "svr_rbf"):
         reference = work / (key + ".txt")
         output = case / (mode + "-" + key + ".txt")
@@ -702,6 +768,8 @@ def main():
         report["checks"].extend(["svm-predict",
                                  "svm-train: 4 probability-enabled models, C-SVC and epsilon-SVR, linear and RBF",
                                  "128 svm-predict comparisons per mode, exact labels and SVR tolerance 1e-10",
+                                 "svm-predict -b 1: 2 imported and 1 locally trained classifier per mode",
+                                 "96 probability argmax labels and 288 ordered scores per mode, tolerance 1e-6",
                                  "identical svm-predict output after JIT and AOT re-export of all four models"])
     if args.name in ("libsvm", "hnswlib"):
         report["builders"] = {name: sha(ROOT / "tools" / name) for name in

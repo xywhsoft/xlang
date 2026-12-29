@@ -7,6 +7,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <vector>
 
 namespace {
@@ -93,10 +94,20 @@ int xl_svm_add(void *owner, double target, const double *row, int width) {
     } catch (...) { return -1; }
 }
 
-int xl_svm_train(void *owner) {
+static int train_model(void *owner, bool probability) {
     auto *m = static_cast<Model *>(owner);
     if (!m || m->trained || m->rows.size() < 2) return 0;
     try {
+        if (probability && m->options.svm_type != C_SVC) return -2;
+        // LIBSVM computes the pair count with signed int multiplication.
+        if (m->options.svm_type == C_SVC && m->labels.size() > 46340) {
+            std::set<int> classes;
+            for (double label : m->labels) {
+                classes.insert(static_cast<int>(label));
+                if (classes.size() > 46340) return -3;
+            }
+        }
+        m->options.probability = probability;
         bool distinct = false;
         for (double label : m->labels) distinct |= label != m->labels.front();
         if (!distinct && m->options.svm_type == C_SVC) return 0;
@@ -107,6 +118,14 @@ int xl_svm_train(void *owner) {
         m->trained = svm_train(&problem, &m->options);
         return m->trained ? 1 : -1;
     } catch (...) { return -1; }
+}
+
+int xl_svm_train(void *owner) {
+    return train_model(owner, false);
+}
+
+int xl_svm_train_probability(void *owner) {
+    return train_model(owner, true);
 }
 
 int xl_svm_support_count(void *owner) {
@@ -122,6 +141,61 @@ double xl_svm_predict(void *owner, const double *row, int width) {
         if (!m->encode(query, row, width)) return failure;
         return svm_predict(m->trained, query.data());
     } catch (...) { return failure; }
+}
+
+int xl_svm_has_probability(void *owner) {
+    auto *m = static_cast<Model *>(owner);
+    // An SVR model may contain a noise scale in probA, not label probabilities.
+    return m && m->trained && m->trained->param.svm_type == C_SVC &&
+           svm_check_probability_model(m->trained);
+}
+
+// Copy the label order and scores into one owned result. Predictions on another
+// row and closing the original model cannot invalidate an in-flight read.
+struct Distribution {
+    std::vector<int> labels;
+    std::vector<double> scores;
+};
+
+void *xl_svm_predict_probability(void *owner, const double *row, int width) {
+    auto *m = static_cast<Model *>(owner);
+    if (!xl_svm_has_probability(owner)) return nullptr;
+    try {
+        Row query;
+        if (!m->encode(query, row, width)) return nullptr;
+        const int classes = svm_get_nr_class(m->trained);
+        auto result = std::make_unique<Distribution>();
+        result->labels.resize(classes);
+        result->scores.resize(classes);
+        svm_get_labels(m->trained, result->labels.data());
+        svm_predict_probability(m->trained, query.data(), result->scores.data());
+        double sum = 0;
+        for (double p : result->scores) {
+            if (!std::isfinite(p) || p < 0 || p > 1) return nullptr;
+            sum += p;
+        }
+        if (std::abs(sum - 1.0) > 1e-8) return nullptr;
+        return result.release();
+    } catch (...) { return nullptr; }
+}
+
+int xl_svm_probability_count(void *result) {
+    auto *r = static_cast<Distribution *>(result);
+    return r ? static_cast<int>(r->scores.size()) : 0;
+}
+
+int xl_svm_probability_label(void *result, int i) {
+    auto *r = static_cast<Distribution *>(result);
+    return i >= 0 && i < xl_svm_probability_count(result) ? r->labels[i] : 0;
+}
+
+double xl_svm_probability_value(void *result, int i) {
+    auto *r = static_cast<Distribution *>(result);
+    return i >= 0 && i < xl_svm_probability_count(result) ? r->scores[i] : failure;
+}
+
+void xl_svm_probability_free(void *result) {
+    delete static_cast<Distribution *>(result);
 }
 
 int xl_svm_export(void *owner, const char *path) {

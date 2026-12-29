@@ -1,0 +1,22 @@
+import libsvm
+
+// 根据两类样本训练分类器，按模型的标签顺序读取概率。
+auto model = libsvm.Model(1,kernel="linear")
+try
+    for i in range(12)
+        float x = 1.0 + float(i) / 10.0
+        model.add(-1.0,[-x])
+        model.add(1.0,[x])
+    end
+    model.train(probability=true)
+    auto scores = model.predictProbability([1.5])
+    assert scores.length == 2
+    auto best = scores[0]
+    for item in scores
+        if item.probability > best.probability then best = item end
+    end
+    assert best.label == 1 and best.probability > 0.5
+    println(best.label)
+finally
+    model.close()
+end

@@ -263,6 +263,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 
 [固定数据复验](../dev/release-materials/provenance/core-ml-vector-recall-stored-win-x64-20261229.json)改从成品目录读取两个候选 ZIP。运行 `python -B tools/check_vector_recall.py --work D:/xlang-dev-materials/core-extlibs --store D:/xlang-dev-materials/core-extlibs/packages` 复查。两种模式在成功或失败后都清理临时目录，成功时仅保存小型 JSON。记录保留预热后五轮时间及中位数。Faiss 使用批量接口，hnswlib 按条调用，计时包含结果构造和主机负载影响。其他数据集需按实际输入复测。
 
+[libsvm 2.2.0](../lib/bindings/libsvm/examples/probability.xl) 可选用 `train(probability=true)` 训练带校准参数的分类器，也可从上游模型获得有序的类别概率。保留原投票预测，普通分类器和回归器不会给出类别概率。[Windows x64 的 12 个入口](../dev/release-materials/provenance/core-ml-libsvm-probability-win-x64-20261230.json)通过检查、JIT、独立程序及归档重复构建。上游 `svm-predict -b 1` 复核两个导入模型和一个 xlang 训练模型，两种运行方式各对照 96 个最大概率标签和 288 个有序概率，绝对误差不超过 1e-6。另核对 128 个普通分类和回归预测，以及重存前后的上游输出。
+
 [libsvm 2.1.0](../lib/bindings/libsvm/README.md) 新增 `libsvm.load`，保存改用同目录临时文件和完整双精度特征。[10 个 Windows x64 入口](../dev/release-materials/provenance/core-ml-libsvm-load-win-x64-20261228.json)通过静态检查、JIT、AOT 和两次独立归档比对。上游 `svm-train` 在 128 条样本上训练 4 个启用概率参数的模型。每种运行方式各对照 128 条预测，三分类标签一致，回归绝对误差小于 1e-10。重存后 `svm-predict` 输出逐字节一致。仅覆盖 C-SVC、ε-SVR 的线性核和 RBF，需另记特征数。
 
 [hnswlib 2.2.0](../lib/bindings/hnswlib/examples/catalog.xl) 增加批量查询，单条和整批均可按允许、排除标签在搜索中筛选。排除优先，结果脱离索引后仍可读取。[11 个 Windows x64 入口](../dev/release-materials/provenance/core-ml-hnswlib-filtered-win-x64-20261229.json)通过。96 点图删除一项后，三种度量各做 4 次查询，恢复快照后按 5 种条件再做共 60 次查询。JIT 和独立程序各与 Python 穷举核对 324 个标签，其中重载后的 264 项也核对了距离。另复验上游 0.8.0 的 257 点图双向读写。两次归档字节一致，已回收临时目录。小图使用高 ef，其他数据仍可能漏召回。

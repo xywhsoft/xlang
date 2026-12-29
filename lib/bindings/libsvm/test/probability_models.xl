@@ -1,0 +1,110 @@
+import libsvm
+
+func uncalibrated(libsvm.Model model)
+    assert not model.supportsProbability()
+    try
+        model.predictProbability([1.0])
+        assert false
+    catch ValueError problem
+    end
+end
+
+auto linear = libsvm.Model(1,kernel="linear")
+linear.add(-1.0,[-1.0])
+linear.add(1.0,[1.0])
+linear.train()
+uncalibrated(linear)
+linear.close()
+
+auto regression = libsvm.Model(1,task="EPSILON_SVR")
+regression.add(1.0,[1.0])
+regression.add(2.0,[2.0])
+try
+    regression.train(probability=true)
+    assert false
+catch ValueError problem
+end
+regression.train()
+uncalibrated(regression)
+regression.close()
+
+auto model = libsvm.Model(2,cost=10.0,gamma=0.5)
+try
+    model.supportsProbability()
+    assert false
+catch RuntimeError problem
+end
+for i in range(20)
+    float x = float(i) / 100.0
+    model.add(17.0,[x,2.0])
+    model.add(-3.0,[-2.0,x])
+    model.add(0.0,[2.0,x])
+end
+model.train(probability=true)
+assert model.supportsProbability()
+try
+    model.predictProbability([0.0])
+    assert false
+catch ValueError problem
+end
+try
+    model.predictProbability([0.0,math.nan])
+    assert false
+catch ValueError problem
+end
+auto first = model.predictProbability([0.1,1.9])
+auto second = model.predictProbability([-2.0,0.0])
+assert first.length == 3 and second.length == 3
+assert first[0].label == 17 and first[1].label == -3 and first[2].label == 0
+assert first[0].probability > 0.5 and second[1].probability > 0.5
+float total = 0.0
+for item in first
+    assert item.probability >= 0.0 and item.probability <= 1.0
+    total += item.probability
+end
+assert math.abs(total - 1.0) < 1e-12
+
+string work = dir.temp(prefix="svm-probability-")
+string filename = path.join(work,"概率.model")
+try
+    model.save(filename)
+    model.close()
+    try
+        model.predictProbability([0.1,1.9])
+        assert false
+    catch RuntimeError problem
+    end
+    auto restored = libsvm.load(filename,2)
+    assert restored.supportsProbability()
+    auto copy = restored.predictProbability([0.1,1.9])
+    restored.close()
+    for i in range(3)
+        assert first[i].label == copy[i].label
+        assert first[i].probability == copy[i].probability
+    end
+
+    // 人工指定校准参数，确保投票标签和概率最高的标签可以不同。
+    string header = "svm_type c_svc\nkernel_type linear\nnr_class 2\ntotal_sv 2\nrho 0\nlabel -7 11\n"
+    string rows = "nr_sv 1 1\nSV\n0.5 1:1\n-0.5 1:-1\n"
+    assert file.writeBytes(filename,string.bytes(header + "probA -1\nprobB 2\n" + rows))
+    auto binary = libsvm.load(filename,1)
+    assert binary.predict([1.0]) == -7.0
+    auto odds = binary.predictProbability([1.0])
+    binary.close()
+    assert odds.length == 2 and odds[0].label == -7 and odds[1].label == 11
+    assert math.abs(odds[0].probability - 1.0 / (1.0 + math.exp(1.0))) < 1e-12
+    assert odds[1].probability > 0.5
+    for invalid in ["probA -1\n","probB 2\n","probA nan\nprobB 0\n"]
+        assert file.writeBytes(filename,string.bytes(header + invalid + rows))
+        try
+            auto broken = libsvm.load(filename,1)
+            broken.close()
+            assert false
+        catch IOError problem
+        end
+    end
+finally
+    model.close()
+    if file.exists(filename) then assert file.delete(filename) end
+    assert dir.delete(work)
+end

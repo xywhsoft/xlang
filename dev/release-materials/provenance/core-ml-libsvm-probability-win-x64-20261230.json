@@ -1,0 +1,102 @@
+{
+  "name": "libsvm",
+  "platform": "win_x64",
+  "upstreamSha256": "fb90fe1cfa257af59d24cb96c4c033e4541d384952227faa4fbe014eb7e0ac9f",
+  "upstreamVersion": "3.36",
+  "nativeSha256": "dae617ed67b940e322e1ff1c7aa134e4da5f9d29998d08bee15501eb4ff0ee11",
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-libsvm-32kx609r/libsvm-win_x64-4f0ocm76/libsvm-win_x64.zip",
+  "archiveSha256": "95d2d7694ccae7e7eea314e6d505583e64234bf3e016e420dccbe7e2af11ab66",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/classify.xl": "847833e69767c043a189b792fba1d204090df3871c31c73226ac5684de8a6cf5",
+    "examples/probability.xl": "f3af51c147e299a1d73caa85a0602b54e017b3368c96ca793991151d8608f7a3",
+    "examples/reload.xl": "40f1b8ba8caadb0ae0221ac0b2a6efc2954dbda7426ae843ec24267758009a76",
+    "include/xl_libsvm.h": "a99e57500e24fca5f6a0b1a9121ac7bad6e61ae60d384f7073e43cb9049dd897",
+    "native/binding.cc": "a2492f77d9a3a7498f03921f81c899578fcb584c955285e99b3620dc54989c19",
+    "native/model_io.h": "54d87d0ac32531ad2e9f036d20bd38372298413544b1c7eb199424d5624d678a",
+    "README.md": "0ed70e9e45b3026e6273242c6fbe79f3ed994c09af4b0d9c4d39cfdff7474dde",
+    "src/libsvm.xl": "2acaa6bd1843f4a875cf2ec4870e708d9de65080cf97a4b50675b6807efcaaae",
+    "test/errors.xl": "fb1d67a2f40b06a72237a8e24f2220b126aefa6df9fd31dc7a079cf0578aa762",
+    "test/import.xl": "3f9c83be1f2981b03c5dd5f0135a8016e48814ec75af61bee708c34f603441b2",
+    "test/model_export.xl": "5359e730478ab9bad399174c265d242cf2fb1eaa853d3eb9cf030638859df101",
+    "test/probability_models.xl": "a8c5d75af8c350c5b4b4798060e5f7f9fd12981d0d0204a34c3d6e1749509dd5",
+    "test/tasks.xl": "948343557fc82fd9b6d53f73274373ed2372bc94961b69e27393560609e6b8b8"
+  },
+  "tests": [
+    {
+      "source": "extlib_libsvm.xl",
+      "sha256": "1c5f537a06d7d0a466dc644c5a66190883421b8674f793da1e7f460805860513"
+    },
+    {
+      "source": "classify.xl",
+      "sha256": "847833e69767c043a189b792fba1d204090df3871c31c73226ac5684de8a6cf5"
+    },
+    {
+      "source": "probability.xl",
+      "sha256": "f3af51c147e299a1d73caa85a0602b54e017b3368c96ca793991151d8608f7a3"
+    },
+    {
+      "source": "reload.xl",
+      "sha256": "40f1b8ba8caadb0ae0221ac0b2a6efc2954dbda7426ae843ec24267758009a76"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "fb1d67a2f40b06a72237a8e24f2220b126aefa6df9fd31dc7a079cf0578aa762"
+    },
+    {
+      "source": "import.xl",
+      "sha256": "3f9c83be1f2981b03c5dd5f0135a8016e48814ec75af61bee708c34f603441b2"
+    },
+    {
+      "source": "model_export.xl",
+      "sha256": "5359e730478ab9bad399174c265d242cf2fb1eaa853d3eb9cf030638859df101"
+    },
+    {
+      "source": "probability_models.xl",
+      "sha256": "a8c5d75af8c350c5b4b4798060e5f7f9fd12981d0d0204a34c3d6e1749509dd5"
+    },
+    {
+      "source": "tasks.xl",
+      "sha256": "948343557fc82fd9b6d53f73274373ed2372bc94961b69e27393560609e6b8b8"
+    },
+    {
+      "source": "01_compare_rbf_scores.xl",
+      "sha256": "af686785e4b5a2cf5d7032acb2143887c16e1a266bdeb7bcfa5717e7299b7b2b"
+    },
+    {
+      "source": "02_measure_hinge_loss.xl",
+      "sha256": "5844bc79e0aaf31c4d698db97ccc1da131f197bcdce0cc1a517a19d72d83e547"
+    },
+    {
+      "source": "reference_import.xl",
+      "sha256": "09400134e307f6961aa001f798ed58858bbc3d8c1bd039f4e3237042b44896cb"
+    }
+  ],
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "svm-predict",
+    "svm-train: 4 probability-enabled models, C-SVC and epsilon-SVR, linear and RBF",
+    "128 svm-predict comparisons per mode, exact labels and SVR tolerance 1e-10",
+    "svm-predict -b 1: 2 imported and 1 locally trained classifier per mode",
+    "96 probability argmax labels and 288 ordered scores per mode, tolerance 1e-6",
+    "identical svm-predict output after JIT and AOT re-export of all four models",
+    "byte-identical package in second directory with shared dependency cache",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "installed": false,
+  "builders": {
+    "check_ml_extlibs.py": "2328d7a98c3b5d3bb287e29b91e96da701f24ddf8962077845bf629fda5fbfbd",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-libsvm-32kx609r/libsvm-win_x64-repeat-9m7f6my3/libsvm-win_x64.zip",
+    "archiveSha256": "95d2d7694ccae7e7eea314e6d505583e64234bf3e016e420dccbe7e2af11ab66"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/95d2d7694ccae7e7eea314e6d505583e64234bf3e016e420dccbe7e2af11ab66.zip"
+}
