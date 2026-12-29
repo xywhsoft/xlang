@@ -1,0 +1,206 @@
+{
+  "schema": "xlang-extlib-verification-storage-v1",
+  "date": "2026-12-29",
+  "published": false,
+  "releaseModified": false,
+  "ledgerRoot": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229",
+  "builds": [
+    {
+      "before": "D:/git/x-lang/build/ext15/mongo262",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/mongo262",
+      "ledger": "mongo262.json",
+      "ledgerSha256": "fcbc52a97377520b86162af5ef87d2082f2ac68654e04a5ddff27d6bc6fc711f",
+      "removedFiles": 27,
+      "binaryBytes": 153908961
+    },
+    {
+      "before": "D:/git/x-lang/build/ext15/mongo263",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/mongo263",
+      "ledger": "mongo263.json",
+      "ledgerSha256": "fb2b5978347286730b58b5129f0cdc21c6ce81f2d2396d4d9f7448d193b9e77f",
+      "removedFiles": 27,
+      "binaryBytes": 154655073
+    },
+    {
+      "before": "D:/git/x-lang/build/ext15/mongo264",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/mongo264",
+      "ledger": "mongo264.json",
+      "ledgerSha256": "12e29adb5a0b6f1af325f3250ac894ce3b8e9a0ed86160792b53076deb95a04d",
+      "removedFiles": 20,
+      "binaryBytes": 103725910
+    },
+    {
+      "before": "D:/git/x-lang/build/ext15/mongo265",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/mongo265",
+      "ledger": "mongo265.json",
+      "ledgerSha256": "7b5e4abe103089b8f03d1838e73f8d4b5792e1ba41894f64694b5e374cd6ccdb",
+      "removedFiles": 30,
+      "binaryBytes": 113663439
+    },
+    {
+      "before": "D:/git/x-lang/build/ext15/mysql234",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/mysql234",
+      "ledger": "mysql234.json",
+      "ledgerSha256": "3a5054f77b87414128de59f344f40aee721c3e8ad24ac9108a3025ead1287ce4",
+      "removedFiles": 39,
+      "binaryBytes": 199827602
+    },
+    {
+      "before": "D:/git/x-lang/build/ext15/mysql235",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/mysql235",
+      "ledger": "mysql235.json",
+      "ledgerSha256": "2b92a72d12a5870dd9cd9c67104584d936b8301e8ea040d54d90f231ae6b3433",
+      "removedFiles": 30,
+      "binaryBytes": 102410160
+    },
+    {
+      "before": "D:/git/x-lang/build/ext15/mysql236",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/mysql236",
+      "ledger": "mysql236.json",
+      "ledgerSha256": "947ce6d4ff6f693001b34ac2a8371ef91e198705b8526cdead6c7437dcdec5c3",
+      "removedFiles": 13,
+      "binaryBytes": 51375281
+    },
+    {
+      "before": "D:/git/x-lang/build/ext15/sciter-procx",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/sciter-procx",
+      "ledger": "sciter-procx.json",
+      "ledgerSha256": "54970aa2a8e43cf448cb711a80a6852e8c2a7ec72c3594d7c72289afe074f86f",
+      "removedFiles": 9,
+      "binaryBytes": 6562524
+    },
+    {
+      "before": "D:/git/x-lang/build/ext15/tmp-round152/webview218",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/webview218",
+      "ledger": "webview218.json",
+      "ledgerSha256": "18707cf148baf2bdbcae82ec0b82c3925237882be1a5f73a13ff332b22b98871",
+      "removedFiles": 10,
+      "binaryBytes": 51741492
+    }
+  ],
+  "rebuilds": [
+    {
+      "run": 25,
+      "deliveryReport": "extlib-api-parity-candidates-20261225-25.json",
+      "ledger": "rebuild25.json",
+      "ledgerSha256": "3ebf4a94c83e464f92238f8ac53760d2fad2c947ee07d6354387322c39d82788",
+      "matchedFiles": 3168,
+      "unsharedMiB": 250
+    },
+    {
+      "run": 26,
+      "deliveryReport": "extlib-api-parity-candidates-20261225-26.json",
+      "ledger": "rebuild26.json",
+      "ledgerSha256": "6304ff9a85d6afafae5b38b22bbe5c5cb446fb5f5e01b9bbbb596faa403536e2",
+      "matchedFiles": 3180,
+      "unsharedMiB": 250
+    },
+    {
+      "run": 27,
+      "deliveryReport": "extlib-api-parity-candidates-20261226-27.json",
+      "ledger": "rebuild27.json",
+      "ledgerSha256": "45a785e4685d7094cde9c35b4ac90bb0e9495b476aebf0946c018697be847aaf",
+      "matchedFiles": 3198,
+      "unsharedMiB": 250
+    },
+    {
+      "run": 28,
+      "deliveryReport": "extlib-api-parity-candidates-20261226-28.json",
+      "ledger": "rebuild28.json",
+      "ledgerSha256": "a665b8e5b03bf00b02d4a72d8c91f107d0790581489f0326906f88daadf91cd4",
+      "matchedFiles": 3226,
+      "unsharedMiB": 251
+    },
+    {
+      "run": 29,
+      "deliveryReport": "extlib-api-parity-candidates-20261226-29.json",
+      "ledger": "rebuild29.json",
+      "ledgerSha256": "9772ea1a508e6ede8e80716b465677c38d9eb742293287b7aabbf1241837696e",
+      "matchedFiles": 3252,
+      "unsharedMiB": 251
+    },
+    {
+      "run": 30,
+      "deliveryReport": "extlib-api-parity-candidates-20261227-30.json",
+      "ledger": "rebuild30.json",
+      "ledgerSha256": "a53231ea5b73873db15336283816daf5165a0c53d76f95e69bc2b091bddec930",
+      "matchedFiles": 3332,
+      "unsharedMiB": 251
+    },
+    {
+      "run": 31,
+      "deliveryReport": "extlib-api-parity-candidates-20261227-31.json",
+      "ledger": "rebuild31.json",
+      "ledgerSha256": "10d9ed34614f034e94177ae5471d6efed4436938e4df3d1a2866d3b3aacfff36",
+      "matchedFiles": 3358,
+      "unsharedMiB": 251
+    },
+    {
+      "run": 32,
+      "deliveryReport": "extlib-api-parity-candidates-20261227-32.json",
+      "ledger": "rebuild32.json",
+      "ledgerSha256": "1467d88e153f5f8916b415ce8e9adf273d50cc3f2f5f3f07750cff660bd31e84",
+      "matchedFiles": 3358,
+      "unsharedMiB": 251
+    },
+    {
+      "run": 33,
+      "deliveryReport": "extlib-api-parity-candidates-20261227-33.json",
+      "ledger": "rebuild33.json",
+      "ledgerSha256": "aa3be5fd7f1149bda522c893b39ce7d8e981606b382abe5d9cac6a6230f548bc",
+      "matchedFiles": 3362,
+      "unsharedMiB": 251
+    },
+    {
+      "run": 34,
+      "deliveryReport": "extlib-api-parity-candidates-20261227-34.json",
+      "ledger": "rebuild34.json",
+      "ledgerSha256": "afbabeecbf9d2f87c9c657ee20b18aac6c19f8a0de14dc34c510ca75dd0900ac",
+      "matchedFiles": 3502,
+      "unsharedMiB": 252
+    },
+    {
+      "run": 35,
+      "deliveryReport": "extlib-api-parity-candidates-20261227-35.json",
+      "ledger": "rebuild35.json",
+      "ledgerSha256": "166723c3a77212b622c965d8717bb902eccd15734672aca50b6269d187910658",
+      "matchedFiles": 3506,
+      "unsharedMiB": 252
+    },
+    {
+      "run": 36,
+      "deliveryReport": "extlib-api-parity-candidates-20261228-36.json",
+      "ledger": "rebuild36.json",
+      "ledgerSha256": "f830703593a353ff2f0c15fb5bb319d1d1777675a79413bf974e487bc4bfefe8",
+      "matchedFiles": 3612,
+      "unsharedMiB": 252
+    },
+    {
+      "run": 37,
+      "deliveryReport": "extlib-api-parity-candidates-20261228-37.json",
+      "ledger": "rebuild37.json",
+      "ledgerSha256": "13ad6c608831f0de2967c235d08e99f861e15970fce56ec6e9a04db3f1dbfb9e",
+      "matchedFiles": 3630,
+      "unsharedMiB": 253
+    },
+    {
+      "run": 38,
+      "deliveryReport": "extlib-api-parity-candidates-20261228-38.json",
+      "ledger": "rebuild38.json",
+      "ledgerSha256": "5e8f0b43879fde038604396ea10a01974f471676c45f874e6dea31f262fbc28b",
+      "matchedFiles": 3650,
+      "unsharedMiB": 253
+    }
+  ],
+  "databaseFixtures": {
+    "mongoCleanShutdown": 39,
+    "mongoPriorProcessGone": 3,
+    "mariaDbCleanShutdown": 48,
+    "removedDataBytes": 14372314472
+  },
+  "verification": [
+    "For each archived build, verify its ledger SHA-256, look up the original relative path in metadataSha256, and hash the retained record in records. discardedBinaries holds the pre-cleanup SHA-256 and byte count of each removed build output.",
+    "Every removed second assembly was compared by relative file name and content to the retained local candidate referenced in deliveryReport. The two archives, file index and receipt were also checked. The historical paths were not rewritten.",
+    "Unshared MiB values are rounded down for each run. Database counts concern isolated temporary fixtures, not functional test coverage."
+  ]
+}
