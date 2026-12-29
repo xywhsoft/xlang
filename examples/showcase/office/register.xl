@@ -43,6 +43,9 @@ async func registerAll(array<orders.Order> rows, string executable, string captu
     end
     if pending == 0 then return 0 end
     auto browser = await Browser.launch(executable)
+    // Leave time for Chrome's input acknowledgement on a busy desktop.
+    // Never retry a click automatically when the outcome is unknown.
+    int actionMs = 30000
     int completed = 0
     try
         auto context = await browser.newContext()
@@ -50,9 +53,9 @@ async func registerAll(array<orders.Order> rows, string executable, string captu
         await page.goto("data:text/html;charset=utf-8;base64," + codec.base64Encode(encoding.encodeUtf8(form())))
         for row in rows
             if row.reason != "" then continue end
-            await page.locator("#code").fill(row.code)
-            await page.locator("#units").fill(row.units)
-            await page.locator("#save").click()
+            await page.locator("#code").fill(row.code,actionMs)
+            await page.locator("#units").fill(row.units,actionMs)
+            await page.locator("#save").click(actionMs)
             string answer = await page.locator("#receipt").textContent()
             string expected = "LOCAL-" + string(completed+1) + " / " + row.code + " / " + string(orders.number(row.units))
             if answer != expected then throw RuntimeError "登记回执与提交内容不符" end
