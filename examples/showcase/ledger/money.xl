@@ -66,6 +66,13 @@ export func daily(string month, string now, int remaining) as string
     return "余 "+string(days)+" 天   每天可用 "+money(cents)
 end
 
+// Round to the nearest whole percent only for display. Keep all amounts in cents.
+export func share(int cents, int total) as string
+    if cents < 0 or cents > total then throw ValueError "分类金额超出支出总额" end
+    if total == 0 then return "—" end
+    return string(int((cents*100+int(total/2))/total))+"%"
+end
+
 export func categories() as array<string>
     return ["餐饮","交通","居住","购物","休闲","医疗","学习","工资","其他"]
 end

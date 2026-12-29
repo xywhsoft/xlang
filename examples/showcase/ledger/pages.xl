@@ -43,7 +43,8 @@ func chart(ui.Panel p, book.Statement page, int left, int width, int top)
     for i in range(names.length)
         int y = top+6+gap*i
         p.text(names[i],left+12,y,58,gap,ui.ink,-1)
-        int track = width-210
+        int track = width-266
+        p.text(cash.share(page.spending[i],page.expense),left+width-196,y,56,gap,ui.soft,-1,2)
         int fill = 0
         if page.expense > 0 then fill = int(float(track)*float(page.spending[i])/float(page.expense)) end
         if page.spending[i] > 0 and fill < 2 then fill = 2 end
