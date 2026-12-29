@@ -371,6 +371,34 @@ static void test_transferred_descriptors(void)
         if (read_row) assert(bson_equal(&expected, &saved));
         bson_destroy(&saved);
         if (binary) {
+            /* The preflighted driver owns its file even before next(). */
+            int64_t records = -1, bytes = -1;
+            void *archive = &saved;
+            fail_next = 1;
+            assert(xl_bson_reader_archive(path, expected.len, &archive, &records, &bytes) == -5);
+            assert(!fail_next && !archive && !records && !bytes);
+            assert(xl_bson_reader_archive(path, expected.len - 1, &archive, &records, &bytes) == -2);
+            assert(!archive && !records && !bytes);
+            assert(xl_bson_reader_archive(path, expected.len, &archive, &records, &bytes) == 1);
+            assert(archive && records == 1 && bytes == expected.len);
+            assert(((MongoBsonInput *)archive)->driver_file && !xl_bson_reader_tell(archive));
+            assert(!xl_bson_reader_reset(archive) && !xl_bson_reader_switch(archive));
+#ifdef _WIN32
+            FILE *writer = fopen(path, "ab");
+            assert(!writer);
+#endif
+            if (read_row) {
+                bson_t value = BSON_INITIALIZER;
+                assert(xl_bson_reader_next(archive, &value, NULL, NULL) == 1);
+                assert(xl_bson_reader_tell(archive) == expected.len && bson_equal(&value, &expected));
+                assert(xl_bson_reader_next(archive, &value, NULL, NULL) == 0);
+                assert(!xl_bson_reader_switch(archive));
+                xl_bson_reader_close(archive);
+                assert(bson_equal(&value, &expected));
+                bson_destroy(&value);
+            } else {
+                xl_bson_reader_close(archive);
+            }
             // The driver opens and closes its own file in both environments.
             bson_error_t err = {0};
             bson_reader_t *sdk = bson_reader_new_from_file(path, &err);
@@ -1836,6 +1864,7 @@ int mongo_test_ownership(void)
     test_field_edits();
     test_json_streams();
     test_transferred_descriptors();
+    puts("MongoDB archive ownership and preflight ok");
     test_input_descriptors();
     test_reader_handoff();
     test_binary_streams();

@@ -284,6 +284,7 @@ void *xl_bson_reader_open(xbytesview, int, int);
 int xl_bson_reader_file_status(const char *, int, int64_t, char *, size_t, void **, unsigned int *, unsigned int *);
 int xl_json_reader_file_status(const char *, char *, size_t, void **, unsigned int *, unsigned int *);
 void *xl_bson_reader_file(const char *, int, int64_t);
+int xl_bson_reader_archive(const char *, int, void **, int64_t *, int64_t *);
 void *xl_bson_reader_fd(int, int);
 void *xl_bson_reader_take_fd(int, int);
 void xl_bson_reader_close(void *);

@@ -1,0 +1,36 @@
+import mongodb
+
+func rejected(string name, int limit) as bool
+    try
+        auto reader, count, size = mongodb.BsonReader.openArchive(name, limit)
+        reader.close()
+    catch ValueError
+        return true
+    end
+    return false
+end
+
+func main(...)
+    string folder = dir.temp("", "xl-bson-limits-", "")
+    try
+        string name = path.join(folder, "limit.bson")
+        bytes good = b"\x05\0\0\0\0"
+        assert file.writeBytes(name, good)
+        assert rejected(name, 4) and rejected(name, 1073741825)
+        assert rejected("", 5) and rejected(name + "\0suffix", 5)
+        // No valid prefix can escape when the final length, terminator
+        // or document byte budget is wrong.
+        for tail in [b"\x06", b"\x04\0\0\0", b"\x06\0\0\0\0", b"\x05\0\0\0\x01", b"\xff\xff\xff\xff", b"\xff\xff\xff\x7f"]
+            assert file.writeBytes(name, good + tail)
+            assert rejected(name, 128)
+        end
+        bytes large = mongodb.Document("{\"units\":5}").toBytes()
+        assert file.writeBytes(name, good + large) and rejected(name, large.length - 1)
+        auto reader, count, size = mongodb.BsonReader.openArchive(name, large.length)
+        assert count == 2 and size == 5 + large.length and reader.tell() == 0
+        reader.close()
+    finally
+        assert dir.delete(folder)
+    end
+    println("MongoDB archive size and late frame guards ok")
+end

@@ -1,0 +1,52 @@
+import mongodb
+
+// Reconcile a finished scanner export against the dispatch manifest.
+// Reject a short batch before calculating totals. Keep only one row at a time.
+func reconcile(string name, int expected) as (int,int)
+    auto reader, count, size = mongodb.BsonReader.openArchive(name, 4096)
+    int received = 0
+    int damaged = 0
+    try
+        if count != expected then throw ValueError "Receipt count differs from manifest" end
+        for index in range(count)
+            auto row = reader.next()
+            if row == null then throw RuntimeError "Missing receipt" end
+            int units = int(row.requireField("units").asInt32())
+            if row.requireField("status").asString() == "damaged" then
+                damaged += units
+            else
+                received += units
+            end
+            row.close()
+        end
+        if reader.tell() != size or reader.next() != null then throw RuntimeError "Export changed" end
+    finally
+        reader.close()
+    end
+    return received, damaged
+end
+
+func main(...)
+    string folder = dir.temp("", "xl-count-", "")
+    try
+        string name = path.join(folder, "receipts.bson")
+        auto batch = mongodb.BsonWriter(4096)
+        for item in ["{\"units\":9,\"status\":\"ok\"}", "{\"units\":2,\"status\":\"damaged\"}", "{\"units\":7,\"status\":\"ok\"}"]
+            if not batch.tryAppend(mongodb.Document(item)) then throw RuntimeError "Batch full" end
+        end
+        if not file.writeBytes(name, batch.toBytes()) then throw RuntimeError "Cannot save receipts" end
+        batch.close()
+        bool incomplete = false
+        try
+            reconcile(name, 4)
+        catch ValueError
+            incomplete = true
+        end
+        assert incomplete
+        auto available, held = reconcile(name, 3)
+        assert available == 16 and held == 2
+        println("Receipt audit", available, "available", held, "damaged")
+    finally
+        assert dir.delete(folder)
+    end
+end

@@ -125,6 +125,8 @@ typedef struct {
 
 typedef struct {
     bson_reader_t *reader;
+    FILE *guard;
+    bool driver_file;
     MongoInputSource source;
     FILE *file;
     int fd;
@@ -155,6 +157,7 @@ API void xl_bson_reader_close(void *handle)
     if (!input) return;
     if (input->reader) bson_reader_destroy(input->reader);
     else mongo_stream_release(input); /* never read, or construction failed */
+    if (input->guard) fclose(input->guard);
     if (input->source.taken) mongo_input_close_fd(input->source.fd);
     free(input->owned);
     free(input);
@@ -241,6 +244,125 @@ API int xl_bson_reader_file_status(const char *path, int limit, int64_t offset,
     *reader = mongo_bson_file(path, limit, offset, &error);
     return mongo_file_result(&error, buffer, capacity, domain, code);
 }
+
+/* Immutable exports only. Check each frame boundary before allowing the
+ * native reader to prefetch. Validation of the BSON fields remains in next(). */
+static int mongo_archive_frames(FILE *file, int limit, int64_t *records, int64_t *length)
+{
+#ifdef _WIN32
+    struct _stat64 info;
+    if (_fstat64(_fileno(file), &info) || (info.st_mode & _S_IFMT) != _S_IFREG) return -6;
+#else
+    struct stat info;
+    if (fstat(fileno(file), &info) || !S_ISREG(info.st_mode)) return -6;
+#endif
+    int64_t end = info.st_size, pos = 0, count = 0;
+    if (end < 0) return -6;
+    while (pos < end) {
+        uint8_t bytes[4];
+        if (end - pos < 4) return -4;
+        if (fread(bytes, 1, 4, file) != 4) return ferror(file) ? -6 : -4;
+        uint32_t n = (uint32_t)bytes[0] | (uint32_t)bytes[1] << 8 |
+                     (uint32_t)bytes[2] << 16 | (uint32_t)bytes[3] << 24;
+        if (n < 5 || n > INT_MAX) return -1;
+        if (n > (uint32_t)limit) return -2;
+        if (n > end - pos) return -4;
+        /* Stay within stdio's buffer for small documents. Skip large bodies
+         * without allocating a buffer proportional to the declared length. */
+        uint8_t small[1024];
+        if (n - 5 <= sizeof small) {
+            if (fread(small, 1, n - 5, file) != n - 5) return ferror(file) ? -6 : -4;
+        } else {
+#ifdef _WIN32
+            if (_fseeki64(file, n - 5, SEEK_CUR)) return -6;
+#else
+            if (fseeko(file, n - 5, SEEK_CUR)) return -6;
+#endif
+        }
+        int terminator = fgetc(file);
+        if (terminator == EOF) return ferror(file) ? -6 : -4;
+        if (terminator != 0) return -1;
+        pos += n;
+        count++;
+    }
+    if (fgetc(file) != EOF || ferror(file)) return -6;
+    *records = count;
+    *length = end;
+    return 1;
+}
+
+API int xl_bson_reader_archive(const char *path, int limit, void **result, int64_t *count, int64_t *size)
+{
+    if (!result || !count || !size) return -1;
+    *result = NULL;
+    *size = *count = 0;
+    if (!path || !*path || limit < 5 || limit > (1 << 30)) return -1;
+    FILE *file = NULL;
+#ifdef _WIN32
+    wchar_t *wide = mongo_stream_path(path);
+    if (!wide) return -6;
+    file = _wfsopen(wide, L"rb", _SH_DENYWR);
+    free(wide);
+#else
+    int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd >= 0) {
+        file = fdopen(fd, "rb");
+        if (!file) close(fd);
+    }
+#endif
+    if (!file) return -6;
+    int64_t records = 0, length = 0;
+    int status = mongo_archive_frames(file, limit, &records, &length);
+    if (status != 1) {
+        fclose(file);
+        return status;
+    }
+    xbytesview empty = {0};
+    MongoBsonInput *input = xl_bson_reader_open(empty, 1, limit);
+    if (!input) {
+        fclose(file);
+        return -5;
+    }
+#ifdef _WIN32
+    /* Keep the write-denying guard. The SDK's path constructor uses narrow
+     * strings in its own CRT. The wide path stays on the bounded adapter. */
+    bool ascii = true;
+    for (const unsigned char *p = (const unsigned char *)path; *p; p++)
+        if (*p >= 128) ascii = false;
+    if (ascii) {
+        bson_error_t error = {0};
+        input->reader = bson_reader_new_from_file(path, &error);
+        input->guard = file;
+    } else if (mongo_stream_position(file, 0)) {
+        input->file = file;
+    } else {
+        fclose(file);
+    }
+#else
+    /* Do not reopen a POSIX pathname. Keep the exact inode we inspected.
+     * Close stdio before positioning the duplicate so no input buffer can
+     * change the shared file offset after the driver has begun to read. */
+    int copy = fcntl(fileno(file), F_DUPFD_CLOEXEC, 0);
+    fclose(file);
+    if (copy >= 0) {
+        if (lseek(copy, 0, SEEK_SET) == 0)
+            input->reader = bson_reader_new_from_fd(copy, true);
+        if (!input->reader) close(copy);
+    }
+#endif
+    if (input->reader) {
+        input->driver_file = true;
+        input->received = length;
+    } else if (!input->file) {
+        xl_bson_reader_close(input);
+        return -6;
+    }
+    *count = records;
+    *size = length;
+    *result = input;
+    return 1;
+}
+
 
 API void *xl_bson_reader_fd(int fd, int limit)
 {
@@ -329,7 +451,7 @@ static ssize_t mongo_stream_detached(void *handle, void *data, size_t length)
 API bool xl_bson_reader_switch(void *handle)
 {
     MongoBsonInput *input = handle;
-    if (!input || input->owned || input->file || input->fd >= 0 || input->read ||
+    if (!input || input->owned || input->driver_file || input->file || input->fd >= 0 || input->read ||
         input->error || input->remaining || input->prefix || input->received != input->consumed)
         return false;
     /* The upstream handle caches EOF. A fresh one starts on the next read.
@@ -343,7 +465,7 @@ API int xl_bson_reader_next(void *handle, void *target, XlBsonRead read, void *u
 {
     MongoBsonInput *input = handle;
     if (input->error) return input->error;
-    if (!input->owned && !input->file && input->fd < 0 && !read) return -3;
+    if (!input->owned && !input->driver_file && !input->file && input->fd < 0 && !read) return -3;
     // bson_reader_new_from_handle reads immediately. Bind the synchronous
     // callback before constructing the reader and forget it on every return.
     input->read = read;
@@ -351,12 +473,12 @@ API int xl_bson_reader_next(void *handle, void *target, XlBsonRead read, void *u
     if (!input->reader) {
         input->reader = bson_reader_new_from_handle(input, mongo_stream_fill, NULL);
         if (input->reader) bson_reader_set_destroy_func(input->reader, mongo_stream_release);
-    } else if (!input->owned) {
+    } else if (!input->owned && !input->driver_file) {
         bson_reader_set_read_func(input->reader, mongo_stream_fill);
     }
     bool eof = false;
     const bson_t *doc = input->reader ? bson_reader_read(input->reader, &eof) : NULL;
-    if (input->reader && !input->owned)
+    if (input->reader && !input->owned && !input->driver_file)
         bson_reader_set_read_func(input->reader, mongo_stream_detached);
     input->read = NULL;
     input->user = NULL;

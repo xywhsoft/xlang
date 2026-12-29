@@ -316,6 +316,11 @@ def main():
                           'test/key_byte_errors.xl': 'MongoDB invalid field spans preserve cursor ok',
                           'test/text_ranges.xl': 'MongoDB bounded regex and decimal input ok',
                           'examples/scan_lot.xl': 'Lot 0042 price 12.50'})
+        if 'test/bson_archive.xl' in metadata['coverage']['tests']:
+            cases.update({'test/bson_archive.xl': 'MongoDB preflight counts and archive lifecycle ok',
+                          'test/bson_archive_errors.xl': 'MongoDB archive field errors and saved offset ok',
+                          'test/bson_archive_limits.xl': 'MongoDB archive size and late frame guards ok',
+                          'examples/count_receipts.xl': 'Receipt audit 16 available 2 damaged'})
         if 'test/stream_initiator.xl' in metadata['coverage']['tests']:
             cases.update({'test/stream_initiator.xl': 'MongoDB custom stream ownership and default reconnect ok',
                           'test/stream_initiator_scope.xl': 'MongoDB stream scope and callback unwind ok',

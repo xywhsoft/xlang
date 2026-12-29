@@ -89,6 +89,11 @@ def signature(attributes, inputs, result):
     if '@c_outputs(-1,1)' in attributes and result == '(c_int,int64)':
         params.append('int64_t*')
         result = 'c_int'
+    if result == '(c_int,point,int64,int64)':
+        if '@c_outputs(-1,2,3,4)' not in attributes or params != ['const char*', 'int']:
+            raise ValueError('Invalid BSON archive reader outputs')
+        params.extend(['void**', 'int64_t*', 'int64_t*'])
+        result = 'c_int'
     if '@c_outputs(-1,2,3)' in attributes and result == '(c_int,int64,int64)':
         params.extend(['int64_t*', 'int64_t*'])
         result = 'c_int'
@@ -856,6 +861,11 @@ def main():
             if not hooks <= (names & available):
                 raise ValueError('BSON reader switch must bind both native callback setters')
             report['readerCallbackImports'] = sorted(hooks)
+        if 'xl_bson_reader_archive' in checked:
+            constructor = 'bson_reader_new_from_file' if os.name == 'nt' else 'bson_reader_new_from_fd'
+            if constructor not in names & available:
+                raise ValueError('Missing preflighted BSON archive constructor')
+            report['archiveReaderImport'] = constructor
         if 'xl_bson_reader_file' in checked:
             if not {'bson_reader_new_from_file', 'bson_reader_new_from_handle'} <= names:
                 raise ValueError('Missing libbson file or stream constructor')

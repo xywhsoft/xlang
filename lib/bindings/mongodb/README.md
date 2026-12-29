@@ -780,6 +780,38 @@ hello 和 errorMessage，内容可能包含业务数据，避免直接写日志�
 - `next()` 依次返回独立的 `Document`，结束后返回 `null`。以连续的 JSON 对象为输入，例如每行一份对象。libbson 2.5.10 会预读到下一份对象的开头或流结束，因此最后一份对象可能等待后续输入。顶层数组不会自动拆成多份文档。驱动在这个版本中忽略 `allow_multiple` 参数。
 - 解析失败时抛出 `ValueError`，`errorCodes()` 返回驱动的错误域与错误码，`errorMessage()` 返回诊断文本。回调异常原样传递。输入回调不能重入或关闭同一读取器。失败后应关闭读取器，字符串输入还可以用 `reset()` 重新读取。重置时重新构造解析器，丢弃已预读的字节和旧诊断。关闭读取器不影响已返回的文档。
 
+## 从已完成的 BSON 导出文件核对签收单
+
+运行 [签收对账](examples/count_receipts.xl)，预期输出 `Receipt audit 16 available 2 damaged`。
+范例先核对派送清单上的记录数，数量不符就停止处理。通过预检后逐条计算可用件数和破损件数。
+它使用本地临时文件，无需数据库服务。
+
+```xlang
+auto reader, count, size = mongodb.BsonReader.openArchive(name, 4096)
+try
+    println("Records", count, "bytes", size)
+    for index in range(count)
+        auto row = reader.next()
+        if row == null then throw RuntimeError "Missing receipt" end
+        println(row.requireField("status").asString())
+        row.close()
+    end
+finally
+    reader.close()
+end
+```
+
+- `openArchive(path, maxDocumentBytes=16777216)` 只适用于可信、已写完的普通文件。从打开到关闭期间
+  必须保证文件内容和路径不变，尤其在 Linux 上。预检不会创建快照。管道用 `fromFd`，
+  持续写入的文件或需要断点续读时用 `fromFile`。
+- 返回读取器、记录数和文件总字节数，初始 `tell()` 为零。空文件有效。
+  预检会扫描所有记录边界，首条可用时间随记录数增加。单条上限可设为 5 至 1073741824 字节。
+  非法长度、超限、截断或缺少末尾零字节都在打开时抛出 `ValueError`。
+  打开失败、非普通文件和定位失败抛出 `RuntimeError`。
+- 记录数仅反映外层边界。字段合法性在 `next()` 检查，遇错后 `tell()` 停在最后一条完整有效记录的末尾。
+  请在 `finally` 中关闭读取器，即使没有读取任何记录。已返回的文档仍可独立使用。
+  读取器不支持 `reset()` 或切换输入。
+
 ## BSON streams
 
 Run `xl run examples/bson_batches.xl` offline to batch records. The example writes

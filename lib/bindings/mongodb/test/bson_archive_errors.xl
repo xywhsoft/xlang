@@ -1,0 +1,49 @@
+import mongodb
+
+func main(...)
+    string folder = dir.temp("", "xl-bson-bad-", "")
+    try
+        string name = path.join(folder, "broken.bson")
+        int errors = 0
+        try
+            mongodb.BsonReader.openArchive(name)
+        catch RuntimeError
+            errors += 1
+        end
+        try
+            mongodb.BsonReader.openArchive(folder)
+        catch RuntimeError
+            errors += 1
+        end
+        // Both frames are complete. The second uses an invalid BSON type.
+        assert file.writeBytes(name, b"\x05\0\0\0\0\x08\0\0\0\x75k\0\0")
+        auto reader, count, size = mongodb.BsonReader.openArchive(name)
+        assert count == 2 and size == 13 and reader.next() != null
+        try
+            reader.next()
+        catch ValueError
+            errors += 1
+        end
+        assert reader.tell() == 5
+        try
+            reader.next()
+        catch RuntimeError
+            errors += 1
+        end
+        try
+            reader.reset()
+        catch RuntimeError
+            errors += 1
+        end
+        reader.close()
+        try
+            reader.tell()
+        catch RuntimeError
+            errors += 1
+        end
+        assert errors == 6
+    finally
+        assert dir.delete(folder)
+    end
+    println("MongoDB archive field errors and saved offset ok")
+end

@@ -1,0 +1,46 @@
+import mongodb
+
+func checkArchive(string name)
+    auto first = mongodb.Document("{\"units\":3}")
+    auto parcel = mongodb.Document()
+    string label = "bin"
+    for step in range(15)
+        label += label
+    end
+    parcel.appendString("label", label)
+    bytes small = first.toBytes()
+    bytes big = parcel.toBytes()
+    bytes batch = small + big + small
+    assert big.length > 65536 and file.writeBytes(name, batch)
+    auto reader, count, size = mongodb.BsonReader.openArchive(name, big.length)
+    assert count == 3 and size == batch.length and reader.tell() == 0
+    auto a = reader.next()
+    assert a != null and a.equal(first) and reader.tell() == small.length
+    auto b = reader.next()
+    assert b != null and b.equal(parcel) and reader.tell() == size - small.length
+    auto c = reader.next()
+    assert c != null and c.equal(first) and reader.tell() == size
+    assert reader.next() == null and reader.next() == null and reader.tell() == size
+    reader.close()
+    reader.close()
+    // Returned documents must survive both a buffer refill and close.
+    assert a != null and a.equal(first) and b != null and b.equal(parcel)
+    auto early, before, total = mongodb.BsonReader.openArchive(name)
+    assert before == count and total == size
+    early.close()
+    assert file.writeBytes(name, b"")
+    auto empty, rows, length = mongodb.BsonReader.openArchive(name, 5)
+    assert rows == 0 and length == 0 and empty.next() == null and empty.tell() == 0
+    empty.close()
+end
+
+func main(...)
+    string folder = dir.temp("", "xl-archive-", "")
+    try
+        checkArchive(path.join(folder, "records.bson"))
+        checkArchive(path.join(folder, "签收.bson"))
+    finally
+        assert dir.delete(folder)
+    end
+    println("MongoDB preflight counts and archive lifecycle ok")
+end

@@ -3,6 +3,7 @@ export typedef BsonCleanup = func()
 typedef _BsonRead = func(point, c_int) as c_int
 extern "xl_bson_reader_open" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _readerOpen(bytes source, c_int streaming, c_int limit) as point
 extern "xl_bson_reader_file" @header("mongodb_binding_abi.h") @no_raise func _readerFile(string path, c_int limit, int64 offset) as point
+extern "xl_bson_reader_archive" @header("mongodb_binding_abi.h") @no_raise @c_outputs(-1,2,3,4) func _readerArchive(string path, c_int limit) as (c_int,point,int64,int64)
 extern "xl_bson_reader_fd" @header("mongodb_binding_abi.h") @no_raise func _readerFd(c_int fd, c_int limit) as point
 extern "xl_bson_reader_take_fd" @header("mongodb_binding_abi.h") @no_raise func _readerTakeFd(c_int fd, c_int limit) as point
 extern "xl_bson_reader_close" @header("mongodb_binding_abi.h") @no_raise func _readerClose(point reader)
@@ -37,6 +38,8 @@ end
 
 export class BsonReader
     private point handle
+    private int archiveRecords
+    private int archiveBytes
     private BsonInput? input
     private BsonCleanup? cleanup
     private bool active
@@ -54,6 +57,29 @@ export class BsonReader
             self.handle = _readerOpen(b"", 1, c_int(maxDocumentBytes))
         end
         if self.handle == null then throw RuntimeError "Unable to allocate BSON reader" end
+    end
+
+    // The export must remain unchanged until close. Preflight covers the
+    // framing of every record. next() still validates the document contents.
+    private create(string path, int limit)
+        self.handle = null
+        _validate(path)
+        if path == "" then throw ValueError "Expected a BSON archive path" end
+        if limit < 5 or limit > 1073741824 then throw ValueError "Invalid BSON document limit" end
+        auto status, handle, records, size = _readerArchive(path, c_int(limit))
+        if status == -1 then throw ValueError "Invalid BSON record length or terminator" end
+        if status == -2 then throw ValueError "BSON document exceeds the byte limit" end
+        if status == -4 then throw ValueError "Truncated BSON archive" end
+        if status == -5 then throw RuntimeError "Unable to allocate BSON archive reader" end
+        if status != 1 then throw RuntimeError "Cannot open or scan regular BSON file" end
+        self.handle = handle
+        self.archiveRecords = int(records)
+        self.archiveBytes = int(size)
+    end
+
+    static func openArchive(string path, int maxDocumentBytes=16777216) as (BsonReader,int,int)
+        auto reader = BsonReader(path, maxDocumentBytes)
+        return reader, reader.archiveRecords, reader.archiveBytes
     end
 
     private create(string path, int limit, int offset, ReaderDiagnostic detail)
