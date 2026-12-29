@@ -1,0 +1,36 @@
+{
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "夜巡",
+		"files": [
+			{
+				"id": "nightlog-main",
+				"path": "main.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "nightlog-check",
+				"path": "check.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "nightlog-client",
+				"path": "client.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "nightlog-records",
+				"path": "records.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "nightlog-web",
+				"path": "web.xl",
+				"kind": "xlang"
+			}
+		]
+	}
+}

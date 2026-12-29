@@ -1,0 +1,32 @@
+const {chromium}=require(process.env.SHOWCASE_PLAYWRIGHT||'playwright')
+const assert=require('node:assert/strict')
+const {execFileSync}=require('node:child_process')
+async function test(){
+    const [port,exe]=process.argv.slice(2)
+    const browser=await chromium.launch({headless:true,executablePath:process.env.XCDP_BROWSER})
+    try{
+        const page=await browser.newPage({viewport:{width:375,height:810}})
+        const errors=[]
+        page.on('pageerror',e=>errors.push(e.message))
+        await page.goto('http://127.0.0.1:'+port)
+        await page.waitForSelector('li.hot')
+        assert.equal(await page.locator('li').count(),3)
+        assert.equal(await page.locator('li img').count(),0)
+        await page.selectOption('#level','3')
+        assert.equal(await page.locator('li').count(),1)
+        await page.fill('#search','电量')
+        await page.waitForSelector('#empty')
+        await page.selectOption('#level','7')
+        assert.equal(await page.locator('li').count(),1)
+        await page.click('#pause')
+        execFileSync(exe,['log',port,'5','dock','charge','电量恢复'],{windowsHide:true,timeout:25000})
+        assert.equal(await page.locator('li').count(),1)
+        await page.click('#pause')
+        await page.getByText('电量恢复',{exact:true}).waitFor()
+        assert.equal(await page.locator('li').count(),2)
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+        assert.deepEqual(errors,[])
+        console.log('nightlog browser OK')
+    }finally{await browser.close()}
+}
+test().catch(e=>{console.error(e);process.exitCode=1})

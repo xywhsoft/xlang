@@ -1,0 +1,47 @@
+import "./records.xl" as records
+
+func rejects(records.Journal journal, string line)
+    bool failed = false
+    try
+        journal.record(line)
+    catch failure
+        failed = true
+    end
+    assert failed
+end
+
+func main(...) as int
+    string root = dir.temp(prefix="nightlog-model-")
+    try
+        string filename = path.join(root,"夜巡.json")
+        auto journal = records.Journal(filename)
+        string sample = "<131>1 - lab api - warn - 失去  连接"
+        var event = records.parseLine(sample,7)
+        assert event["level"]==3 and event["facility"]==16 and event["text"]=="失去  连接"
+        for bad in ["<192>1 - a b - c - d","<01>1 - a b - c - d","<1>1 - a b - c -  ","abc",sample+"\n","<1>1 - a b - / - d"]
+            rejects(journal,bad)
+        end
+        assert journal.recent()["last"]==0 and not file.exists(filename)
+        for i in range(34)
+            journal.record(sample+string(i))
+        end
+        var state = records.Journal(filename).recent()
+        assert state["events"].length==32 and state["events"][31]["id"]==3 and state["events"][0]["id"]==34
+        auto missing = records.Journal(path.join(root,"absent","log"))
+        rejects(missing,sample)
+        assert missing.recent()["last"]==0
+        assert file.writeText(filename,"{}")
+        bool broken = false
+        try
+            auto invalid = records.Journal(filename)
+            println(invalid.recent())
+        catch error
+            broken = true
+        end
+        assert broken and file.readText(filename)=="{}"
+        println("nightlog model OK")
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

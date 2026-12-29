@@ -1,0 +1,63 @@
+export func page() as string
+    return `<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>夜巡 · 本地日志</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e6f0ec;background:#102327;font:16px/1.6 system-ui,sans-serif}
+main{width:min(94%,880px);margin:44px auto}header,form,.meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #446366;padding-bottom:22px}
+h1{font-size:32px;letter-spacing:.12em;margin:0}small,#status,.meta{color:#a9c6c7}
+input,button,select{font:inherit;color:inherit;background:#203b40;padding:9px 12px;border:1px solid #446366;border-radius:7px;max-width:100%}
+button{background:#a0e6cd;color:#14282a;cursor:pointer}input{flex:1;min-width:11em}
+ol{list-style:none;padding:0}li{padding:15px 18px;margin-bottom:8px;background:#193237;border-left:4px solid #65c9ad;border-radius:4px;overflow-wrap:anywhere}
+li.hot{border-color:#ffab78}b{font:600 14px monospace;color:#9ce5d1}.hot b{color:#ffc295}.meta{font-size:14px}
+li p{margin:.4em 0 0;white-space:pre-wrap}
+</style>
+<main><header><div><small>SYSLOG / UDP · 本机事件</small><h1>夜巡</h1></div>
+<button id="pause" aria-pressed="false">暂停刷新</button></header>
+<p id="status" role="status">正在连接…</p>
+<form onsubmit="return false"><select id="level" aria-label="严重程度"><option value="7">全部等级</option>
+<option value="4">警告及以上</option><option value="3">错误及以上</option></select>
+<input id="search" type="search" aria-label="筛选" placeholder="按主机、应用、事件或正文筛选"></form>
+<ol id="rows"></ol><p id="empty" hidden>没有符合条件的事件</p>
+<small>仅保留最近 32 条。丢弃数统计本次启动后收到但未能记录的报文。</small></main>
+<script>
+const $=id=>document.getElementById(id)
+const levels=['EMERG','ALERT','CRIT','ERROR','WARN','NOTICE','INFO','DEBUG']
+let state=null,paused=false,busy=false
+function render(){
+ if(!state)return
+ const query=$('search').value.trim().toLowerCase(),rows=$('rows')
+ rows.replaceChildren()
+ for(const r of state.events){
+  if(r.level>Number($('level').value)||![r.host,r.app,r.event,r.text].some(s=>s.toLowerCase().includes(query)))continue
+  const item=document.createElement('li'),meta=document.createElement('div')
+  if(r.level<=4)item.className='hot'
+  meta.className='meta'
+  const level=document.createElement('b'),text=document.createElement('p')
+  level.textContent=levels[r.level]
+  meta.append(level,'#'+r.id+' · '+r.host+' / '+r.app+' · '+r.event+' · F'+r.facility)
+  text.textContent=r.text;item.append(meta,text);rows.append(item)
+ }
+ $('empty').hidden=rows.childElementCount>0
+ $('status').textContent=(paused?'已暂停':'实时')+' · 最新 #'+state.last+' · 显示 '+rows.childElementCount+' / '+state.events.length+' · 丢弃 '+state.dropped
+}
+async function update(){
+ if(paused||busy)return
+ busy=true
+ try{
+  const res=await fetch('/events',{cache:'no-store',signal:AbortSignal.timeout(4000)})
+  if(!res.ok)throw Error()
+  const next=await res.json()
+  if(!paused){state=next;render()}
+ }catch{if(!paused)$('status').textContent='连接中断，稍后重试'}
+ finally{busy=false}
+}
+$('pause').onclick=()=>{
+ paused=!paused;$('pause').textContent=paused?'继续刷新':'暂停刷新'
+ $('pause').setAttribute('aria-pressed',String(paused));render();update()
+}
+$('level').onchange=render;$('search').oninput=render
+update();setInterval(update,1000)
+</script></html>`
+end

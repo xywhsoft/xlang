@@ -1,0 +1,90 @@
+import "../local_http.xl" as http
+
+// 只接受本范例的固定头部，正文中连续空格原样保留。
+func token(string value, int limit)
+    if value=="" or value=="-" or string.len(value)>limit then throw ValueError "bad field" end
+    for i in range(string.len(value))
+        if not string.contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-",string.slice(value,i,1)) then
+            throw ValueError "bad token"
+        end
+    end
+end
+
+export func parseLine(string line, int serial) as var
+    if encoding.encodeUtf8(line).length>1024 or string.contains(line,"\r") or string.contains(line,"\n") or string.contains(line,"\0") then
+        throw ValueError "bad record"
+    end
+    int endPri = string.indexOf(line,">")
+    if not string.startsWith(line,"<") or endPri<2 or endPri>4 then throw ValueError "bad priority" end
+    int pri = http.decimal(string.slice(line,1,endPri-1),191)
+    auto fields = string.split(line," ")
+    if fields.length<8 or fields[0]!="<"+string(pri)+">1" or fields[1]!="-" or fields[4]!="-" or fields[6]!="-" then
+        throw ValueError "bad header"
+    end
+    token(fields[2],64)
+    token(fields[3],48)
+    token(fields[5],32)
+    string header = fields[0]+" - "+fields[2]+" "+fields[3]+" - "+fields[5]+" - "
+    if not string.startsWith(line,header) then throw ValueError "bad spacing" end
+    string text = string.slice(line,string.len(header),string.len(line)-string.len(header))
+    if string.trim(text)=="" then throw ValueError "empty text" end
+    return {"id":serial,"host":fields[2],"app":fields[3],"event":fields[5],"text":text,"level":pri%8,"facility":int(pri/8)}
+end
+
+export class Journal
+    private string filename
+    private var lines = []
+    private var records = []
+    private int last = 0
+    int dropped = 0
+
+    create(string filename)
+        self.filename = filename
+        if not file.exists(filename) then return end
+        if file.size(filename)>uint64(262144) then throw ValueError "snapshot too large" end
+        var saved = json.parse(file.readText(filename))
+        if not (saved is dict) or saved["format"]!="night-1" or not (saved["lines"] is array) or not (saved["last"] is int) then
+            throw ValueError "bad snapshot"
+        end
+        int size = int(saved["lines"].length)
+        if size<1 or size>32 or saved["last"]<size or saved["last"]>2147483647 or (size<32 and saved["last"]!=size) then
+            throw ValueError "bad sequence"
+        end
+        self.last = int(saved["last"])
+        for i in range(size)
+            var raw = saved["lines"][i]
+            if not (raw is string) then throw ValueError "bad line" end
+            self.records.append(parseLine(string(raw),self.last-size+1+i))
+        end
+        self.lines = saved["lines"]
+    end
+
+    func record(string line)
+        if self.last==2147483647 then throw ValueError "sequence exhausted" end
+        var row = parseLine(line,self.last+1)
+        var updated = []
+        var parsed = []
+        int size = int(self.lines.length)
+        for i in range(size)
+            if size==32 and i==0 then continue end
+            updated.append(self.lines[i])
+            parsed.append(self.records[i])
+        end
+        updated.append(line)
+        parsed.append(row)
+        var snapshot = {"format":"night-1","last":self.last+1,"lines":updated}
+        if not file.writeTextAtomic(self.filename,json.stringify(snapshot)) then throw FileError "cannot save" end
+        self.lines = updated
+        self.records = parsed
+        self.last += 1
+    end
+
+    func recent() as var
+        var result = []
+        int size = int(self.records.length)
+        for i in range(size)
+            result.append(self.records[size-i-1])
+        end
+        return {"last":self.last,"dropped":self.dropped,"events":result}
+    end
+end

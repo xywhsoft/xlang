@@ -1,0 +1,18 @@
+import "./records.xl" as records
+
+// 本机应用使用 local0（16），成功只表示 UDP 数据已交给本机协议栈。
+export func publish(NetEngine engine, int port, int level, string app, string event, string message)
+    if port<=0 or port>65535 or level<0 or level>7 then throw ValueError "check port or level" end
+    string line = "<"+string(128+level)+">1 - localhost "+app+" - "+event+" - "+message
+    var parsed = records.parseLine(line,1)
+    if parsed["app"]!=app or parsed["event"]!=event then throw ValueError "invalid fields" end
+    auto sender = udp.connect(engine,NetAddress.loopback(4,port))
+    try
+        if sender.wait(UdpWait.open,5000)!=NetStatus.ok or sender.send(line)!=NetStatus.ok then
+            throw RuntimeError "send failed"
+        end
+        if sender.wait(UdpWait.drain,3000)!=NetStatus.ok then throw RuntimeError "send timeout" end
+    finally
+        sender.close()
+    end
+end

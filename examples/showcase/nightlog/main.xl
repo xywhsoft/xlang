@@ -1,0 +1,78 @@
+import "./records.xl" as records
+import "./client.xl" as client
+import "./web.xl" as web
+import "../local_http.xl" as http
+
+func display(TcpStream peer, string host, records.Journal journal)
+    auto req = http.Request(peer,host,0)
+    if req.method=="GET" and req.route=="/" then
+        http.page(peer,web.page())
+    elseif req.method=="GET" and req.route=="/events" then
+        http.reply(peer,200,journal.recent())
+    else
+        http.reply(peer,404,{"error":"unknown resource"})
+    end
+end
+
+func serve(NetEngine engine, int port, string filename)
+    auto journal = records.Journal(filename)
+    auto server = TcpServer(engine,TcpServerOptions(TcpListenOptions(NetAddress.loopback(4,port))).withAcceptQueueLimit(16))
+    try
+        int actual = server.localAddress().port
+        auto receiver = udp.bind(engine,NetAddress.loopback(4,actual))
+        try
+            assert receiver.wait(UdpWait.open,5000)==NetStatus.ok
+            string host = "127.0.0.1:"+string(actual)
+            println("http://"+host)
+            while true
+                if receiver.wait(UdpWait.receive,10)==NetStatus.ok then
+                    auto packet = receiver.recv(1000)
+                    try
+                        if packet.truncated or packet.length>1024 then throw ValueError "packet size" end
+                        string line = encoding.decodeUtf8(packet.bytes())
+                        journal.record(line)
+                    catch failure
+                        journal.dropped += 1
+                    end
+                end
+                auto peer = server.tryAccept()
+                if peer==null then continue end
+                try
+                    display(peer,host,journal)
+                catch failure
+                    println("display unavailable",failure.message)
+                finally
+                    peer.close()
+                end
+            end
+        finally
+            receiver.close()
+        end
+    finally
+        server.close()
+    end
+end
+
+func main(...) as int
+    if arg.length!=4 and arg.length!=7 then
+        println("nightlog serve PORT FILE | log PORT LEVEL APP EVENT TEXT")
+        return 2
+    end
+    int port = http.decimal(string(arg[2]),65535)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        if arg[1]=="serve" and arg.length==4 then
+            serve(engine,port,path.abs(string(arg[3])))
+        elseif arg[1]=="log" and arg.length==7 then
+            client.publish(engine,port,http.decimal(string(arg[3]),7),string(arg[4]),string(arg[5]),string(arg[6]))
+            println("submitted")
+        else
+            return 2
+        end
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+    return 0
+end
