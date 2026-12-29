@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-172.json)覆盖 500 个范例。其中 308 个在合并目录中离线运行，另有 184 个在各自的包中运行，8 个使用模拟设备。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-173.json)覆盖 500 个范例。其中 308 个在合并目录中离线运行，另有 184 个在各自的包中运行，8 个使用模拟设备。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -136,7 +136,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## Sciter
 
-版本 2.45.0，共 45 个范例。
+版本 2.45.1，共 45 个范例。
 
 **合并目录离线运行（2）**
 

@@ -7,7 +7,7 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win172a/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win173a/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
@@ -272,15 +272,15 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | MongoDB 2.66.0 | [批次中转](../lib/bindings/mongodb/examples/batch_relay.xl) | 本机回环连接转为带预读的流。用向量读写收取两份包裹记录，无需数据库。输出 `A17 2 parcels 550 grams`。 |
 | MongoDB 2.66.0 | [称重预警](../lib/bindings/mongodb/examples/scale_alerts.xl) | 忽略打印机的提醒，只输出秤的警告 `Scale warning A17 load 95%`。 |
 | MongoDB 2.66.0 | [发货报文](../lib/bindings/mongodb/examples/dispatch_packet.xl) | 转移 BSON 缓冲区，在接收端读取 N12 的数量。输出 `Ship 18 packs of N12`。 |
-| Sciter 2.45.0 | [冷库警示带](../lib/bindings/sciter/examples/cold_display.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。在 7 °C 时单独读取警示条。Windows 使用 WARP，Linux 使用内存位图。需要图形桌面。 |
-| Sciter 2.45.0 | [补货卡片](../lib/bindings/sciter/examples/reorder_tile.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。Windows 使用经典引擎独立窗口。A17 的库存变化后，卡片提示订购 3 箱。 |
-| Sciter 2.45.0 | [月台图表](../lib/bindings/sciter/examples/dock_chart.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。向宿主发送绘制请求，未处理时使用 CSS，显示 B07 月台已用 18 个位置，占 75%。需要图形桌面。 |
-| Sciter 2.45.0 | [仓位占用条](../lib/bindings/sciter/examples/capacity_strip.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。Windows 使用经典引擎和 WARP，读取占用和空闲像素数。需要图形桌面。 |
-| Sciter 2.45.0 | [月台看板](../lib/bindings/sciter/examples/dock_panel.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。Windows 在隐藏的宿主窗体内更新看板，Linux 使用普通窗口。需要图形桌面。 |
-| Sciter 2.45.0 | [标签工作站](../lib/bindings/sciter/examples/label_station.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。经典 Windows 引擎查询系统字体，生成标签后核对车次和闸口。需要图形桌面。 |
-| Sciter 2.45.0 | [扫码入库](../lib/bindings/sciter/examples/scan_queue.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。Windows 在已有循环内处理两个扫码事件，合计 12 kg。Linux 代码使用同步事件。 |
-| Sciter 2.45.0 | [装箱进度条](../lib/bindings/sciter/examples/packing_strip.xl) | Windows 离线工具会准备包内引擎。手动运行时将 XLANG_SCITER_ENGINES 设为包内 resources。输出 `Packed 120 / 160 pixels`。 |
-| Sciter 2.45.0 | [货架状态灯](../lib/bindings/sciter/examples/shelf_lights.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources。只读取第二盏灯所在矩形，输出 `Shelf B restocked: 32 green pixels`。 |
+| Sciter 2.45.1 | [冷库警示带](../lib/bindings/sciter/examples/cold_display.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。在 7 °C 时单独读取警示条。Windows 使用 WARP，Linux 使用内存位图。需要图形桌面。 |
+| Sciter 2.45.1 | [补货卡片](../lib/bindings/sciter/examples/reorder_tile.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。Windows 使用经典引擎独立窗口。A17 的库存变化后，卡片提示订购 3 箱。 |
+| Sciter 2.45.1 | [月台图表](../lib/bindings/sciter/examples/dock_chart.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。向宿主发送绘制请求，未处理时使用 CSS，显示 B07 月台已用 18 个位置，占 75%。需要图形桌面。 |
+| Sciter 2.45.1 | [仓位占用条](../lib/bindings/sciter/examples/capacity_strip.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。Windows 使用经典引擎和 WARP，读取占用和空闲像素数。需要图形桌面。 |
+| Sciter 2.45.1 | [月台看板](../lib/bindings/sciter/examples/dock_panel.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。Windows 在隐藏的宿主窗体内更新看板，Linux 使用普通窗口。需要图形桌面。 |
+| Sciter 2.45.1 | [标签工作站](../lib/bindings/sciter/examples/label_station.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。经典 Windows 引擎查询系统字体，生成标签后核对车次和闸口。需要图形桌面。 |
+| Sciter 2.45.1 | [扫码入库](../lib/bindings/sciter/examples/scan_queue.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。Windows 在已有循环内处理两个扫码事件，合计 12 kg。Linux 代码使用同步事件。 |
+| Sciter 2.45.1 | [装箱进度条](../lib/bindings/sciter/examples/packing_strip.xl) | Windows 离线工具会准备包内引擎。手动运行时将 XLANG_SCITER_ENGINES 设为包内 resources。输出 `Packed 120 / 160 pixels`。 |
+| Sciter 2.45.1 | [货架状态灯](../lib/bindings/sciter/examples/shelf_lights.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources。只读取第二盏灯所在矩形，输出 `Shelf B restocked: 32 green pixels`。 |
 | MongoDB 2.66.0 | [收货单中转](../lib/bindings/mongodb/examples/scan_relay.xl) | 在本机回环临时端口接收一张 BSON 收货单，按帧长读满后返回确认。无需数据库，输出 `A17 received 18 units`。 |
 | MongoDB 2.66.0 | [合并扫码记录](../lib/bindings/mongodb/examples/merge_scans.xl) | 把两个扫码点的 BSON 记录分段写入新文件，按长度读回并核对货号与数量，输出 A17 2 scans 18 units。 |
 | MongoDB 2.66.0 | [交接复核](../lib/bindings/mongodb/examples/retry_review.xl) | 对三份离线回复按错误标签分流，分别有一份需要核实提交、重试事务或人工复核。 |
@@ -378,20 +378,20 @@ python "$packages/rabbitmq/test/update_peer.py" pressure $xl run "$packages/rabb
 | ImGui 2.38.0 | [排队热力图](../lib/bindings/imgui/examples/route_heatmap.xl) | 需要 GLFW 和 OpenGL 3.3。逐帧更新 12 个分拣口的等待量，红色代表至少十件。设置 `XLANG_IMGUI_DEMO=1` 后点击图像切换班次。 |
 | GLAD 2.17.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
 | GLAD 2.17.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
-| Sciter 2.45.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
-| Sciter 2.45.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
-| Sciter 2.45.0 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
-| Sciter 2.45.0 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
-| Sciter 2.45.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
-| Sciter 2.45.0 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，校验中文路径、版本参数和安装章节锚点，输出 app://warehouse/files/P-42.pdf，无需联网。 |
-| Sciter 2.45.0 | [库位提示](../lib/bindings/sciter/examples/bin_hint.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录。在商品行右侧显示提示后自动关闭，输出 P-42 Bin B-07。 |
-| Sciter 2.45.0 | [库存告警](../lib/bindings/sciter/examples/stock_warning.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。读取标准引擎隐藏窗口的告警，输出 Stock warning B17 3。 |
-| Sciter 2.45.0 | [复核清单](../lib/bindings/sciter/examples/checklist.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。重复扫描 B21 不会取消勾选，输出 Checklist A17 B21 checked once。 |
-| Sciter 2.45.0 | [扫码计数](../lib/bindings/sciter/examples/scan_counter.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。隐藏窗口累计三次扫码，在下一帧更新一次，输出 A17 scanned 7 in one update。 |
-| Sciter 2.45.0 | [库位标签](../lib/bindings/sciter/examples/stock_labels.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。为两个打包台追加同一份主样式表，核对低库存标记，输出 A17 refill B21 ready。 |
-| Sciter 2.45.0 | [月台容量](../lib/bindings/sciter/examples/dock_limits.xl) | 使用标准引擎，两个窗口共享整数数组，更新容量后东区剩 3 个空位，西区剩 5 个。撤销后核对旧页面不再返回容量值。 |
-| Sciter 2.45.0 | [标签分流](../lib/bindings/sciter/examples/label_route.xl) | 在标准引擎中挂接并移除打印机标记。A17 先选择打印，移除后转为人工处理。无需连接打印机。 |
-| Sciter 2.45.0 | [电子秤显示](../lib/bindings/sciter/examples/scale_display.xl) | 设置 XLANG_SCITER_ENGINES 为包内 resources 目录。在 Windows 中挂接真实的子窗口显示重量，解除关联后销毁。Linux 路径使用网页文字。示例读数固定为 12.50 kg，无需连接电子秤。 |
+| Sciter 2.45.1 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
+| Sciter 2.45.1 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
+| Sciter 2.45.1 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
+| Sciter 2.45.1 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
+| Sciter 2.45.1 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
+| Sciter 2.45.1 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，校验中文路径、版本参数和安装章节锚点，输出 app://warehouse/files/P-42.pdf，无需联网。 |
+| Sciter 2.45.1 | [库位提示](../lib/bindings/sciter/examples/bin_hint.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录。在商品行右侧显示提示后自动关闭，输出 P-42 Bin B-07。 |
+| Sciter 2.45.1 | [库存告警](../lib/bindings/sciter/examples/stock_warning.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。读取标准引擎隐藏窗口的告警，输出 Stock warning B17 3。 |
+| Sciter 2.45.1 | [复核清单](../lib/bindings/sciter/examples/checklist.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。重复扫描 B21 不会取消勾选，输出 Checklist A17 B21 checked once。 |
+| Sciter 2.45.1 | [扫码计数](../lib/bindings/sciter/examples/scan_counter.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。隐藏窗口累计三次扫码，在下一帧更新一次，输出 A17 scanned 7 in one update。 |
+| Sciter 2.45.1 | [库位标签](../lib/bindings/sciter/examples/stock_labels.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。为两个打包台追加同一份主样式表，核对低库存标记，输出 A17 refill B21 ready。 |
+| Sciter 2.45.1 | [月台容量](../lib/bindings/sciter/examples/dock_limits.xl) | 使用标准引擎，两个窗口共享整数数组，更新容量后东区剩 3 个空位，西区剩 5 个。撤销后核对旧页面不再返回容量值。 |
+| Sciter 2.45.1 | [标签分流](../lib/bindings/sciter/examples/label_route.xl) | 在标准引擎中挂接并移除打印机标记。A17 先选择打印，移除后转为人工处理。无需连接打印机。 |
+| Sciter 2.45.1 | [电子秤显示](../lib/bindings/sciter/examples/scale_display.xl) | 设置 XLANG_SCITER_ENGINES 为包内 resources 目录。在 Windows 中挂接真实的子窗口显示重量，解除关联后销毁。Linux 路径使用网页文字。示例读数固定为 12.50 kg，无需连接电子秤。 |
 | 独立 WebView 2.17.0 | [退货核对](../lib/bindings/webview/examples/return_count.xl) | 使用系统浏览器后端。保留已有的发货量查询，遇到重名时使用备用绑定，输出 `B17 returns 3 of 32`。 |
 | 独立 WebView 2.17.0 | [库存结算](../lib/bindings/webview/examples/stock_balance.xl) | 需要系统浏览器后端。两个工作线程分别回复入库和出库数量，页面核对后自动关闭，输出 `N12 closing stock 45`。 |
 | 独立 WebView 2.17.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |

@@ -10,6 +10,14 @@
 
 ## 2026-12-29 进度
 
+### Windows x64 Sciter 控件挂载检查
+
+[Sciter 2.45.1 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-gtk-document-host-20261229.json)覆盖 133 个主程序，含 45 个范例。静态检查、JIT 和独立 AOT 均通过。[补货看板](../lib/bindings/sciter/examples/reorder_tile.xl)在 Windows 使用经典窗口，计算出 A17 应补 3 箱。
+
+2.45.0 在 Linux 的主套件通过，但额外启用 GTK 严格诊断时，控件测试和补货范例在尚未挂载控件的情况下加载文档，引发窗口类型断言。新版本在加载前检查宿主。Windows 验证了不可用路径，另有 5 个 Linux 目标文件通过交叉编译。GTK 运行结果单独核算。
+
+[第 173 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-173.json)完成两轮静态检查，共 500 个范例。15 个库的 308 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,472 项，含 492 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 172 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MySQL 日志校验
 
 [MySQL 2.37.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-binlog-integrity-20261229.json)覆盖 125 个主程序，含 39 个范例。静态检查、JIT 和独立 AOT 均通过。[订单审计](../lib/bindings/mysql/examples/audit_orders.xl)读取提交和停止事件，确认最后一笔提交后的文件偏移为 157。
