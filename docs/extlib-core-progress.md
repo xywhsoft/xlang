@@ -65,6 +65,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 验证目录和成品归档
 
+[组合查询与余弦阈值验证](../dev/release-materials/provenance/core-stored-packages-cosine-win-x64-20261229.json)核对 59 个 Windows x64 候选包、542 个既有测试入口的记录和 7 个 SDK 依赖。以 vectordb 1.5.1、dataframe 1.8.0、embeddings 1.6.0 重跑六个跨库范例的检查、JIT 和独立程序。[文章检索](../tools/fixtures/core_articles.xl)从 CSV 读取段落，对“茶”和“咖啡”的词向量取均值，在余弦阈值 1 下命中同方向的“茶咖”。用 html5 写入网页后读回匹配项，核对原有的文章推荐和转义结果。临时验证目录已回收。
+
 [订单排名与分流组合验证](../dev/release-materials/provenance/core-stored-packages-order-ranks-win-x64-20261229.json)在 Windows x64 核对 59 个候选包、540 个既有测试入口的记录和 7 个 SDK 依赖。使用 dataframe 1.8.0 重跑六个跨库范例的检查、JIT 和独立程序，完成后回收验证目录。
 
 [订单范例](../tools/fixtures/core_queues.xl)从 ZeroMQ 接收订单，经 FlatBuffers 校验、nanomsg 分流后，分块回读 4 笔有效订单，另隔离 1 条损坏消息。按客户计算相邻订单数量变化并排名，核对田的最大单是 2 件，林的两笔 10 件订单并列第一。
