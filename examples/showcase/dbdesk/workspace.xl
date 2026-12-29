@@ -69,6 +69,9 @@ export class Workspace
     xui.Label mode
     xui.Label transfer
     xui.Input filter
+    xui.Input keyword
+    xui.Button applyFilter
+    xui.Button resetFilter
     xui.Input destination
     xui.ListView list
     xui.TextEdit editor
@@ -103,6 +106,9 @@ export class Workspace
         self.transfer = label(ui, root, "CSV")
         self.notice = label(ui, root, "")
         self.filter = input(ui, root, "筛选表名")
+        self.keyword = input(ui,root,"搜索结果中的值")
+        self.applyFilter = button(ui,root,"筛选",1)
+        self.resetFilter = button(ui,root,"清除")
         self.destination = input(ui, root, "导入为新表，输入表名")
         self.openDb = button(ui, root, "打开数据库", 2)
         self.newDb = button(ui, root, "新建", 2)
@@ -172,7 +178,12 @@ export class Workspace
         place(self.save, right-160,80,75,34)
         place(self.undo, right-75,80,75,34)
         place(self.editor, left,124,right-left,104)
-        place(self.resultTitle, left,240,right-left-202,34)
+        int searchWidth = 214
+        if w < 1024 then searchWidth = 132 end
+        place(self.resultTitle, left,240,right-left-337-searchWidth,34)
+        place(self.keyword,right-330-searchWidth,240,searchWidth,32)
+        place(self.applyFilter,right-322,240,58,32)
+        place(self.resetFilter,right-256,240,58,32)
         place(self.prev, right-184,240,87,32)
         place(self.next, right-87,240,87,32)
         place(self.grid, left,282,right-left,h-406)
@@ -199,6 +210,7 @@ export class Workspace
         self.openDb.setEnabled(c_int(not self.data.pending))
         self.newDb.setEnabled(c_int(not self.data.pending))
         self.toggle.setEnabled(c_int(not self.data.pending and self.data.filename != ""))
+        if self.page.keyword != "" then self.exportFile.setText("导出筛选结果") else self.exportFile.setText("导出全部结果") end
         self.prev.setEnabled(c_int(self.page.offset > 0))
         self.next.setEnabled(c_int(self.page.more))
         self.exportFile.setEnabled(c_int(self.page.sql != ""))
@@ -225,13 +237,14 @@ export class Workspace
         self.grid.setColumns(self.page.titles, widths)
     end
 
-    func display(string sql, int offset=0)
-        auto result = self.data.query(sql, offset)
+    func display(string sql, int offset=0, string keyword="")
+        auto result = self.data.query(sql,offset,keyword)
+        self.keyword.setText(keyword)
         self.page = result
         self.columns()
         self.grid.setOffset(0, 0)
         self.grid.refreshAdapter()
-        self.resultTitle.setText("查询结果     " + result.summary())
+        self.resultTitle.setText(result.summary())
         self.sync()
     end
 
@@ -285,7 +298,13 @@ export class Workspace
                 self.display(self.editor.getText() ?? "")
                 self.info(self.page.summary())
             elseif command == "page" then
-                self.display(self.page.sql, self.page.offset + index * desk.pageSize)
+                self.display(self.page.sql,self.page.offset + index * desk.pageSize,self.page.keyword)
+                self.info(self.page.summary())
+            elseif command == "search" then
+                self.display(self.page.sql,0,self.keyword.getText() ?? "")
+                self.info("筛选当前查询的全部结果   ·   " + self.page.summary())
+            elseif command == "resetSearch" then
+                self.display(self.page.sql)
                 self.info(self.page.summary())
             elseif command == "filter" then
                 self.filterTables(value)
@@ -322,7 +341,7 @@ export class Workspace
                 self.refresh(name)
                 self.info(f"已导入 {count} 行到 {name}   ·   检查结果后提交或撤销")
             elseif command == "export" then
-                int count = self.data.exportCsv(self.page.sql, value)
+                int count = self.data.exportCsv(self.page.sql,value,self.page.keyword)
                 self.info(f"已导出 {count} 行到 {value}")
             end
         catch error
@@ -363,6 +382,8 @@ export class Workspace
         self.action(self.stageSql,"stage")
         self.action(self.save,"commit")
         self.action(self.undo,"rollback")
+        self.action(self.applyFilter,"search")
+        self.action(self.resetFilter,"resetSearch")
         self.action(self.prev,"page",-1)
         self.action(self.next,"page",1)
         self.action(self.schema,"schema")

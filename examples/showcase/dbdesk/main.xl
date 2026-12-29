@@ -15,6 +15,14 @@ end
 // Run commands on the same controls used by the interactive window.
 func exercise(view.Workspace scene)
     assert scene.page.rows.length == 8
+    scene.keyword.setText("纸品")
+    scene.act("search")
+    assert scene.page.rows.length == 3 and scene.page.keyword == "纸品"
+    scene.keyword.setText("不存在")
+    scene.act("search")
+    assert scene.page.rows.length == 0
+    scene.act("resetSearch")
+    assert scene.page.rows.length == 8 and scene.page.keyword == ""
     scene.act("schema")
     assert scene.page.rows.length == 6 and scene.page.titles[0] == "name"
     scene.act("filter","补货")

@@ -57,6 +57,15 @@ func verify(string dirName)
         assert work.query(sql, 100).rows[0][0] == "101"
         auto last = work.query(sql, 200)
         assert not last.more and last.rows.length == 3
+        auto hits = work.query(sql,0,"货物-1")
+        assert hits.rows.length == 100 and hits.more and hits.rows[0][0] == "1"
+        hits = work.query(sql,100,hits.keyword)
+        assert hits.rows.length == 11 and not hits.more and hits.rows[10][0] == "199"
+        assert work.query(sql,0,"%").rows.length == 0
+        assert work.query("SELECT X'BEEF', NULL",0,"beeF").rows.length == 1
+        assert work.query("SELECT 'A_B' UNION ALL SELECT 'axb'",0,"a_b").rows.length == 1
+        assert work.exportCsv(sql,path.join(dirName,"matches.csv"),hits.keyword) == 111
+        println("dbdesk filter OK")
         assert work.exportCsv(sql, data) == 203
         reject(func()
             work.exportCsv("SELECT 2", data)

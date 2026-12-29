@@ -54,10 +54,20 @@ func record(sqlite.Statement stmt) as array<string>
     return result
 end
 
+// Match the displayed text, including hex blobs. Search never rewrites user SQL.
+func matches(array<string> row, string needle) as bool
+    if needle == "" then return true end
+    for value in row
+        if string.contains(string.lower(value),needle) then return true end
+    end
+    return false
+end
+
 export class Page
     array<string> titles = []
     array<array<string>> rows = []
     string sql = ""
+    string keyword = ""
     int offset = 0
     bool more = false
 
@@ -147,20 +157,34 @@ export class Desk
         return tables
     end
 
-    func query(string sql, int offset=0) as Page
+    func query(string sql, int offset=0, string keyword="") as Page
         if offset < 0 then throw ValueError "无效页码" end
         auto page = Page()
         page.offset = offset
         page.sql = sql
-        auto stmt = prepare(self.db, queryText(sql) + f" LIMIT {pageSize + 1} OFFSET {offset}")
+        page.keyword = keyword
+        string needle = string.lower(keyword)
+        string statement = queryText(sql)
+        int skip = offset
+        if needle == "" then
+            statement += f" LIMIT {pageSize + 1} OFFSET {offset}"
+            skip = 0
+        end
+        auto stmt = prepare(self.db,statement)
         try
             page.titles = names(stmt)
             while advance(stmt)
+                auto row = record(stmt)
+                if not matches(row,needle) then continue end
+                if skip > 0 then
+                    skip -= 1
+                    continue
+                end
                 if page.rows.length == pageSize then
                     page.more = true
                     break
                 end
-                page.rows.push(record(stmt))
+                page.rows.push(row)
             end
         finally
             stmt.finalize()
@@ -250,9 +274,10 @@ export class Desk
     end
 
     // Stream all rows into a sibling temporary file and publish only on success.
-    func exportCsv(string sql, string filename) as int
+    func exportCsv(string sql, string filename, string keyword="") as int
         if filename == "" or file.exists(filename) then throw ValueError "请指定一个尚不存在的文件" end
         string temp = filename + "." + crypto.randomHex(12) + ".tmp"
+        string needle = string.lower(keyword)
         auto stmt = prepare(self.db, queryText(sql))
         int count = 0
         try
@@ -260,7 +285,9 @@ export class Desk
             try
                 writer.write(names(stmt))
                 while advance(stmt)
-                    writer.write(record(stmt))
+                    auto row = record(stmt)
+                    if not matches(row,needle) then continue end
+                    writer.write(row)
                     count += 1
                 end
             finally
