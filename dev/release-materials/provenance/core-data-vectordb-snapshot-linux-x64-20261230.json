@@ -1,0 +1,169 @@
+{
+  "name": "vectordb",
+  "platform": "linux_x64",
+  "host": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "installed": false,
+  "sources": {
+    "examples/catalog.xl": "0bad037c44f3c4809c5d755e9bd410474d9319def2bc6dd553387e1af4430f76",
+    "examples/documents.xl": "1f078976fda268804956da3cf1083bfd628abdfc58f365462385e4a9afe46207",
+    "examples/recommend.xl": "7287a64b0e820d8e5bef48b9273ee46e9b960ee118c7988cc50009547b2503cd",
+    "examples/search.xl": "07581b35a3ebe19a9871d89c691dd8c5e6efab0fc27aeb617e15eaefb8ca23a7",
+    "examples/snapshot.xl": "e796d80a18ea47d5fb4a0de08da9cc25bd09b8e24720b8daac4f505181953a97",
+    "README.md": "153f3e2d399eb59dd75c0a7df4869f6410bd77d3c881c06a87aa9a36fdda27e5",
+    "src/snapshot.xl": "3536144ad134bce55b29726280933224c4ca802a69aed0f0294e3923f6040dce",
+    "src/vectordb.xl": "4a065b6ca2320cfbad18f916655b5e682ad4ad24a4bdb65f7d6df91da794e512",
+    "test/groups.xl": "8f8372b20e34929ca60818b7e5699caad6d2257919d8c7d3e098c2fb04b30ce0",
+    "test/index.xl": "b4d81e74335db9a1758cf252ce5e817916f862bcf505a52e3f80e80c5a87c644",
+    "test/neighbors.xl": "dea78296229add2aaeab5c1d7b093abf65e5691c8b359d597578e83d85a9fe3d",
+    "test/persistence.xl": "5a7adfb60b64bd70d53d09952e9c0e37a2cd60e2bd39388d00acd3a2629321c7",
+    "test/precision.xl": "21ecb4073cd806ac461f2d8309fde3d9fc2e1cec137943a4820630c2e8844a76",
+    "test/records.xl": "e605b4a90c90868380983a77ddf556941a4592dde9111a4194a5a1d8671b6afe",
+    "test/snapshot_scan.xl": "4d44dce1359d34f4f260bdc183868d2c50395cf681c59a8f9d1dea1fee86503f",
+    "test/stream.xl": "fa928d084e533e562d221cba500d248c2352b20072336b616e0c7bdcdbff01f3",
+    "test/tag_index.xl": "018ca324a3b5c6fab0a1eb832a77c4e42411e001c5032c81c165e3d6215521ee",
+    "xlang.package.json": "08a3fec0bf85c39f182ecd5b6522fec3911e3773c398d42a0557336d6140f133"
+  },
+  "tests": [
+    {
+      "source": "test/cases/extlib_vectordb.xl",
+      "sha256": "43dd84d490570849cc50aaecc5fdf2b056c99c19e2db31d024fac4b9d0740724",
+      "elfSha256": "c9f89f935710008269dab65425fc0207f7ca9d510574901f86db9fb557a8f726",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/vectordb/examples/catalog.xl",
+      "sha256": "0bad037c44f3c4809c5d755e9bd410474d9319def2bc6dd553387e1af4430f76",
+      "elfSha256": "ae59229520bca5bd465ea4a3cf70af481da1aefc8bae2fcb8f589300432ab6f8",
+      "stdoutSha256": "84a861e9b92d58fbec2cf4757c4220d45f00d9a451afd0d8170cdfc36bc00442"
+    },
+    {
+      "source": "extlibs/vectordb/examples/documents.xl",
+      "sha256": "1f078976fda268804956da3cf1083bfd628abdfc58f365462385e4a9afe46207",
+      "elfSha256": "2431e59870a15f0a8ac54e0d57705227d85343d53baeff51f5c88e339640f100",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/vectordb/examples/recommend.xl",
+      "sha256": "7287a64b0e820d8e5bef48b9273ee46e9b960ee118c7988cc50009547b2503cd",
+      "elfSha256": "4ed9f0a4d9215e9aae2364a3f0b647b68f024ca0e25a3d161e3155968806d67f",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/vectordb/examples/search.xl",
+      "sha256": "07581b35a3ebe19a9871d89c691dd8c5e6efab0fc27aeb617e15eaefb8ca23a7",
+      "elfSha256": "8e5d8862881fed6e69fc91aabcafdb910a4baadb3ede9b22e26a3d208cd02461",
+      "stdoutSha256": "cf12b2da43b8b579575bfa69a0d1bf2e8da1328d45a48e03e278e7376ff3900a"
+    },
+    {
+      "source": "extlibs/vectordb/examples/snapshot.xl",
+      "sha256": "e796d80a18ea47d5fb4a0de08da9cc25bd09b8e24720b8daac4f505181953a97",
+      "elfSha256": "83019d05b67a779e1bdd8eab6f30bdf32fc418a1a6b5444a610902c80a38417c",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/vectordb/test/groups.xl",
+      "sha256": "8f8372b20e34929ca60818b7e5699caad6d2257919d8c7d3e098c2fb04b30ce0",
+      "elfSha256": "bf7fceb9a0e24a1906c112d9d727f3992c4eaa4f6f90b3e29f15e496260ef709",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/vectordb/test/index.xl",
+      "sha256": "b4d81e74335db9a1758cf252ce5e817916f862bcf505a52e3f80e80c5a87c644",
+      "elfSha256": "187702a5fac59d5d2f9431df106126bef598d0fa20d9b53e8b5d5f24eebfed5f",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/vectordb/test/neighbors.xl",
+      "sha256": "dea78296229add2aaeab5c1d7b093abf65e5691c8b359d597578e83d85a9fe3d",
+      "elfSha256": "af808c982a727e13e04fb0a8cd5e1ffb38ec9c0f08159fd895052d631c8e91c2",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/vectordb/test/persistence.xl",
+      "sha256": "5a7adfb60b64bd70d53d09952e9c0e37a2cd60e2bd39388d00acd3a2629321c7",
+      "elfSha256": "d5507cdaa489b66e79eac0e4b0f2c373c1c7c74e1b213aa8e44052e9d9028ad7",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/vectordb/test/precision.xl",
+      "sha256": "21ecb4073cd806ac461f2d8309fde3d9fc2e1cec137943a4820630c2e8844a76",
+      "elfSha256": "f4ced8b4964458d9a58eec8a32088805c20069f1cb3d16de771e088cf6fdc38a",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/vectordb/test/records.xl",
+      "sha256": "e605b4a90c90868380983a77ddf556941a4592dde9111a4194a5a1d8671b6afe",
+      "elfSha256": "c7a0405d1d7048c3138ca2acaeb351cf1d1db1aba5fff5753052069ead55a656",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/vectordb/test/snapshot_scan.xl",
+      "sha256": "4d44dce1359d34f4f260bdc183868d2c50395cf681c59a8f9d1dea1fee86503f",
+      "elfSha256": "1c944db27cc24390d659e452b27ffe247880dd561b8f90f1fe6ea169bfede270",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/vectordb/test/stream.xl",
+      "sha256": "fa928d084e533e562d221cba500d248c2352b20072336b616e0c7bdcdbff01f3",
+      "elfSha256": "620368e69ac82ae40846bd3c81a5dc1a69eaca04bdf55d9561a11032e26940de",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/vectordb/test/tag_index.xl",
+      "sha256": "018ca324a3b5c6fab0a1eb832a77c4e42411e001c5032c81c165e3d6215521ee",
+      "elfSha256": "8fecf34d2d4e6fc045db31af301a864c539f00b2f7a133887422677e68029912",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "examples/learn/extlibs/vectordb/01_compare_search_budgets.xl",
+      "sha256": "c03555cc69137e739e2303e28ca59a5460ddfe6e2c43b2d008ee32cb189c0cfe",
+      "elfSha256": "ea0366ec2fbb0332e3b72ddadbc736e831221b04da071a72083c66668460225d",
+      "stdoutSha256": "2d627bda5a806e8a4e44ba0bf1ccbbfa7e3f34fe51c7bb75b66a77367d51e968"
+    },
+    {
+      "source": "reference.xl",
+      "sha256": "0b7b859a899584e2f36ce671d4c1638f9db73ea477c39b5ab14eff74a3714269",
+      "elfSha256": "d0d99f5bf71e97acd67a6c4f4d2dfb08f44472d5bc413179478e697aba680eaf",
+      "stdoutSha256": "a653715d711314a070bbf7a654183591df73f77692afa6048de9f0ef1997623b"
+    },
+    {
+      "source": "precision_reference.xl",
+      "sha256": "7d79642eecc19404696c0e92009130b6fadad6d62255b232c2c9705fb593a20c",
+      "elfSha256": "a8e7c0dcbc29d63b15693a584f741a1005b2695e4b3c3feaee39f1be277fc9ec",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "guest": {
+    "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+    "iso": "CorePure64-16.2.iso",
+    "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+    "bootSha256": {
+      "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+      "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+    },
+    "clangSha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef"
+  },
+  "dependencies": {},
+  "builders": {
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e",
+    "core_device_guest.py": "14417d3853560fb5e0397bed6321fde6d2845cbc0a9ad455629e213630cc4e4f",
+    "check_core_linux_aot.py": "60fc8f423f6f74c604d8ae611525402ad307b254ecf02525a06635c12f005ef7",
+    "check_vectordb_extlib.py": "f54b9c9622908d53b64809a1021a76d76594bd5fa53b004fc471154d6edd1311"
+  },
+  "serialSha256": "0838258209cd483c42f4e95db9ecb37342bc88eab6220bb79c07f6ae8cda5cec",
+  "checks": [
+    "check",
+    "AOT",
+    "Linux ELF x86-64",
+    "guest exit status and byte-exact output",
+    "72 dot products vs Python fsum and 96 cosines vs 80-digit Decimal"
+  ],
+  "scratchRemoved": true
+}

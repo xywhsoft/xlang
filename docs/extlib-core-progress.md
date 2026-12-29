@@ -153,7 +153,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 2026-12-30 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。各包的适用环境、外部依赖与未验证功能仍需逐项核对。候选包未安装到正式运行目录。
 
 - Windows x64 已核对全部候选的归档和导入来源。饮品检索、传感器汇总、文章检索、音频处理、订单分流、采样偏差、文档交接、订单耗时和设备时间校准九个跨库范例均通过 JIT 与独立程序验证。
-- Linux x64 的隔离虚拟机已验证 `dataframe`、`embeddings`、`nsq`、`ntp`、`pcap`、`pkg.math`、`pptx`、`prometheus` 和 `vectordb` 共 112 个入口。另有 50 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
+- Linux x64 的隔离虚拟机已验证 `dataframe`、`embeddings`、`nsq`、`ntp`、`pcap`、`pkg.math`、`pptx`、`prometheus` 和 `vectordb` 共 114 个入口。另有 50 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
 - [数据库与存储候选](#数据库与存储候选)的最新范例如下。访问服务的范例可能会读写数据，请按各包说明使用独立测试环境。
 
 | 包 | 可运行范例 |
@@ -606,6 +606,8 @@ Linux x64 精度复验在离线 QEMU 客户机内运行 [embeddings 1.7.1 的 14
 [embeddings 1.6.0](../lib/bindings/embeddings/examples/analogy.xl) 可在文本或二进制词表上直接按向量、词或类比查询近邻。使用有界堆，跳过零向量和指定排除词。[Windows x64 验证](../dev/release-materials/provenance/core-data-embeddings-neighbors-win-x64-20261229.json)包含 21 个入口。三份词表共 4,585 个词条，JIT 和独立程序各核对 120 项直查结果，另以 10 万行词表检查同分次序。用 vectordb 1.5.0 复验跨包检索和 MiniLM，单句与句对等 56 条输出分别对照 Python。两次 ZIP 一致，已回收临时目录。
 
 [embeddings 1.5.0](../lib/bindings/embeddings/README.md) 搭配 vectordb 1.4.0 重新在 Linux x64 运行了 [11 个入口](../dev/release-materials/provenance/core-data-embeddings-vectordb14-linux-x64-20261229.json)。覆盖默认静态词表、流式和二进制读入、加权向量、向量检索及错误处理。Windows 上交叉编译，Tiny Core 虚拟机内逐个检查退出状态和输出。未覆盖 Linux JIT 或 ONNX 后端。
+
+Linux x64 隔离虚拟机已重跑 [vectordb 1.6.0 的 18 个入口](../dev/release-materials/provenance/core-data-vectordb-snapshot-linux-x64-20261230.json)和 [embeddings 1.8.0 的 14 个入口](../dev/release-materials/provenance/core-data-embeddings-snapshot-linux-x64-20261230.json)，两次使用相同的向量库源码。覆盖新快照读写、批量检索、异常数据、词向量和检索联动，未在虚拟机中运行 ONNX 推理。
 
 [vectordb 1.6.0](../lib/bindings/vectordb/examples/snapshot.xl) 可逐行生成版本 2 快照，多个查询共用一次磁盘扫描。写入时检查重复 ID 和行数，成功后才替换原文件。读取会校验被筛除的行和文件末尾，仍需保存 ID 集合。[Windows x64 的 22 个入口](../dev/release-materials/provenance/core-data-vectordb-snapshot-win-x64-20261230.json)通过检查、JIT 与独立程序验证，另用 25,000 条记录复核四种度量。对同一份 8,193 行、256 维的快照，用独立进程分别写入、直接扫描和完整加载检索，峰值工作集依次为 7.7、7.3、47.2 MiB。Python 逐行核对数据，两种检索的 3 组前 20 名和分数均与整数计算一致。峰值只反映本机这次测量。
 
