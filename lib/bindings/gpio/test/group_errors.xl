@@ -1,0 +1,41 @@
+import gpio
+
+func invalid(array<int> offsets, array<int>? initial=null, int bias=0, int edges=0)
+    try
+        auto group = gpio.LineGroup(0,offsets,initial,bias,false,edges)
+        group.close()
+        assert false, "invalid group"
+    catch ValueError problem
+    end
+end
+
+array<int> offsets = []
+invalid(offsets)
+for i in range(65)
+    offsets.push(i)
+end
+invalid(offsets)
+invalid([0,-1])
+invalid([2147483648])
+invalid([7,0,7])
+invalid([0],[0,1])
+invalid([0,1],[1,2])
+invalid([0,1],[1,-1])
+invalid([0,1],[0,1],1)
+invalid([0],[0],edges=3)
+invalid([1],edges=4)
+invalid([1],bias=-1)
+if not gpio.hasLinuxBackend()
+    try
+        auto input = gpio.inputs(0,[1,2])
+        input.close()
+        assert false
+    catch RuntimeError problem
+    end
+    try
+        auto output = gpio.outputs(0,[1,2],[0,1])
+        output.close()
+        assert false
+    catch RuntimeError problem
+    end
+end

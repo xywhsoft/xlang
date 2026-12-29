@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from check_core_linux_progress import audit, digest, matches, sdk_snapshots
+from check_core_linux_progress import audit, digest, inputs, linux_evidence, matches, sdk_snapshots
 
 
 class LinuxEvidenceTests(unittest.TestCase):
@@ -39,6 +39,30 @@ class LinuxEvidenceTests(unittest.TestCase):
             item = {**self.report["tests"][0], key: "stale"}
             with self.subTest(field=key):
                 self.assertFalse(matches({**self.report, "tests": [item]}, self.current))
+
+    def test_gpio_requires_corresponding_linux_guest(self):
+        guest = {**self.report, "name": "gpio", "platform": "linux_x64", "host": "win_x64"}
+        reference = {"serialSha256": guest["serialSha256"], "chip": "gpio-sim",
+                     "lines": 64, "observed": ["GPIO-GROUPS-OK"]}
+        host = {"name": "gpio", "platform": "win_x64", "sources": guest["sources"], "reference": reference}
+        # Earlier host reports carry device markers but no exact stdout/ELF records.
+        self.assertIsNone(linux_evidence(host))
+        self.assertTrue(matches(linux_evidence({**host, "linuxGuest": guest}), self.current))
+        for key, value in [("name", "other"), ("platform", "win_x64"), ("host", "other"),
+                           ("sources", {}), ("serialSha256", "0" * 64)]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                linux_evidence({**host, "linuxGuest": {**guest, key: value}})
+        for key, value in [("chip", "other"), ("lines", 16), ("observed", [])]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                linux_evidence({**host, "linuxGuest": guest, "reference": {**reference, key: value}})
+
+    def test_gpio_inventory_includes_both_device_tests(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, deps, sdk, tests = inputs("gpio", Path(tmp).resolve())
+            self.assertEqual((deps, sdk), ({}, {}))
+            self.assertIn("extlibs/gpio/test/group_errors.xl", tests)
+            self.assertIn("extlibs/gpio/integration/linux.xl", tests)
+            self.assertEqual(tests["extlibs/gpio/integration/groups.xl"][1], digest(b"GPIO-GROUPS-OK\n"))
 
     def test_count_current_test_inputs_once_and_report_outdated_packages(self):
         with tempfile.TemporaryDirectory() as tmp, patch("check_core_linux_progress.ROOT", Path(tmp)), \

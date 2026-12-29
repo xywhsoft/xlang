@@ -57,9 +57,9 @@ end
 
 func main(...) as int
     assert gpio.hasLinuxBackend() and file.exists("/tmp/xlang-gpio-sim")
-    assert gpio.lineCount(0) == 16
+    assert gpio.lineCount(0) == 64
     try
-        auto missing = gpio.input(0,16)
+        auto missing = gpio.input(0,64)
         missing.close()
         assert false, "out of range"
     catch IOError problem

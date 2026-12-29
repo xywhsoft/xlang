@@ -1,0 +1,143 @@
+import gpio
+
+// 仅供验证器在隔离的 gpio-sim 设备上运行。
+func observed(string step)
+    file.writeText("/tmp/"+step,"ready")
+    uint64 deadline = time.monotonic()+uint64(10000)
+    while not file.exists("/tmp/"+step+".ok")
+        if time.monotonic() >= deadline then throw TimeoutError "No GPIO observer" end
+        time.sleep(10)
+    end
+end
+
+func invalidWrite(gpio.LineGroup group, array<int> values, array<int> mask)
+    try
+        group.write(values,mask)
+        assert false, "invalid group write"
+    catch ValueError problem
+    end
+end
+
+func checkOutputs()
+    auto group = gpio.outputs(0,[8,3,13],[0,1,0],true)
+    try
+        auto initial = group.read()
+        assert initial.length == 3 and initial[0] == 0 and initial[1] == 1 and initial[2] == 0
+        observed("group-start")
+        try
+            auto busy = gpio.inputs(0,[7,3])
+            busy.close()
+            assert false, "overlapping lines"
+        catch IOError problem
+        end
+        // 冲突时先申请的第 7 号线也要被释放。
+        auto freeLine = gpio.input(0,7)
+        freeLine.close()
+        group.write([1,0,0],[1,0,1])
+        invalidWrite(group,[0,0],[1,1,1])
+        invalidWrite(group,[0,0,0],[1,1])
+        invalidWrite(group,[0,0,0],[0,0,0])
+        invalidWrite(group,[0,0,0],[1,2,1])
+        invalidWrite(group,[0,-1,0],[1,1,1])
+        auto partial = group.read()
+        assert partial[0] == 1 and partial[1] == 1 and partial[2] == 0
+        observed("group-partial")
+        group.write([1,0,1])
+        observed("group-all")
+        try
+            group.waitEvent(0)
+            assert false, "not watching"
+        catch RuntimeError problem
+        end
+    finally
+        group.close()
+        group.close()
+    end
+    try
+        group.read()
+        assert false, "closed group"
+    catch RuntimeError problem
+    end
+end
+
+func checkWidth()
+    array<int> offsets = []
+    array<int> levels = []
+    array<int> mask = []
+    for i in range(64)
+        offsets.push(i)
+        levels.push(0)
+        mask.push(0)
+    end
+    levels[63] = 1
+    auto group = gpio.outputs(0,offsets,levels)
+    try
+        auto initial = group.read()
+        assert initial.length == 64 and initial[63] == 1 and initial[0] == 0
+        observed("wide-start")
+        mask[0] = 1
+        mask[32] = 1
+        mask[63] = 1
+        levels[0] = 1
+        levels[32] = 1
+        levels[63] = 0
+        levels[31] = 1
+        group.write(levels,mask)
+        auto updated = group.read()
+        assert updated.length == 64
+        for i in range(64)
+            if i == 0 or i == 32
+                assert updated[i] == 1
+            else
+                assert updated[i] == 0
+            end
+        end
+        observed("wide-end")
+    finally
+        group.close()
+    end
+end
+
+func checkInputs()
+    auto group = gpio.inputs(0,[12,7],bias=2,edges=3)
+    try
+        auto initial = group.read()
+        assert initial[0] == 0 and initial[1] == 0 and group.waitEvent(0) == null
+        try
+            group.write([1,1])
+            assert false, "read only"
+        catch RuntimeError problem
+        end
+        array<string> steps = ["first-up","second-up","first-down"]
+        array<int> offsets = [12,7,12]
+        array<int> edges = [1,1,2]
+        array<int> counts = [1,1,2]
+        for i in range(3)
+            file.writeText("/tmp/"+steps[i],"ready")
+            auto event = group.waitEvent(10000)
+            if event == null then throw TimeoutError "Expected GPIO group event" end
+            assert event.offset == offsets[i] and event.edge == edges[i]
+            assert event.sequence == i+1 and event.lineSequence == counts[i] and event.missed == 0
+            assert event.timestampNs > uint64(0)
+        end
+        auto current = group.read()
+        assert current[0] == 0 and current[1] == 1 and group.waitEvent(25) == null
+    finally
+        group.close()
+    end
+    try
+        group.waitEvent(0)
+        assert false, "closed group"
+    catch RuntimeError problem
+    end
+end
+
+func main(...) as int
+    assert file.exists("/tmp/xlang-gpio-sim") and gpio.hasLinuxBackend()
+    assert gpio.lineCount(0) == 64
+    checkOutputs()
+    checkWidth()
+    checkInputs()
+    println("GPIO-GROUPS-OK")
+    return 0
+end

@@ -35,7 +35,7 @@
 
 执行 `python -B tools/check_core_linux_progress.py --json`，可查看 Linux x64 虚拟机运行记录与当前源码匹配的包名、入口数和证据文件。命令在临时目录重建测试清单与动态生成的测试文件，核对源码、依赖、测试路径、内容和预期输出的摘要，检查记录中是否包含 ELF 和串口日志摘要。同包的多份匹配记录只计一次。已关联记录但没有任何匹配项时，包名列在 `stale`，命令返回非零状态。尚无虚拟机记录的包列在 `unreported`。
 
-此操作不重新编译和执行程序，也不要求保留之前的可执行文件。统计仅覆盖 `check_core_linux_aot.py` 为各包选取的入口，不能推断 Linux 本机 JIT、外部服务、图形界面或硬件已通过实测。回归测试见 [test_check_core_linux_progress.py](../tools/test_check_core_linux_progress.py)。
+此操作不重新编译和执行程序，也不要求保留之前的可执行文件。统计覆盖 `check_core_linux_aot.py` 选取的入口，以及 `check_gpio_extlib.py` 记录的 Linux 设备与模拟器入口，不能推断 Linux 本机 JIT、外部服务、图形界面或硬件已通过实测。回归测试见 [test_check_core_linux_progress.py](../tools/test_check_core_linux_progress.py)。
 
 ### 临时试用当前候选包
 
@@ -156,7 +156,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 2026-12-30 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。各包的适用环境、外部依赖与未验证功能仍需逐项核对。候选包未安装到正式运行目录。
 
 - Windows x64 已核对全部候选的归档和导入来源。饮品检索、传感器汇总、文章检索、音频处理、订单分流、采样偏差、文档交接、订单耗时和设备时间校准九个跨库范例均通过 JIT 与独立程序验证。
-- Linux x64 的隔离虚拟机已验证 `canbus`、`dataframe`、`embeddings`、`nsq`、`ntp`、`pcap`、`pkg.math`、`pptx`、`prometheus` 和 `vectordb` 共 123 个入口。另有 49 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
+- Linux x64 的隔离虚拟机已验证 `canbus`、`dataframe`、`embeddings`、`gpio`、`nsq`、`ntp`、`pcap`、`pkg.math`、`pptx`、`prometheus` 和 `vectordb` 共 132 个入口。另有 48 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
 - [数据库与存储候选](#数据库与存储候选)的最新范例如下。访问服务的范例可能会读写数据，请按各包说明使用独立测试环境。
 
 | 包 | 可运行范例 |
@@ -573,6 +573,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 [10 个入口](../dev/release-materials/provenance/core-ops-opentelemetry-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式分别由官方 Collector 0.141.0 接收并写出跨进程的 3 个跨度、1 个链接、2 个事件、1 条日志和 3 项指标，逐字段核对父子关系、64 位整数、二进制属性和桶计数。独立 HTTP 对端各收到 10 次请求，覆盖重试、拒收和畸形响应。两份源码归档相同。目前限单线程显式导出、可信网络中的明文 HTTP，后续验证 Linux、TLS 和并发采集。
 
 ### 硬件设备候选
+
+[gpio 2.2.0](../lib/bindings/gpio/README.md) 新增 `inputs`、`outputs` 和 `LineGroup`，同一芯片的 1 至 64 条线可以一次申请、整组读取、按掩码更新或监听边沿。[Windows x64 的 7 个入口和 Linux x64 的 9 个入口](../dev/release-materials/provenance/core-hardware-gpio-groups-win-x64-20261230.json)覆盖模拟器、错误路径、单线和多线。虚拟机使用 gpio-sim，由独立脚本核对低有效输出、非连续偏移、局部更新和第 64 位，另检查排他冲突回滚和多线边沿序号。未接入物理板卡。
 
 [gpio 2.1.0](../lib/bindings/gpio/README.md) 保留 `waitEdge`，新增读取边沿、时间戳、线路偏移、事件序号及缺失计数的 `waitEvent`。[Windows 与 Linux 验证记录](../dev/release-materials/provenance/core-hardware-gpio-events-win-x64-20261228.json)覆盖 Windows x64 的模拟器、错误路径及 Linux x64 的 3 个 AOT 程序。在不联网的 Linux 虚拟机中，由独立脚本驱动 gpio-sim，核对低有效输入、两个接口交替等待、超时和再次申请。暂缓读取并触发 32 个边沿后，首条留存事件正确报告 16 条缺口，后续事件按序读完。尚未验证物理板卡。
 

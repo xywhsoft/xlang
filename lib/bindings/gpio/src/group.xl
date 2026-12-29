@@ -1,0 +1,103 @@
+extern "xlgpio_request_many" @header("xl_gpio.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const int*","value") func requestManyNative(int chip, array<c_int> offsets, int count, int output, uint64 initial, int bias, int inverted, int edges) as int
+extern "xlgpio_group_read" @header("xl_gpio.h") @no_raise @c_outputs(-1,2) func groupReadNative(int fd, uint64 mask) as (c_int,uint64)
+extern "xlgpio_group_write" @header("xl_gpio.h") @no_raise func groupWriteNative(int fd, uint64 mask, uint64 bits) as int
+
+// 位序对应申请顺序，与芯片偏移的数值无关。
+func packLevels(array<int> values, int count) as uint64
+    if values.length != count then throw ValueError "GPIO line count mismatch" end
+    uint64 bits = uint64(0)
+    for i in range(count)
+        if values[i] == 1
+            bits = bits | (uint64(1) << i)
+        elseif values[i] != 0
+            throw ValueError "Expected GPIO value 0 or 1"
+        end
+    end
+    return bits
+end
+
+export class LineGroup
+    private int descriptor = -1
+    private bool writable = false
+    private int edges = 0
+    private int lastSequence = 0
+    private int count = 0
+    private uint64 allLines = uint64(0)
+
+    create(int chip, array<int> offsets, array<int>? initial=null, int bias=0, bool activeLow=false, int edges=0)
+        if offsets.length < 1 or offsets.length > 64 then throw ValueError "Expected 1 to 64 GPIO offsets" end
+        if bias < 0 or bias > 3 or edges < 0 or edges > 3 then throw ValueError "Invalid GPIO input settings" end
+        array<c_int> lines = []
+        for i in range(offsets.length)
+            int current = offsets[i]
+            if current < 0 or current > 2147483647 then throw ValueError "Invalid GPIO line offset" end
+            for j in range(i)
+                if offsets[j] == current then throw ValueError "Duplicate GPIO line offset" end
+            end
+            lines.push(c_int(current))
+            self.allLines = self.allLines | (uint64(1) << i)
+        end
+        self.count = offsets.length
+        self.edges = edges
+        uint64 bits = uint64(0)
+        if initial != null
+            if bias != 0 or edges != 0 then throw ValueError "Input options on output lines" end
+            bits = packLevels(initial,self.count)
+            self.writable = true
+        end
+        checkChip(chip)
+        int fd = requestManyNative(chip,lines,self.count,int(self.writable),bits,bias,int(activeLow),edges)
+        self.descriptor = checkResult(fd,"group request")
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        if self.descriptor >= 0
+            int fd = self.descriptor
+            self.descriptor = -1
+            closeNative(fd)
+        end
+    end
+
+    private func checked() as int
+        if self.descriptor < 0 then throw RuntimeError "GPIO group is closed" end
+        return self.descriptor
+    end
+
+    func read() as array<int>
+        auto status, bits = groupReadNative(self.checked(),self.allLines)
+        checkResult(int(status),"group read")
+        array<int> levels = []
+        for i in range(self.count)
+            levels.push(int((bits >> i) & uint64(1)))
+        end
+        return levels
+    end
+
+    func write(array<int> values, array<int>? mask=null)
+        int fd = self.checked()
+        if not self.writable then throw RuntimeError "Cannot write to GPIO inputs" end
+        uint64 bits = packLevels(values,self.count)
+        uint64 selected = self.allLines
+        if mask != null then selected = packLevels(mask,self.count) end
+        if selected == uint64(0) then throw ValueError "Expected at least one selected GPIO line" end
+        checkResult(groupWriteNative(fd,selected,bits),"group write")
+    end
+
+    func waitEvent(int timeoutMs) as EdgeEvent?
+        auto event = nextEvent(self.checked(),self.edges,timeoutMs,self.lastSequence)
+        if event != null then self.lastSequence = event.sequence end
+        return event
+    end
+end
+
+export func inputs(int chip, array<int> offsets, int bias=0, bool activeLow=false, int edges=0) as LineGroup
+    return LineGroup(chip,offsets,null,bias,activeLow,edges)
+end
+
+export func outputs(int chip, array<int> offsets, array<int> initial, bool activeLow=false) as LineGroup
+    return LineGroup(chip,offsets,initial,0,activeLow,0)
+end

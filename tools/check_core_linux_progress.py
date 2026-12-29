@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from check_core_linux_aot import cases, stage
+from check_gpio_extlib import linux_cases as gpio_cases
 from check_core_progress import inventory, require
 from check_ml_extlibs import ROOT, XL, sha, tree
 
@@ -38,7 +39,8 @@ def sdk_snapshots(packages, sdk):
 def inputs(name, work):
     package, snapshots = stage(work, name)
     tests = {}
-    for source, output, _ in cases(package, work):
+    select_cases = gpio_cases if name == "gpio" else cases
+    for source, output, _ in select_cases(package, work):
         base = work if source.is_relative_to(work) else ROOT
         key = source.relative_to(base).as_posix()
         require(key not in tests, f"{name}: duplicate fixture {key}")
@@ -70,6 +72,22 @@ def matches(report, current):
     return bool(tests) and recorded == tests
 
 
+def linux_evidence(report):
+    """Accept a standalone Linux receipt or the linked guest run of the GPIO builder."""
+    if report.get("platform") == "linux_x64" and "serialSha256" in report:
+        return report
+    if report.get("name") != "gpio" or "linuxGuest" not in report:
+        return None
+    guest = report["linuxGuest"]
+    reference = report["reference"]
+    require(report["platform"] == guest["host"] == "win_x64" and guest["platform"] == "linux_x64"
+            and guest["name"] == report["name"] and guest["sources"] == report["sources"]
+            and guest["serialSha256"] == reference["serialSha256"] and reference["chip"] == "gpio-sim"
+            and reference["lines"] == 64 and "GPIO-GROUPS-OK" in reference["observed"],
+            "GPIO guest receipt does not match the package or gpio-sim session")
+    return guest
+
+
 def audit():
     text = (ROOT / "docs/extlib-core-progress.md").read_text(encoding="utf-8-sig")
     names, _ = inventory(text)
@@ -77,7 +95,8 @@ def audit():
     for filename in sorted(set(re.findall(r"\]\(\.\./dev/release-materials/provenance/([\w.-]+\.json)\)", text))):
         path = ROOT / "dev/release-materials/provenance" / filename
         report = json.loads(path.read_text(encoding="utf-8-sig"))
-        if report.get("platform") == "linux_x64" and "serialSha256" in report:
+        report = linux_evidence(report)
+        if report is not None:
             name = report["name"]
             require(name in names, f"Unlisted package {name}")
             linked[name].append((filename, report))

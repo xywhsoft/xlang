@@ -1,0 +1,205 @@
+{
+  "name": "gpio",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/demo.xl": "70f7327cddcb1d1c3fb0143b9bdc65281ab33c2a5559e119bbd71125a796e4b2",
+    "include/xl_gpio.h": "fc3e74f2f5dd0a4060f2ddb892cc8992147c805611f82425d5ae3c2c3c22aabe",
+    "integration/groups.xl": "1c8511a1034cfbb078e9b0d73846c2fe4afe22ad2984c9ebc930b0eecb75a74a",
+    "integration/linux.xl": "17c5d7fb2c14c4a64a5598b6feaa5a4faca8f5813259a664a2c024a98077affe",
+    "native/line.c": "a5239a9b6b955753a5b4dad8196892a596bd53da58b4ff700edaa2cbf01e6559",
+    "native/simulator.c": "63545cf6350cedcc2b8324738ba54210f7f81b13bccf66f70071b98a69c68152",
+    "README.md": "0489c4ee99c7fd2ca18329e6feaec8940a740a32f5be4d60e3514bce1f4484dd",
+    "src/group.xl": "4c9c518bb18a976b11b5bc9325352460f3dff1deba310e15a9b3a9944797106f",
+    "src/line.xl": "09b5d0e919441f56e903058c13e74df57d55792c2c236fa06ef0005631bfadd1",
+    "src/simulator.xl": "fdb3bc66aef0d49ffe0e49ed9ab98594786b58e3696c31800842463371ab093b",
+    "test/errors.xl": "f010bb56317c4baf4972d58b6fb1ddcbaa340bdab9e5dcf9ca5e3266e674930e",
+    "test/group_errors.xl": "c01da4a795f6548e6797229b0b2ba9e4d52e4545e7e1a38a9c8fa759474028b8",
+    "xlang.package.json": "063e7536009a8cd3dd89c730f829aae455f7fe334e0abfa6e707505913d52f4f"
+  },
+  "tests": [
+    {
+      "source": "extlib_gpio.xl",
+      "sha256": "ee4ca762f92a5381f921beb4a123a2d1c0cf0f4be72ede1b7b9c01f2bffbc457"
+    },
+    {
+      "source": "demo.xl",
+      "sha256": "70f7327cddcb1d1c3fb0143b9bdc65281ab33c2a5559e119bbd71125a796e4b2"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "f010bb56317c4baf4972d58b6fb1ddcbaa340bdab9e5dcf9ca5e3266e674930e"
+    },
+    {
+      "source": "group_errors.xl",
+      "sha256": "c01da4a795f6548e6797229b0b2ba9e4d52e4545e7e1a38a9c8fa759474028b8"
+    },
+    {
+      "source": "01_export_and_release_a_simulated_pin.xl",
+      "sha256": "77940f55fae8f36d6a165aedf4b72aec34998bd3637a34732ef3c1e505466466"
+    },
+    {
+      "source": "02_toggle_an_output_and_read_back.xl",
+      "sha256": "19fca6b57c269ab251d38e0fa4639842a256b42240b06084557217c58797741e"
+    },
+    {
+      "source": "03_compare_input_pull_settings.xl",
+      "sha256": "bbf3d89b4759c869f50ed3b0275875e2a2ae8aebc82e9898acb2e42109ede28b"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-gpio-i8871ctb/gpio-win_x64-942kcy8j/gpio-win_x64.zip",
+  "archiveSha256": "aafe186806550b67282dd2b3fde568db63a62d939266d2758e49052626cd2c5a",
+  "reference": {
+    "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+    "iso": "CorePure64-16.2.iso",
+    "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+    "bootSha256": {
+      "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+      "vmlinuz64": "68b0566224393befb04dd2d0a8322481dbd1c38514096f6b9d96445a262c9a1f"
+    },
+    "clangSha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+    "inputs": {
+      "kernel-core-6.17.1-300.fc43.x86_64.rpm": "ab1418c266e2b4b26090ab13e96c249a6bbe7a6fadca09c4e98c9ff477a5d58f",
+      "kernel-modules-core-6.17.1-300.fc43.x86_64.rpm": "57cfef94968d69a26f6a0a9831b3172687fc44802d1bde81530c030f630541db"
+    },
+    "chip": "gpio-sim",
+    "lines": 64,
+    "offset": 5,
+    "observed": [
+      "GPIO-SIMULATOR-OK",
+      "INITIAL-LEVEL 0",
+      "WRITTEN-LEVEL 1",
+      "GPIO-EVENTS-OK",
+      "GPIO-OVERFLOW-OK",
+      "GPIO-LINE-OK",
+      "group-start 101",
+      "group-partial 001",
+      "group-all 010",
+      "wide-start 0001",
+      "wide-end 1010",
+      "GPIO-GROUPS-OK",
+      "GPIO-READY"
+    ],
+    "serialSha256": "d37bb42d149ee57e6e4fd32c6dada2a71ff4478a11f10a67118271ba320b1ada",
+    "burst": {
+      "edges": 32,
+      "skipped": 16,
+      "firstSequence": 20,
+      "lastSequence": 35
+    }
+  },
+  "builders": {
+    "check_gpio_extlib.py": "f396805383be6b6101cef62f7cb54814ec1d4390f78393c6c00f2b727f3dfa13",
+    "core_device_guest.py": "14417d3853560fb5e0397bed6321fde6d2845cbc0a9ad455629e213630cc4e4f",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e",
+    "check_ml_extlibs.py": "2328d7a98c3b5d3bb287e29b91e96da701f24ddf8962077845bf629fda5fbfbd",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "linuxGuest": {
+    "name": "gpio",
+    "platform": "linux_x64",
+    "host": "win_x64",
+    "installed": false,
+    "sources": {
+      "examples/demo.xl": "70f7327cddcb1d1c3fb0143b9bdc65281ab33c2a5559e119bbd71125a796e4b2",
+      "include/xl_gpio.h": "fc3e74f2f5dd0a4060f2ddb892cc8992147c805611f82425d5ae3c2c3c22aabe",
+      "integration/groups.xl": "1c8511a1034cfbb078e9b0d73846c2fe4afe22ad2984c9ebc930b0eecb75a74a",
+      "integration/linux.xl": "17c5d7fb2c14c4a64a5598b6feaa5a4faca8f5813259a664a2c024a98077affe",
+      "native/line.c": "a5239a9b6b955753a5b4dad8196892a596bd53da58b4ff700edaa2cbf01e6559",
+      "native/simulator.c": "63545cf6350cedcc2b8324738ba54210f7f81b13bccf66f70071b98a69c68152",
+      "README.md": "0489c4ee99c7fd2ca18329e6feaec8940a740a32f5be4d60e3514bce1f4484dd",
+      "src/group.xl": "4c9c518bb18a976b11b5bc9325352460f3dff1deba310e15a9b3a9944797106f",
+      "src/line.xl": "09b5d0e919441f56e903058c13e74df57d55792c2c236fa06ef0005631bfadd1",
+      "src/simulator.xl": "fdb3bc66aef0d49ffe0e49ed9ab98594786b58e3696c31800842463371ab093b",
+      "test/errors.xl": "f010bb56317c4baf4972d58b6fb1ddcbaa340bdab9e5dcf9ca5e3266e674930e",
+      "test/group_errors.xl": "c01da4a795f6548e6797229b0b2ba9e4d52e4545e7e1a38a9c8fa759474028b8",
+      "xlang.package.json": "063e7536009a8cd3dd89c730f829aae455f7fe334e0abfa6e707505913d52f4f"
+    },
+    "dependencies": {},
+    "serialSha256": "d37bb42d149ee57e6e4fd32c6dada2a71ff4478a11f10a67118271ba320b1ada",
+    "tests": [
+      {
+        "source": "test/cases/extlib_gpio.xl",
+        "sha256": "ee4ca762f92a5381f921beb4a123a2d1c0cf0f4be72ede1b7b9c01f2bffbc457",
+        "elfSha256": "d1740e79f5081db884e5c5bf5e4e9e0c5f8d99ad715a74f8aa233a24fb872de1",
+        "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "source": "extlibs/gpio/examples/demo.xl",
+        "sha256": "70f7327cddcb1d1c3fb0143b9bdc65281ab33c2a5559e119bbd71125a796e4b2",
+        "elfSha256": "35c1c497951bb5b3f98e28fb65f89d42fc2086ca835aca426bb07927b5fcc10f",
+        "stdoutSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      {
+        "source": "extlibs/gpio/test/errors.xl",
+        "sha256": "f010bb56317c4baf4972d58b6fb1ddcbaa340bdab9e5dcf9ca5e3266e674930e",
+        "elfSha256": "956a86fe3715931bea203bbc510eecd8d036425e38425ccec71fec6f3172c52e",
+        "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "source": "extlibs/gpio/test/group_errors.xl",
+        "sha256": "c01da4a795f6548e6797229b0b2ba9e4d52e4545e7e1a38a9c8fa759474028b8",
+        "elfSha256": "879678ec86ce4a17bd880e923375ab5a20e5b8d28f5749692659155e5e0bd398",
+        "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "source": "examples/learn/extlibs/gpio/01_export_and_release_a_simulated_pin.xl",
+        "sha256": "77940f55fae8f36d6a165aedf4b72aec34998bd3637a34732ef3c1e505466466",
+        "elfSha256": "51fc16ac6ae18f335e4c098a27d9cf6a5fac120f459536eb5cd417f6377b81c7",
+        "stdoutSha256": "357e9a4c92f368482ef833b0bf3e95ca05c07c5c2f2671ea4884bdc012fb7d42"
+      },
+      {
+        "source": "examples/learn/extlibs/gpio/02_toggle_an_output_and_read_back.xl",
+        "sha256": "19fca6b57c269ab251d38e0fa4639842a256b42240b06084557217c58797741e",
+        "elfSha256": "870d12800a66ccb2cd4a25abcaf937f3840d6b967cf35f3e18ce0495dae689bd",
+        "stdoutSha256": "88154642c5c1b41819d8c6fa95519e1a4522c24e721e308b9fdc62c7de6a6a07"
+      },
+      {
+        "source": "examples/learn/extlibs/gpio/03_compare_input_pull_settings.xl",
+        "sha256": "bbf3d89b4759c869f50ed3b0275875e2a2ae8aebc82e9898acb2e42109ede28b",
+        "elfSha256": "2676779f77c7be09cbcc159e18b7bcab442c7a84a98d6ad3612a5a57f297c2e6",
+        "stdoutSha256": "88154642c5c1b41819d8c6fa95519e1a4522c24e721e308b9fdc62c7de6a6a07"
+      },
+      {
+        "source": "extlibs/gpio/integration/linux.xl",
+        "sha256": "17c5d7fb2c14c4a64a5598b6feaa5a4faca8f5813259a664a2c024a98077affe",
+        "elfSha256": "f1182e7ff459dbe3699ffdbe6dda24b74798d2425cd8074be683c697bb1415db",
+        "stdoutSha256": "cfa3f7e91b3d2d58186ca27705dbff7eb95529511a15d580c812a5bcbecf1730"
+      },
+      {
+        "source": "extlibs/gpio/integration/groups.xl",
+        "sha256": "1c8511a1034cfbb078e9b0d73846c2fe4afe22ad2984c9ebc930b0eecb75a74a",
+        "elfSha256": "a6c4f706d54c2a7b7566b27f16cc5677bd13d696b35e8e99505a726628916ff2",
+        "stdoutSha256": "cad530162623366b42e6929af0fb690866c6f54e26a2d768bbde9c0f3cdf17bc"
+      }
+    ],
+    "checks": [
+      "check",
+      "AOT",
+      "Linux ELF x86-64",
+      "guest exit status and byte-exact output",
+      "gpio-sim, independent sysfs levels, active-low masks, 64 lines, per-line event sequencing"
+    ]
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "legacy GPIO simulation, invalid offsets, unsupported platform",
+    "Linux x64 AOT with gpio-sim, exclusive requests, active-low output readback via sysfs",
+    "monotonic event timestamps, active-low inversion, mixed waits and sequence gap on overflow",
+    "bias, both edge types, event timeout, invalid input writes, release and reuse",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-gpio-i8871ctb/gpio-win_x64-repeat-el_pwf1v/gpio-win_x64.zip",
+    "archiveSha256": "aafe186806550b67282dd2b3fde568db63a62d939266d2758e49052626cd2c5a"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/aafe186806550b67282dd2b3fde568db63a62d939266d2758e49052626cd2c5a.zip"
+}

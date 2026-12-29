@@ -43,6 +43,16 @@ export class EdgeEvent
     end
 end
 
+// 事件序号属于整个请求，lineSequence 只计当前那条线。
+func nextEvent(int fd, int edges, int timeoutMs, int lastSequence) as EdgeEvent?
+    if edges == 0 then throw RuntimeError "GPIO edge detection is disabled" end
+    if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Invalid GPIO timeout" end
+    auto edge, stamp, offset, seq, lineSeq = eventNative(fd,timeoutMs)
+    if checkResult(int(edge),"edge wait") == 0 then return null end
+    int gap = (int(seq) - lastSequence - 1) & 4294967295
+    return EdgeEvent(int(edge),stamp,int(offset),int(seq),int(lineSeq),gap)
+end
+
 export class Line
     private int descriptor = -1
     private bool writable = false
@@ -102,14 +112,9 @@ export class Line
 
     // 同一个请求的两个读取接口共享序号。超时时不更新序号。
     func waitEvent(int timeoutMs) as EdgeEvent?
-        int fd = self.checked()
-        if self.edges == 0 then throw RuntimeError "GPIO edge detection is disabled" end
-        if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Invalid GPIO timeout" end
-        auto edge, stamp, offset, seq, lineSeq = eventNative(fd,timeoutMs)
-        if checkResult(int(edge),"edge wait") == 0 then return null end
-        int gap = (int(seq) - self.lastSequence - 1) & 4294967295
-        self.lastSequence = int(seq)
-        return EdgeEvent(int(edge),stamp,int(offset),int(seq),int(lineSeq),gap)
+        auto event = nextEvent(self.checked(),self.edges,timeoutMs,self.lastSequence)
+        if event != null then self.lastSequence = event.sequence end
+        return event
     end
 
     // 0 表示超时，1 是逻辑上升沿，2 是逻辑下降沿。

@@ -1,5 +1,7 @@
 """Verify the portable GPIO simulator and Linux GPIO v2 operations in a gpio-sim guest."""
 import argparse
+import hashlib
+import os
 import json
 import lzma
 from pathlib import Path
@@ -9,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-from check_ml_extlibs import PLATFORM, ROOT, WINDOWS, XL, archive_package, compiler_identity, sha, tree, verify
+from check_ml_extlibs import PLATFORM, ROOT, WINDOWS, XL, archive_package, compiler_identity, fixtures, sha, tree, verify
 from core_device_guest import guest_kernel, obtain
 from core_linux_guest import initrd, start
 
@@ -33,14 +35,20 @@ insmod /gpio-sim.ko
 mount -t configfs configfs /sys/kernel/config
 cd /sys/kernel/config/gpio-sim
 mkdir -p virtual/bank
-echo 16 >virtual/bank/num_lines
+echo 64 >virtual/bank/num_lines
 echo xl-test-bank > virtual/bank/label
 echo 1 >virtual/live
 test "$(cat virtual/bank/chip_name)" = gpiochip0
-bank=/sys/devices/platform/$(cat virtual/dev_name)/gpiochip0/sim_gpio5
+chip=/sys/devices/platform/$(cat virtual/dev_name)/gpiochip0
+bank=$chip/sim_gpio5
 test -e "$bank/value"
-/simulator-legacy
-/simulator-errors
+failed() {
+    echo "FAILED $1"
+    head -c 1200 /tmp/current || :
+    poweroff -f
+    exit 1
+}
+@BASIC@
 echo GPIO-SIMULATOR-OK
 touch /tmp/xlang-gpio-sim
 wait_step() {
@@ -75,9 +83,33 @@ wait_step() {
         i=$((i+1))
     done
     touch /tmp/burst.ok
+    verify_levels() {
+        wait_step "$1"
+        step=$1
+        expected=$2
+        shift 2
+        actual=
+        for offset in "$@"; do
+            actual="$actual$(cat "$chip/sim_gpio$offset/value")"
+        done
+        echo "$step $actual"
+        test "$actual" = "$expected" || exit 1
+        touch "/tmp/$step.ok"
+    }
+    verify_levels group-start 101 8 3 13
+    verify_levels group-partial 001 8 3 13
+    verify_levels group-all 010 8 3 13
+    verify_levels wide-start 0001 0 31 32 63
+    verify_levels wide-end 1010 0 31 32 63
+    wait_step first-up
+    echo pull-up > "$chip/sim_gpio12/pull"
+    wait_step second-up
+    echo pull-up > "$chip/sim_gpio7/pull"
+    wait_step first-down
+    echo pull-down > "$chip/sim_gpio12/pull"
 ) &
 observer=$!
-/check-gpio
+@DEVICE@
 wait "$observer"
 echo 0 >virtual/live
 echo GPIO-READY
@@ -110,8 +142,15 @@ def contents(path):
         pos = (start+length+3) & ~3
 
 
+def linux_cases(package, work):
+    for source, output in fixtures(package, work):
+        yield source, output, ""
+    yield package / "integration/linux.xl", "GPIO-EVENTS-OK\nGPIO-OVERFLOW-OK\nGPIO-LINE-OK\n", ""
+    yield package / "integration/groups.xl", "GPIO-GROUPS-OK\n", ""
+
+
 def linux_check(work, package, args):
-    files = {"test-init": INIT.encode("ascii")}
+    files = {}
     for name, digest in SOURCES.items():
         rpm = obtain(work.parent / "downloads", name, FEDORA + name, digest, args.fetch)
         for entry, data in contents(rpm):
@@ -121,24 +160,36 @@ def linux_check(work, package, args):
                 files[Path(entry).stem] = lzma.decompress(data)
     boot, qemu, info = guest_kernel(work, args, files.pop("vmlinuz"))
     info["inputs"] = SOURCES
-    info["linuxAot"] = {}
-    cases = {
-        "simulator-legacy": ROOT / "test/cases/extlib_gpio.xl",
-        "simulator-errors": package / "test/errors.xl",
-        "check-gpio": package / "integration/linux.xl",
-    }
-    # Cross compilation uses the target extlibs directory instead of the host package path.
+    tests, basic, device = [], [], []
+    env = dict(os.environ, XLANG_SDK_ROOT=str(work / "sdk"), XLANG_PACKAGE_PATH="")
     options = ["--target", "linux_x64", "--extlibs", package.parent]
-    for name, source in cases.items():
+    for index, (source, expected, _) in enumerate(linux_cases(package, work)):
+        name = f"test-{index}"
         binary = work / name
-        subprocess.run([XL, "check", source, *options], cwd=work, check=True, timeout=240)
+        subprocess.run([XL, "check", source, *options], cwd=work, env=env, check=True, timeout=240)
         subprocess.run([XL, "build", source, *options, "--cc", "clang", "-O0",
                         "--object-cache", work / "cache", "-o", binary],
-                       cwd=work, check=True, timeout=1200)
+                       cwd=work, env=env, check=True, timeout=1200)
         files[name] = binary.read_bytes()
         if not files[name].startswith(b"\x7fELF\x02\x01") or files[name][18:20] != b"\x3e\x00":
             raise RuntimeError(f"Not a Linux x64 executable: {binary}")
-        info["linuxAot"][source.name] = {"sourceSha256": sha(source), "binarySha256": sha(binary)}
+        output = expected.encode()
+        commands = device if source.parent == package / "integration" else basic
+        commands.append(f"/{name} >/tmp/current 2>&1 || failed {name}")
+        if output:
+            files[f"expected-{index}"] = output
+            commands.append(f"cmp /tmp/current /expected-{index} || failed {name}-output")
+        else:
+            commands.append(f"test ! -s /tmp/current || failed {name}-output")
+        if commands is device:
+            commands.append("cat /tmp/current")
+        commands.append(f"echo PASSED-{index}")
+        key = ("extlibs/gpio/" + source.relative_to(package).as_posix()
+               if source.is_relative_to(package) else source.relative_to(ROOT).as_posix())
+        tests.append({"source": key, "sha256": sha(source), "elfSha256": sha(binary),
+                      "stdoutSha256": hashlib.sha256(output).hexdigest()})
+        print("BUILT", key, flush=True)
+    files["test-init"] = INIT.replace("@BASIC@", "\n".join(basic)).replace("@DEVICE@", "\n".join(device)).encode("ascii")
     try:
         initrd(work, files, boot)
         with start(work, qemu, boot, None, 768) as (proc, _):
@@ -148,13 +199,18 @@ def linux_check(work, package, args):
     log = work / "serial.log"
     lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
     required = ["GPIO-SIMULATOR-OK", "INITIAL-LEVEL 0", "WRITTEN-LEVEL 1",
-                "GPIO-EVENTS-OK", "GPIO-OVERFLOW-OK", "GPIO-LINE-OK", "GPIO-READY"]
+                "GPIO-EVENTS-OK", "GPIO-OVERFLOW-OK", "GPIO-LINE-OK",
+                "group-start 101", "group-partial 001", "group-all 010",
+                "wide-start 0001", "wide-end 1010", "GPIO-GROUPS-OK", "GPIO-READY"]
+    passed = [line for line in lines if line.startswith("PASSED-")]
+    if passed != [f"PASSED-{i}" for i in range(len(tests))]:
+        raise RuntimeError(f"GPIO program failure: {lines[-20:]}")
     if proc.returncode != 0 or [line for line in lines if line in required] != required:
         raise RuntimeError(f"GPIO verification failed in {log}: {lines[-15:]}")
-    info.update({"chip": "gpio-sim", "lines": 16, "offset": 5, "observed": required, "serialSha256": sha(log),
+    info.update({"chip": "gpio-sim", "lines": 64, "offset": 5, "observed": required, "serialSha256": sha(log),
                  "burst": {"edges": 32, "skipped": 16, "firstSequence": 20, "lastSequence": 35}})
     print("PASS Linux x64 AOT, active-low output, pull-up/down, rising/falling events, busy and release")
-    return info
+    return info, tests
 
 
 def main():
@@ -178,11 +234,18 @@ def main():
                 ("check_gpio_extlib.py", "core_device_guest.py", "core_linux_guest.py", "check_ml_extlibs.py", "check_core_extlibs.py")}
     archive, package = build(work)
     tests = verify(package, None, work)
-    reference = linux_check(work, package, args)
+    reference, guest_tests = linux_check(work, package, args)
     report = {
         "name": "gpio", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
         "reference": reference, "builders": builders,
+        "linuxGuest": {
+            "name": "gpio", "platform": "linux_x64", "host": PLATFORM, "installed": False,
+            "sources": sources, "dependencies": {}, "serialSha256": reference["serialSha256"],
+            "tests": guest_tests,
+            "checks": ["check", "AOT", "Linux ELF x86-64", "guest exit status and byte-exact output",
+                       "gpio-sim, independent sysfs levels, active-low masks, 64 lines, per-line event sequencing"],
+        },
         "checks": ["check", "JIT", "AOT", "legacy GPIO simulation, invalid offsets, unsupported platform",
                    "Linux x64 AOT with gpio-sim, exclusive requests, active-low output readback via sysfs",
                    "monotonic event timestamps, active-low inversion, mixed waits and sequence gap on overflow",
