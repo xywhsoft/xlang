@@ -1,0 +1,74 @@
+{
+  "scope": "Archive and source correspondence only. No claim of execution for every program or final installation.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "pair": {
+    "revision": "05d8ff4fe8811f7430a4a2dce7307e0d21e5d81d",
+    "programs": 924,
+    "helpers": 12,
+    "files": 936,
+    "identical": true,
+    "gitLFMatch": 936,
+    "windowsFiles": 2009,
+    "linuxFiles": 1985,
+    "windows": "a3dad24bacbb55f49e5e7437b76829933ab8590897e15a6a56c76d50e1ccaf3f",
+    "linux": "5d8be285cfef62026eee144bfd0664154fc0c6ca6d9ebeb5a98085a469987e40",
+    "digest": "bd901b9513d19ca14471ae0cd578aae2a8dedf29a289679bb9a273b9e1b7b778"
+  },
+  "windows": {
+    "file": "trial1193/trial1/xlang-xrt25-windows-x64-924.zip",
+    "bytes": 38363475,
+    "guide": "trial1193/trial1/xrt25-924.html",
+    "guideSha256": "ba7750cb1402502ede3fbf8b2c45164aa38e52bd9c6cb09ce490052ae0c105c1",
+    "checked": {
+      "runtimeSha256": "0ad5f72f7dee0df2d8c50c3602fe267475b1344e38045a3e58653fbad37b238d",
+      "platform": "win_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1994,
+      "archiveFiles": 2009,
+      "inventorySha256": "36227fc89269b81400a8b1b0d78b9c062cc5d035d25730664ae3de3c7cdf46fe",
+      "checkedFiles": 936,
+      "guide": {
+        "programs": 924,
+        "support": 12,
+        "multiFile": 119
+      }
+    }
+  },
+  "linux": {
+    "file": "portable1194/trial1/xlang-xrt25-linux-x64-924.tar.gz",
+    "bytes": 34407589,
+    "checked": {
+      "files": 1971,
+      "packages": 25,
+      "platform": "linux_x64",
+      "runtimeSha256": "64d531d888e70e97b0c3641c8e4fb58e72de31adee75afb151f1dac5d5e5ee8d",
+      "staticVariants": 24
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "portable1194/pair.py": "e39e2154edab28499f33172d877eb147a8b6ff18e52abeeb72b78cb55cb6c38b",
+    "portable1194/paired.json": "0df30b1be17a7ccb23fb89c5fc986a3d39bbc7c9841a1d478722696b333b3d6c",
+    "portable1194/release.py": "adb95a434d0ca4c788299cc33f5acdce96c528a1096066b63169b4a9fcfbc8b9",
+    "portable1194/intro.md": "6e6e9dd40860ae7569f29144499b5e6b6193243be8fef0a735f450ac6e260b6a",
+    "portable1194/trial1.log": "c76df120c5e2bb825fd91d2f7e8fc0a016d82381bfc3f38647fd8a16b328ee57",
+    "trial1193/assemble.py": "5e9afee04248562e9c927fe7b3cc4a450e594c00bbf504e475b55709029433b1",
+    "trial1193/trial1.log": "9aa9de5ae646896a7b9a1132f33c868b758412bf5598a3c39d066add183f59aa",
+    "trial1193/cli.py": "0f57d37ae46ddacdfde27c3cae42f62af9cb169f03d92cc644147367b28b72e0",
+    "trial1193/cli1/comparison.json": "67245f8b6d73b0b28930a3fa38b381f9a96f8c1c5470dcca04bf95b35951e231",
+    "trial1193/cli1.log": "2518342031a86a4c8acb37268d9116d7d0de1c901eb79a34f9ce9e7289d1aebf",
+    "trial1193/trial1/artifact.json": "9e74e5aaadabad951d7b65d57cfc4d18aa719e277321bc36f803eaf1d0ac0f65",
+    "trial1193/trial1/catalog.json": "e4b83af15c7ba517266f28d42865221e87b6a116e14c7dd10ab4d783155874a8",
+    "trial1193/trial1/checked.json": "3652e0b289ef3f8582e8908061583f7f08fc5c9932f4d9fb30d64256de6a3ac8",
+    "trial1193/trial1/edits.json": "7eae025258a862cb15cf902b762ed9e88a56274ee958d743e87555a555fbc4e9",
+    "trial1193/trial1/inputs.json": "36227fc89269b81400a8b1b0d78b9c062cc5d035d25730664ae3de3c7cdf46fe",
+    "trial1193/trial1/report.json": "98f1c85f2eed23bd7d9824353f51d0bfd395e04d94c21ebc4b78045c9cbf3254",
+    "trial1193/trial1/source-map.json": "c625d3e3fe4079b23937d3a169700284950098ebf2afc1a340cb4c26ed81eff6",
+    "portable1194/trial1/checked.json": "18c95b7d20980100b20e34b9b2f4afb37b0e3abf3df28a4c0ebf10c7abbf8e31",
+    "portable1194/trial1/delta.json": "41979f93856c010eee45c19e98b067379b32ce8b5756efd83e4142cb65b92e78",
+    "portable1194/trial1/examples.json": "61481320a113340c20b1da8ae45d7cff1df4d28f6680311887dfab481f5f88bd",
+    "portable1194/trial1/inputs.json": "7e23388a1689d78fb390538d249aac960e37301e8e5e1c4d57fa17eb3f2d3aba",
+    "portable1194/trial1/kit.json": "50ec60e238f6224a7aeb323901b220c1b6eed2314bce966ec78207ed1c22a60a"
+  }
+}

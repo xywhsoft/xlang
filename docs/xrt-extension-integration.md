@@ -12,6 +12,7 @@
 
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
+| 在两个平台对照同一份源码 | [924 版试用包](#2026-12-30-windows-和-linux-的-924-版试用包) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1193/trial1/xrt25-924.html) | 25 个包、924 个独立程序和 12 个辅助文件。已核对归档、源码与 Linux 文件权限 |
 | 在 Windows 试用较新的范例 | [917 版](#2026-12-29-windows-917-试用包) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1139/trial1/xrt25-917.html) | 每包首例、20 个新增或修改的程序及其下载副本，另核对全部 929 份源码 |
 | 查看 Windows 完整运行记录 | [901 第二版](#2026-12-29-windows-901-第二版完整运行) | 901 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 917](#2026-12-29-windows-917-的-246-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/bench1145/bench2/measure.html) | 246 组中 171 组冷、热逐对一致。新增 4 组查询读取均为零分配 |
@@ -10469,3 +10470,13 @@ Linux x64 虚拟机在静态和动态两种模式下各独立运行转发范例 
 Debian GCC 12.2 在初始符号表的函数名后写入 `@0x…` 节点地址。旧版检查工具无法读取这类行，在 `native/calendar.c` 报空图。现在解析器接受可选的十六进制地址，仍按符号编号关联静态函数、直接调用和引用。格式错误的地址仍会使对应的回归用例报错。
 
 Windows GCC 15.2 和 Linux GCC 12.2 各通过 9 项测试和一次实际编译探针。Windows 上 25 个包共 159 个编译单元的新旧调用图一致。Linux 首轮在探针完成后中断，这份记录不计入 Linux 全量验收。
+
+## 2026-12-30 Windows 和 Linux 的 924 版试用包
+
+[Windows x64 ZIP](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1193/trial1/xlang-xrt25-windows-x64-924.zip) · [Linux x64 tar.gz](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1194/trial1/xlang-xrt25-linux-x64-924.tar.gz) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1193/trial1/xrt25-924.html) · [归档核验记录](../dev/release-materials/provenance/xrt-paired924-20261230.json)
+
+解压到新目录，进入解压后的包目录。Windows 运行 `.\xl.exe run extlibs/xhttp-server/examples/abort_one_connection.xl`，Linux 运行 `./xl run extlibs/xhttp-server/examples/abort_one_connection.xl`。程序在本机回环地址中止一条连接，再通过新连接检查服务，预期输出 `aborted ready stopped`。
+
+两个压缩包均采用 XRT `ea48ba0e`，包含 25 个扩展包，XACME 使用常驻组件，其他 24 个包提供静态和动态变体。逐文件核对 Windows 的 2,009 项和 Linux 的 1,985 项，并检查 Linux 文件权限。两端的 924 个独立程序和 12 个辅助文件逐字节一致，统一换行后均匹配 xlang 提交 `05d8ff4fe`。Windows 命令行源码比对通过。类型检查沿用 901 版未变文件的记录，重查 27 份新增或修改的程序。离线手册收录 119 个多文件程序。
+
+此处只登记归档和源码核验。两端运行结果分开记录，尚未替换本机正式安装。
