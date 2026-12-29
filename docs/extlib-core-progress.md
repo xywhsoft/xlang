@@ -2,24 +2,26 @@
 
 本维护线按原始清单逐名登记。标题写了 60 个，明细有 59 个不同包名。第 60 个待补名。2026-12-26 在本机 Windows x64 运行目录找到全部 59 份 1.0.0 清单。下表记录的是入口抽查和后续验收目标，不能据此判定某个包的实现已经可用。
 
+[本轮进度](#本轮进度) · [临时试用当前候选包](#临时试用当前候选包) · [复核 Linux x64 运行记录](#复核-linux-x64-运行记录)
+
 ## 范围
 
-| 方向 | 包名 | 现有入口举例 | 需要验证的用户任务 |
+| 方向 | 包名与使用说明 | 初次抽查的入口 | 需要验证的用户任务 |
 | --- | --- | --- | --- |
-| AI 推理 | `clip`、`embeddings`、`ggml`、`libsvm`、`llama`、`mnn`、`ncnn`、`openvino`、`whisper` | 模型元数据、核函数、激活函数 | 载入真实模型或权重，执行推理，对照已知输出和错误输入 |
-| 向量检索 | `faiss`、`hnswlib`、`vectordb` | 距离、索引参数、预算估计 | 建索引、增删改、查询近邻，核对召回和重新加载 |
-| 分词 | `sentencepiece`、`tokenizers` | 词数、模型名 | 载入词表及规则，与上游核对多语言文本的 ID 和解码 |
-| 数据库与存储 | `clickhouse`、`etcd`、`influxdb`、`lmdb`、`minio`、`neo4j`、`tdengine` | 编解码、命令、URI | 真实读写、查询、失败恢复及资源释放 |
-| 数据分析 | `dataframe`、`flatbuffers` | 聚合函数、对齐计算 | 表的选取、分组与连接，或按 schema 构造并读取兼容数据 |
-| 云原生与运维 | `docker`、`kubernetes`、`opentelemetry`、`prometheus`、`vault` | 状态、路径、格式辅助 | 连接本地测试服务管理资源、导出遥测或读写测试数据 |
-| 网络协议 | `coap`、`enet`、`ftp`、`ldap`、`mdns`、`ntp`、`pcap`、`rtmp`、`snmp`、`socks`、`upnp` | 报文和字段处理 | 与本地对端完成一次协议会话，或读写离线抓包文件，验证截断、超时和清理 |
-| 消息通信 | `nanomsg`、`nsq`、`zeromq` | 帧处理、主题校验 | 两端实际收发，检查多帧、超时、断开和重连 |
-| 音频处理 | `libsndfile`、`opus`、`portaudio`、`sox`、`taglib` | 格式、采样参数 | 音频样本读写、编解码、设备流、效果处理或标签往返 |
-| 文档与网页 | `html5`、`pdfium`、`pptx` | 枚举、转义、单位换算 | 解析 DOM、渲染真实 PDF 或生成能被独立阅读器打开的演示文档 |
-| 文字与国际化 | `harfbuzz`、`icu` | 方向、文字系统、格式名称 | 实际字形排布、分段、正规化和区域格式化 |
-| 开发工具 | `git`、`treesitter` | 对象、节点和语言名称 | 在临时仓库读写历史，或对真实源码增量解析和查询 |
-| 硬件设备 | `canbus`、`gpio` | 帧字段、初始化 | 虚拟设备回归后单独记录真机收发、读写和关闭 |
-| 其他 | `passkey`、`pkg.math`、`ratatui` | 参数、运算、界面辅助 | 使用标准实现完成测试注册和验证、检查数值边界或渲染可交互终端 |
+| AI 推理 | [`clip`](../lib/bindings/clip/README.md)、[`embeddings`](../lib/bindings/embeddings/README.md)、[`ggml`](../lib/bindings/ggml/README.md)、[`libsvm`](../lib/bindings/libsvm/README.md)、[`llama`](../lib/bindings/llama/README.md)、[`mnn`](../lib/bindings/mnn/README.md)、[`ncnn`](../lib/bindings/ncnn/README.md)、[`openvino`](../lib/bindings/openvino/README.md)、[`whisper`](../lib/bindings/whisper/README.md) | 模型元数据、核函数、激活函数 | 载入真实模型或权重，执行推理，对照已知输出和错误输入 |
+| 向量检索 | [`faiss`](../lib/bindings/faiss/README.md)、[`hnswlib`](../lib/bindings/hnswlib/README.md)、[`vectordb`](../lib/bindings/vectordb/README.md) | 距离、索引参数、预算估计 | 建索引、增删改、查询近邻，核对召回和重新加载 |
+| 分词 | [`sentencepiece`](../lib/bindings/sentencepiece/README.md)、[`tokenizers`](../lib/bindings/tokenizers/README.md) | 词数、模型名 | 载入词表及规则，与上游核对多语言文本的 ID 和解码 |
+| 数据库与存储 | [`clickhouse`](../lib/bindings/clickhouse/README.md)、[`etcd`](../lib/bindings/etcd/README.md)、[`influxdb`](../lib/bindings/influxdb/README.md)、[`lmdb`](../lib/bindings/lmdb/README.md)、[`minio`](../lib/bindings/minio/README.md)、[`neo4j`](../lib/bindings/neo4j/README.md)、[`tdengine`](../lib/bindings/tdengine/README.md) | 编解码、命令、URI | 真实读写、查询、失败恢复及资源释放 |
+| 数据分析 | [`dataframe`](../lib/bindings/dataframe/README.md)、[`flatbuffers`](../lib/bindings/flatbuffers/README.md) | 聚合函数、对齐计算 | 表的选取、分组与连接，或按 schema 构造并读取兼容数据 |
+| 云原生与运维 | [`docker`](../lib/bindings/docker/README.md)、[`kubernetes`](../lib/bindings/kubernetes/README.md)、[`opentelemetry`](../lib/bindings/opentelemetry/README.md)、[`prometheus`](../lib/bindings/prometheus/README.md)、[`vault`](../lib/bindings/vault/README.md) | 状态、路径、格式辅助 | 连接本地测试服务管理资源、导出遥测或读写测试数据 |
+| 网络协议 | [`coap`](../lib/bindings/coap/README.md)、[`enet`](../lib/bindings/enet/README.md)、[`ftp`](../lib/bindings/ftp/README.md)、[`ldap`](../lib/bindings/ldap/README.md)、[`mdns`](../lib/bindings/mdns/README.md)、[`ntp`](../lib/bindings/ntp/README.md)、[`pcap`](../lib/bindings/pcap/README.md)、[`rtmp`](../lib/bindings/rtmp/README.md)、[`snmp`](../lib/bindings/snmp/README.md)、[`socks`](../lib/bindings/socks/README.md)、[`upnp`](../lib/bindings/upnp/README.md) | 报文和字段处理 | 与本地对端完成一次协议会话，或读写离线抓包文件，验证截断、超时和清理 |
+| 消息通信 | [`nanomsg`](../lib/bindings/nanomsg/README.md)、[`nsq`](../lib/bindings/nsq/README.md)、[`zeromq`](../lib/bindings/zeromq/README.md) | 帧处理、主题校验 | 两端实际收发，检查多帧、超时、断开和重连 |
+| 音频处理 | [`libsndfile`](../lib/bindings/libsndfile/README.md)、[`opus`](../lib/bindings/opus/README.md)、[`portaudio`](../lib/bindings/portaudio/README.md)、[`sox`](../lib/bindings/sox/README.md)、[`taglib`](../lib/bindings/taglib/README.md) | 格式、采样参数 | 音频样本读写、编解码、设备流、效果处理或标签往返 |
+| 文档与网页 | [`html5`](../lib/bindings/html5/README.md)、[`pdfium`](../lib/bindings/pdfium/README.md)、[`pptx`](../lib/bindings/pptx/README.md) | 枚举、转义、单位换算 | 解析 DOM、渲染真实 PDF 或生成能被独立阅读器打开的演示文档 |
+| 文字与国际化 | [`harfbuzz`](../lib/bindings/harfbuzz/README.md)、[`icu`](../lib/bindings/icu/README.md) | 方向、文字系统、格式名称 | 实际字形排布、分段、正规化和区域格式化 |
+| 开发工具 | [`git`](../lib/bindings/git/README.md)、[`treesitter`](../lib/bindings/treesitter/README.md) | 对象、节点和语言名称 | 在临时仓库读写历史，或对真实源码增量解析和查询 |
+| 硬件设备 | [`canbus`](../lib/bindings/canbus/README.md)、[`gpio`](../lib/bindings/gpio/README.md) | 帧字段、初始化 | 虚拟设备回归后单独记录真机收发、读写和关闭 |
+| 其他 | [`passkey`](../lib/bindings/passkey/README.md)、[`pkg.math`](../lib/bindings/pkg.math/README.md)、[`ratatui`](../lib/bindings/ratatui/README.md) | 参数、运算、界面辅助 | 使用标准实现完成测试注册和验证、检查数值边界或渲染可交互终端 |
 
 ## 进度与验收
 
@@ -83,6 +85,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 验证目录和成品归档
 
+[备份、多表写入和书签更新后的联测](../dev/release-materials/provenance/core-stored-packages-backups-win-x64-20261230.json)复核 59 个 Windows x64 候选归档、571 个既有测试入口的记录以及 7 个 SDK 依赖。与上次联测相比，更新了 `lmdb`、`tdengine` 和 `neo4j`。分 12 组导入并核对来源，再用 JIT 和独立程序运行七个跨库范例。传感器范例通过新版 LMDB 写入原始数据和汇总表，重新打开数据库后核对两张表。其他数据库的真实读写见各自的单包记录。本次使用 `--verify-only`，结束后删除解包目录。
+
 [存储包更新后的联测](../dev/release-materials/provenance/core-stored-packages-storage-win-x64-20261230.json)重新核对 59 个 Windows x64 候选及 7 个 SDK 依赖。与上次相比，变更的是 `etcd`、`minio`、`influxdb`、`clickhouse` 四个归档。分 12 组核对编译器导入来源，再运行七个跨库范例，JIT 和独立程序的输出均与上次一致。这些范例不连接上述四种服务，各服务的读写结果见下方单包记录。568 个既有测试入口按记录复核。本次使用 `--verify-only`，没有保留解包目录。
 
 [文档跨库联测](../dev/release-materials/provenance/core-stored-packages-documents-win-x64-20261229.json)核对 59 个 Windows x64 候选、560 个既有测试入口的记录和 7 个 SDK 依赖。分组检查全部候选，并分别用 JIT 和独立程序运行七个跨库范例。[生成交接清单](../tools/fixtures/core_reading_pack.xl)用 dataframe 读取清单、pdfium 在两份 PDF 共五页中按完整批次号抽取三页、html5 复用行模板生成带页码链接的目录。独立读取目录与 PDF，对照每一行的中文、链接、页序和文字，排除 B020 对 B02 的干扰。[偏差诊断](../tools/fixtures/core_diagnostics.xl)把偏差最大的批次写入演讲者备注，单独检查表格及备注。七组输出均通过，未安装候选，临时目录已回收。
@@ -142,7 +146,38 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 ### 本轮进度
 
-2026-12-29 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回和 hnswlib 的标签筛选。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索、传感器汇总、文章检索、音频处理、订单分流和采样偏差六个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows 和 Linux x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索，并修复大数相消和余弦端点误差引起的排序与阈值问题。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。CoAP 已在本地与 aiocoap 双向验证 Block1 上传。pdfium 已验证中文、英文和跨行匹配位置。FTP 已验证断点下载和失败保留。vectordb 1.4.0 分组检索已在 Linux x64 复验。独立预览已复查分块收发和 CSV 汇总。opus 已验证压缩帧重组和定长填充。libsndfile 已验证内存读写及输出限额。已在组合预览中复验四个跨库范例。Linux x64 的 embeddings 已搭配 vectordb 1.4.0 复验。SoX 已校验混音矩阵和五种渐变曲线。PortAudio 已验证回调输出队列。TagLib 已验证内存标签编辑。已验证四个音频库协作。ZeroMQ 和 nanomsg 已验证多套接字读写等待。NSQ 已验证多条在途和乱序确认。已在组合预览中复验订单分流。FlatBuffers 已验证增量读取带长度前缀的记录。dataframe 已验证十种全表和分组窗口计算。vectordb 已验证按 ID 查近邻和按正负样本推荐。pkg.math 已验证配对统计和一元线性拟合。embeddings 已验证相似词、词类比和按重叠窗口检索长文。dataframe 已验证长宽表互转、分组排名、按列名合并和按复合键去重。llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独立读写。pkg.math 已修复与 pptx 同时导入时的 JIT 符号冲突。git 已验证历史目录树和按文件比较两个提交。ncnn 已验证多输入、多输出与紧凑 F32 回传。whisper 已验证双声道转写与 11 种采样率转换。prometheus 已验证按样本数滚动的摘要分位数。
+2026-12-30 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。各包的适用环境、外部依赖与未验证功能仍需逐项核对。候选包未安装到正式运行目录。
+
+- Windows x64 已核对全部候选的归档和导入来源。饮品检索、传感器汇总、文章检索、音频处理、订单分流、采样偏差和文档交接七个跨库范例均通过 JIT 与独立程序验证。
+- Linux x64 的隔离虚拟机已验证 `dataframe`、`embeddings`、`nsq`、`pcap`、`pkg.math`、`pptx` 和 `vectordb` 共 86 个入口。另有 52 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
+- [数据库与存储候选](#数据库与存储候选)的最新范例如下。访问服务的范例可能会读写数据，请按各包说明使用独立测试环境。
+
+| 包 | 可运行范例 |
+| --- | --- |
+| etcd | [按同一修订号逐页读取键值](../lib/bindings/etcd/examples/scan.xl) |
+| minio | [分段下载同一版本的对象](../lib/bindings/minio/examples/download.xl) |
+| influxdb | [读写 64 位无符号计数](../lib/bindings/influxdb/examples/counter.xl) |
+| clickhouse | [按行数分批提交读数](../lib/bindings/clickhouse/examples/load.xl) |
+| neo4j | [用事务书签跨客户端交接包裹](../lib/bindings/neo4j/examples/handoff.xl) |
+| tdengine | [在一个请求中为两张设备表分别选列](../lib/bindings/tdengine/examples/meters.xl) |
+| lmdb | [压缩备份后核对原始值](../lib/bindings/lmdb/examples/backup.xl) |
+
+<details>
+<summary>截至 2026-12-29 的各批次进展</summary>
+
+20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回和 hnswlib 的标签筛选。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索、传感器汇总、文章检索、音频处理、订单分流和采样偏差六个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。
+
+已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。
+
+dataframe 已在 Windows 和 Linux x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索，并修复大数相消和余弦端点误差引起的排序与阈值问题。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。CoAP 已在本地与 aiocoap 双向验证 Block1 上传。pdfium 已验证中文、英文和跨行匹配位置。FTP 已验证断点下载和失败保留。vectordb 1.4.0 分组检索已在 Linux x64 复验。独立预览已复查分块收发和 CSV 汇总。
+
+opus 已验证压缩帧重组和定长填充。libsndfile 已验证内存读写及输出限额。已在组合预览中复验四个跨库范例。Linux x64 的 embeddings 已搭配 vectordb 1.4.0 复验。SoX 已校验混音矩阵和五种渐变曲线。PortAudio 已验证回调输出队列。TagLib 已验证内存标签编辑。已验证四个音频库协作。ZeroMQ 和 nanomsg 已验证多套接字读写等待。NSQ 已验证多条在途和乱序确认。已在组合预览中复验订单分流。
+
+FlatBuffers 已验证增量读取带长度前缀的记录。dataframe 已验证十种全表和分组窗口计算。vectordb 已验证按 ID 查近邻和按正负样本推荐。pkg.math 已验证配对统计和一元线性拟合。embeddings 已验证相似词、词类比和按重叠窗口检索长文。dataframe 已验证长宽表互转、分组排名、按列名合并和按复合键去重。
+
+llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独立读写。pkg.math 已修复与 pptx 同时导入时的 JIT 符号冲突。git 已验证历史目录树和按文件比较两个提交。ncnn 已验证多输入、多输出与紧凑 F32 回传。whisper 已验证双声道转写与 11 种采样率转换。prometheus 已验证按样本数滚动的摘要分位数。
+
+</details>
 
 ### 原生机器学习包设计
 
