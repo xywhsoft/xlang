@@ -353,6 +353,7 @@ def main():
         tests.extend(extra)
         report["reference"]["transformer"] = proof
         report["checks"].extend(["MiniLM CPU vs Python: masked mean, CLS and maximum, normalized and raw",
+                                 "graph pooling vs independent NumPy, 384- and 128-wide named outputs, pairs and windows",
                                  "batched and single encoding, padding, empty text, truncation and model errors",
                                  "paired inputs, matching counts, split batches and order preservation",
                                  "ordered overlapping windows vs Python, character spans converted to UTF-8 byte offsets",

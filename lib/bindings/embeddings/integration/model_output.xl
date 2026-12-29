@@ -1,0 +1,73 @@
+import embeddings
+
+// 该验证图在 MiniLM 内计算掩码均值，并另提供一个 128 维输出。
+func rejected(string graph, string vocabulary, string mode, string output)
+    try
+        auto bad = embeddings.SentenceEncoder(graph, vocabulary, pooling=mode, outputName=output)
+        bad.close()
+        assert false, "unexpected output was accepted"
+    catch ValueError problem
+    end
+end
+
+func main(...) as int
+    string graph = string(arg[1])
+    string vocabulary = string(arg[2])
+    array<string> texts = ["A dog is playing outside.", "Dogs run.", "", "Hello, 世界!",
+        "  A  puppy  plays in the park. ", "It is snowing.", "Numbers: 1234.56"]
+    auto encoder = embeddings.SentenceEncoder(graph, vocabulary, 32, "model")
+    try
+        assert encoder.dimensions() == 384
+        assert encoder.encodeBatch([]).length == 0
+        for row in encoder.encodeBatch(texts, batchSize=3)
+            println(json.stringify(row))
+        end
+        println(json.stringify(encoder.encode(texts[0], false)))
+        string longText = "hello world "
+        for i in range(6)
+            longText += longText
+        end
+        array<string> first = ["A dog", "", "茶", longText, "café"]
+        array<string> second = ["outside", "空", "", "Hello", "cafe"]
+        for row in encoder.encodePairBatch(first, second, batchSize=2)
+            println(json.stringify(row))
+        end
+        println(json.stringify(encoder.encodePair("red", "blue", false)))
+    finally
+        encoder.close()
+    end
+    try
+        encoder.encode("closed")
+        assert false, "encoder still usable after close"
+    catch RuntimeError problem
+    end
+
+    auto reader = embeddings.SentenceEncoder(graph, vocabulary, 10, pooling="model")
+    try
+        string document = "  Café 北京 🌊! The red train stops near a café. 组合词 and unbreakable happiness, then snow.  "
+        for piece in reader.encodeWindows(document, overlap=2, batchSize=3)
+            println(json.stringify(piece.vector))
+        end
+    finally
+        reader.close()
+    end
+
+    auto compact = embeddings.SentenceEncoder(graph, vocabulary, 32, pooling="model", outputName="catalog/cls_128")
+    try
+        assert compact.dimensions() == 128
+        for row in compact.encodeBatch(texts, normalizeResult=false)
+            assert row.length == 128
+            println(json.stringify(row))
+        end
+        println(json.stringify(compact.encode(texts[1])))
+    finally
+        compact.close()
+    end
+
+    rejected(graph, vocabulary, "model", "missing")
+    rejected(graph, vocabulary, "model", "sentence_embedding\0")
+    rejected(graph, vocabulary, "model", "raw_ids")
+    rejected(graph, vocabulary, "max", "sentence_embedding")
+    rejected(string(arg[3]), vocabulary, "model", "last_hidden_state")
+    return 0
+end

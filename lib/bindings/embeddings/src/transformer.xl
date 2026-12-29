@@ -28,10 +28,18 @@ export class SentenceEncoder
     private int limit
     private int padId
     private string mode
+    private string requestedOutputs
 
-    create(string graph, string vocabulary, int maxTokens = 256, string pooling = "mean")
+    create(string graph, string vocabulary, int maxTokens = 256, string pooling = "mean", string outputName = "")
         if maxTokens < 3 or maxTokens > 512 then throw ValueError "Expected 3 to 512 tokens, including special tokens" end
-        if pooling != "mean" and pooling != "cls" and pooling != "max" then throw ValueError "Unknown sentence pooling" end
+        if pooling != "mean" and pooling != "cls" and pooling != "max" and pooling != "model"
+            throw ValueError "Unknown sentence pooling"
+        end
+        if outputName.contains("\0") then throw ValueError "Invalid sentence output name" end
+        if outputName == ""
+            outputName = "last_hidden_state"
+            if pooling == "model" then outputName = "sentence_embedding" end
+        end
         if graph == "" or string.contains(graph,"\0") then throw ValueError "Invalid model path" end
         if not file.exists(graph) then throw IOError "Sentence encoder model not found" end
         self.mode = pooling
@@ -49,10 +57,17 @@ export class SentenceEncoder
         end
         if not self.session.valid() then throw RuntimeError string(self.session.error()) end
         self.closed = false
-        self.checkPorts()
+        bool ready = false
+        try
+            self.checkPorts(outputName)
+            self.requestedOutputs = json.stringify([outputName])
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
     end
 
-    private func checkPorts()
+    private func checkPorts(string outputName)
         var inputs = json.parse(string(self.session.get_inputs()))
         bool ids = false
         bool mask = false
@@ -74,15 +89,22 @@ export class SentenceEncoder
         if not ids or not mask then throw ValueError "Expected input_ids and attention_mask" end
         var outputs = json.parse(string(self.session.get_outputs()))
         for port in outputs
-            if port["name"] == "last_hidden_state" and port["dtype"] == "float32"
-                var shape = port["shape"]
-                if shape.length == 3 and int(shape[0]) == -1 and int(shape[1]) == -1 and int(shape[2]) > 0
-                    self.width = int(shape[2])
-                    return
+            if port["name"] != outputName then continue end
+            if port["dtype"] != "float32" then throw ValueError "Expected a float32 sentence encoder output" end
+            var shape = port["shape"]
+            if self.mode == "model"
+                if shape.length != 2 or int(shape[0]) != -1 then throw ValueError "Expected model output [batch,dimensions]" end
+                self.width = int(shape[1])
+            else
+                if shape.length != 3 or int(shape[0]) != -1 or int(shape[1]) != -1
+                    throw ValueError "Expected token output [batch,tokens,dimensions]"
                 end
+                self.width = int(shape[2])
             end
+            if self.width < 1 or self.width > 2147483647 then throw ValueError "Expected a fixed positive output dimension" end
+            return
         end
-        throw ValueError "Expected float32 last_hidden_state [batch,tokens,dimensions]"
+        throw ValueError "Sentence encoder output not found: " + outputName
     end
 
     func dimensions() as int
@@ -107,7 +129,7 @@ export class SentenceEncoder
         for i in range(tokens)
             for j in range(self.width)
                 float value = float(result.float_at(offset+j))
-                if not math.isFinite(value) then throw RuntimeError "Non-finite hidden state" end
+                if not math.isFinite(value) then throw RuntimeError "Non-finite sentence encoder output" end
                 if i == 0 then
                     row.push(value)
                 elseif self.mode == "max" then
@@ -133,7 +155,11 @@ export class SentenceEncoder
             if row.ids.length == 0 then throw ValueError "Tokenizer returned no tokens" end
             if row.ids.length > longest then longest = row.ids.length end
         end
-        if rows.length > 2147483647 / longest / width then throw ValueError "Too many output values" end
+        if longest == 0 then throw ValueError "Expected a nonempty batch of tokens" end
+        // 图内已池化时每个输入只返回一行。逐词元输出仍按补齐后的步长寻址。
+        int steps = longest
+        if self.mode == "model" then steps = 1 end
+        if rows.length > 2147483647 / steps / width then throw ValueError "Too many output values" end
         array<int> ids = []
         array<int> mask = []
         array<int> types = []
@@ -153,15 +179,19 @@ export class SentenceEncoder
         int count = rows.length
         string feed = "{\"input_ids\":"+tensorIds(count,longest,ids)+",\"attention_mask\":"+tensorIds(count,longest,mask)
         if self.segmentIds then feed += ",\"token_type_ids\":"+tensorIds(count,longest,types) end
-        auto result = self.session.run("[\"last_hidden_state\"]",feed+"}")
+        auto result = self.session.run(self.requestedOutputs,feed+"}")
         try
             if not result.ok() then throw RuntimeError string(result.error()) end
-            if string(result.float_shape_json()) != json.stringify([count,longest,width]) or int(result.float_count()) != count*longest*width then
+            string expected = json.stringify([count,longest,width])
+            if self.mode == "model" then expected = json.stringify([count,width]) end
+            if string(result.float_shape_json()) != expected or int(result.float_count()) != count*steps*width then
                 throw RuntimeError "Unexpected sentence encoder output"
             end
             array<array<float>> vectors = []
             for i in range(count)
-                vectors.push(self.pool(result,i*longest*width,rows[i].ids.length,normalizeResult))
+                int tokens = rows[i].ids.length
+                if self.mode == "model" then tokens = 1 end
+                vectors.push(self.pool(result,i*steps*width,tokens,normalizeResult))
             end
             return vectors
         finally

@@ -1,4 +1,4 @@
-# embeddings 1.7.1
+# embeddings 1.8.0
 
 从本机文本或 word2vec 二进制词表逐条读取静态向量，支持查词、均值和加权均值池化、L2 归一化、近邻检索和词类比。语料已经分词时，直接传词数组。没有分词的中文需要调用方先切词。可选启用本地 Transformer 句向量推理。程序运行时不下载权重。旧接口 `model`、`dim`、`maxTokens` 和 `pooling` 仅提供原有元数据。
 
@@ -112,7 +112,7 @@ $d = "E:/xlang-dev-materials/core-extlibs/downloads"
 .\release\win_x64\xl.exe run lib/bindings/embeddings/integration/sentences.xl -DXL_EMBEDDINGS_ONNX -- "$d/all-MiniLM-L6-v2-model.onnx" "$d/all-MiniLM-L6-v2-tokenizer.json"
 ```
 
-- `embeddings.SentenceEncoder(graph, vocabulary, maxTokens=256, pooling="mean")` 加载本地 ONNX 和 BERT 分词器，使用 CPU 推理。要求动态二维 int64 输入 `input_ids`、`attention_mask`，可选 `token_type_ids`。输出 `last_hidden_state` 为三维 float32，最后一维固定。分词器需要 `[PAD]`。不支持直接返回二维句向量的模型。
+- `embeddings.SentenceEncoder(graph, vocabulary, maxTokens=256, pooling="mean", outputName="")` 加载本地 ONNX 和 BERT 分词器，使用 CPU 推理。要求动态二维 int64 输入 `input_ids`、`attention_mask`，可选 `token_type_ids`。分词器需要 `[PAD]`。默认读取 `last_hidden_state`，按有效词元求均值。
 - `dimensions()` 返回维度。上述模型为 384 维。maxTokens 包含特殊词元，超过限制时截断，取值 3 到 512。请按训练时使用的上下文长度设置。
 - `encode(text, normalizeResult=true)` 返回浮点数组。`encodeBatch(texts, normalizeResult=true, batchSize=4096)` 按输入顺序返回多条，右侧补齐到本批最长长度。mean 和 max 只使用有效词元，cls 取首个词元。默认做 L2 归一化。空文本也按分词器的特殊词元编码。
 - `encodePair(first, second, normalizeResult=true)` 用分词器的句对格式联合编码两段文字，返回一条向量。`encodePairBatch(first, second, normalizeResult=true, batchSize=4096)` 接收等长的字符串数组，按下标配对。传入空字符串也会保留句对分隔符。句对中的两段共享 maxTokens，需为特殊词元和正文预留空间。该 MiniLM 分词器的句对至少需要 4 个位置。此接口提供联合表示。若要比较两句话的相似度，请分别编码再比较向量。
@@ -128,6 +128,34 @@ func documents(embeddings.SentenceEncoder encoder) as array<array<float>>
         ["It is raining.", "The birds are singing.", "We took the train."], batchSize=2)
 end
 ```
+
+## 读取模型直接输出的句向量
+
+部分 ONNX 图已经在内部完成池化或投影。先查看模型的输出名称与形状，选择相应模式。上面的原版 MiniLM 只有逐词元输出。
+
+| 模型的 float32 输出 | pooling | 默认输出名 |
+| --- | --- | --- |
+| 每个词元一条向量，形状为 [批次, 词元, 维度] | `mean`、`cls`、`max` | `last_hidden_state` |
+| 每段输入一条向量，形状为 [批次, 维度] | `model` | `sentence_embedding` |
+
+以下函数使用模型提供的二维输出。若你的模型将该输出命名为 `pooler_output`，就在第三个参数传入这个名称。请按训练和导出说明选取合适的表示。
+
+```xl
+import embeddings
+
+func encodeTitles(string graph, string tokenizer, string outputName="sentence_embedding") as array<array<float>>
+    auto encoder = embeddings.SentenceEncoder(graph, tokenizer, pooling="model", outputName=outputName)
+    try
+        return encoder.encodeBatch(["北京的春天", "一场春雨"], batchSize=2)
+    finally
+        encoder.close()
+    end
+end
+```
+
+- 指定 `outputName` 时只读取同名输出。批次和词元轴需动态，向量维度需固定且为正。未找到输出或类型、形状不符时抛出 `ValueError`。不会自动选择图中的第一项。
+- `model` 模式直接使用该输出，不再按词元求均值。默认仍进行 L2 归一化。需要保留输出的原始长度时传 `normalizeResult=false`。单句、句对、批量和长文窗口都遵循这些设置。
+- [可运行的多输出测试](integration/model_output.xl)使用验证脚本在临时目录里生成的图。该图在 MiniLM 的最后隐藏层上计算掩码均值，并额外输出首个词元每隔三列取一列的 128 维向量。后者用于检查输出选择与维度，未评估其检索质量。
 
 ## 检索长文中的片段
 
@@ -145,6 +173,8 @@ end
 - batchSize 为每次推理的窗口数上限，取值 1 到 4096。输入文本、分词后的全部窗口和输出向量仍驻留内存。重叠越大，额外的计算量和内存占用也越大。同一实例请串行调用，返回结果在关闭后仍可读。
 
 ## 回归
+
+从仓库根目录运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check embeddings --transformer --fetch` 可重建并验证候选。验证脚本在独立目录按摘要解压 ONNX 1.19.1 和配套 Python 依赖，构造多输出图，使用原图的隐藏状态和 NumPy 对照两个输出。退出后自动清理临时模型与解包目录。使用扩展库时无需 Python。
 
 运行 `python -B tools/check_core_extlibs.py --suite vectors`。覆盖[数值及副本](test/vectors.xl)、[流式读取](test/stream.xl)、[流式异常](test/stream_errors.xl)、[二进制边界与错误](test/binary.xl)、[权重与精度](test/weighted.xl)、[相似词、排除词和边界输入](test/neighbors.xl)、旧版用例、教学课程和跨包检索。
 
