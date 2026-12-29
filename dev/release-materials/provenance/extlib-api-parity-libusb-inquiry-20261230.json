@@ -1,0 +1,2627 @@
+{
+  "schema": "xlang-extlib-parity-libusb-inquiry-paired-v1",
+  "package": "libusb",
+  "date": "2026-12-30",
+  "version": "2.21.1",
+  "previousCandidate": "extlib-api-parity-libusb-memory-slices-20261222.json",
+  "baseRevision": "461cb769b0f8651766a64adc36678e9eb6962b4e",
+  "distribution": {
+    "published": false,
+    "installedRuntimeModified": false
+  },
+  "countsPerPlatform": {
+    "main": 21,
+    "examples": 10,
+    "identicalMainSourceInputs": 35,
+    "fixture": 26,
+    "overlap": 1,
+    "storageScenarios": 14,
+    "distinctMainAndSimulated": 47,
+    "additionalSimulatedExamples": 8
+  },
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "package": "libusb",
+        "platform": "win_x64",
+        "backend_version": "MSYS2 libusb 1.0.30-1",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "manifest_sha256": "a0a1084d9d9a0449c5fa27885509c70a30cd00585b4d2d58baa3d260f3a96f03",
+        "native_sha256": {
+          "libusb-1.0.dll": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+          "xlang_libusb.dll": "d524d1dc5f21ca23e42d3cde0917f40c108d786915bd89d5e9d9079cca1a451c"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/advanced_io.xl": "1b071014e5b31848f74c6bc031b4377581b9040af1f83cb72c7dcfe8e44e2cfc",
+          "src/async_io.xl": "5d6d305ec9300d88426b447713a01b78e04a4e39956660dad00fcffbb7af5046",
+          "src/constants.xl": "f34e6bdafe2c0ba617f21db931407e51f9fc911568035c79a9122c2ace8175fe",
+          "src/context_options.xl": "19edee118606d0503edcf6e4499742990a1f443b6cbf2f864c35fa107222f689",
+          "src/control_setup.xl": "0db1d296fbf84d72ea7192b2207e61b8c50206b59e13016d306966f055c17faa",
+          "src/descriptors.xl": "3289d252e7cd4e3b198c57bedeba7217732385890c4f31d9b5878bf9885e23c8",
+          "src/device_queries.xl": "e5600a9205fef1218a54d7a3539e2022beee05288f0e1e8e2780827b5e53e12b",
+          "src/events.xl": "3cc0f8c95fb0fa296c62aa139618ef72cd2ebc3e548fe4138abf638d760727d2",
+          "src/libusb.xl": "fdf9b072eef39623312edeb67897dc23908e0681a962f40a196d3338ef858476",
+          "src/logging.xl": "3bc157c17cb1d8888a3204f06ff7eb8bb3ebc3c40f3fe1247dd6b54865936217",
+          "src/native_transfer.xl": "9b9022e82c4837e0e358f678eb1d567a1a30758e0d0a63a2e027108d17964e86",
+          "src/string_descriptors.xl": "4e42491ffef495c18a7d88f8d3f81a0de0507b87deba3cb21f981481e9db26f9",
+          "src/supplemental_descriptors.xl": "fe38da75565eaa13e3bc2d16042b9dda650ed3ed59e98dea460167545564bca5",
+          "src/sync_io.xl": "11d6bdc291d697258d8a8446ace0b4d361770694e8dc4358aa89afae9e35e5b5",
+          "examples/devices.xl": "160d6bdcb58c4f2d5ac405a8831d291581461a54f058ecd438aa9778a6965887",
+          "test/integration.xl": "b0f73ab83a6dd2f9b11b07bd514425a46b2d96643cf6ca04120bd6a154e6fdc9",
+          "examples/topology.xl": "49aa793b92132784b194456d5d6592086ec80faf6b57a301ef1717abf86165e6",
+          "test/descriptors.xl": "610ae4707adabeb8f62bc0f819f1213a4f05059d8c585d7313c0db8c459940f0",
+          "test/events.xl": "d122f9667b67b71fef759ae382974819d5be74eb0186d0c8741806786237627f",
+          "test/hotplug_host.xl": "7f7af6f53dbbc0f74fc9e044686d6f9334bb6157ec3553bb24e1342b61e62fc9",
+          "test/event_locks.xl": "5dd12f62657f1313adf8845761fa8fbd0ca78ac9f94dee423f7b7972bb8772cc",
+          "examples/event_loop.xl": "455905574fad5db04c399b9d3d18d9b585a15b8fb0040a648d3d9088e2124588",
+          "test/supplemental_descriptors.xl": "fd6b3564b55b1a5073c6195690f881348cc1fc67d02ae6837167b3c0c5eca831",
+          "test/device_queries.xl": "338f5516292e6fb9d3d5556a30f653b909b856aa40ff31d25ce22100542378fa",
+          "test/advanced_io_host.xl": "b45e659ce859e0d1c7edfed1144cbf4f9d53780133c91f6de65c4eab144b2975",
+          "test/context_options_host.xl": "0b85cb313f4e4d8dd191aceb717691e5b3d44f7e9b358898785b3fe26fcace88",
+          "examples/context_options.xl": "a916790d049ef526cd6e2218172451517c2623c2d0ccb611cd55e9dd593ae7de",
+          "examples/logging.xl": "235bf9b8432ce7f0ab1b5608a767cfddf3d0610de2a9eb451b580d2615694bee",
+          "examples/shared_default.xl": "55ad6f2dab386cdade0a05174443b6ad895f989e5ba0b00c4039bbacf7b4c978",
+          "examples/control_setup.xl": "7adcb405fa4eb0846857eb93b43b0186722d32c8cb9eccb971d8d88bd63f3a00",
+          "examples/native_transfer.xl": "a312f61d5ff0b76653e38c77f431b9f32cf8e408e6b2b5dce6a3599e714b820e",
+          "test/iso_status.xl": "8dad58703b9e8bf4e8314bc42c5f9d90099d6b27a5d7c3713067b041c880cc7b",
+          "examples/audio_dropouts.xl": "62f3ac657bd57d5190fef769258240b1f3b5148035e12eb7475b025ccd10435f",
+          "test/string_descriptors.xl": "b52159c26578c458b912da6ce4d2c856e85a42e40c9c49fabbba73ae4fde6b28",
+          "examples/languages.xl": "d608706da298cd36e31f93a2d2186412acf4da8b68d2a83c42c252eb8c6f67da"
+        },
+        "results": [
+          {
+            "case": "examples/devices.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/topology.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/descriptors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/events.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/hotplug_host.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/event_locks.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/event_loop.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/supplemental_descriptors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/device_queries.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/advanced_io_host.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/context_options_host.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/context_options.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/logging.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/shared_default.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/control_setup.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/native_transfer.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/iso_status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/audio_dropouts.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/string_descriptors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/languages.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/libusb.h": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+          "include/libusb_async_abi.h": "3d3a192467f414d17e03e3e6c4e93a19a5a62a834877894226e64b0fbefd86e0",
+          "include/libusb_binding_abi.h": "cf1a4bc3a429c6b9a7f99b904c50cd1f827c25bee786eb912834e4b360bccbf2",
+          "include/libusb_device_queries_abi.h": "6ac22da292eb66764549afdf4e25b9a52d82a2fd62c7706b12d8ae95ee606b2e",
+          "include/libusb_events_abi.h": "2228741ec19a0b1a1fa730812e78d4c51d7427db098bde5a798ca351e21e3607",
+          "include/libusb_log_abi.h": "1b889105cb84b7b9653522b8ad8e0e77231fb453de780d3392cf56781d8c6859",
+          "include/libusb_native_transfer_abi.h": "d5c6a21cd0190086fe902c9c51a896cf8b53316980023a53bbef0ffcb12ab43d",
+          "include/libusb_supplement_abi.h": "df1866a92bf9236914f50fe7fcd3a88090f8908223619c84281581212229d31b"
+        }
+      },
+      "fixture": {
+        "bridge_sha256": "d524d1dc5f21ca23e42d3cde0917f40c108d786915bd89d5e9d9079cca1a451c",
+        "original_vendor_sha256": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+        "fixture_vendor_sha256": "69dbfeaf5930288189079019bf01710c8506eb0f89cf2952b85fed85297a136f",
+        "header_sha256": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+        "source_sha256": {
+          "test/descriptor_fixture.c": "889e92efbb313d3fc07bffd8050da66efb31d57f63a8e93523411be66a5a7190",
+          "test/descriptor_lifetime.xl": "a5c849ab139fc2f558a9ac8ad3ed80f9e0036e1cdc09d9ba1b3f152f70174a02",
+          "test/synchronous.xl": "a074875e58f10ca99a253ecbd6bc8615b7b014a5b184a12b8cc27bc6a40e3736",
+          "examples/synchronous.xl": "d2e3b4765a7721e2cf1c185e58880bf77718420aff2bf02acb56327691a57b08",
+          "test/native_synchronous.xl": "2c04a1ca8b5618d9bc51e4e643b89b04079a391335d40cdb039f074194b471fe",
+          "test/asynchronous.xl": "16323f0ed942aeb68743898c642904b40d1fc9522dfd087f558310c25f0d8874",
+          "examples/asynchronous.xl": "27a7d71aa2554ee5a7ba4d0dfee7030ac48f141d823d069f17fb9cfd3777b1fe",
+          "test/async_reuse.xl": "aff686649492e90cc335aeb527de18d22c30d420af632e3c496c55ff9db7c21d",
+          "test/async_wait.xl": "123108345aaf0cb464a53e6a3ec8c85f9f26463fe9234f60a45ef92e8e034897",
+          "test/async_wait_callbacks.xl": "e4b84318fdd351ee3c7d4637469b6023dc0b3827ea113651ba8d7349c95ac570",
+          "examples/descriptor_deadline.xl": "8e6809e807e8b563d57c3ab49419f886544dc8695517e5d8c5aad5a30cd04130",
+          "test/native_transfer.xl": "d9b409b7daf5c3d430e6ababea63408cd41ffe2438f910e6b110e550c1476bef",
+          "test/hotplug.xl": "709eb85e5aa631eecba6e85fcf3cac705ed3bb37d36fb38867b59bedc133fa99",
+          "examples/hotplug.xl": "a9fe47c36b89d1ac56e2d1943129bc33261d7d9693cb400fe7a0f6a5206f6bf5",
+          "test/event_locks.xl": "5dd12f62657f1313adf8845761fa8fbd0ca78ac9f94dee423f7b7972bb8772cc",
+          "test/poll_notifiers.xl": "363bb1d6e07040b607367080ef1c25ee8f10b90240094dacd6b28aee2770df12",
+          "test/event_completion.xl": "80d273c39fca8e371a311ae76ee334f27bf5afcbfeae7234081e939f36e1a595",
+          "test/event_timeouts.xl": "02a6f64f2d1ead86ad729ed2065a0027a779e879b85bf1500b5470c232e1d66d",
+          "test/bos_fixture.xl": "67978d6119d4dbe98c440d4117d6a90f95226eae6db3777b3fbd95a0e2ba151f",
+          "examples/bos.xl": "e3723ce4f1f70b1ab60c697111dd6f2ad1208dd5a9258e1b690f4d412676ae65",
+          "test/device_query_fixture.xl": "6480210138054f76fc97492cde911bb2f020e500d2a73cb96e6a6dbf094c4f0d",
+          "examples/device_queries.xl": "8d8870f9c3c07f3e470d2ee577a782a4abbc4c76862bc55fcf06b19613dd8c19",
+          "test/advanced_io_fixture.xl": "618ee87557e660ab9a817766b3c27269f1755527a5f0041adae3938b65276488",
+          "examples/bulk_streams.xl": "cc33a6dcfff3ad0a72bcf17c338e4aed3b6a004d0843e995e4ddfecaa4300bd1",
+          "test/context_options_fixture.xl": "352fc7eb13e4c4898aea5cac3392d7251a60f11c2338085b7b11000adcaa1c1c",
+          "test/logging_fixture.xl": "5be514fc20406c9aa523d08883107663cb54dc792fca9865fc44e9148b62bea4",
+          "test/default_context_fixture.xl": "ca89c0d21bb8bde6c2d7ea6934a7b9e255ae1f7590859eaee3d51b6b40f24c9f",
+          "test/storage_fixture.h": "9f42f1c5145ca7336b92649b3955bd51b64d43f0ea2a6e256de8cded51827b9e",
+          "examples/storage_inquiry.xl": "8e768a6fee24e434415b94006ffe5934fd14296e77079490294f8e0b532d9cbf"
+        },
+        "cases": [
+          "test/descriptor_lifetime.xl",
+          "test/synchronous.xl",
+          "examples/synchronous.xl",
+          "test/native_synchronous.xl",
+          "test/asynchronous.xl",
+          "examples/asynchronous.xl",
+          "test/async_reuse.xl",
+          "test/async_wait.xl",
+          "test/async_wait_callbacks.xl",
+          "examples/descriptor_deadline.xl",
+          "test/native_transfer.xl",
+          "test/hotplug.xl",
+          "examples/hotplug.xl",
+          "test/event_locks.xl",
+          "test/poll_notifiers.xl",
+          "test/event_completion.xl",
+          "test/event_timeouts.xl",
+          "test/bos_fixture.xl",
+          "examples/bos.xl",
+          "test/device_query_fixture.xl",
+          "examples/device_queries.xl",
+          "test/advanced_io_fixture.xl",
+          "examples/bulk_streams.xl",
+          "test/context_options_fixture.xl",
+          "test/logging_fixture.xl",
+          "test/default_context_fixture.xl"
+        ],
+        "check": true,
+        "jit": true,
+        "aot": true,
+        "storageInquiry": {
+          "case": "examples/storage_inquiry.xl",
+          "scope": "simulated-usb",
+          "sha256": "8e768a6fee24e434415b94006ffe5934fd14296e77079490294f8e0b532d9cbf",
+          "check": true,
+          "jit": true,
+          "aot": true,
+          "scenarios": {
+            "ok": {
+              "releasedAfter": "status",
+              "error": null
+            },
+            "vendor": {
+              "releasedAfter": "scan",
+              "error": "Expected a QEMU disk"
+            },
+            "protocol": {
+              "releasedAfter": "scan",
+              "error": "Expected SCSI Bulk-Only Transport"
+            },
+            "endpoint": {
+              "releasedAfter": "scan",
+              "error": "Bulk endpoints missing"
+            },
+            "serial": {
+              "releasedAfter": "serial",
+              "error": "Wrong disk"
+            },
+            "bound": {
+              "releasedAfter": "serial",
+              "error": "Expected an unbound device"
+            },
+            "short-command": {
+              "releasedAfter": "command",
+              "error": "INQUIRY command failed"
+            },
+            "submit": {
+              "releasedAfter": "submit",
+              "error": "Cannot submit INQUIRY read"
+            },
+            "short-data": {
+              "releasedAfter": "data",
+              "error": "Invalid INQUIRY response"
+            },
+            "timeout": {
+              "releasedAfter": "data",
+              "error": "Invalid INQUIRY response"
+            },
+            "tag": {
+              "releasedAfter": "status",
+              "error": "Device rejected INQUIRY"
+            },
+            "residue": {
+              "releasedAfter": "status",
+              "error": "Device rejected INQUIRY"
+            },
+            "status": {
+              "releasedAfter": "status",
+              "error": "Device rejected INQUIRY"
+            },
+            "short-status": {
+              "releasedAfter": "status",
+              "error": "Device rejected INQUIRY"
+            }
+          }
+        },
+        "decoder_vendor_sha256": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+        "cached_string_thread_aliases": {
+          "bridge_sha256": "d524d1dc5f21ca23e42d3cde0917f40c108d786915bd89d5e9d9079cca1a451c",
+          "statuses": {
+            "device_references": 2,
+            "parallel_workers": 2,
+            "utf8_reads": 40
+          }
+        },
+        "logging_threads": {
+          "concurrent_replacement": true,
+          "hold_failure_preserved_registration": true,
+          "old_dispatches": 2,
+          "new_dispatches": 4
+        }
+      },
+      "storageGuard": {
+        "aot": true,
+        "cases": [
+          "examples/storage_inquiry.xl"
+        ],
+        "check": true,
+        "cliSha256": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+        "expected": "Run in the isolated check_libusb_qemu.py --storage guest",
+        "jit": true,
+        "scope": "storage-startup-only",
+        "sha256": {
+          "examples/storage_inquiry.xl": "8e768a6fee24e434415b94006ffe5934fd14296e77079490294f8e0b532d9cbf",
+          "native/libusb-1.0.dll": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+          "native/xlang_libusb.dll": "d524d1dc5f21ca23e42d3cde0917f40c108d786915bd89d5e9d9079cca1a451c",
+          "src/advanced_io.xl": "1b071014e5b31848f74c6bc031b4377581b9040af1f83cb72c7dcfe8e44e2cfc",
+          "src/async_io.xl": "5d6d305ec9300d88426b447713a01b78e04a4e39956660dad00fcffbb7af5046",
+          "src/constants.xl": "f34e6bdafe2c0ba617f21db931407e51f9fc911568035c79a9122c2ace8175fe",
+          "src/context_options.xl": "19edee118606d0503edcf6e4499742990a1f443b6cbf2f864c35fa107222f689",
+          "src/control_setup.xl": "0db1d296fbf84d72ea7192b2207e61b8c50206b59e13016d306966f055c17faa",
+          "src/descriptors.xl": "3289d252e7cd4e3b198c57bedeba7217732385890c4f31d9b5878bf9885e23c8",
+          "src/device_queries.xl": "e5600a9205fef1218a54d7a3539e2022beee05288f0e1e8e2780827b5e53e12b",
+          "src/events.xl": "3cc0f8c95fb0fa296c62aa139618ef72cd2ebc3e548fe4138abf638d760727d2",
+          "src/libusb.xl": "fdf9b072eef39623312edeb67897dc23908e0681a962f40a196d3338ef858476",
+          "src/logging.xl": "3bc157c17cb1d8888a3204f06ff7eb8bb3ebc3c40f3fe1247dd6b54865936217",
+          "src/native_transfer.xl": "9b9022e82c4837e0e358f678eb1d567a1a30758e0d0a63a2e027108d17964e86",
+          "src/string_descriptors.xl": "4e42491ffef495c18a7d88f8d3f81a0de0507b87deba3cb21f981481e9db26f9",
+          "src/supplemental_descriptors.xl": "fe38da75565eaa13e3bc2d16042b9dda650ed3ed59e98dea460167545564bca5",
+          "src/sync_io.xl": "11d6bdc291d697258d8a8446ace0b4d361770694e8dc4358aa89afae9e35e5b5",
+          "xlang.package.json": "a0a1084d9d9a0449c5fa27885509c70a30cd00585b4d2d58baa3d260f3a96f03"
+        },
+        "toolSha256": "97951af02fa3feb4f1ecff4e3b4298f82a054f74dbc0ae6adf64aa40745cd665"
+      },
+      "api": {
+        "platform": "win_x64",
+        "version": "2.21.1",
+        "sdk": "1.0.30",
+        "manifestSha256": "a0a1084d9d9a0449c5fa27885509c70a30cd00585b4d2d58baa3d260f3a96f03",
+        "headerSha256": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+        "runtimeSha256": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+        "bridgeSha256": "d524d1dc5f21ca23e42d3cde0917f40c108d786915bd89d5e9d9079cca1a451c",
+        "sources": {
+          "src/libusb.xl": "fdf9b072eef39623312edeb67897dc23908e0681a962f40a196d3338ef858476",
+          "src/descriptors.xl": "3289d252e7cd4e3b198c57bedeba7217732385890c4f31d9b5878bf9885e23c8",
+          "src/sync_io.xl": "11d6bdc291d697258d8a8446ace0b4d361770694e8dc4358aa89afae9e35e5b5",
+          "src/async_io.xl": "5d6d305ec9300d88426b447713a01b78e04a4e39956660dad00fcffbb7af5046",
+          "src/events.xl": "3cc0f8c95fb0fa296c62aa139618ef72cd2ebc3e548fe4138abf638d760727d2",
+          "src/supplemental_descriptors.xl": "fe38da75565eaa13e3bc2d16042b9dda650ed3ed59e98dea460167545564bca5",
+          "src/device_queries.xl": "e5600a9205fef1218a54d7a3539e2022beee05288f0e1e8e2780827b5e53e12b",
+          "src/advanced_io.xl": "1b071014e5b31848f74c6bc031b4377581b9040af1f83cb72c7dcfe8e44e2cfc",
+          "src/context_options.xl": "19edee118606d0503edcf6e4499742990a1f443b6cbf2f864c35fa107222f689",
+          "src/logging.xl": "3bc157c17cb1d8888a3204f06ff7eb8bb3ebc3c40f3fe1247dd6b54865936217",
+          "src/constants.xl": "f34e6bdafe2c0ba617f21db931407e51f9fc911568035c79a9122c2ace8175fe",
+          "src/control_setup.xl": "0db1d296fbf84d72ea7192b2207e61b8c50206b59e13016d306966f055c17faa",
+          "src/native_transfer.xl": "9b9022e82c4837e0e358f678eb1d567a1a30758e0d0a63a2e027108d17964e86",
+          "src/string_descriptors.xl": "4e42491ffef495c18a7d88f8d3f81a0de0507b87deba3cb21f981481e9db26f9"
+        },
+        "functions": 104,
+        "inline": [
+          "libusb_control_transfer_get_data",
+          "libusb_control_transfer_get_setup",
+          "libusb_cpu_to_le16",
+          "libusb_fill_bulk_stream_transfer",
+          "libusb_fill_bulk_transfer",
+          "libusb_fill_control_setup",
+          "libusb_fill_control_transfer",
+          "libusb_fill_interrupt_transfer",
+          "libusb_fill_iso_transfer",
+          "libusb_get_descriptor",
+          "libusb_get_iso_packet_buffer",
+          "libusb_get_iso_packet_buffer_simple",
+          "libusb_get_string_descriptor",
+          "libusb_set_iso_packet_lengths"
+        ],
+        "aliases": {
+          "libusb_le16_to_cpu": "libusb_cpu_to_le16"
+        },
+        "direct": [
+          "libusb_alloc_transfer",
+          "libusb_attach_kernel_driver",
+          "libusb_bulk_transfer",
+          "libusb_cancel_transfer",
+          "libusb_clear_halt",
+          "libusb_control_transfer",
+          "libusb_control_transfer_get_data",
+          "libusb_control_transfer_get_setup",
+          "libusb_cpu_to_le16",
+          "libusb_detach_kernel_driver",
+          "libusb_dev_mem_alloc",
+          "libusb_dev_mem_free",
+          "libusb_fill_bulk_stream_transfer",
+          "libusb_fill_bulk_transfer",
+          "libusb_fill_control_setup",
+          "libusb_fill_control_transfer",
+          "libusb_fill_interrupt_transfer",
+          "libusb_fill_iso_transfer",
+          "libusb_free_container_id_descriptor",
+          "libusb_free_interface_association_descriptors",
+          "libusb_free_platform_descriptor",
+          "libusb_free_ssplus_usb_device_capability_descriptor",
+          "libusb_free_transfer",
+          "libusb_get_configuration",
+          "libusb_get_descriptor",
+          "libusb_get_iso_packet_buffer",
+          "libusb_get_iso_packet_buffer_simple",
+          "libusb_get_max_alt_packet_size",
+          "libusb_get_max_iso_packet_size",
+          "libusb_get_max_packet_size",
+          "libusb_get_string_descriptor",
+          "libusb_get_string_descriptor_ascii",
+          "libusb_get_version",
+          "libusb_interrupt_transfer",
+          "libusb_kernel_driver_active",
+          "libusb_le16_to_cpu",
+          "libusb_reset_device",
+          "libusb_set_auto_detach_kernel_driver",
+          "libusb_set_configuration",
+          "libusb_set_interface_alt_setting",
+          "libusb_set_iso_packet_lengths",
+          "libusb_submit_transfer",
+          "libusb_transfer_get_stream_id",
+          "libusb_transfer_set_stream_id"
+        ],
+        "imports": [
+          "libusb_alloc_streams",
+          "libusb_alloc_transfer",
+          "libusb_bulk_transfer",
+          "libusb_cancel_transfer",
+          "libusb_claim_interface",
+          "libusb_close",
+          "libusb_control_transfer",
+          "libusb_dev_mem_alloc",
+          "libusb_dev_mem_free",
+          "libusb_endpoint_set_raw_io",
+          "libusb_endpoint_supports_raw_io",
+          "libusb_error_name",
+          "libusb_event_handler_active",
+          "libusb_event_handling_ok",
+          "libusb_exit",
+          "libusb_free_bos_descriptor",
+          "libusb_free_config_descriptor",
+          "libusb_free_device_list",
+          "libusb_free_ss_endpoint_companion_descriptor",
+          "libusb_free_ss_usb_device_capability_descriptor",
+          "libusb_free_streams",
+          "libusb_free_transfer",
+          "libusb_free_usb_2_0_extension_descriptor",
+          "libusb_get_active_config_descriptor",
+          "libusb_get_active_interface_association_descriptors",
+          "libusb_get_bos_descriptor",
+          "libusb_get_bus_number",
+          "libusb_get_config_descriptor",
+          "libusb_get_config_descriptor_by_value",
+          "libusb_get_container_id_descriptor",
+          "libusb_get_device",
+          "libusb_get_device_address",
+          "libusb_get_device_descriptor",
+          "libusb_get_device_list",
+          "libusb_get_device_speed",
+          "libusb_get_device_string",
+          "libusb_get_interface_association_descriptors",
+          "libusb_get_max_raw_io_transfer_size",
+          "libusb_get_next_timeout",
+          "libusb_get_parent",
+          "libusb_get_platform_descriptor",
+          "libusb_get_port_number",
+          "libusb_get_port_numbers",
+          "libusb_get_session_data",
+          "libusb_get_ss_endpoint_companion_descriptor",
+          "libusb_get_ss_usb_device_capability_descriptor",
+          "libusb_get_ssplus_usb_device_capability_descriptor",
+          "libusb_get_string_descriptor_ascii",
+          "libusb_get_usb_2_0_extension_descriptor",
+          "libusb_handle_events",
+          "libusb_handle_events_completed",
+          "libusb_handle_events_locked",
+          "libusb_handle_events_timeout",
+          "libusb_handle_events_timeout_completed",
+          "libusb_has_capability",
+          "libusb_hotplug_deregister_callback",
+          "libusb_hotplug_get_user_data",
+          "libusb_hotplug_register_callback",
+          "libusb_init_context",
+          "libusb_interrupt_event_handler",
+          "libusb_interrupt_transfer",
+          "libusb_lock_event_waiters",
+          "libusb_lock_events",
+          "libusb_open",
+          "libusb_open_device_with_vid_pid",
+          "libusb_pollfds_handle_timeouts",
+          "libusb_ref_device",
+          "libusb_release_interface",
+          "libusb_set_log_cb",
+          "libusb_set_option",
+          "libusb_setlocale",
+          "libusb_strerror",
+          "libusb_submit_transfer",
+          "libusb_transfer_get_stream_id",
+          "libusb_transfer_set_stream_id",
+          "libusb_try_lock_events",
+          "libusb_unlock_event_waiters",
+          "libusb_unlock_events",
+          "libusb_unref_device",
+          "libusb_wait_for_event",
+          "libusb_wrap_sys_device"
+        ],
+        "unsupported": [
+          "libusb_free_pollfds",
+          "libusb_get_pollfds",
+          "libusb_set_pollfd_notifiers"
+        ],
+        "equivalents": {
+          "libusb_init": "libusb_init_context",
+          "libusb_get_port_path": "libusb_get_port_numbers",
+          "libusb_set_debug": "libusb_set_option"
+        },
+        "mapping": {
+          "libusb_alloc_streams": [
+            "Device.allocateStreams"
+          ],
+          "libusb_alloc_transfer": [
+            "allocateNativeTransfer"
+          ],
+          "libusb_attach_kernel_driver": [
+            "Device.attachKernelDriver"
+          ],
+          "libusb_bulk_transfer": [
+            "NativeDeviceHandle.bulkTransfer"
+          ],
+          "libusb_cancel_transfer": [
+            "NativeTransfer.cancel"
+          ],
+          "libusb_claim_interface": [
+            "Device.claimInterface"
+          ],
+          "libusb_clear_halt": [
+            "Device.clearHalt"
+          ],
+          "libusb_close": [
+            "Device.close"
+          ],
+          "libusb_control_transfer": [
+            "NativeDeviceHandle.controlTransfer"
+          ],
+          "libusb_control_transfer_get_data": [
+            "NativeTransfer.controlData"
+          ],
+          "libusb_control_transfer_get_setup": [
+            "NativeTransfer.controlSetup"
+          ],
+          "libusb_cpu_to_le16": [
+            "cpuToLe16"
+          ],
+          "libusb_detach_kernel_driver": [
+            "Device.detachKernelDriver"
+          ],
+          "libusb_dev_mem_alloc": [
+            "NativeDeviceHandle.allocateDeviceMemory"
+          ],
+          "libusb_dev_mem_free": [
+            "NativeDeviceHandle.freeDeviceMemory"
+          ],
+          "libusb_endpoint_set_raw_io": [
+            "Device.setRawIo"
+          ],
+          "libusb_endpoint_supports_raw_io": [
+            "Device.endpointSupportsRawIo"
+          ],
+          "libusb_error_name": [
+            "errorName"
+          ],
+          "libusb_event_handler_active": [
+            "Context.eventHandlerActive"
+          ],
+          "libusb_event_handling_ok": [
+            "Context.eventHandlingOk"
+          ],
+          "libusb_exit": [
+            "Context.close"
+          ],
+          "libusb_fill_bulk_stream_transfer": [
+            "NativeTransfer.fillBulkStream"
+          ],
+          "libusb_fill_bulk_transfer": [
+            "NativeTransfer.fillBulk"
+          ],
+          "libusb_fill_control_setup": [
+            "NativeTransferBuffer.fillControlSetup"
+          ],
+          "libusb_fill_control_transfer": [
+            "NativeTransfer.fillControl"
+          ],
+          "libusb_fill_interrupt_transfer": [
+            "NativeTransfer.fillInterrupt"
+          ],
+          "libusb_fill_iso_transfer": [
+            "NativeTransfer.fillIso"
+          ],
+          "libusb_free_bos_descriptor": [
+            "Device.bosDescriptor"
+          ],
+          "libusb_free_config_descriptor": [
+            "DeviceReference.configuration",
+            "DeviceReference.activeConfiguration",
+            "DeviceReference.configurationByValue"
+          ],
+          "libusb_free_container_id_descriptor": [
+            "BosCapability.containerId"
+          ],
+          "libusb_free_device_list": [
+            "Context.devices"
+          ],
+          "libusb_free_interface_association_descriptors": [
+            "DeviceReference.interfaceAssociations",
+            "DeviceReference.activeInterfaceAssociations"
+          ],
+          "libusb_free_platform_descriptor": [
+            "BosCapability.platform"
+          ],
+          "libusb_free_pollfds": [
+            "Context.pollDescriptors"
+          ],
+          "libusb_free_ss_endpoint_companion_descriptor": [
+            "EndpointDescriptor.superSpeedCompanion"
+          ],
+          "libusb_free_ss_usb_device_capability_descriptor": [
+            "BosCapability.superSpeed"
+          ],
+          "libusb_free_ssplus_usb_device_capability_descriptor": [
+            "BosCapability.superSpeedPlus"
+          ],
+          "libusb_free_streams": [
+            "BulkStreams.close"
+          ],
+          "libusb_free_transfer": [
+            "freeNativeTransfer"
+          ],
+          "libusb_free_usb_2_0_extension_descriptor": [
+            "BosCapability.usb20Extension"
+          ],
+          "libusb_get_active_config_descriptor": [
+            "DeviceReference.activeConfiguration"
+          ],
+          "libusb_get_active_interface_association_descriptors": [
+            "DeviceReference.activeInterfaceAssociations"
+          ],
+          "libusb_get_bos_descriptor": [
+            "Device.bosDescriptor"
+          ],
+          "libusb_get_bus_number": [
+            "DeviceReference.bus"
+          ],
+          "libusb_get_config_descriptor": [
+            "DeviceReference.configuration"
+          ],
+          "libusb_get_config_descriptor_by_value": [
+            "DeviceReference.configurationByValue"
+          ],
+          "libusb_get_configuration": [
+            "Device.getConfiguration"
+          ],
+          "libusb_get_container_id_descriptor": [
+            "BosCapability.containerId"
+          ],
+          "libusb_get_descriptor": [
+            "NativeDeviceHandle.getDescriptor"
+          ],
+          "libusb_get_device": [
+            "Device.reference"
+          ],
+          "libusb_get_device_address": [
+            "DeviceReference.address"
+          ],
+          "libusb_get_device_descriptor": [
+            "DeviceReference.descriptor"
+          ],
+          "libusb_get_device_list": [
+            "Context.devices"
+          ],
+          "libusb_get_device_speed": [
+            "DeviceReference.speed"
+          ],
+          "libusb_get_device_string": [
+            "DeviceReference.deviceString"
+          ],
+          "libusb_get_interface_association_descriptors": [
+            "DeviceReference.interfaceAssociations"
+          ],
+          "libusb_get_iso_packet_buffer": [
+            "NativeTransfer.isoPacketBuffer"
+          ],
+          "libusb_get_iso_packet_buffer_simple": [
+            "NativeTransfer.isoPacketBufferSimple"
+          ],
+          "libusb_get_max_alt_packet_size": [
+            "DeviceReference.maxAltPacketSize"
+          ],
+          "libusb_get_max_iso_packet_size": [
+            "DeviceReference.maxIsoPacketSize"
+          ],
+          "libusb_get_max_packet_size": [
+            "DeviceReference.maxPacketSize"
+          ],
+          "libusb_get_max_raw_io_transfer_size": [
+            "Device.maxRawIoTransferSize"
+          ],
+          "libusb_get_next_timeout": [
+            "Context.nextEventTimeout"
+          ],
+          "libusb_get_parent": [
+            "DeviceReference.parent"
+          ],
+          "libusb_get_platform_descriptor": [
+            "BosCapability.platform"
+          ],
+          "libusb_get_pollfds": [
+            "Context.pollDescriptors"
+          ],
+          "libusb_get_port_number": [
+            "DeviceReference.port"
+          ],
+          "libusb_get_port_numbers": [
+            "DeviceReference.portNumbers"
+          ],
+          "libusb_get_port_path": [
+            "DeviceReference.portPath"
+          ],
+          "libusb_get_session_data": [
+            "DeviceReference.sessionData"
+          ],
+          "libusb_get_ss_endpoint_companion_descriptor": [
+            "EndpointDescriptor.superSpeedCompanion"
+          ],
+          "libusb_get_ss_usb_device_capability_descriptor": [
+            "BosCapability.superSpeed"
+          ],
+          "libusb_get_ssplus_usb_device_capability_descriptor": [
+            "BosCapability.superSpeedPlus"
+          ],
+          "libusb_get_string_descriptor": [
+            "NativeDeviceHandle.getStringDescriptor"
+          ],
+          "libusb_get_string_descriptor_ascii": [
+            "NativeDeviceHandle.getAsciiStringDescriptor"
+          ],
+          "libusb_get_usb_2_0_extension_descriptor": [
+            "BosCapability.usb20Extension"
+          ],
+          "libusb_get_version": [
+            "backendVersion"
+          ],
+          "libusb_handle_events": [
+            "Context.handleEvents"
+          ],
+          "libusb_handle_events_completed": [
+            "EventCompletion.handleEvents"
+          ],
+          "libusb_handle_events_locked": [
+            "Context.handleEventsLocked"
+          ],
+          "libusb_handle_events_timeout": [
+            "Context.handleEvents"
+          ],
+          "libusb_handle_events_timeout_completed": [
+            "EventCompletion.handleEvents"
+          ],
+          "libusb_has_capability": [
+            "hasCapability"
+          ],
+          "libusb_hotplug_deregister_callback": [
+            "HotplugWatch.close"
+          ],
+          "libusb_hotplug_get_user_data": [
+            "HotplugWatch.active"
+          ],
+          "libusb_hotplug_register_callback": [
+            "Context.subscribeHotplug"
+          ],
+          "libusb_init": [
+            "Context.create"
+          ],
+          "libusb_init_context": [
+            "Context.create"
+          ],
+          "libusb_interrupt_event_handler": [
+            "Context.interruptEvents"
+          ],
+          "libusb_interrupt_transfer": [
+            "NativeDeviceHandle.interruptTransfer"
+          ],
+          "libusb_kernel_driver_active": [
+            "Device.kernelDriverActive"
+          ],
+          "libusb_le16_to_cpu": [
+            "le16ToCpu"
+          ],
+          "libusb_lock_event_waiters": [
+            "Context.withEventWaitersLock"
+          ],
+          "libusb_lock_events": [
+            "Context.withEventLock"
+          ],
+          "libusb_open": [
+            "DeviceReference.open"
+          ],
+          "libusb_open_device_with_vid_pid": [
+            "Context.openFirst"
+          ],
+          "libusb_pollfds_handle_timeouts": [
+            "Context.pollDescriptorsHandleTimeouts"
+          ],
+          "libusb_ref_device": [
+            "Device.reference"
+          ],
+          "libusb_release_interface": [
+            "Device.releaseInterface"
+          ],
+          "libusb_reset_device": [
+            "Device.resetDevice"
+          ],
+          "libusb_set_auto_detach_kernel_driver": [
+            "Device.setAutoDetachKernelDriver"
+          ],
+          "libusb_set_configuration": [
+            "Device.setConfiguration"
+          ],
+          "libusb_set_debug": [
+            "Context.setDebug"
+          ],
+          "libusb_set_interface_alt_setting": [
+            "Device.setAlternateSetting"
+          ],
+          "libusb_set_iso_packet_lengths": [
+            "NativeTransfer.setIsoPacketLengths"
+          ],
+          "libusb_set_log_cb": [
+            "Context.setLogCallback"
+          ],
+          "libusb_set_option": [
+            "Context.setLogLevel",
+            "Context.setBackendOption"
+          ],
+          "libusb_set_pollfd_notifiers": [
+            "Context.setPollNotifiers"
+          ],
+          "libusb_setlocale": [
+            "setLocale"
+          ],
+          "libusb_strerror": [
+            "errorMessage"
+          ],
+          "libusb_submit_transfer": [
+            "NativeTransfer.submit"
+          ],
+          "libusb_transfer_get_stream_id": [
+            "NativeTransfer.streamId"
+          ],
+          "libusb_transfer_set_stream_id": [
+            "NativeTransfer.setStreamId"
+          ],
+          "libusb_try_lock_events": [
+            "Context.tryWithEventLock"
+          ],
+          "libusb_unlock_event_waiters": [
+            "Context.withEventWaitersLock"
+          ],
+          "libusb_unlock_events": [
+            "Context.withEventLock",
+            "Context.tryWithEventLock"
+          ],
+          "libusb_unref_device": [
+            "DeviceReference.close"
+          ],
+          "libusb_wait_for_event": [
+            "Context.waitForEvent"
+          ],
+          "libusb_wrap_sys_device": [
+            "Context.wrapSystemDevice"
+          ]
+        }
+      },
+      "abi": {
+        "platform": "win_x64",
+        "sdk": "1.0.30",
+        "version": "2.21.1",
+        "manifestSha256": "a0a1084d9d9a0449c5fa27885509c70a30cd00585b4d2d58baa3d260f3a96f03",
+        "sources": {
+          "src/libusb.xl": "fdf9b072eef39623312edeb67897dc23908e0681a962f40a196d3338ef858476",
+          "src/descriptors.xl": "3289d252e7cd4e3b198c57bedeba7217732385890c4f31d9b5878bf9885e23c8",
+          "src/sync_io.xl": "11d6bdc291d697258d8a8446ace0b4d361770694e8dc4358aa89afae9e35e5b5",
+          "src/async_io.xl": "5d6d305ec9300d88426b447713a01b78e04a4e39956660dad00fcffbb7af5046",
+          "src/events.xl": "3cc0f8c95fb0fa296c62aa139618ef72cd2ebc3e548fe4138abf638d760727d2",
+          "src/supplemental_descriptors.xl": "fe38da75565eaa13e3bc2d16042b9dda650ed3ed59e98dea460167545564bca5",
+          "src/device_queries.xl": "e5600a9205fef1218a54d7a3539e2022beee05288f0e1e8e2780827b5e53e12b",
+          "src/advanced_io.xl": "1b071014e5b31848f74c6bc031b4377581b9040af1f83cb72c7dcfe8e44e2cfc",
+          "src/context_options.xl": "19edee118606d0503edcf6e4499742990a1f443b6cbf2f864c35fa107222f689",
+          "src/logging.xl": "3bc157c17cb1d8888a3204f06ff7eb8bb3ebc3c40f3fe1247dd6b54865936217",
+          "src/constants.xl": "f34e6bdafe2c0ba617f21db931407e51f9fc911568035c79a9122c2ace8175fe",
+          "src/control_setup.xl": "0db1d296fbf84d72ea7192b2207e61b8c50206b59e13016d306966f055c17faa",
+          "src/native_transfer.xl": "9b9022e82c4837e0e358f678eb1d567a1a30758e0d0a63a2e027108d17964e86",
+          "src/string_descriptors.xl": "4e42491ffef495c18a7d88f8d3f81a0de0507b87deba3cb21f981481e9db26f9"
+        },
+        "headerSha256": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+        "unitSha256": "a16778258b7e6e5930b4f40c901f6912b6a0a797a46da769cec8b381264daa3b",
+        "directSignatures": {
+          "libusb_bulk_transfer": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, int*, unsigned int)",
+          "libusb_interrupt_transfer": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, int*, unsigned int)",
+          "libusb_control_transfer": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char, unsigned char, unsigned short, unsigned short, XlUsbNativeTransferBuffer, unsigned short, unsigned int)",
+          "libusb_get_descriptor": "int (*)(libusb_device_handle*, unsigned char, unsigned char, XlUsbNativeTransferBuffer, int)",
+          "libusb_get_string_descriptor": "int (*)(libusb_device_handle*, unsigned char, unsigned short, XlUsbNativeTransferBuffer, int)",
+          "libusb_get_string_descriptor_ascii": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int)",
+          "libusb_dev_mem_alloc": "XlUsbNativeTransferBuffer (LIBUSB_CALL *)(libusb_device_handle*, size_t)",
+          "libusb_dev_mem_free": "int (LIBUSB_CALL *)(libusb_device_handle*, XlUsbNativeTransferBuffer, size_t)",
+          "libusb_get_configuration": "int (LIBUSB_CALL *)(libusb_device_handle*, int*)",
+          "libusb_set_configuration": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+          "libusb_set_interface_alt_setting": "int (LIBUSB_CALL *)(libusb_device_handle*, int, int)",
+          "libusb_clear_halt": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char)",
+          "libusb_reset_device": "int (LIBUSB_CALL *)(libusb_device_handle*)",
+          "libusb_kernel_driver_active": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+          "libusb_detach_kernel_driver": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+          "libusb_attach_kernel_driver": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+          "libusb_set_auto_detach_kernel_driver": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+          "libusb_free_ssplus_usb_device_capability_descriptor": "void (LIBUSB_CALL *)(struct libusb_ssplus_usb_device_capability_descriptor*)",
+          "libusb_free_container_id_descriptor": "void (LIBUSB_CALL *)(struct libusb_container_id_descriptor*)",
+          "libusb_free_platform_descriptor": "void (LIBUSB_CALL *)(struct libusb_platform_descriptor*)",
+          "libusb_free_interface_association_descriptors": "void (LIBUSB_CALL *)(struct libusb_interface_association_descriptor_array*)",
+          "libusb_get_version": "const struct libusb_version* (LIBUSB_CALL *)(void)",
+          "libusb_get_max_packet_size": "int (LIBUSB_CALL *)(libusb_device*, unsigned char)",
+          "libusb_get_max_iso_packet_size": "int (LIBUSB_CALL *)(libusb_device*, unsigned char)",
+          "libusb_get_max_alt_packet_size": "int (LIBUSB_CALL *)(libusb_device*, int, int, unsigned char)",
+          "libusb_cpu_to_le16": "unsigned short (*)(unsigned short)",
+          "libusb_le16_to_cpu": "unsigned short (*)(unsigned short)",
+          "libusb_fill_control_setup": "void (*)(XlUsbNativeTransferBuffer, unsigned char, unsigned char, unsigned short, unsigned short, unsigned short)",
+          "libusb_fill_control_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, XlUsbNativeTransferBuffer, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+          "libusb_fill_bulk_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+          "libusb_fill_bulk_stream_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, unsigned char, unsigned int, XlUsbNativeTransferBuffer, int, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+          "libusb_fill_interrupt_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+          "libusb_fill_iso_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, int, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+          "libusb_control_transfer_get_setup": "struct libusb_control_setup* (*)(struct libusb_transfer*)",
+          "libusb_control_transfer_get_data": "XlUsbNativeTransferBuffer (*)(struct libusb_transfer*)",
+          "libusb_set_iso_packet_lengths": "void (*)(struct libusb_transfer*, unsigned int)",
+          "libusb_get_iso_packet_buffer": "XlUsbNativeTransferBuffer (*)(struct libusb_transfer*, unsigned int)",
+          "libusb_get_iso_packet_buffer_simple": "XlUsbNativeTransferBuffer (*)(struct libusb_transfer*, unsigned int)",
+          "libusb_transfer_set_stream_id": "void (LIBUSB_CALL *)(struct libusb_transfer*, unsigned int)",
+          "libusb_transfer_get_stream_id": "unsigned int (LIBUSB_CALL *)(struct libusb_transfer*)",
+          "libusb_submit_transfer": "int (LIBUSB_CALL *)(struct libusb_transfer*)",
+          "libusb_cancel_transfer": "int (LIBUSB_CALL *)(struct libusb_transfer*)",
+          "libusb_alloc_transfer": "struct libusb_transfer* (LIBUSB_CALL *)(int)",
+          "libusb_free_transfer": "void (LIBUSB_CALL *)(struct libusb_transfer*)"
+        },
+        "fields": {
+          "const struct libusb_endpoint_descriptor*.bLength": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_endpoint_descriptor*.bDescriptorType": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_endpoint_descriptor*.bEndpointAddress": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_endpoint_descriptor*.bmAttributes": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_endpoint_descriptor*.wMaxPacketSize": {
+            "get": "unsigned short"
+          },
+          "const struct libusb_endpoint_descriptor*.bInterval": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_endpoint_descriptor*.bRefresh": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_endpoint_descriptor*.bSynchAddress": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_endpoint_descriptor*.extra": {
+            "get": "const unsigned char*"
+          },
+          "const struct libusb_interface_descriptor*.bLength": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.bDescriptorType": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.bInterfaceNumber": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.bAlternateSetting": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.bNumEndpoints": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.bInterfaceClass": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.bInterfaceSubClass": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.bInterfaceProtocol": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.iInterface": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.extra": {
+            "get": "const unsigned char*"
+          },
+          "struct libusb_config_descriptor*.bLength": {
+            "get": "unsigned char"
+          },
+          "struct libusb_config_descriptor*.bDescriptorType": {
+            "get": "unsigned char"
+          },
+          "struct libusb_config_descriptor*.wTotalLength": {
+            "get": "unsigned short"
+          },
+          "struct libusb_config_descriptor*.bNumInterfaces": {
+            "get": "unsigned char"
+          },
+          "struct libusb_config_descriptor*.bConfigurationValue": {
+            "get": "unsigned char"
+          },
+          "struct libusb_config_descriptor*.iConfiguration": {
+            "get": "unsigned char"
+          },
+          "struct libusb_config_descriptor*.bmAttributes": {
+            "get": "unsigned char"
+          },
+          "struct libusb_config_descriptor*.MaxPower": {
+            "get": "unsigned char"
+          },
+          "struct libusb_config_descriptor*.extra": {
+            "get": "const unsigned char*"
+          },
+          "const struct libusb_interface*.num_altsetting": {
+            "get": "int"
+          },
+          "const struct libusb_bos_descriptor*.bLength": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_bos_descriptor*.bDescriptorType": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_bos_descriptor*.wTotalLength": {
+            "get": "unsigned short"
+          },
+          "const struct libusb_bos_descriptor*.bNumDeviceCaps": {
+            "get": "unsigned char"
+          },
+          "struct libusb_ssplus_usb_device_capability_descriptor*.numSublinkSpeedAttributes": {
+            "get": "unsigned char"
+          },
+          "struct libusb_ssplus_usb_device_capability_descriptor*.numSublinkSpeedIDs": {
+            "get": "unsigned char"
+          },
+          "struct libusb_ssplus_usb_device_capability_descriptor*.ssid": {
+            "get": "unsigned char"
+          },
+          "struct libusb_ssplus_usb_device_capability_descriptor*.minRxLaneCount": {
+            "get": "unsigned char"
+          },
+          "struct libusb_ssplus_usb_device_capability_descriptor*.minTxLaneCount": {
+            "get": "unsigned char"
+          },
+          "struct libusb_container_id_descriptor*.bLength": {
+            "get": "unsigned char"
+          },
+          "struct libusb_container_id_descriptor*.bDescriptorType": {
+            "get": "unsigned char"
+          },
+          "struct libusb_container_id_descriptor*.bDevCapabilityType": {
+            "get": "unsigned char"
+          },
+          "struct libusb_container_id_descriptor*.bReserved": {
+            "get": "unsigned char"
+          },
+          "struct libusb_platform_descriptor*.bLength": {
+            "get": "unsigned char"
+          },
+          "struct libusb_platform_descriptor*.bDescriptorType": {
+            "get": "unsigned char"
+          },
+          "struct libusb_platform_descriptor*.bDevCapabilityType": {
+            "get": "unsigned char"
+          },
+          "struct libusb_platform_descriptor*.bReserved": {
+            "get": "unsigned char"
+          },
+          "struct libusb_interface_association_descriptor_array*.length": {
+            "get": "int"
+          },
+          "const struct libusb_version*.major": {
+            "get": "unsigned short"
+          },
+          "const struct libusb_version*.minor": {
+            "get": "unsigned short"
+          },
+          "const struct libusb_version*.micro": {
+            "get": "unsigned short"
+          },
+          "const struct libusb_version*.nano": {
+            "get": "unsigned short"
+          },
+          "struct libusb_control_setup*.bmRequestType": {
+            "get": "unsigned char",
+            "let": "unsigned char"
+          },
+          "struct libusb_control_setup*.bRequest": {
+            "get": "unsigned char",
+            "let": "unsigned char"
+          },
+          "struct libusb_control_setup*.wValue": {
+            "get": "unsigned short",
+            "let": "unsigned short"
+          },
+          "struct libusb_control_setup*.wIndex": {
+            "get": "unsigned short",
+            "let": "unsigned short"
+          },
+          "struct libusb_control_setup*.wLength": {
+            "get": "unsigned short",
+            "let": "unsigned short"
+          },
+          "struct libusb_iso_packet_descriptor*.length": {
+            "get": "unsigned int",
+            "let": "unsigned int"
+          },
+          "struct libusb_iso_packet_descriptor*.actual_length": {
+            "get": "unsigned int"
+          },
+          "struct libusb_iso_packet_descriptor*.status": {
+            "get": "unsigned int"
+          },
+          "struct libusb_transfer*.dev_handle": {
+            "get": "libusb_device_handle*",
+            "let": "libusb_device_handle*"
+          },
+          "struct libusb_transfer*.flags": {
+            "get": "unsigned char",
+            "let": "unsigned char"
+          },
+          "struct libusb_transfer*.endpoint": {
+            "get": "unsigned char",
+            "let": "unsigned char"
+          },
+          "struct libusb_transfer*.type": {
+            "get": "unsigned char",
+            "let": "unsigned char"
+          },
+          "struct libusb_transfer*.timeout": {
+            "get": "unsigned int",
+            "let": "unsigned int"
+          },
+          "struct libusb_transfer*.status": {
+            "get": "unsigned int"
+          },
+          "struct libusb_transfer*.length": {
+            "get": "int",
+            "let": "int"
+          },
+          "struct libusb_transfer*.actual_length": {
+            "get": "int"
+          },
+          "struct libusb_transfer*.buffer": {
+            "get": "XlUsbNativeTransferBuffer",
+            "let": "XlUsbNativeTransferBuffer"
+          },
+          "struct libusb_transfer*.num_iso_packets": {
+            "get": "int",
+            "let": "int"
+          },
+          "struct libusb_transfer*.callback": {
+            "get": "libusb_transfer_cb_fn",
+            "let": "libusb_transfer_cb_fn"
+          }
+        },
+        "callbackCalls": 1
+      },
+      "constants": {
+        "bridge_sha256": "d524d1dc5f21ca23e42d3cde0917f40c108d786915bd89d5e9d9079cca1a451c",
+        "header_sha256": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+        "api_version": 16777484,
+        "enum_members": 156,
+        "numeric_macros": 27,
+        "version_aliases": [
+          "LIBUSBX_API_VERSION",
+          "LIBUSB_API_VERSION"
+        ],
+        "declarations_from_newer_header": [],
+        "validated_declarations": 183,
+        "check": true,
+        "jit": true,
+        "aot": true
+      },
+      "asyncAllocations": {
+        "platform": "win_x64",
+        "sdk": "1.0.30",
+        "version": "2.21.1",
+        "allocationFailures": 23,
+        "isoSnapshotReservation": true,
+        "ownerRefusal": true,
+        "submissionRollback": true,
+        "sanitizer": false,
+        "scope": "Real libusb transfer allocation. Simulated stream, DMA, submission and completion. No hardware.",
+        "inputsSha256": {
+          "async_allocation_test.c": "cedbe359f2868c08282822fdc73fd4f63b97e0745406a56d60680b488a599477",
+          "libusb_async.c": "8ca24eed52c9fc566164977878299b6bb39ff8e7a7da1769cca331f6c1492c08",
+          "libusb_internal.h": "2df1cf3ec1675c032158706d6b3fa207dcb968c36ea5ce3f2b34ae3922fa6c38",
+          "libusb_async_abi.h": "3d3a192467f414d17e03e3e6c4e93a19a5a62a834877894226e64b0fbefd86e0",
+          "libusb.h": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+          "libusb-1.0.dll": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+          "xlang.package.json": "a0a1084d9d9a0449c5fa27885509c70a30cd00585b4d2d58baa3d260f3a96f03",
+          "xrt_decl.h": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398",
+          "check_libusb_async_allocations.py": "3443133aac90e966baf10f7aa325d53bac1f4c0b8f3daeec0e66a915c850ec4f",
+          "check_libusb_api.py": "eba0b6dbefc108e7dcc2c505490ee120f18f8da4fa3ebf664f00fa32d453f68a"
+        }
+      },
+      "host": "Windows x64, vendor library for the main suite and a private device fixture for USB protocol tests. The storage startup guard had no target device."
+    },
+    "linux_x64": {
+      "receipt": {
+        "package": "libusb",
+        "platform": "linux_x64",
+        "backend_version": "libusb 1.0.29",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "0bdbd83492d5b0d37a96b5a3cc571a4cc07d3a0b7613a7ff4577532e36d2376e",
+        "native_sha256": {
+          "libusb-1.0.so.0": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+          "libxlang_libusb.so": "010b4cef7219ebc2dc6f54dd038d77da1d4b20af5141c6ba3cf1c331a42d5cdd"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/advanced_io.xl": "1b071014e5b31848f74c6bc031b4377581b9040af1f83cb72c7dcfe8e44e2cfc",
+          "src/async_io.xl": "5d6d305ec9300d88426b447713a01b78e04a4e39956660dad00fcffbb7af5046",
+          "src/constants.xl": "f34e6bdafe2c0ba617f21db931407e51f9fc911568035c79a9122c2ace8175fe",
+          "src/context_options.xl": "19edee118606d0503edcf6e4499742990a1f443b6cbf2f864c35fa107222f689",
+          "src/control_setup.xl": "0db1d296fbf84d72ea7192b2207e61b8c50206b59e13016d306966f055c17faa",
+          "src/descriptors.xl": "3289d252e7cd4e3b198c57bedeba7217732385890c4f31d9b5878bf9885e23c8",
+          "src/device_queries.xl": "e5600a9205fef1218a54d7a3539e2022beee05288f0e1e8e2780827b5e53e12b",
+          "src/events.xl": "3cc0f8c95fb0fa296c62aa139618ef72cd2ebc3e548fe4138abf638d760727d2",
+          "src/libusb.xl": "fdf9b072eef39623312edeb67897dc23908e0681a962f40a196d3338ef858476",
+          "src/logging.xl": "3bc157c17cb1d8888a3204f06ff7eb8bb3ebc3c40f3fe1247dd6b54865936217",
+          "src/native_transfer.xl": "9b9022e82c4837e0e358f678eb1d567a1a30758e0d0a63a2e027108d17964e86",
+          "src/string_descriptors.xl": "4e42491ffef495c18a7d88f8d3f81a0de0507b87deba3cb21f981481e9db26f9",
+          "src/supplemental_descriptors.xl": "fe38da75565eaa13e3bc2d16042b9dda650ed3ed59e98dea460167545564bca5",
+          "src/sync_io.xl": "11d6bdc291d697258d8a8446ace0b4d361770694e8dc4358aa89afae9e35e5b5",
+          "examples/devices.xl": "160d6bdcb58c4f2d5ac405a8831d291581461a54f058ecd438aa9778a6965887",
+          "test/integration.xl": "b0f73ab83a6dd2f9b11b07bd514425a46b2d96643cf6ca04120bd6a154e6fdc9",
+          "examples/topology.xl": "49aa793b92132784b194456d5d6592086ec80faf6b57a301ef1717abf86165e6",
+          "test/descriptors.xl": "610ae4707adabeb8f62bc0f819f1213a4f05059d8c585d7313c0db8c459940f0",
+          "test/events.xl": "d122f9667b67b71fef759ae382974819d5be74eb0186d0c8741806786237627f",
+          "test/hotplug_host.xl": "7f7af6f53dbbc0f74fc9e044686d6f9334bb6157ec3553bb24e1342b61e62fc9",
+          "test/event_locks.xl": "5dd12f62657f1313adf8845761fa8fbd0ca78ac9f94dee423f7b7972bb8772cc",
+          "examples/event_loop.xl": "455905574fad5db04c399b9d3d18d9b585a15b8fb0040a648d3d9088e2124588",
+          "test/supplemental_descriptors.xl": "fd6b3564b55b1a5073c6195690f881348cc1fc67d02ae6837167b3c0c5eca831",
+          "test/device_queries.xl": "338f5516292e6fb9d3d5556a30f653b909b856aa40ff31d25ce22100542378fa",
+          "test/advanced_io_host.xl": "b45e659ce859e0d1c7edfed1144cbf4f9d53780133c91f6de65c4eab144b2975",
+          "test/context_options_host.xl": "0b85cb313f4e4d8dd191aceb717691e5b3d44f7e9b358898785b3fe26fcace88",
+          "examples/context_options.xl": "a916790d049ef526cd6e2218172451517c2623c2d0ccb611cd55e9dd593ae7de",
+          "examples/logging.xl": "235bf9b8432ce7f0ab1b5608a767cfddf3d0610de2a9eb451b580d2615694bee",
+          "examples/shared_default.xl": "55ad6f2dab386cdade0a05174443b6ad895f989e5ba0b00c4039bbacf7b4c978",
+          "examples/control_setup.xl": "7adcb405fa4eb0846857eb93b43b0186722d32c8cb9eccb971d8d88bd63f3a00",
+          "examples/native_transfer.xl": "a312f61d5ff0b76653e38c77f431b9f32cf8e408e6b2b5dce6a3599e714b820e",
+          "test/iso_status.xl": "8dad58703b9e8bf4e8314bc42c5f9d90099d6b27a5d7c3713067b041c880cc7b",
+          "examples/audio_dropouts.xl": "62f3ac657bd57d5190fef769258240b1f3b5148035e12eb7475b025ccd10435f",
+          "test/string_descriptors.xl": "b52159c26578c458b912da6ce4d2c856e85a42e40c9c49fabbba73ae4fde6b28",
+          "examples/languages.xl": "d608706da298cd36e31f93a2d2186412acf4da8b68d2a83c42c252eb8c6f67da"
+        },
+        "results": [
+          {
+            "case": "examples/devices.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/topology.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/descriptors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/events.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/hotplug_host.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/event_locks.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/event_loop.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/supplemental_descriptors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/device_queries.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/advanced_io_host.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/context_options_host.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/context_options.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/logging.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/shared_default.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/control_setup.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/native_transfer.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/iso_status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/audio_dropouts.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/string_descriptors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/languages.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/libusb.h": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+          "include/libusb_async_abi.h": "3d3a192467f414d17e03e3e6c4e93a19a5a62a834877894226e64b0fbefd86e0",
+          "include/libusb_binding_abi.h": "cf1a4bc3a429c6b9a7f99b904c50cd1f827c25bee786eb912834e4b360bccbf2",
+          "include/libusb_device_queries_abi.h": "6ac22da292eb66764549afdf4e25b9a52d82a2fd62c7706b12d8ae95ee606b2e",
+          "include/libusb_events_abi.h": "2228741ec19a0b1a1fa730812e78d4c51d7427db098bde5a798ca351e21e3607",
+          "include/libusb_log_abi.h": "1b889105cb84b7b9653522b8ad8e0e77231fb453de780d3392cf56781d8c6859",
+          "include/libusb_native_transfer_abi.h": "d5c6a21cd0190086fe902c9c51a896cf8b53316980023a53bbef0ffcb12ab43d",
+          "include/libusb_supplement_abi.h": "df1866a92bf9236914f50fe7fcd3a88090f8908223619c84281581212229d31b"
+        }
+      },
+      "api": {
+        "platform": "linux_x64",
+        "version": "2.21.1",
+        "sdk": "1.0.29",
+        "manifestSha256": "0bdbd83492d5b0d37a96b5a3cc571a4cc07d3a0b7613a7ff4577532e36d2376e",
+        "headerSha256": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+        "runtimeSha256": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+        "bridgeSha256": "010b4cef7219ebc2dc6f54dd038d77da1d4b20af5141c6ba3cf1c331a42d5cdd",
+        "sources": {
+          "src/libusb.xl": "fdf9b072eef39623312edeb67897dc23908e0681a962f40a196d3338ef858476",
+          "src/descriptors.xl": "3289d252e7cd4e3b198c57bedeba7217732385890c4f31d9b5878bf9885e23c8",
+          "src/sync_io.xl": "11d6bdc291d697258d8a8446ace0b4d361770694e8dc4358aa89afae9e35e5b5",
+          "src/async_io.xl": "5d6d305ec9300d88426b447713a01b78e04a4e39956660dad00fcffbb7af5046",
+          "src/events.xl": "3cc0f8c95fb0fa296c62aa139618ef72cd2ebc3e548fe4138abf638d760727d2",
+          "src/supplemental_descriptors.xl": "fe38da75565eaa13e3bc2d16042b9dda650ed3ed59e98dea460167545564bca5",
+          "src/device_queries.xl": "e5600a9205fef1218a54d7a3539e2022beee05288f0e1e8e2780827b5e53e12b",
+          "src/advanced_io.xl": "1b071014e5b31848f74c6bc031b4377581b9040af1f83cb72c7dcfe8e44e2cfc",
+          "src/context_options.xl": "19edee118606d0503edcf6e4499742990a1f443b6cbf2f864c35fa107222f689",
+          "src/logging.xl": "3bc157c17cb1d8888a3204f06ff7eb8bb3ebc3c40f3fe1247dd6b54865936217",
+          "src/constants.xl": "f34e6bdafe2c0ba617f21db931407e51f9fc911568035c79a9122c2ace8175fe",
+          "src/control_setup.xl": "0db1d296fbf84d72ea7192b2207e61b8c50206b59e13016d306966f055c17faa",
+          "src/native_transfer.xl": "9b9022e82c4837e0e358f678eb1d567a1a30758e0d0a63a2e027108d17964e86",
+          "src/string_descriptors.xl": "4e42491ffef495c18a7d88f8d3f81a0de0507b87deba3cb21f981481e9db26f9"
+        },
+        "functions": 99,
+        "inline": [
+          "libusb_control_transfer_get_data",
+          "libusb_control_transfer_get_setup",
+          "libusb_cpu_to_le16",
+          "libusb_fill_bulk_stream_transfer",
+          "libusb_fill_bulk_transfer",
+          "libusb_fill_control_setup",
+          "libusb_fill_control_transfer",
+          "libusb_fill_interrupt_transfer",
+          "libusb_fill_iso_transfer",
+          "libusb_get_descriptor",
+          "libusb_get_iso_packet_buffer",
+          "libusb_get_iso_packet_buffer_simple",
+          "libusb_get_string_descriptor",
+          "libusb_set_iso_packet_lengths"
+        ],
+        "aliases": {
+          "libusb_le16_to_cpu": "libusb_cpu_to_le16"
+        },
+        "direct": [
+          "libusb_alloc_transfer",
+          "libusb_attach_kernel_driver",
+          "libusb_bulk_transfer",
+          "libusb_cancel_transfer",
+          "libusb_clear_halt",
+          "libusb_control_transfer",
+          "libusb_control_transfer_get_data",
+          "libusb_control_transfer_get_setup",
+          "libusb_cpu_to_le16",
+          "libusb_detach_kernel_driver",
+          "libusb_dev_mem_alloc",
+          "libusb_dev_mem_free",
+          "libusb_fill_bulk_stream_transfer",
+          "libusb_fill_bulk_transfer",
+          "libusb_fill_control_setup",
+          "libusb_fill_control_transfer",
+          "libusb_fill_interrupt_transfer",
+          "libusb_fill_iso_transfer",
+          "libusb_free_container_id_descriptor",
+          "libusb_free_interface_association_descriptors",
+          "libusb_free_platform_descriptor",
+          "libusb_free_ssplus_usb_device_capability_descriptor",
+          "libusb_free_transfer",
+          "libusb_get_configuration",
+          "libusb_get_descriptor",
+          "libusb_get_iso_packet_buffer",
+          "libusb_get_iso_packet_buffer_simple",
+          "libusb_get_max_alt_packet_size",
+          "libusb_get_max_iso_packet_size",
+          "libusb_get_max_packet_size",
+          "libusb_get_string_descriptor",
+          "libusb_get_string_descriptor_ascii",
+          "libusb_get_version",
+          "libusb_interrupt_transfer",
+          "libusb_kernel_driver_active",
+          "libusb_le16_to_cpu",
+          "libusb_reset_device",
+          "libusb_set_auto_detach_kernel_driver",
+          "libusb_set_configuration",
+          "libusb_set_interface_alt_setting",
+          "libusb_set_iso_packet_lengths",
+          "libusb_submit_transfer",
+          "libusb_transfer_get_stream_id",
+          "libusb_transfer_set_stream_id"
+        ],
+        "imports": [
+          "libusb_alloc_streams",
+          "libusb_alloc_transfer",
+          "libusb_bulk_transfer",
+          "libusb_cancel_transfer",
+          "libusb_claim_interface",
+          "libusb_close",
+          "libusb_control_transfer",
+          "libusb_dev_mem_alloc",
+          "libusb_dev_mem_free",
+          "libusb_error_name",
+          "libusb_event_handler_active",
+          "libusb_event_handling_ok",
+          "libusb_exit",
+          "libusb_free_bos_descriptor",
+          "libusb_free_config_descriptor",
+          "libusb_free_device_list",
+          "libusb_free_pollfds",
+          "libusb_free_ss_endpoint_companion_descriptor",
+          "libusb_free_ss_usb_device_capability_descriptor",
+          "libusb_free_streams",
+          "libusb_free_transfer",
+          "libusb_free_usb_2_0_extension_descriptor",
+          "libusb_get_active_config_descriptor",
+          "libusb_get_active_interface_association_descriptors",
+          "libusb_get_bos_descriptor",
+          "libusb_get_bus_number",
+          "libusb_get_config_descriptor",
+          "libusb_get_config_descriptor_by_value",
+          "libusb_get_container_id_descriptor",
+          "libusb_get_device",
+          "libusb_get_device_address",
+          "libusb_get_device_descriptor",
+          "libusb_get_device_list",
+          "libusb_get_device_speed",
+          "libusb_get_interface_association_descriptors",
+          "libusb_get_next_timeout",
+          "libusb_get_parent",
+          "libusb_get_platform_descriptor",
+          "libusb_get_pollfds",
+          "libusb_get_port_number",
+          "libusb_get_port_numbers",
+          "libusb_get_ss_endpoint_companion_descriptor",
+          "libusb_get_ss_usb_device_capability_descriptor",
+          "libusb_get_ssplus_usb_device_capability_descriptor",
+          "libusb_get_string_descriptor_ascii",
+          "libusb_get_usb_2_0_extension_descriptor",
+          "libusb_handle_events",
+          "libusb_handle_events_completed",
+          "libusb_handle_events_locked",
+          "libusb_handle_events_timeout",
+          "libusb_handle_events_timeout_completed",
+          "libusb_has_capability",
+          "libusb_hotplug_deregister_callback",
+          "libusb_hotplug_get_user_data",
+          "libusb_hotplug_register_callback",
+          "libusb_init_context",
+          "libusb_interrupt_event_handler",
+          "libusb_interrupt_transfer",
+          "libusb_lock_event_waiters",
+          "libusb_lock_events",
+          "libusb_open",
+          "libusb_open_device_with_vid_pid",
+          "libusb_pollfds_handle_timeouts",
+          "libusb_ref_device",
+          "libusb_release_interface",
+          "libusb_set_log_cb",
+          "libusb_set_option",
+          "libusb_set_pollfd_notifiers",
+          "libusb_setlocale",
+          "libusb_strerror",
+          "libusb_submit_transfer",
+          "libusb_transfer_get_stream_id",
+          "libusb_transfer_set_stream_id",
+          "libusb_try_lock_events",
+          "libusb_unlock_event_waiters",
+          "libusb_unlock_events",
+          "libusb_unref_device",
+          "libusb_wait_for_event",
+          "libusb_wrap_sys_device"
+        ],
+        "unsupported": [],
+        "equivalents": {
+          "libusb_init": "libusb_init_context",
+          "libusb_get_port_path": "libusb_get_port_numbers",
+          "libusb_set_debug": "libusb_set_option"
+        },
+        "mapping": {
+          "libusb_alloc_streams": [
+            "Device.allocateStreams"
+          ],
+          "libusb_alloc_transfer": [
+            "allocateNativeTransfer"
+          ],
+          "libusb_attach_kernel_driver": [
+            "Device.attachKernelDriver"
+          ],
+          "libusb_bulk_transfer": [
+            "NativeDeviceHandle.bulkTransfer"
+          ],
+          "libusb_cancel_transfer": [
+            "NativeTransfer.cancel"
+          ],
+          "libusb_claim_interface": [
+            "Device.claimInterface"
+          ],
+          "libusb_clear_halt": [
+            "Device.clearHalt"
+          ],
+          "libusb_close": [
+            "Device.close"
+          ],
+          "libusb_control_transfer": [
+            "NativeDeviceHandle.controlTransfer"
+          ],
+          "libusb_control_transfer_get_data": [
+            "NativeTransfer.controlData"
+          ],
+          "libusb_control_transfer_get_setup": [
+            "NativeTransfer.controlSetup"
+          ],
+          "libusb_cpu_to_le16": [
+            "cpuToLe16"
+          ],
+          "libusb_detach_kernel_driver": [
+            "Device.detachKernelDriver"
+          ],
+          "libusb_dev_mem_alloc": [
+            "NativeDeviceHandle.allocateDeviceMemory"
+          ],
+          "libusb_dev_mem_free": [
+            "NativeDeviceHandle.freeDeviceMemory"
+          ],
+          "libusb_error_name": [
+            "errorName"
+          ],
+          "libusb_event_handler_active": [
+            "Context.eventHandlerActive"
+          ],
+          "libusb_event_handling_ok": [
+            "Context.eventHandlingOk"
+          ],
+          "libusb_exit": [
+            "Context.close"
+          ],
+          "libusb_fill_bulk_stream_transfer": [
+            "NativeTransfer.fillBulkStream"
+          ],
+          "libusb_fill_bulk_transfer": [
+            "NativeTransfer.fillBulk"
+          ],
+          "libusb_fill_control_setup": [
+            "NativeTransferBuffer.fillControlSetup"
+          ],
+          "libusb_fill_control_transfer": [
+            "NativeTransfer.fillControl"
+          ],
+          "libusb_fill_interrupt_transfer": [
+            "NativeTransfer.fillInterrupt"
+          ],
+          "libusb_fill_iso_transfer": [
+            "NativeTransfer.fillIso"
+          ],
+          "libusb_free_bos_descriptor": [
+            "Device.bosDescriptor"
+          ],
+          "libusb_free_config_descriptor": [
+            "DeviceReference.configuration",
+            "DeviceReference.activeConfiguration",
+            "DeviceReference.configurationByValue"
+          ],
+          "libusb_free_container_id_descriptor": [
+            "BosCapability.containerId"
+          ],
+          "libusb_free_device_list": [
+            "Context.devices"
+          ],
+          "libusb_free_interface_association_descriptors": [
+            "DeviceReference.interfaceAssociations",
+            "DeviceReference.activeInterfaceAssociations"
+          ],
+          "libusb_free_platform_descriptor": [
+            "BosCapability.platform"
+          ],
+          "libusb_free_pollfds": [
+            "Context.pollDescriptors"
+          ],
+          "libusb_free_ss_endpoint_companion_descriptor": [
+            "EndpointDescriptor.superSpeedCompanion"
+          ],
+          "libusb_free_ss_usb_device_capability_descriptor": [
+            "BosCapability.superSpeed"
+          ],
+          "libusb_free_ssplus_usb_device_capability_descriptor": [
+            "BosCapability.superSpeedPlus"
+          ],
+          "libusb_free_streams": [
+            "BulkStreams.close"
+          ],
+          "libusb_free_transfer": [
+            "freeNativeTransfer"
+          ],
+          "libusb_free_usb_2_0_extension_descriptor": [
+            "BosCapability.usb20Extension"
+          ],
+          "libusb_get_active_config_descriptor": [
+            "DeviceReference.activeConfiguration"
+          ],
+          "libusb_get_active_interface_association_descriptors": [
+            "DeviceReference.activeInterfaceAssociations"
+          ],
+          "libusb_get_bos_descriptor": [
+            "Device.bosDescriptor"
+          ],
+          "libusb_get_bus_number": [
+            "DeviceReference.bus"
+          ],
+          "libusb_get_config_descriptor": [
+            "DeviceReference.configuration"
+          ],
+          "libusb_get_config_descriptor_by_value": [
+            "DeviceReference.configurationByValue"
+          ],
+          "libusb_get_configuration": [
+            "Device.getConfiguration"
+          ],
+          "libusb_get_container_id_descriptor": [
+            "BosCapability.containerId"
+          ],
+          "libusb_get_descriptor": [
+            "NativeDeviceHandle.getDescriptor"
+          ],
+          "libusb_get_device": [
+            "Device.reference"
+          ],
+          "libusb_get_device_address": [
+            "DeviceReference.address"
+          ],
+          "libusb_get_device_descriptor": [
+            "DeviceReference.descriptor"
+          ],
+          "libusb_get_device_list": [
+            "Context.devices"
+          ],
+          "libusb_get_device_speed": [
+            "DeviceReference.speed"
+          ],
+          "libusb_get_interface_association_descriptors": [
+            "DeviceReference.interfaceAssociations"
+          ],
+          "libusb_get_iso_packet_buffer": [
+            "NativeTransfer.isoPacketBuffer"
+          ],
+          "libusb_get_iso_packet_buffer_simple": [
+            "NativeTransfer.isoPacketBufferSimple"
+          ],
+          "libusb_get_max_alt_packet_size": [
+            "DeviceReference.maxAltPacketSize"
+          ],
+          "libusb_get_max_iso_packet_size": [
+            "DeviceReference.maxIsoPacketSize"
+          ],
+          "libusb_get_max_packet_size": [
+            "DeviceReference.maxPacketSize"
+          ],
+          "libusb_get_next_timeout": [
+            "Context.nextEventTimeout"
+          ],
+          "libusb_get_parent": [
+            "DeviceReference.parent"
+          ],
+          "libusb_get_platform_descriptor": [
+            "BosCapability.platform"
+          ],
+          "libusb_get_pollfds": [
+            "Context.pollDescriptors"
+          ],
+          "libusb_get_port_number": [
+            "DeviceReference.port"
+          ],
+          "libusb_get_port_numbers": [
+            "DeviceReference.portNumbers"
+          ],
+          "libusb_get_port_path": [
+            "DeviceReference.portPath"
+          ],
+          "libusb_get_ss_endpoint_companion_descriptor": [
+            "EndpointDescriptor.superSpeedCompanion"
+          ],
+          "libusb_get_ss_usb_device_capability_descriptor": [
+            "BosCapability.superSpeed"
+          ],
+          "libusb_get_ssplus_usb_device_capability_descriptor": [
+            "BosCapability.superSpeedPlus"
+          ],
+          "libusb_get_string_descriptor": [
+            "NativeDeviceHandle.getStringDescriptor"
+          ],
+          "libusb_get_string_descriptor_ascii": [
+            "NativeDeviceHandle.getAsciiStringDescriptor"
+          ],
+          "libusb_get_usb_2_0_extension_descriptor": [
+            "BosCapability.usb20Extension"
+          ],
+          "libusb_get_version": [
+            "backendVersion"
+          ],
+          "libusb_handle_events": [
+            "Context.handleEvents"
+          ],
+          "libusb_handle_events_completed": [
+            "EventCompletion.handleEvents"
+          ],
+          "libusb_handle_events_locked": [
+            "Context.handleEventsLocked"
+          ],
+          "libusb_handle_events_timeout": [
+            "Context.handleEvents"
+          ],
+          "libusb_handle_events_timeout_completed": [
+            "EventCompletion.handleEvents"
+          ],
+          "libusb_has_capability": [
+            "hasCapability"
+          ],
+          "libusb_hotplug_deregister_callback": [
+            "HotplugWatch.close"
+          ],
+          "libusb_hotplug_get_user_data": [
+            "HotplugWatch.active"
+          ],
+          "libusb_hotplug_register_callback": [
+            "Context.subscribeHotplug"
+          ],
+          "libusb_init": [
+            "Context.create"
+          ],
+          "libusb_init_context": [
+            "Context.create"
+          ],
+          "libusb_interrupt_event_handler": [
+            "Context.interruptEvents"
+          ],
+          "libusb_interrupt_transfer": [
+            "NativeDeviceHandle.interruptTransfer"
+          ],
+          "libusb_kernel_driver_active": [
+            "Device.kernelDriverActive"
+          ],
+          "libusb_le16_to_cpu": [
+            "le16ToCpu"
+          ],
+          "libusb_lock_event_waiters": [
+            "Context.withEventWaitersLock"
+          ],
+          "libusb_lock_events": [
+            "Context.withEventLock"
+          ],
+          "libusb_open": [
+            "DeviceReference.open"
+          ],
+          "libusb_open_device_with_vid_pid": [
+            "Context.openFirst"
+          ],
+          "libusb_pollfds_handle_timeouts": [
+            "Context.pollDescriptorsHandleTimeouts"
+          ],
+          "libusb_ref_device": [
+            "Device.reference"
+          ],
+          "libusb_release_interface": [
+            "Device.releaseInterface"
+          ],
+          "libusb_reset_device": [
+            "Device.resetDevice"
+          ],
+          "libusb_set_auto_detach_kernel_driver": [
+            "Device.setAutoDetachKernelDriver"
+          ],
+          "libusb_set_configuration": [
+            "Device.setConfiguration"
+          ],
+          "libusb_set_debug": [
+            "Context.setDebug"
+          ],
+          "libusb_set_interface_alt_setting": [
+            "Device.setAlternateSetting"
+          ],
+          "libusb_set_iso_packet_lengths": [
+            "NativeTransfer.setIsoPacketLengths"
+          ],
+          "libusb_set_log_cb": [
+            "Context.setLogCallback"
+          ],
+          "libusb_set_option": [
+            "Context.setLogLevel",
+            "Context.setBackendOption"
+          ],
+          "libusb_set_pollfd_notifiers": [
+            "Context.setPollNotifiers"
+          ],
+          "libusb_setlocale": [
+            "setLocale"
+          ],
+          "libusb_strerror": [
+            "errorMessage"
+          ],
+          "libusb_submit_transfer": [
+            "NativeTransfer.submit"
+          ],
+          "libusb_transfer_get_stream_id": [
+            "NativeTransfer.streamId"
+          ],
+          "libusb_transfer_set_stream_id": [
+            "NativeTransfer.setStreamId"
+          ],
+          "libusb_try_lock_events": [
+            "Context.tryWithEventLock"
+          ],
+          "libusb_unlock_event_waiters": [
+            "Context.withEventWaitersLock"
+          ],
+          "libusb_unlock_events": [
+            "Context.withEventLock",
+            "Context.tryWithEventLock"
+          ],
+          "libusb_unref_device": [
+            "DeviceReference.close"
+          ],
+          "libusb_wait_for_event": [
+            "Context.waitForEvent"
+          ],
+          "libusb_wrap_sys_device": [
+            "Context.wrapSystemDevice"
+          ]
+        }
+      },
+      "abi": {
+        "platform": "linux_x64",
+        "sdk": "1.0.29",
+        "version": "2.21.1",
+        "manifestSha256": "0bdbd83492d5b0d37a96b5a3cc571a4cc07d3a0b7613a7ff4577532e36d2376e",
+        "sources": {
+          "src/libusb.xl": "fdf9b072eef39623312edeb67897dc23908e0681a962f40a196d3338ef858476",
+          "src/descriptors.xl": "3289d252e7cd4e3b198c57bedeba7217732385890c4f31d9b5878bf9885e23c8",
+          "src/sync_io.xl": "11d6bdc291d697258d8a8446ace0b4d361770694e8dc4358aa89afae9e35e5b5",
+          "src/async_io.xl": "5d6d305ec9300d88426b447713a01b78e04a4e39956660dad00fcffbb7af5046",
+          "src/events.xl": "3cc0f8c95fb0fa296c62aa139618ef72cd2ebc3e548fe4138abf638d760727d2",
+          "src/supplemental_descriptors.xl": "fe38da75565eaa13e3bc2d16042b9dda650ed3ed59e98dea460167545564bca5",
+          "src/device_queries.xl": "e5600a9205fef1218a54d7a3539e2022beee05288f0e1e8e2780827b5e53e12b",
+          "src/advanced_io.xl": "1b071014e5b31848f74c6bc031b4377581b9040af1f83cb72c7dcfe8e44e2cfc",
+          "src/context_options.xl": "19edee118606d0503edcf6e4499742990a1f443b6cbf2f864c35fa107222f689",
+          "src/logging.xl": "3bc157c17cb1d8888a3204f06ff7eb8bb3ebc3c40f3fe1247dd6b54865936217",
+          "src/constants.xl": "f34e6bdafe2c0ba617f21db931407e51f9fc911568035c79a9122c2ace8175fe",
+          "src/control_setup.xl": "0db1d296fbf84d72ea7192b2207e61b8c50206b59e13016d306966f055c17faa",
+          "src/native_transfer.xl": "9b9022e82c4837e0e358f678eb1d567a1a30758e0d0a63a2e027108d17964e86",
+          "src/string_descriptors.xl": "4e42491ffef495c18a7d88f8d3f81a0de0507b87deba3cb21f981481e9db26f9"
+        },
+        "headerSha256": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+        "unitSha256": "a16778258b7e6e5930b4f40c901f6912b6a0a797a46da769cec8b381264daa3b",
+        "directSignatures": {
+          "libusb_bulk_transfer": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, int*, unsigned int)",
+          "libusb_interrupt_transfer": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, int*, unsigned int)",
+          "libusb_control_transfer": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char, unsigned char, unsigned short, unsigned short, XlUsbNativeTransferBuffer, unsigned short, unsigned int)",
+          "libusb_get_descriptor": "int (*)(libusb_device_handle*, unsigned char, unsigned char, XlUsbNativeTransferBuffer, int)",
+          "libusb_get_string_descriptor": "int (*)(libusb_device_handle*, unsigned char, unsigned short, XlUsbNativeTransferBuffer, int)",
+          "libusb_get_string_descriptor_ascii": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int)",
+          "libusb_dev_mem_alloc": "XlUsbNativeTransferBuffer (LIBUSB_CALL *)(libusb_device_handle*, size_t)",
+          "libusb_dev_mem_free": "int (LIBUSB_CALL *)(libusb_device_handle*, XlUsbNativeTransferBuffer, size_t)",
+          "libusb_get_configuration": "int (LIBUSB_CALL *)(libusb_device_handle*, int*)",
+          "libusb_set_configuration": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+          "libusb_set_interface_alt_setting": "int (LIBUSB_CALL *)(libusb_device_handle*, int, int)",
+          "libusb_clear_halt": "int (LIBUSB_CALL *)(libusb_device_handle*, unsigned char)",
+          "libusb_reset_device": "int (LIBUSB_CALL *)(libusb_device_handle*)",
+          "libusb_kernel_driver_active": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+          "libusb_detach_kernel_driver": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+          "libusb_attach_kernel_driver": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+          "libusb_set_auto_detach_kernel_driver": "int (LIBUSB_CALL *)(libusb_device_handle*, int)",
+          "libusb_free_ssplus_usb_device_capability_descriptor": "void (LIBUSB_CALL *)(struct libusb_ssplus_usb_device_capability_descriptor*)",
+          "libusb_free_container_id_descriptor": "void (LIBUSB_CALL *)(struct libusb_container_id_descriptor*)",
+          "libusb_free_platform_descriptor": "void (LIBUSB_CALL *)(struct libusb_platform_descriptor*)",
+          "libusb_free_interface_association_descriptors": "void (LIBUSB_CALL *)(struct libusb_interface_association_descriptor_array*)",
+          "libusb_get_version": "const struct libusb_version* (LIBUSB_CALL *)(void)",
+          "libusb_get_max_packet_size": "int (LIBUSB_CALL *)(libusb_device*, unsigned char)",
+          "libusb_get_max_iso_packet_size": "int (LIBUSB_CALL *)(libusb_device*, unsigned char)",
+          "libusb_get_max_alt_packet_size": "int (LIBUSB_CALL *)(libusb_device*, int, int, unsigned char)",
+          "libusb_cpu_to_le16": "unsigned short (*)(unsigned short)",
+          "libusb_le16_to_cpu": "unsigned short (*)(unsigned short)",
+          "libusb_fill_control_setup": "void (*)(XlUsbNativeTransferBuffer, unsigned char, unsigned char, unsigned short, unsigned short, unsigned short)",
+          "libusb_fill_control_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, XlUsbNativeTransferBuffer, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+          "libusb_fill_bulk_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+          "libusb_fill_bulk_stream_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, unsigned char, unsigned int, XlUsbNativeTransferBuffer, int, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+          "libusb_fill_interrupt_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+          "libusb_fill_iso_transfer": "void (*)(struct libusb_transfer*, libusb_device_handle*, unsigned char, XlUsbNativeTransferBuffer, int, int, void (LIBUSB_CALL *)(struct libusb_transfer *), void*, unsigned int)",
+          "libusb_control_transfer_get_setup": "struct libusb_control_setup* (*)(struct libusb_transfer*)",
+          "libusb_control_transfer_get_data": "XlUsbNativeTransferBuffer (*)(struct libusb_transfer*)",
+          "libusb_set_iso_packet_lengths": "void (*)(struct libusb_transfer*, unsigned int)",
+          "libusb_get_iso_packet_buffer": "XlUsbNativeTransferBuffer (*)(struct libusb_transfer*, unsigned int)",
+          "libusb_get_iso_packet_buffer_simple": "XlUsbNativeTransferBuffer (*)(struct libusb_transfer*, unsigned int)",
+          "libusb_transfer_set_stream_id": "void (LIBUSB_CALL *)(struct libusb_transfer*, unsigned int)",
+          "libusb_transfer_get_stream_id": "unsigned int (LIBUSB_CALL *)(struct libusb_transfer*)",
+          "libusb_submit_transfer": "int (LIBUSB_CALL *)(struct libusb_transfer*)",
+          "libusb_cancel_transfer": "int (LIBUSB_CALL *)(struct libusb_transfer*)",
+          "libusb_alloc_transfer": "struct libusb_transfer* (LIBUSB_CALL *)(int)",
+          "libusb_free_transfer": "void (LIBUSB_CALL *)(struct libusb_transfer*)"
+        },
+        "fields": {
+          "const struct libusb_endpoint_descriptor*.bLength": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_endpoint_descriptor*.bDescriptorType": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_endpoint_descriptor*.bEndpointAddress": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_endpoint_descriptor*.bmAttributes": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_endpoint_descriptor*.wMaxPacketSize": {
+            "get": "unsigned short"
+          },
+          "const struct libusb_endpoint_descriptor*.bInterval": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_endpoint_descriptor*.bRefresh": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_endpoint_descriptor*.bSynchAddress": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_endpoint_descriptor*.extra": {
+            "get": "const unsigned char*"
+          },
+          "const struct libusb_interface_descriptor*.bLength": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.bDescriptorType": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.bInterfaceNumber": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.bAlternateSetting": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.bNumEndpoints": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.bInterfaceClass": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.bInterfaceSubClass": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.bInterfaceProtocol": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.iInterface": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_interface_descriptor*.extra": {
+            "get": "const unsigned char*"
+          },
+          "struct libusb_config_descriptor*.bLength": {
+            "get": "unsigned char"
+          },
+          "struct libusb_config_descriptor*.bDescriptorType": {
+            "get": "unsigned char"
+          },
+          "struct libusb_config_descriptor*.wTotalLength": {
+            "get": "unsigned short"
+          },
+          "struct libusb_config_descriptor*.bNumInterfaces": {
+            "get": "unsigned char"
+          },
+          "struct libusb_config_descriptor*.bConfigurationValue": {
+            "get": "unsigned char"
+          },
+          "struct libusb_config_descriptor*.iConfiguration": {
+            "get": "unsigned char"
+          },
+          "struct libusb_config_descriptor*.bmAttributes": {
+            "get": "unsigned char"
+          },
+          "struct libusb_config_descriptor*.MaxPower": {
+            "get": "unsigned char"
+          },
+          "struct libusb_config_descriptor*.extra": {
+            "get": "const unsigned char*"
+          },
+          "const struct libusb_interface*.num_altsetting": {
+            "get": "int"
+          },
+          "const struct libusb_bos_descriptor*.bLength": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_bos_descriptor*.bDescriptorType": {
+            "get": "unsigned char"
+          },
+          "const struct libusb_bos_descriptor*.wTotalLength": {
+            "get": "unsigned short"
+          },
+          "const struct libusb_bos_descriptor*.bNumDeviceCaps": {
+            "get": "unsigned char"
+          },
+          "struct libusb_ssplus_usb_device_capability_descriptor*.numSublinkSpeedAttributes": {
+            "get": "unsigned char"
+          },
+          "struct libusb_ssplus_usb_device_capability_descriptor*.numSublinkSpeedIDs": {
+            "get": "unsigned char"
+          },
+          "struct libusb_ssplus_usb_device_capability_descriptor*.ssid": {
+            "get": "unsigned char"
+          },
+          "struct libusb_ssplus_usb_device_capability_descriptor*.minRxLaneCount": {
+            "get": "unsigned char"
+          },
+          "struct libusb_ssplus_usb_device_capability_descriptor*.minTxLaneCount": {
+            "get": "unsigned char"
+          },
+          "struct libusb_container_id_descriptor*.bLength": {
+            "get": "unsigned char"
+          },
+          "struct libusb_container_id_descriptor*.bDescriptorType": {
+            "get": "unsigned char"
+          },
+          "struct libusb_container_id_descriptor*.bDevCapabilityType": {
+            "get": "unsigned char"
+          },
+          "struct libusb_container_id_descriptor*.bReserved": {
+            "get": "unsigned char"
+          },
+          "struct libusb_platform_descriptor*.bLength": {
+            "get": "unsigned char"
+          },
+          "struct libusb_platform_descriptor*.bDescriptorType": {
+            "get": "unsigned char"
+          },
+          "struct libusb_platform_descriptor*.bDevCapabilityType": {
+            "get": "unsigned char"
+          },
+          "struct libusb_platform_descriptor*.bReserved": {
+            "get": "unsigned char"
+          },
+          "struct libusb_interface_association_descriptor_array*.length": {
+            "get": "int"
+          },
+          "const struct libusb_version*.major": {
+            "get": "unsigned short"
+          },
+          "const struct libusb_version*.minor": {
+            "get": "unsigned short"
+          },
+          "const struct libusb_version*.micro": {
+            "get": "unsigned short"
+          },
+          "const struct libusb_version*.nano": {
+            "get": "unsigned short"
+          },
+          "struct libusb_control_setup*.bmRequestType": {
+            "get": "unsigned char",
+            "let": "unsigned char"
+          },
+          "struct libusb_control_setup*.bRequest": {
+            "get": "unsigned char",
+            "let": "unsigned char"
+          },
+          "struct libusb_control_setup*.wValue": {
+            "get": "unsigned short",
+            "let": "unsigned short"
+          },
+          "struct libusb_control_setup*.wIndex": {
+            "get": "unsigned short",
+            "let": "unsigned short"
+          },
+          "struct libusb_control_setup*.wLength": {
+            "get": "unsigned short",
+            "let": "unsigned short"
+          },
+          "struct libusb_iso_packet_descriptor*.length": {
+            "get": "unsigned int",
+            "let": "unsigned int"
+          },
+          "struct libusb_iso_packet_descriptor*.actual_length": {
+            "get": "unsigned int"
+          },
+          "struct libusb_iso_packet_descriptor*.status": {
+            "get": "unsigned int"
+          },
+          "struct libusb_transfer*.dev_handle": {
+            "get": "libusb_device_handle*",
+            "let": "libusb_device_handle*"
+          },
+          "struct libusb_transfer*.flags": {
+            "get": "unsigned char",
+            "let": "unsigned char"
+          },
+          "struct libusb_transfer*.endpoint": {
+            "get": "unsigned char",
+            "let": "unsigned char"
+          },
+          "struct libusb_transfer*.type": {
+            "get": "unsigned char",
+            "let": "unsigned char"
+          },
+          "struct libusb_transfer*.timeout": {
+            "get": "unsigned int",
+            "let": "unsigned int"
+          },
+          "struct libusb_transfer*.status": {
+            "get": "unsigned int"
+          },
+          "struct libusb_transfer*.length": {
+            "get": "int",
+            "let": "int"
+          },
+          "struct libusb_transfer*.actual_length": {
+            "get": "int"
+          },
+          "struct libusb_transfer*.buffer": {
+            "get": "XlUsbNativeTransferBuffer",
+            "let": "XlUsbNativeTransferBuffer"
+          },
+          "struct libusb_transfer*.num_iso_packets": {
+            "get": "int",
+            "let": "int"
+          },
+          "struct libusb_transfer*.callback": {
+            "get": "libusb_transfer_cb_fn",
+            "let": "libusb_transfer_cb_fn"
+          }
+        },
+        "callbackCalls": 1
+      },
+      "constants": {
+        "bridge_sha256": "010b4cef7219ebc2dc6f54dd038d77da1d4b20af5141c6ba3cf1c331a42d5cdd",
+        "header_sha256": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+        "api_version": 16777483,
+        "enum_members": 146,
+        "numeric_macros": 26,
+        "version_aliases": [
+          "LIBUSBX_API_VERSION",
+          "LIBUSB_API_VERSION"
+        ],
+        "declarations_from_newer_header": [
+          "CLASS_AUDIO_VIDEO",
+          "CLASS_BILLBOARD",
+          "CLASS_BULK_DISPLAY_PROTOCOL",
+          "CLASS_I3C",
+          "CLASS_MCTP",
+          "CLASS_TYPE_C_BRIDGE",
+          "DEVICE_STRING_BYTES_MAX",
+          "DEVICE_STRING_COUNT",
+          "DEVICE_STRING_MANUFACTURER",
+          "DEVICE_STRING_PRODUCT",
+          "DEVICE_STRING_SERIAL_NUMBER"
+        ],
+        "validated_declarations": 183,
+        "check": true,
+        "jit": true,
+        "aot": true
+      },
+      "asyncAllocations": {
+        "platform": "linux_x64",
+        "sdk": "1.0.29",
+        "version": "2.21.1",
+        "allocationFailures": 23,
+        "isoSnapshotReservation": true,
+        "ownerRefusal": true,
+        "submissionRollback": true,
+        "sanitizer": true,
+        "scope": "Real libusb transfer allocation. Simulated stream, DMA, submission and completion. No hardware.",
+        "inputsSha256": {
+          "async_allocation_test.c": "cedbe359f2868c08282822fdc73fd4f63b97e0745406a56d60680b488a599477",
+          "libusb_async.c": "8ca24eed52c9fc566164977878299b6bb39ff8e7a7da1769cca331f6c1492c08",
+          "libusb_internal.h": "2df1cf3ec1675c032158706d6b3fa207dcb968c36ea5ce3f2b34ae3922fa6c38",
+          "libusb_async_abi.h": "3d3a192467f414d17e03e3e6c4e93a19a5a62a834877894226e64b0fbefd86e0",
+          "libusb.h": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+          "libusb-1.0.so.0": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+          "xlang.package.json": "0bdbd83492d5b0d37a96b5a3cc571a4cc07d3a0b7613a7ff4577532e36d2376e",
+          "xrt_decl.h": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398",
+          "check_libusb_async_allocations.py": "3443133aac90e966baf10f7aa325d53bac1f4c0b8f3daeec0e66a915c850ec4f",
+          "check_libusb_api.py": "eba0b6dbefc108e7dcc2c505490ee120f18f8da4fa3ebf664f00fa32d453f68a"
+        }
+      },
+      "fixture": {
+        "bridge_sha256": "010b4cef7219ebc2dc6f54dd038d77da1d4b20af5141c6ba3cf1c331a42d5cdd",
+        "original_vendor_sha256": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+        "fixture_vendor_sha256": "ef214374d144f87830a7bc6bbf12891d3c172175e66a9a64f507f1f295f1aab6",
+        "header_sha256": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+        "source_sha256": {
+          "test/descriptor_fixture.c": "889e92efbb313d3fc07bffd8050da66efb31d57f63a8e93523411be66a5a7190",
+          "test/descriptor_lifetime.xl": "a5c849ab139fc2f558a9ac8ad3ed80f9e0036e1cdc09d9ba1b3f152f70174a02",
+          "test/synchronous.xl": "a074875e58f10ca99a253ecbd6bc8615b7b014a5b184a12b8cc27bc6a40e3736",
+          "examples/synchronous.xl": "d2e3b4765a7721e2cf1c185e58880bf77718420aff2bf02acb56327691a57b08",
+          "test/native_synchronous.xl": "2c04a1ca8b5618d9bc51e4e643b89b04079a391335d40cdb039f074194b471fe",
+          "test/asynchronous.xl": "16323f0ed942aeb68743898c642904b40d1fc9522dfd087f558310c25f0d8874",
+          "examples/asynchronous.xl": "27a7d71aa2554ee5a7ba4d0dfee7030ac48f141d823d069f17fb9cfd3777b1fe",
+          "test/async_reuse.xl": "aff686649492e90cc335aeb527de18d22c30d420af632e3c496c55ff9db7c21d",
+          "test/async_wait.xl": "123108345aaf0cb464a53e6a3ec8c85f9f26463fe9234f60a45ef92e8e034897",
+          "test/async_wait_callbacks.xl": "e4b84318fdd351ee3c7d4637469b6023dc0b3827ea113651ba8d7349c95ac570",
+          "examples/descriptor_deadline.xl": "8e6809e807e8b563d57c3ab49419f886544dc8695517e5d8c5aad5a30cd04130",
+          "test/native_transfer.xl": "d9b409b7daf5c3d430e6ababea63408cd41ffe2438f910e6b110e550c1476bef",
+          "test/hotplug.xl": "709eb85e5aa631eecba6e85fcf3cac705ed3bb37d36fb38867b59bedc133fa99",
+          "examples/hotplug.xl": "a9fe47c36b89d1ac56e2d1943129bc33261d7d9693cb400fe7a0f6a5206f6bf5",
+          "test/event_locks.xl": "5dd12f62657f1313adf8845761fa8fbd0ca78ac9f94dee423f7b7972bb8772cc",
+          "test/poll_notifiers.xl": "363bb1d6e07040b607367080ef1c25ee8f10b90240094dacd6b28aee2770df12",
+          "test/event_completion.xl": "80d273c39fca8e371a311ae76ee334f27bf5afcbfeae7234081e939f36e1a595",
+          "test/event_timeouts.xl": "02a6f64f2d1ead86ad729ed2065a0027a779e879b85bf1500b5470c232e1d66d",
+          "test/bos_fixture.xl": "67978d6119d4dbe98c440d4117d6a90f95226eae6db3777b3fbd95a0e2ba151f",
+          "examples/bos.xl": "e3723ce4f1f70b1ab60c697111dd6f2ad1208dd5a9258e1b690f4d412676ae65",
+          "test/device_query_fixture.xl": "6480210138054f76fc97492cde911bb2f020e500d2a73cb96e6a6dbf094c4f0d",
+          "examples/device_queries.xl": "8d8870f9c3c07f3e470d2ee577a782a4abbc4c76862bc55fcf06b19613dd8c19",
+          "test/advanced_io_fixture.xl": "618ee87557e660ab9a817766b3c27269f1755527a5f0041adae3938b65276488",
+          "examples/bulk_streams.xl": "cc33a6dcfff3ad0a72bcf17c338e4aed3b6a004d0843e995e4ddfecaa4300bd1",
+          "test/context_options_fixture.xl": "352fc7eb13e4c4898aea5cac3392d7251a60f11c2338085b7b11000adcaa1c1c",
+          "test/logging_fixture.xl": "5be514fc20406c9aa523d08883107663cb54dc792fca9865fc44e9148b62bea4",
+          "test/default_context_fixture.xl": "ca89c0d21bb8bde6c2d7ea6934a7b9e255ae1f7590859eaee3d51b6b40f24c9f",
+          "test/storage_fixture.h": "9f42f1c5145ca7336b92649b3955bd51b64d43f0ea2a6e256de8cded51827b9e",
+          "examples/storage_inquiry.xl": "8e768a6fee24e434415b94006ffe5934fd14296e77079490294f8e0b532d9cbf"
+        },
+        "cases": [
+          "test/descriptor_lifetime.xl",
+          "test/synchronous.xl",
+          "examples/synchronous.xl",
+          "test/native_synchronous.xl",
+          "test/asynchronous.xl",
+          "examples/asynchronous.xl",
+          "test/async_reuse.xl",
+          "test/async_wait.xl",
+          "test/async_wait_callbacks.xl",
+          "examples/descriptor_deadline.xl",
+          "test/native_transfer.xl",
+          "test/hotplug.xl",
+          "examples/hotplug.xl",
+          "test/event_locks.xl",
+          "test/poll_notifiers.xl",
+          "test/event_completion.xl",
+          "test/event_timeouts.xl",
+          "test/bos_fixture.xl",
+          "examples/bos.xl",
+          "test/device_query_fixture.xl",
+          "examples/device_queries.xl",
+          "test/advanced_io_fixture.xl",
+          "examples/bulk_streams.xl",
+          "test/context_options_fixture.xl",
+          "test/logging_fixture.xl",
+          "test/default_context_fixture.xl"
+        ],
+        "check": true,
+        "jit": true,
+        "aot": true,
+        "storageInquiry": {
+          "case": "examples/storage_inquiry.xl",
+          "scope": "simulated-usb",
+          "sha256": "8e768a6fee24e434415b94006ffe5934fd14296e77079490294f8e0b532d9cbf",
+          "check": true,
+          "jit": true,
+          "aot": true,
+          "scenarios": {
+            "ok": {
+              "releasedAfter": "status",
+              "error": null
+            },
+            "vendor": {
+              "releasedAfter": "scan",
+              "error": "Expected a QEMU disk"
+            },
+            "protocol": {
+              "releasedAfter": "scan",
+              "error": "Expected SCSI Bulk-Only Transport"
+            },
+            "endpoint": {
+              "releasedAfter": "scan",
+              "error": "Bulk endpoints missing"
+            },
+            "serial": {
+              "releasedAfter": "serial",
+              "error": "Wrong disk"
+            },
+            "bound": {
+              "releasedAfter": "serial",
+              "error": "Expected an unbound device"
+            },
+            "short-command": {
+              "releasedAfter": "command",
+              "error": "INQUIRY command failed"
+            },
+            "submit": {
+              "releasedAfter": "submit",
+              "error": "Cannot submit INQUIRY read"
+            },
+            "short-data": {
+              "releasedAfter": "data",
+              "error": "Invalid INQUIRY response"
+            },
+            "timeout": {
+              "releasedAfter": "data",
+              "error": "Invalid INQUIRY response"
+            },
+            "tag": {
+              "releasedAfter": "status",
+              "error": "Device rejected INQUIRY"
+            },
+            "residue": {
+              "releasedAfter": "status",
+              "error": "Device rejected INQUIRY"
+            },
+            "status": {
+              "releasedAfter": "status",
+              "error": "Device rejected INQUIRY"
+            },
+            "short-status": {
+              "releasedAfter": "status",
+              "error": "Device rejected INQUIRY"
+            }
+          }
+        },
+        "decoder_vendor_sha256": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+        "logging_threads": {
+          "concurrent_replacement": true,
+          "hold_failure_preserved_registration": true,
+          "old_dispatches": 2,
+          "new_dispatches": 4
+        }
+      },
+      "qemu": {
+        "aot": true,
+        "audio": {
+          "busnum": "1",
+          "devnum": "3",
+          "idProduct": "0002",
+          "idVendor": "46f4",
+          "product": "QEMU USB Audio",
+          "serial": "XLANG-ISO-01",
+          "speed": "12"
+        },
+        "cases": [
+          "examples/descriptor_deadline.xl",
+          "test/qemu_tablet.xl",
+          "examples/storage_inquiry.xl",
+          "test/qemu_audio.xl"
+        ],
+        "check": true,
+        "device": {
+          "busnum": "1",
+          "devnum": "2",
+          "idProduct": "0001",
+          "idVendor": "0627",
+          "product": "QEMU USB Tablet",
+          "speed": "480"
+        },
+        "isochronous": {
+          "bytes": 1536,
+          "bytesPerPacket": 192,
+          "endpoint": 1,
+          "packets": 8
+        },
+        "jit": true,
+        "kernel": "6.1.0-50-amd64",
+        "sha256": {
+          "examples/descriptor_deadline.xl": "8e6809e807e8b563d57c3ab49419f886544dc8695517e5d8c5aad5a30cd04130",
+          "examples/storage_inquiry.xl": "8e768a6fee24e434415b94006ffe5934fd14296e77079490294f8e0b532d9cbf",
+          "native/libusb-1.0.so.0": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+          "native/libxlang_libusb.so": "010b4cef7219ebc2dc6f54dd038d77da1d4b20af5141c6ba3cf1c331a42d5cdd",
+          "test/qemu_audio.xl": "eea9b742d454f57b34a506b113057b0a1c75196e48325690b641579331d4b64f",
+          "test/qemu_tablet.xl": "dda11c6e74c4ad35f2739ce0054ec92f19fa4abd9e9bb8954f6aa7409e757743",
+          "xlang.package.json": "0bdbd83492d5b0d37a96b5a3cc571a4cc07d3a0b7613a7ff4577532e36d2376e"
+        },
+        "storage": {
+          "busnum": "2",
+          "devnum": "2",
+          "idProduct": "0001",
+          "idVendor": "46f4",
+          "product": "QEMU USB HARDDRIVE",
+          "serial": "XLANG-LAB-01",
+          "speed": "5000"
+        }
+      },
+      "host": "Network-disabled QEMU x64 guest with xHCI, virtual tablet, read-only null storage and silent USB audio."
+    }
+  },
+  "evidence": {
+    "windowsRoot": "E:/xlang-ext15-20261221/continuation25/u221b/libusb",
+    "windowsInputs": {
+      "E:/xlang-ext15-20261221/continuation25/u221b-main.json": "ddcb977af2e7d7348ea6a3eaaf59d9b11314d413bfb7468c891a8d65bd41895d",
+      "E:/xlang-ext15-20261221/continuation25/u221b-fixture.json": "cfd74b81c6bd39c67cbfa9da1accdcde6e638bfc8dc1401fe310b6a6dc284f40",
+      "E:/xlang-ext15-20261221/continuation25/u221b-qemu.json": "d8dfbec90fe75dd5125341f8e89f41492025ab9588e019d630fff9e944930f19",
+      "E:/xlang-ext15-20261221/continuation25/u221b-abi.json": "8c87ed4fad044cdb26e0d72642408150d841a2b11cb323c35f01c0a3663f2bc9",
+      "E:/xlang-ext15-20261221/continuation25/u221b-api.json": "d2fbe9f4f12fbfd8c56797138a08441d57d96f137226a4c9667d372271163557",
+      "E:/xlang-ext15-20261221/continuation25/u221b-async_allocations.json": "5a2411cf5563d6950b74c7fb880da41f2767c6302fe5561ab75c7b50f449ed61",
+      "E:/xlang-ext15-20261221/continuation25/u221b-constants.json": "9edde9449338422ca50e7ce7112167ba1e482122230d8467e962121c485150bd",
+      "E:/xlang-ext15-20261221/continuation25/u221b-frozen.json": "d79475c0c35d9fe55c0991295c1a8bce2c7759972a2d5b274b12a2722bc94074"
+    },
+    "previous": {
+      "dev/release-materials/provenance/extlib-api-parity-windows-storage-logging-20261228.json": "23b880529e3a312d985883049bff54735d55fe50e7a7c0bce53d8b1e0a8c7248",
+      "dev/release-materials/provenance/extlib-api-parity-libusb-memory-slices-20261222.json": "7bc4094ee5bc6fc1f1ca94857ac4a3119b8be38a02a1378d11b7fe9db7b2a57f"
+    },
+    "linux": {
+      "archive": "E:/xlang-ext15-20261221/continuation25/linux/u221b.tar",
+      "archiveSha256": "d8c7ad016eaf34af236f75ec79bb7def311328cd2ac707922a7f6e45ba74ac4f",
+      "serialSha256": "c84aa5e2b7f62bbf0c658abb4c31c9ba8b5d1078e2da5f48f80b854d6cce0ecf",
+      "results": {
+        "abi.json": "f09e8a3a10228439e1f6e95c1b26cb525a5aa3dba025089a369098b8fd1aeadc",
+        "abi.log": "a05601ac2cb83df57d12eefa3d54a0c75a87ef79cc02c7d6de6e16081aa4d7ea",
+        "api.json": "ef7630f2bee50e317ee73e3b6b57d2a6f2ded1f06ba6a699547bb620a79b44bd",
+        "api.log": "68d719bc73cc416ba638286b0c546fa844fd473b877422eeccaf17afaedc23c7",
+        "async_allocations.json": "c1547666532014c957f9729d0962c596ed5030dbd83851f8e386938108b45f06",
+        "async_allocations.log": "d5eb73dea55b4bd5bc400f7f510c1ce4955d4eedf29afaaaaf043b1952a25b96",
+        "constants.json": "d8f04be5ffdb828e80d9702aa0e2d58e5a85733c9c8b71d7c716decac5368bf3",
+        "constants.log": "d8f04be5ffdb828e80d9702aa0e2d58e5a85733c9c8b71d7c716decac5368bf3",
+        "fixture.json": "59b6c08055b0c3b48eb0f7a0a48eccb26828cb0f9707e97e02f93be14a35f5f6",
+        "fixture.log": "59b6c08055b0c3b48eb0f7a0a48eccb26828cb0f9707e97e02f93be14a35f5f6",
+        "main.json": "091e8271a9e661f74ad334093db08e3ea514975b48797b506cdcab478b47ad30",
+        "main.log": "091e8271a9e661f74ad334093db08e3ea514975b48797b506cdcab478b47ad30",
+        "qemu.json": "8a08710da2ae84ce901196a805510b6675e2f687dece6f6b8479d6f7962c08d1",
+        "qemu.log": "8a08710da2ae84ce901196a805510b6675e2f687dece6f6b8479d6f7962c08d1"
+      },
+      "base": {
+        "base": "E:/xlang-ext15-20261221/continuation25/linux/jb29.gz",
+        "bytes": 196771697,
+        "sha256": "bbf515357ba6c565287adfb83074a42c64360a86835576c8ebb3698f2cfad502",
+        "overlaySha256": "87038c94686d811d41c4c22b4b98c15edefc90f522e3480a3275589a3fecbc8d",
+        "joinerSha256": "bde64cefd3d9c5e9a4937f46ebebdebc2155b59741096f12d21f747480269600"
+      },
+      "guestNetworkDisabled": true,
+      "markers": [
+        "abi",
+        "api",
+        "async_allocations",
+        "constants",
+        "fixture",
+        "main",
+        "qemu"
+      ],
+      "guestInputs": {
+        "E:/xlang-ext15-20261221/continuation25/linux/u221b.gz": "87038c94686d811d41c4c22b4b98c15edefc90f522e3480a3275589a3fecbc8d",
+        "E:/xlang-ext15-20261221/continuation25/u221b-frozen.json": "d79475c0c35d9fe55c0991295c1a8bce2c7759972a2d5b274b12a2722bc94074",
+        "E:/xlang-ext15-20261221/continuation25/linux/u221breplay.py": "d40c0a2d3394e4dacccf483d880f2ada985b36a484b44cf92f0c85a7cc321729",
+        "E:/xlang-ext15-20261221/continuation25/linux/u221b.sh": "cbfffb5075efc7c779fecc94c5c3c354c40d11170b6925c6e0d529ed3ff7cd80"
+      },
+      "frozenFiles": 99,
+      "treeSha256": "5e50047640803f07a8a8115c57f11a464f0840f2f63596db0ed75d2bce561a09",
+      "treeFiles": 79
+    }
+  },
+  "behavior": [
+    "The regular 21 cases include ten examples. A private backend ran 26 cases plus the unchanged storage example. test/event_locks.xl was run in both suites. The simulator contributed eight distinct extra examples.",
+    "The binding and unmodified query executed an exact 31-byte INQUIRY request, a 36-byte asynchronous short read into a 64-byte buffer, and a 13-byte status check. Thirteen error runs per execution mode checked messages and the phase when transfer, interface and device references had been released.",
+    "The asynchronous allocator test exercised 23 failures, owner refusal and submission rollback per platform. The Linux test enabled sanitizers.",
+    "Linux also read a QEMU storage device, exercised a virtual tablet, and sent eight isochronous packets of 192 bytes each to the virtual audio device. The QEMU suite is reported separately.",
+    "The API catalog distinguishes 104 functions on Windows and 99 on Linux. Both SDKs have 14 inline entries and one alias. Windows has three unsupported polling operations. The ABI probes checked 44 direct signatures and 70 fields on each platform."
+  ],
+  "howToRepeat": "Stage each pinned libusb SDK. Run check_native_extlib.py libusb followed by the API, ABI, constants, async allocation and descriptor fixture checks. Use the saved guest replay with networking disabled and the read-only QEMU devices for the Linux device suite.",
+  "limitations": [
+    "No physical peripheral was used. The Windows storage startup check only verified behavior without a configured device. No physical hotplug, sustained hardware throughput, or real-time timing guarantee is inferred."
+  ]
+}

@@ -932,7 +932,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | PDF | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-pdf-palettes-20261226.json) | 49 | 49 |
 | Sciter | [2.43.1](../dev/release-materials/provenance/extlib-api-parity-sciter-styles-20261228.json) | 127 | 127 |
 | 独立 WebView | [2.15.1](../dev/release-materials/provenance/extlib-api-parity-webview-reentry-20261227.json) | 33 | 33 |
-| libusb | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-libusb-memory-slices-20261222.json) | 21 | 21 |
+| libusb | [2.21.1](../dev/release-materials/provenance/extlib-api-parity-libusb-inquiry-20261230.json) | 21 | 21 |
 
 运行 [`python tools/check_extlib_parity_progress.py`](../tools/check_extlib_parity_progress.py)
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
@@ -958,6 +958,12 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 运行 `python tools/check_extlib_verification_storage.py` 可核对各份索引中 `builds` 列出的清单、保留记录及可比对的候选包原件。若连同候选包迁移了记录，传入 `--ledger-root 新的清单目录`。已删除的构建产物只能核对清理前登记的摘要格式和字节数合计，无法再次按原文件计算摘要。此检查不需要重新创建原验证目录。
 
 临时编译产物只保留删除前的大小与摘要。复测时要从对应提交重新编译。重复构建的 47,334 个文件已与交付副本逐个比对，复核交付文件请使用各批次报告的 `localDirectory`。新一轮复建在比对结束后自动删除临时副本。服务测试只清理本任务创建且已停止的临时实例数据。
+
+## libusb 2.21.1 双端存储查询与异步分配验收
+
+[双端验收记录](../dev/release-materials/provenance/extlib-api-parity-libusb-inquiry-20261230.json)覆盖每端 21 个常规程序，含 10 个范例。另有 26 个模拟后端程序，与常规套件共用一个事件锁测试。加上单独运行的[只读存储查询](../lib/bindings/libusb/examples/storage_inquiry.xl)，每端去重后有 47 个程序。两端都通过了静态检查、JIT 和独立 AOT。14 种存储场景逐项核对成功响应、错误原因和资源释放阶段。原生测试另覆盖 23 个分配失败位置、回调所有权和提交回滚。
+
+Linux 使用 libusb 1.0.29，在禁用网络的 QEMU 中复验虚拟数位板、只读磁盘和静音音频设备。等时传输完成 8 个包，每包 192 字节。Windows 使用 1.0.30，原厂库对存储范例仅验证未选择设备时的退出提示。Windows 仍缺少 3 个轮询接口。两端都未接入实体外设，不能据此推断真实设备的时序或吞吐量。
 
 ## ImGui 2.36.0 双端绘制标记验收
 
