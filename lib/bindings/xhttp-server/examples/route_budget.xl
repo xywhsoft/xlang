@@ -1,0 +1,40 @@
+// 在启动时给路由索引设置上限。注册失败后检查原有路径仍然可用。
+import "xhttp-server" as http
+
+func main(...) as int
+    auto config = http.HttpRouter.defaults()
+    config.MaxRoutes = c_size(2)
+    auto routes = http.HttpRouter.open(config)
+    try
+        routes.add("GET", "/sensors/latest", c_size(10))
+        routes.add("GET", "/sensors/{id}", c_size(11))
+        assert not routes.frozen and routes.count == config.MaxRoutes
+
+        // nodes 包含根节点。bytes 只统计方法、模板和静态边文本，不是进程内存。
+        auto nodes = routes.nodes
+        auto used = routes.bytes
+        assert nodes > c_size(1) and nodes <= config.MaxNodes
+        assert used > c_size(0) and used <= config.MaxBytes
+
+        bool refused = false
+        try
+            routes.add("POST", "/sensors", c_size(12))
+        catch Error
+            refused = true
+        end
+        assert refused and routes.count == config.MaxRoutes
+        assert routes.nodes == nodes and routes.bytes == used
+        println("limit", int(routes.count))
+
+        // 冻结之后按实际请求查询。静态路径仍优先于参数路径。
+        routes.freeze()
+        assert routes.frozen
+        auto code, count, flags, tag = routes.probe("GET", "/sensors/latest")
+        assert code == http.XHTTP_ROUTER_MATCH and count == c_size(0)
+        assert flags == c_uint(0) and tag == c_size(10)
+        println("latest", int(tag))
+    finally
+        routes.close()
+    end
+    return 0
+end

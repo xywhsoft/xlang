@@ -11,6 +11,7 @@
 ```sh
 ./xl run extlibs/xhttp-server/examples/route_pattern.xl
 ./xl run extlibs/xhttp-server/examples/route_index.xl
+./xl run extlibs/xhttp-server/examples/route_budget.xl
 ./xl run extlibs/xhttp-server/examples/route_methods.xl
 ./xl run extlibs/xhttp-server/examples/route_parameters.xl
 ./xl run extlibs/xhttp-server/examples/route_values.xl
@@ -19,6 +20,8 @@
 
 1. [单个模板](examples/route_pattern.xl) 输出 `lee a%2Fb/c`。`HttpRoute.validate` 返回捕获数。试着把末尾的 `{path...}` 改成 `{path}`，再观察为何没有输出。单段参数只匹配一个非空段，重复斜杠和尾斜杠都有意义。
 2. [路由索引](examples/route_index.xl) 输出 `GET /books/latest 11`。`HttpRouter.open` 按值保存配置，`add` 复制方法名和模板。默认上限为 4096 条路由、16384 个节点、4 MiB 文本。`freeze` 成功后可重复查询，继续注册会报错。把请求方法改成 POST，可以观察方法不允许的状态。
+
+   [路由容量](examples/route_budget.xl) 将 `MaxRoutes` 设为 2。第三次注册被拒绝后，检查路由数量、节点数量和已用文本字节数保持不变。冻结后查询原有的静态路径，依次输出 `limit 2` 和 `latest 10`。试着把上限改成 3，同时调整断言，观察新路由会占用哪些资源。
 3. [允许的方法](examples/route_methods.xl) 依次输出 `GET`、`HEAD`、`POST`。试着去掉 GET 注册，再观察 HEAD 是否还在。
 4. [按名字读取路由参数](examples/route_parameters.xl) 输出 `matched 7`。只比较值时用 `params.matches(name, value)`，名称区分大小写，值按路径原始字节比较，保留百分号转义。找不到名称时返回 `false`。
 5. [把页面对象关联到路由](examples/route_values.xl) 输出 `latest` 和 `book 1`。静态路径 `/books/latest` 优先于 `/books/{id}`。注册时将业务对象传给 `HttpRouteTable::<Page>` 的 `add`，冻结后按方法和路径取得原对象。

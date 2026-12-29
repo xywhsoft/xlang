@@ -1,0 +1,89 @@
+{
+  "format": "xlang-xrt25-xhttp-server-route-budget-1",
+  "target": "win_x64",
+  "package": "xhttp-server",
+  "program": {
+    "path": "lib/bindings/xhttp-server/examples/route_budget.xl",
+    "text": "limit 2\nlatest 10",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "helpers": []
+  },
+  "standalone": {
+    "sourceSha256": "9b46efe3b74f769d9f78da8cdd9ecb3da3237e032f67ed8944373791a4a5e725",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "archives": {
+      "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+    },
+    "binarySha256": "5ee4f50f57894d3e948e1219dda7fc841625f53200adb4e30bc27177f4bb4647",
+    "inputsSha256": "d032aac413620ae21e66794a4f9e77e2e61933ef5f1f6fdc84a7ac5b5b45d043",
+    "outputSha256": "59f0bc8233f96f630caadfc19f999008907b01bc3416195a1014902227f825d3",
+    "helpers": {},
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-server": {
+        "source": "9b46efe3b74f769d9f78da8cdd9ecb3da3237e032f67ed8944373791a4a5e725",
+        "binding": "a6f1e931134c8ee6a67d7511e1f463ed8105d50b5a8d85b408b98c68dd8c1cfd",
+        "guide": "649d1a4c55d15825987b6ec9e1f1da26a48522c55c4885b21008aea201d11ffb",
+        "readme": "c9c2c28f96311c6705842f627f0880e83d63fed97d7858eb8c72a04561530b7a",
+        "dependencies": [],
+        "counts": {
+          "programs": 54,
+          "support": 2
+        }
+      }
+    },
+    "files": 927,
+    "support": 12,
+    "examples": 915,
+    "tests": 85
+  },
+  "checks": [
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttpRouterFrozen": 2,
+    "xrtHttpRouterCount": 3,
+    "xrtHttpRouterNodes": 2,
+    "xrtHttpRouterBytes": 2
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Windows x64 local index. The bytes property counts held text, not the total memory footprint. Linux and packaged runs are separate.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "route1117/validate3.py": "c1f5f054aec5c6a4471d77eda69643761b321b534a35ddf46d4fbd24c70785c3",
+    "route1117/catalog.py": "3e79de769df24f9fc2862864cdb5bbbbbd380021db9a3de117b4c7d6a800abaa",
+    "route1117/meter3.py": "9c20c0d7088588179c9dbb5d8c51f1536b04063f72854e1a038b6e64d1cfdfb1",
+    "route1117/programs.json": "4df11967917d2a7368f848adc1a1c3ce081cdca960261418c8191ac0b006f139",
+    "route1117/try1/xhttp-server.json": "0e1ea8ace4720459d633751650a23c6e5ddf17a47496479965871e5c7820100e",
+    "route1117/coverage1/xhttp-server.json": "8445898e20f3ef11e8c91a27b7a883bbcb3dfd737c119c7aa6413c50809de58a",
+    "route1117/links1/checked.json": "acf1bf627aca00ab1fe69d4867db119e9a6be00794128c8320271774bd0fef44",
+    "route1117/try1.log": "d6d518607f5d69fe740e8b0c9198dc1cbf4d09a1049af2634f852c913eb8e771",
+    "route1117/links1.log": "3851e1c0029932498c7a333e260550d45670419da43d69f83a7afefe2218b7f2",
+    "route1117/coverage1.log": "d626856d2f11650a196fba5112aa168c789744cd1f4ceba3708b2b331462702c",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "bundle1006/trial1/inputs.json": "ff905c7af595cb6ca975881288969a47b9aca75370652c008324591e1778cb8a"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/examples/route_budget.xl": "9b46efe3b74f769d9f78da8cdd9ecb3da3237e032f67ed8944373791a4a5e725",
+    "lib/bindings/xhttp-server/README.md": "844f3576e67defe78cf24a725d1ba16cef2625d0ae6a34e8c5ec75f67e9daee0",
+    "tools/check_xhttp_server.py": "ee2dad431a499e1e02536a1950de91df2333353fe6bbf246cfe466b399169ef7",
+    "dev/extlibs/portable.lock.json": "50f47e9f965fb990c2d1b988838b7b0c2e514d0512b7f158ee7012f2fb4ff1f9"
+  }
+}
