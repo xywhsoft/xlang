@@ -72,7 +72,7 @@ if ($LASTEXITCODE -ne 0) { throw "XLens build failed" }
 
 ## 批量回归
 
-在仓库根目录用完整 Windows x64 SDK 执行 [verify.py](verify.py)。可先选表镜和工尺，确认编译器、图形库、语言服务与工具目录可用。每次执行都会生成新的结果目录。
+在仓库根目录用完整 Windows x64 SDK 执行 [verify.py](verify.py)。可先选表镜和工尺，确认编译器、图形库、语言服务与工具目录可用。每次执行创建独立临时目录，并在退出前自动清理。
 
 ~~~powershell
 $py = ".\release\win_x64\toolchains\apk\python\python.exe"
@@ -86,7 +86,7 @@ $verify = ".\examples\showcase\verify.py"
 - 按[签收簿说明](office/README.md)设置 OFFICE_PYTHON，指向已安装 pypdf 的解释器。另需 SDK 中的 RapidOCR 模型与 xbot.web。
 - 月笺使用 gcc.exe 编译隔离剪贴板测试，并使用 SDK 中的 Android 工具链。默认重新生成调试 APK。也可以传入 --apk 和已有 APK 的路径，检查指定包。
 - 准备 [demo2 依赖](circuit/README.md)，用 CIRCUIT_DEMO2 指向它的目录。脚本读取 game 中的器件和引擎。游戏及模组测试仅运行随附脚本。
-- 检查时关闭本目录生成的程序，避免 Windows 占用要重建的 EXE。脚本会更新 build/showcase 中的配套程序和随附资源。测试账本、站点、工作台存档和游戏进度与个人数据分开。
+- 验收脚本通过 XL_SHOWCASE_WORK 让测试使用临时程序和资源副本。检查不覆盖 build/showcase 中的个人安装。账本、站点、工作台存档及游戏进度均使用隔离数据。需要保留调试 APK、示例工作簿或报告时，请按对应应用说明单独构建或运行 Demo。
 
 ~~~powershell
 # 按各项目说明准备依赖后运行全部项目
@@ -97,4 +97,4 @@ $apk = Get-ChildItem .\build\showcase\ledger\Yuejian-*.apk | Sort-Object LastWri
 & $py -I -B -X utf8 $verify --only ledger --apk $apk.FullName
 ~~~
 
-退出码 0 代表选中项目都通过。终端最后一行指向 `build/showcase/verify-<随机编号>/results.json`。文件记录每个步骤的退出码、预期标记、缺失标记、耗时与输入文件摘要。脚本比较每项测试前后的源码摘要和整轮执行前后的 xl.exe、xlc.dll、xlangs.exe 摘要，发现变化会判定失败。sameDemo2Inputs 表示所用游戏依赖是否与验收清单一致。androidDeviceTested 固定为 false，设备复测另按[月笺步骤](ledger/README.md)进行。签收簿样单和两份 HTML 核对报告也保存在本轮独立目录中。
+退出码 0 代表选中项目都通过。终端首尾会显示系统临时目录下的 `xlang-showcase-<随机编号>.json` 路径。文件记录每个步骤的退出码、预期标记、缺失标记、耗时与输入文件摘要。脚本比较每项测试前后的源码摘要和整轮执行前后的 xl.exe、xlc.dll、xlangs.exe 摘要，发现变化会判定失败。sameDemo2Inputs 表示所用游戏依赖是否与验收清单一致。androidDeviceTested 固定为 false，设备复测另按[月笺步骤](ledger/README.md)进行。签收簿还会逐行比对复核工作簿和 JSON 报告，检查完毕即清理本轮样单。

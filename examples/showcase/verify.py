@@ -7,16 +7,17 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 import zipfile
+import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SDK = ROOT / "release/win_x64"
 XL = SDK / "xl.exe"
 APK = SDK / "toolchains/apk"
-OUT = ROOT / "build/showcase"
 NAMES = ("dbdesk", "journal", "assistant", "office", "ledger", "circuit", "tidepost", "xlens")
 
 
@@ -48,11 +49,11 @@ def snapshot(name):
 
 
 class Run:
-    def __init__(self, args):
+    def __init__(self, args, scratch):
         self.args = args
-        self.out = OUT / ("verify-" + uuid.uuid4().hex)
-        self.out.mkdir(parents=True)
-        self.env = dict(os.environ, XLANG_HOME=str(SDK), PYTHONUTF8="1")
+        self.out = scratch
+        self.report = scratch.parent / ("xlang-showcase-" + uuid.uuid4().hex + ".json")
+        self.env = dict(os.environ, XLANG_HOME=str(SDK), XL_SHOWCASE_WORK=str(scratch), PYTHONUTF8="1")
         self.env["PATHEXT"] = ".EXE;" + self.env.get("PATHEXT", "")
         self.record = {"platform": "Windows x64", "androidDeviceTested": False, "projects": {},
                        "runner": digest(Path(__file__))}
@@ -60,8 +61,7 @@ class Run:
         self.record["sdk"] = {item.name: digest(item) for item in self.tools}
 
     def save(self):
-        output = self.out / "results.json"
-        output.write_text(json.dumps(self.record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        self.report.write_text(json.dumps(self.record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     def step(self, title, cmd, *markers, timeout=900):
         print("  " + title, flush=True)
@@ -85,7 +85,7 @@ class Run:
                                 "-File", self.source / name, mode, *extra], *markers, timeout=timeout)
 
     def dbdesk(self):
-        self.step("SQLite and CSV", [XL, "run", self.source / "check.xl"], "dbdesk storage OK")
+        self.step("SQLite and CSV", [XL, "run", self.source / "check.xl"], "dbdesk filter OK", "dbdesk storage OK")
         self.step("XUI transaction preview", [XL, "run", self.source / "dbdesk.xlp", "--", "check"],
                   "dbdesk UI OK")
 
@@ -97,27 +97,37 @@ class Run:
         self.step("Article editions", [XL, "run", self.source / "check_posts.xl", "--extlibs", packages],
                   "journal editions OK")
         self.step("Four HTTP sessions", [XL, "run", project, "--extlibs", packages, "--", "check"],
-                  "journal HTTP OK")
+                  "journal feed OK", "journal HTTP OK")
         self.step("Chrome publication workflow", ["node", self.source / "check_browser.cjs", project,
                   self.args.browser, self.args.playwright], "journal browser OK")
 
     def assistant(self):
         self.script("Knowledge, MCP, streaming and XUI", "ink.ps1", "Check",
-                    "shelf OK", "MCP OK", "session OK", "SSE OK", "Ink UI OK")
+                    "multi source OK", "shelf OK", "MCP OK", "session OK", "SSE OK", "Ink UI OK")
 
     def office(self):
         dest = self.out / "office"
         self.script("Excel, PDF, OCR, Chrome and offline fallback", "office.ps1", "Check",
-                    "orders OK 9", "proofs OK", "office OK", "Office fallback OK",
+                    "orders OK 9", "proofs OK", "review workbook OK", "office OK", "Office fallback OK",
                     extra=["-Python", self.args.python, "-Browser", self.args.browser, "-OutputFolder", dest])
         for sub, counts in [("results", (2, 7)), ("unavailable", (0, 9))]:
             report = json.loads((dest / sub / "report.json").read_text(encoding="utf-8-sig"))
             if (report["accepted"], report["held"]) != counts or len(report["rows"]) != 9:
                 raise ValueError(f"Unexpected receipt totals in {sub}")
+            with zipfile.ZipFile(dest / sub / "review.xlsx") as book:
+                sheet = ET.fromstring(book.read("xl/worksheets/sheet1.xml"))
+                rows = sheet.findall(".//{*}row")[1:]
+                held = [item for item in report["rows"] if not item["receipt"]]
+                if len(rows) != counts[1] or sheet.find(".//{*}f") is not None:
+                    raise ValueError("Invalid review workbook")
+                for row, original in zip(rows, held):
+                    cells = [cell.findtext(".//{*}t", "") for cell in row]
+                    if cells != [str(original[k]) for k in ("code", "units", "proof", "row", "reason", "observed")]:
+                        raise ValueError(f"Review row {original['row']} differs from the report")
 
     def ledger(self):
         self.script("SQLite sync and responsive UI", "ledger.ps1", "Check",
-                    "sync OK 10", "invalid packets OK 15", "pages OK 301", "ledger OK", "ledger UI OK")
+                    "sync OK 10", "budget OK", "invalid packets OK 15", "pages OK 301", "ledger OK", "ledger UI OK")
         self.script("Isolated clipboard", "ledger.ps1", "Clipboard", "ledger clipboard OK")
         apk = self.args.apk
         if not apk:
@@ -142,17 +152,20 @@ class Run:
                     raise ValueError(f"Incorrect asset: {name}")
 
     def circuit(self):
+        # Preserve the .xl relative imports without touching an existing app or its saves.
+        sample = self.out / "examples/showcase/circuit"
+        shutil.copytree(self.source, sample, ignore=shutil.ignore_patterns(".xlang*", "__pycache__"))
         self.step("Board, cross-process restore and five views",
-                  [sys.executable, "-I", "-B", "-X", "utf8", self.source / "prepare.py", "all"],
-                  "board OK", "resume OK", "pulse UI OK", "Five distinct", timeout=3900)
-        actual = json.loads((OUT / "circuit/inputs.json").read_text())
+                  [sys.executable, "-I", "-B", "-X", "utf8", sample / "prepare.py", "all"],
+                  "board OK", "resume OK", "measure OK", "pulse UI OK", "Five distinct", timeout=3900)
+        actual = json.loads((self.out / "build/showcase/circuit/inputs.json").read_text())
         expected = json.loads((self.source / "tested-inputs.json").read_text())
         self.current["sameDemo2Inputs"] = actual == expected
         self.current["demo2"] = actual
 
     def tidepost(self):
         self.script("Eight routes, mod, rollback and nine views", "build.ps1", "All",
-                    "switch OK", "save OK", "rollback OK", "tidepost OK", "tidepost UI OK",
+                    "replay OK", "switch OK", "save OK", "rollback OK", "tidepost OK", "tidepost UI OK",
                     "Nine distinct sea views OK", timeout=2100)
 
     def xlens(self):
@@ -164,7 +177,7 @@ class Run:
             self.step(f"Read {name} manifest", [exe, "info", project],
                       *(f'+ {item["path"]}' for item in listed))
         self.step("Project, compiler, LSP and plugin", [XL, "run", self.source / "verify.xl", "--", exe, SDK],
-                  "project OK", "API OK", "run and build OK", "LSP OK", "plugin OK", "xlens OK")
+                  "project OK", "batch OK", "API OK", "run and build OK", "LSP OK", "plugin OK", "xlens OK")
 
     def verify(self, name):
         self.source = HERE / name
@@ -194,16 +207,17 @@ def main():
     args = parser.parse_args()
     if args.apk:
         args.apk = args.apk.resolve(strict=True)
-    audit = Run(args)
-    print(audit.out, flush=True)
-    for name in NAMES:
-        if name in args.only:
-            audit.verify(name)
+    with tempfile.TemporaryDirectory(prefix="xlang-showcase-") as work:
+        audit = Run(args, Path(work).resolve())
+        print(audit.report, flush=True)
+        for name in NAMES:
+            if name in args.only:
+                audit.verify(name)
     stable = audit.record["sdk"] == {item.name: digest(item) for item in audit.tools}
     audit.record["sdkStable"] = stable
     audit.record["passed"] = stable and all(r["passed"] for r in audit.record["projects"].values())
     audit.save()
-    print(audit.out / "results.json", flush=True)
+    print(audit.report, flush=True)
     return 0 if audit.record["passed"] else 1
 
 
