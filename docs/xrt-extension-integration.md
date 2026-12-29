@@ -17,7 +17,7 @@
 | 在 Windows 上读取查询快照或判断流式错误 | [926 版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1204/trial1/xlang-xrt25-windows-x64-926.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1204/trial1/xrt25-926.html) | 25 个包全部通过联合导入，完成 27 个包内程序和 6 个下载副本的运行验证 |
 | 在 Windows IDE 中编辑范例 | [926 版使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/lessons) | [34 个 GUI 运行任务](#2026-12-30-windows-926-的-ide-预览)覆盖 25 个包。其中 2 个任务使用固定帧数复测通过 |
 | 在两个平台对照同一份源码 | [924 版试用包](#2026-12-30-windows-和-linux-的-924-版试用包) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1193/trial1/xrt25-924.html) | [专项运行](#2026-12-30-两个平台的-924-版运行验证)覆盖 25 个包。Windows 运行 52 个包内程序和 27 个下载副本，Linux 运行 31 个包内程序 |
-| 查看 Windows 完整运行记录 | [924 版](#2026-12-30-windows-924-版完整运行) | 924 个程序全部通过 JIT、静态编译和独立运行 |
+| 查看 Windows 完整运行记录 | [926 版](#2026-12-30-windows-926-版完整运行) | 926 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 926](#2026-12-30-windows-926-的-250-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1207/matched1/measure.html) | 总表与试用包使用同一套安装文件。250 组中 175 组冷、热逐对一致，新增 4 组快照读取均为零分配 |
 
 ### 已有范例
@@ -10696,3 +10696,9 @@ Windows 在 926 版原生文件上加载新的绑定。1 个教学程序和 4 �
 第 13 版性能清单在 XWORK 的两个快照场景后加入 `subagent-row`、`subagent-policy`、`subagent-literal` 和 `subagent-reuse`。每项分别测量静态与动态链接。25 包清单从 250 组增至 258 组。已测数据仍按采样时的版本展示。
 
 60 项工具测试通过。重新解压 Windows 926 试用包，在新目录中核对 457 份性能输入，并用新版工具重读原有 250 组记录。分配差异和 HTML 报告与原始结果一致，冷、热每一对计数均相同的仍为 175 组。临时解压目录和编译输入已清理。见[校验记录](../dev/release-materials/provenance/xrt-workload-v13-20261230.json)。
+
+## 2026-12-30 Windows 926 版完整运行
+
+从 [Windows 926 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1204/trial1/xlang-xrt25-windows-x64-926.zip) 解压后，对 25 个包的 926 个程序逐一执行 JIT、静态编译和独立运行。1,852 次运行均与预期输出一致，未复用先前的程序。编译输入和 926 个不同的程序摘要均已核对，每例完成即回收编译文件。另有 12 份辅助源码不单独运行。
+
+与 901 第二版的完整记录相比，本次多覆盖 25 个程序，原有程序中 0 个更新了预期输出。本轮包括模型流式错误分类和快照按位置读取。见[完整运行回执](../dev/release-materials/provenance/xrt-runs926-windows-20261230.json)。
