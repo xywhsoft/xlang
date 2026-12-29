@@ -18,8 +18,8 @@ ROOT = HERE.parents[1]
 SDK = ROOT / "release/win_x64"
 XL = SDK / "xl.exe"
 APK = SDK / "toolchains/apk"
-NAMES = ("dbdesk", "journal", "assistant", "office", "ledger", "circuit", "tidepost", "xlens", "board", "photodesk", "press", "seat", "dispatch", "weatherhub", "callboard", "parcel", "greenhouse", "stockroom", "finishline", "outbox")
-NETWORK = ("journal", "board", "photodesk", "press", "seat", "dispatch", "weatherhub", "callboard", "parcel", "greenhouse", "stockroom", "finishline", "outbox")
+NAMES = ("dbdesk", "journal", "assistant", "office", "ledger", "circuit", "tidepost", "xlens", "board", "photodesk", "press", "seat", "dispatch", "weatherhub", "callboard", "parcel", "greenhouse", "stockroom", "finishline", "outbox", "maildrop", "toolcrib", "nightlog")
+NETWORK = ("journal", "board", "photodesk", "press", "seat", "dispatch", "weatherhub", "callboard", "parcel", "greenhouse", "stockroom", "finishline", "outbox", "maildrop", "toolcrib", "nightlog")
 
 
 def digest(file):
@@ -45,9 +45,9 @@ def snapshot(name):
     if name in ("photodesk", "press"):
         for filename in ("preview.xl", "preview_check.cjs"):
             inputs["../" + filename] = digest(HERE / filename)
-    if name in ("dispatch", "weatherhub", "callboard", "parcel", "greenhouse", "stockroom", "finishline", "outbox"):
+    if name in ("dispatch", "weatherhub", "callboard", "parcel", "greenhouse", "stockroom", "finishline", "outbox", "maildrop", "toolcrib", "nightlog"):
         inputs["../service_check.py"] = digest(HERE / "service_check.py")
-    if name in ("callboard", "parcel", "finishline", "outbox"):
+    if name in ("callboard", "parcel", "finishline", "outbox", "toolcrib", "nightlog"):
         inputs["../local_http.xl"] = digest(HERE / "local_http.xl")
     if name == "seat":
         inputs["../../network/store.xl"] = digest(folder / "../../network/store.xl")
@@ -120,7 +120,7 @@ class Run:
     def office(self):
         dest = self.out / "office"
         self.script("Excel, PDF, OCR, Chrome and offline fallback", "office.ps1", "Check",
-                    "orders OK 9", "proofs OK", "review workbook OK", "review reasons OK", "unit totals OK", "reason totals OK", "office OK", "Office fallback OK",
+                    "orders OK 9", "proofs OK", "review workbook OK", "review reasons OK", "unit totals OK", "reason totals OK", "receipt workbook OK", "office OK", "Office fallback OK",
                     extra=["-Python", self.args.python, "-Browser", self.args.browser, "-OutputFolder", dest])
         for sub, counts in [("results", (2, 7)), ("unavailable", (0, 9))]:
             report = json.loads((dest / sub / "report.json").read_text(encoding="utf-8-sig"))
@@ -150,9 +150,26 @@ class Run:
                     if cells != [str(original[k]) for k in ("code", "units", "proof", "row", "reason", "observed")]:
                         raise ValueError(f"Review row {original['row']} differs from the report")
 
+            registered = dest / sub / "registered.xlsx"
+            if registered.exists() != bool(counts[0]):
+                raise ValueError("Receipt workbook presence differs from accepted total")
+            if counts[0]:
+                with zipfile.ZipFile(registered) as book:
+                    sheet = ET.fromstring(book.read("xl/worksheets/sheet1.xml"))
+                rows = sheet.findall(".//{*}row")
+                if len(rows) != counts[0]+1 or sheet.find(".//{*}f") is not None:
+                    raise ValueError("Invalid receipt workbook")
+                if rows[0][4].findtext(".//{*}t") != "登记回执":
+                    raise ValueError("Wrong receipt heading")
+                accepted = [item for item in report["rows"] if item["receipt"]]
+                values = [[cell.findtext(".//{*}t", "") for cell in row] for row in rows[1:]]
+                if values != [[str(item[k]) for k in ("code", "units", "proof", "row", "receipt", "observed")]
+                              for item in accepted]:
+                    raise ValueError("Receipt workbook differs from the report")
+
     def ledger(self):
         self.script("SQLite sync and responsive UI", "ledger.ps1", "Check",
-                    "sync OK 10", "budget OK", "daily allowance OK", "expense share OK", "budget pace OK", "invalid packets OK 15", "pages OK 301", "ledger OK", "ledger UI OK")
+                    "sync OK 10", "budget OK", "daily allowance OK", "expense share OK", "budget pace OK", "expense order OK", "invalid packets OK 15", "pages OK 301", "ledger OK", "ledger UI OK")
         self.script("Isolated clipboard", "ledger.ps1", "Clipboard", "ledger clipboard OK")
         apk = self.args.apk
         if not apk:
@@ -182,7 +199,7 @@ class Run:
         shutil.copytree(self.source, sample, ignore=shutil.ignore_patterns(".xlang*", "__pycache__"))
         self.step("Board, cross-process restore and five views",
                   [sys.executable, "-I", "-B", "-X", "utf8", sample / "prepare.py", "all"],
-                  "board OK", "resume OK", "measure OK", "pulse runs OK", "known high share OK", "sample gaps OK", "pulse UI OK", "Five distinct", timeout=3900)
+                  "board OK", "resume OK", "measure OK", "pulse runs OK", "known high share OK", "sample gaps OK", "short pulse OK", "pulse UI OK", "Five distinct", timeout=3900)
         actual = json.loads((self.out / "build/showcase/circuit/inputs.json").read_text())
         expected = json.loads((self.source / "tested-inputs.json").read_text())
         self.current["sameDemo2Inputs"] = actual == expected
@@ -190,7 +207,7 @@ class Run:
 
     def tidepost(self):
         self.script("Eight routes, mod, rollback and nine views", "build.ps1", "All",
-                    "replay OK", "redo OK", "replay seek OK", "delivery replay OK", "switch OK", "save OK", "rollback OK", "tidepost OK", "tidepost UI OK",
+                    "replay OK", "redo OK", "replay seek OK", "delivery replay OK", "route forecast OK", "switch OK", "save OK", "rollback OK", "tidepost OK", "tidepost UI OK",
                     "Nine distinct sea views OK", timeout=2100)
 
     def board(self):
@@ -230,7 +247,7 @@ class Run:
     def service(self, unit, transport, name):
         self.step(unit, [XL, "run", self.source / "check.xl"], name + " model OK")
         markers = [name + " network OK", name + " restart OK"]
-        if name in ("callboard", "parcel", "finishline"):
+        if name in ("callboard", "parcel", "finishline", "nightlog"):
             markers.append(name + " browser OK")
         self.step(transport, [sys.executable, "-I", "-B", "-X", "utf8",
                   self.source / "check_network.py", XL], *markers, timeout=1200)
@@ -252,6 +269,15 @@ class Run:
 
     def outbox(self):
         self.service("Persistent delivery and deduplication", "HTTP webhook retries and lost acknowledgements", "outbox")
+
+    def maildrop(self):
+        self.service("SMTP envelope and mailbox", "SMTP clients, dot transparency and recovery", "maildrop")
+
+    def toolcrib(self):
+        self.service("Loan ledger and batch calls", "JSON-RPC notifications, retries and conflicting loans", "toolcrib")
+
+    def nightlog(self):
+        self.service("Syslog records and bounded history", "UDP events and HTTP log viewer", "nightlog")
 
     def xlens(self):
         exe = self.out / "xlens.exe"
@@ -307,7 +333,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--only", nargs="+", choices=NAMES, default=NAMES)
-    selection.add_argument("--network", action="store_true", help="Verify the thirteen local network services")
+    selection.add_argument("--network", action="store_true", help="Verify the sixteen local network services")
     parser.add_argument("--browser", default=os.getenv("XCDP_BROWSER", r"C:\Program Files\Google\Chrome\Application\chrome.exe"))
     parser.add_argument("--python", default=os.getenv("OFFICE_PYTHON", shutil.which("python.exe") or sys.executable))
     parser.add_argument("--playwright", default="playwright", help="Node module name or absolute path")

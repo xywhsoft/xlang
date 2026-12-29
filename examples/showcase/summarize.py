@@ -34,9 +34,9 @@ def validate_project(name, project):
            or step["seconds"] < 0 for step in steps):
         raise ValueError(f"{name}: step did not pass")
     # The service runner explicitly requires live traffic and a second process after restart.
-    if name in ("callboard", "parcel", "greenhouse", "stockroom", "finishline", "outbox"):
+    if name in ("callboard", "parcel", "greenhouse", "stockroom", "finishline", "outbox", "maildrop", "toolcrib", "nightlog"):
         markers = [name + " network OK", name + " restart OK"]
-        if name in ("callboard", "parcel", "finishline"):
+        if name in ("callboard", "parcel", "finishline", "nightlog"):
             markers.append(name + " browser OK")
         if steps[0]["markers"] != [name + " model OK"] or steps[1]["markers"] != markers:
             raise ValueError(f"{name}: missing service checks")
@@ -46,6 +46,21 @@ def validate_project(name, project):
     canonical = json.dumps(current, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return {"inputHash": hashlib.sha256(canonical.encode()).hexdigest(),
             "stepSeconds": {step["step"]: step["seconds"] for step in steps}}
+
+
+def source_counts(name):
+    """A separately run xlens must describe the sources being summarized now."""
+    counts = {"xlang": 0, "c": 0, "lines": 0, "nonblank": 0}
+    for source in (HERE / name).rglob("*"):
+        if source.suffix not in (".xl", ".c") or not source.is_file():
+            continue
+        lines = source.read_text(encoding="utf-8-sig").split("\n")
+        if not lines[-1]:
+            lines.pop()
+        counts["c" if source.suffix == ".c" else "xlang"] += 1
+        counts["lines"] += len(lines)
+        counts["nonblank"] += sum(bool(line.strip()) for line in lines)
+    return counts
 
 
 def summarize(paths, network=False):
@@ -86,6 +101,9 @@ def summarize(paths, network=False):
             elif name == "xlens":
                 if list(result["stats"]) != list(NAMES):
                     raise ValueError("xlens: incomplete statistics")
+                for application, counts in result["stats"].items():
+                    if counts != source_counts(application):
+                        raise ValueError(f"xlens: stale statistics for {application}")
                 details["sourceCounts"] = result["stats"]
     missing = [name for name in expected if name not in projects]
     if missing:
@@ -110,7 +128,7 @@ def summarize(paths, network=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reports", type=Path, nargs="+")
-    parser.add_argument("--network", action="store_true", help="Require exactly the thirteen network services")
+    parser.add_argument("--network", action="store_true", help="Require exactly the sixteen network services")
     parser.add_argument("--output", type=Path, help="Write a new JSON file instead of printing it")
     args = parser.parse_args()
     try:
