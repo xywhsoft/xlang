@@ -14,10 +14,11 @@
 | 08 | [工尺 · xlang 开发工具](xlens/README.md) | 创建和管理工程，接入编译器 API 与 LSP，定位诊断、运行程序并启用示例插件 | Windows x64 已验收 |
 | 09 | [同页 · 实时协作看板](board/README.md) | 用两个窗口同步分配、推进和完成卡片，验证旧版本冲突与持久化 | Windows x64 与 Chrome 已验收 |
 | 10 | [拾影 · 本地图像整理](photodesk/README.md) | 离线对照副本和近似图，勾选后导出原图，保留源目录 | Windows x64 与 Chrome 已验收 |
+| 11 | [纸舟 · 离线文档发布](press/README.md) | 检查 Markdown 章节和链接，发布单文件手册，全文搜索、翻页和打印 | Windows x64 与 Chrome 已验收 |
 
 ## 第二期进度
 
-第二期逐个完善现有工程，再补三个可独立使用的应用。每项会在回归通过后更新记录。
+第二期为原有八项增加功能，新增三个独立工程。想练习网络服务，可以先从[同页](board/README.md)的 WebSocket 消息和断线恢复入手，再看[沿岸](journal/README.md)的多角色审核与 HTTP 订阅。想直接处理本地文件，可以先运行拾影或纸舟的 demo 命令。
 
 | 工程 | 本期工作 | 进度 |
 | --- | --- | --- |
@@ -31,7 +32,7 @@
 | 工尺 | 多工程检查 | 已通过故障隔离与 JSON 报告回归 |
 | 同页 | WebSocket 实时协作 | 已通过双窗口与数据回归 |
 | 拾影 | 本地图像整理 | 已通过离线选片、原图复制和失败清理 |
-| 新增 11 | 离线文档发布 | 进行中 |
+| 纸舟 | 离线文档发布 | 已通过断链检查、单文件搬移、检索和打印 |
 
 ## 打开工程
 
@@ -51,6 +52,29 @@ if ($LASTEXITCODE -ne 0) { throw "XLens build failed" }
 ~~~
 
 沿岸、墨页和签收簿需要各自的依赖。月笺、脉冲台和潮灯邮路的构建脚本还会准备字体、器件或游戏素材。启动命令和数据位置见上表的项目链接。
+
+## 新应用快速上手
+
+在仓库根目录运行同页，在两个窗口打开控制台打印的本机网址。新建一张卡片并在另一个窗口推进它。按 Ctrl+C 停止，工作文件保留在 $work 目录。拾影和纸舟可在另一个 PowerShell 窗口单独运行。
+
+~~~powershell
+$xl = ".\release\win_x64\xl.exe"
+$work = Join-Path $env:TEMP ("board-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory $work | Out-Null
+& $xl run .\examples\showcase\board\board.xlp -- --port=0 "--file=$work\board.json"
+~~~
+
+运行下面的命令可打开两个离线页面。拾影会在样图中区分副本与相似候选，纸舟可以用「退潮」检索观察日志。两项都只在新目录里写入演示文件。保留目录即可离线复看。
+
+~~~powershell
+$xl = ".\release\win_x64\xl.exe"
+foreach ($app in "photodesk","press") {
+    $dest = Join-Path $env:TEMP ($app + "-" + [guid]::NewGuid().ToString("N"))
+    & $xl run ".\examples\showcase\$app\$app.xlp" -- demo $dest
+    if ($LASTEXITCODE -ne 0) { throw "无法生成 $app 示例" }
+    Invoke-Item "$dest\index.html"
+}
+~~~
 
 ## 第一期验收
 
@@ -80,11 +104,14 @@ if ($LASTEXITCODE -ne 0) { throw "XLens build failed" }
 $py = ".\release\win_x64\toolchains\apk\python\python.exe"
 $verify = ".\examples\showcase\verify.py"
 & $py -I -B -X utf8 $verify --only dbdesk xlens
+# 仅验证本期新应用
+& $py -I -B -X utf8 $verify --only board photodesk press
 ~~~
 
 全部工程还要准备以下本机依赖，脚本不会安装软件或下载模型。
 
 - 按[沿岸说明](journal/README.md)准备课程锁定的包。需要 Node.js、Playwright 模块和本机 Chrome 或 Edge。浏览器路径可通过 XCDP_BROWSER 指定，模块路径通过 --playwright 指定。
+- 同页、拾影和纸舟的浏览器回归也需要 Node.js、Playwright 和 Chrome 或 Edge。使用预览成品时无需 Node.js。拾影需要 SDK 中的 stb_image、stb_image_resize2、stb_image_write 和 imagehash。纸舟需要 md4c。
 - 按[签收簿说明](office/README.md)设置 OFFICE_PYTHON，指向已安装 pypdf 的解释器。另需 SDK 中的 RapidOCR 模型与 xbot.web。
 - 月笺使用 gcc.exe 编译隔离剪贴板测试，并使用 SDK 中的 Android 工具链。默认重新生成调试 APK。也可以传入 --apk 和已有 APK 的路径，检查指定包。
 - 准备 [demo2 依赖](circuit/README.md)，用 CIRCUIT_DEMO2 指向它的目录。脚本读取 game 中的器件和引擎。游戏及模组测试仅运行随附脚本。

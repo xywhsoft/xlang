@@ -1,0 +1,50 @@
+import "./book.xl" as book
+import "./fixture.xl" as fixture
+import "./reader.xl" as reader
+
+func openBook(string root) as book.Book
+    auto manual = book.load(root)
+    println("chapters",manual.chapters.length,"links",manual.links)
+    return manual
+end
+
+func publish(string source, string target, bool demo=false)
+    string output = path.abs(target)
+    if path.exists(output) then throw FileError "请选择一个尚不存在的输出目录" end
+    string work = dir.temp(path.dir(output),"press-stage-","")
+    bool moved = false
+    try
+        string root = source
+        if demo then
+            root = path.join(work,"chapters")
+            assert dir.create(root)
+            fixture.samples(root)
+        end
+        auto manual = openBook(root)
+        if not file.writeText(path.join(work,"index.html"),reader.page(manual)) then throw FileError "写入失败" end
+        if not dir.move(work,output,false) then throw FileError "无法交付手册" end
+        moved = true
+        println("saved",path.join(output,"index.html"))
+    finally
+        if not moved then assert dir.delete(work) end
+    end
+end
+
+func main(...) as int
+    try
+        if arg.length == 3 and string(arg[1]) == "demo" then
+            publish("",string(arg[2]),demo=true)
+        elseif arg.length == 3 and string(arg[1]) == "check" then
+            openBook(path.abs(string(arg[2])))
+        elseif arg.length == 4 and string(arg[1]) == "build" then
+            publish(path.abs(string(arg[2])),string(arg[3]))
+        else
+            println("press demo NEW | check CHAPTERS | build CHAPTERS NEW")
+            return 2
+        end
+        return 0
+    catch error
+        println(error.message)
+        return 1
+    end
+end

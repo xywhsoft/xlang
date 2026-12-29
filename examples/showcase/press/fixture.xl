@@ -1,0 +1,6 @@
+// The three files remain editable after the first build.
+export func samples(string root)
+    assert file.writeText(path.join(root,"01.md"),"# 河口观察手册\n\n每次出发留一页记录。先按[清单](./02-装备.md)整理背包，返回后填写[观察日志](03.md)。\n\n## 本季计划\n\n- 在同一个潮位复访三个点位\n- 分别记录滩涂和芦苇丛中的鸟群\n\n> 记录你看见的细节。认不出的鸟可以先画出轮廓。")
+    assert file.writeText(path.join(root,"02-装备.md"),"# 清点装备\n\n| 物件 | 用途 |\n| --- | --- |\n| 双筒望远镜 | 分辨喙形和羽色 |\n| 防水笔记本 | 记下数量和方向 |\n\n出发前调整目镜，选一个远处的固定物体对焦。回程时打开[日志](03.md)。")
+    assert file.writeText(path.join(root,"03.md"),"# 观察日志\n\n写明时间、潮位、地点和观察距离。\n\n~~~text\n西堤 · 07:15 · 退潮\n白鹭 4 只，在浅水区缓慢移动。\n~~~\n\n回到[本季计划](01.md)。")
+end

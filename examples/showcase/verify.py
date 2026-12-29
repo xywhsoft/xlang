@@ -18,7 +18,7 @@ ROOT = HERE.parents[1]
 SDK = ROOT / "release/win_x64"
 XL = SDK / "xl.exe"
 APK = SDK / "toolchains/apk"
-NAMES = ("dbdesk", "journal", "assistant", "office", "ledger", "circuit", "tidepost", "xlens", "board", "photodesk")
+NAMES = ("dbdesk", "journal", "assistant", "office", "ledger", "circuit", "tidepost", "xlens", "board", "photodesk", "press")
 
 
 def digest(file):
@@ -177,6 +177,11 @@ class Run:
         self.step("Thumbnails, copies and visual matches", [XL, "run", self.source / "check.xl"], "photo scan OK")
         self.step("Offline photo selection and original export", ["node", self.source / "check_browser.cjs",
                   XL, self.args.browser, self.args.playwright], "photo browser OK", timeout=1200)
+
+    def press(self):
+        self.step("Markdown references and diagnostics", [XL, "run", self.source / "check.xl"], "press links OK")
+        self.step("Portable manual, offline search and print", ["node", self.source / "check_browser.cjs",
+                  XL, self.args.browser, self.args.playwright], "press browser OK", timeout=1200)
 
     def xlens(self):
         exe = self.out / "xlens.exe"

@@ -1,0 +1,92 @@
+import "./book.xl" as book
+
+// Embed rendered articles so the manual can also be printed or read without JavaScript.
+export func page(book.Book volume) as string
+    array<string> parts = []
+    parts.push(`<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>纸舟 · 离线手册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#292e34;background:#faf9f6;font:16px/1.8 system-ui,"Microsoft YaHei",sans-serif}
+#layout{max-width:1280px;margin:auto;display:grid;grid-template-columns:310px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;overflow:auto;padding:30px 22px;background:#eeede7}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header strong{color:#244e63;font:600 24px/1.4 Georgia,SimSun,serif;letter-spacing:3px}
+header svg{vertical-align:middle}button,input{font:inherit;color:inherit;background:white;border:1px solid #c7c9c5;border-radius:6px;padding:7px 10px}
+button{cursor:pointer;font-size:14px}input{width:100%;margin:24px 0 10px}#count,#position{font-size:13px;letter-spacing:.08em;color:#67665d}
+#toc{margin-top:12px}#toc a{display:block;text-decoration:none;color:#36454e;border-radius:6px;padding:10px;overflow-wrap:anywhere;margin-bottom:5px}
+#toc a:hover{background:#deded7}#toc a[aria-current]{background:#244e63;color:white}
+#toc small{display:block;font-size:13px;opacity:.9;margin-top:3px}mark{background:#ffd693;color:#202d38}
+main{padding:58px clamp(20px,6vw,92px);min-width:0}article{min-height:50vh;overflow-wrap:anywhere;font-size:17px}
+h1,h2,h3{font-family:Georgia,"SimSun",serif;line-height:1.4}h1{font-size:clamp(30px,4vw,44px);margin:18px 0 34px}
+h2{margin-top:1.6em;font-size:25px}a{color:#186477;text-underline-offset:4px}
+blockquote{margin:24px 0;border-left:3px solid #c88c37;padding:4px 20px;background:#f6f0e5}
+pre{background:#e9f0ef;border-radius:6px;padding:17px;overflow:auto;font:15px/1.7 Consolas,monospace}
+table{border-collapse:collapse;width:100%;display:block;overflow:auto}th,td{padding:9px 18px;text-align:left;border:1px solid #ccd5d4}th{background:#e9f0ef}
+footer{border-top:1px solid #ddd8cb;margin-top:36px;padding-top:20px;display:flex;justify-content:space-between;gap:24px;overflow-wrap:anywhere}
+#next{margin-left:auto;text-align:right}
+@media(max-width:760px){#layout{display:block}aside{position:static;height:auto;padding:17px 20px}input{margin:12px 0 5px}#toc{max-height:175px;overflow:auto}main{padding:28px 20px}article{min-height:0}}
+@media print{#layout{display:block}aside,footer,#position{display:none}body{background:white;color:black}main{padding:0}article[hidden],article{display:block!important;break-before:page;min-height:0}article:first-of-type{break-before:auto}pre{white-space:pre-wrap}pre,table{overflow:visible}tr,h2,h3{break-inside:avoid}}
+</style></head>
+<body><div id="layout"><aside>
+<header><strong><svg width="34" height="27" viewBox="0 0 34 27" aria-hidden="true"><path d="M1 13L17 2L14 13L31 8L24 23H8Z" fill="#c58635"/><path d="M1 13L31 8L15 17Z" fill="#285369"/></svg> 纸舟</strong>
+<button id="print">打印全册</button></header>
+<input id="search" type="search" aria-label="全文搜索" placeholder="搜索全册内容">
+<div id="count" aria-live="polite"></div><nav id="toc" aria-label="目录"></nav>
+</aside><main id="reader"><div id="position"></div>
+`)
+    for i in range(volume.chapters.length)
+        parts.push("<article id=\"p" + string(i+1) + "\">\n" + volume.chapters[i].html + "</article>\n")
+    end
+    parts.push(`<footer><a id="previous"></a><a id="next"></a></footer></main></div>
+<script>
+const $=id=>document.getElementById(id)
+const chapters=Array.from(document.querySelectorAll("article"),el=>({
+ el,title:el.querySelector('h1').textContent,text:el.textContent.replace(/\s+/g,' ').trim()
+}))
+let current=0
+function contents(){
+ const query=$('search').value.trim(), needle=query.toLowerCase(), nav=$('toc')
+ nav.replaceChildren()
+ chapters.forEach(({el,title,text},i)=>{
+   const at=needle?text.toLowerCase().indexOf(needle):0
+   if(at<0)return
+   const a=document.createElement('a')
+   a.href='#'+el.id;a.textContent=String(i+1).padStart(2,'0')+'　'+title
+   if(i===current)a.setAttribute('aria-current','page')
+   a.onclick=e=>{e.preventDefault();$('search').value='';choose(el.id)}
+   if(needle){
+     const snippet=document.createElement('small'), match=document.createElement('mark')
+     match.textContent=text.slice(at,at+query.length)
+     snippet.append((at>16?'…':'')+text.slice(Math.max(0,at-16),at),match,text.slice(at+query.length,at+query.length+26))
+     a.append(snippet)
+   }
+   nav.append(a)
+ })
+ $('count').textContent=needle?(nav.childElementCount?'匹配 '+nav.childElementCount+' 章':'没有匹配的章节'):'目录　/　'+chapters.length+' 章'
+}
+function adjacent(id,index,prefix){
+ const a=$(id), entry=chapters[index]
+ a.hidden=!entry
+ if(entry){a.href='#'+entry.el.id;a.textContent=prefix+entry.title}
+}
+function show(){
+ current=Math.max(0,chapters.findIndex(c=>'#'+c.el.id===location.hash))
+ chapters.forEach(({el},i)=>el.hidden=i!==current)
+ document.title=chapters[current].title+' · '+chapters[0].title
+ $('position').textContent='第 '+(current+1)+' 章　/　共 '+chapters.length+' 章'
+ adjacent('previous',current-1,'← 上一章　');adjacent('next',current+1,'下一章　→　')
+ contents()
+ if(location.hash)$('reader').scrollIntoView()
+}
+function choose(id){if(location.hash==='#'+id)show();else location.hash=id}
+$('search').oninput=contents
+$('search').onkeydown=e=>{if(e.key==='Enter')$('toc').firstElementChild?.click()}
+$('print').onclick=()=>window.print()
+window.addEventListener('hashchange',show)
+show()
+</script></body></html>`)
+    return string.join(parts,"")
+end

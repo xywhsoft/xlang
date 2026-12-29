@@ -1,0 +1,91 @@
+import md4c
+
+export class Chapter
+    derive value
+    string name = ""
+    string title = ""
+    string html = ""
+    int links = 0
+end
+
+export class Book
+    derive value
+    array<Chapter> chapters = []
+    int links = 0
+end
+
+// Assign stable positions before resolving forward references.
+func filenames(string root) as array<string>
+    array<string> names = []
+    for entry in dir.entries(root)
+        if not entry.isFile or string.lower(path.ext(entry.name)) != ".md" then continue end
+        if names.length >= 120 then throw ValueError "最多支持 120 章" end
+        int i = names.length
+        names.push(entry.name)
+        while i > 0 and names[i-1] > entry.name
+            names[i] = names[i-1]
+            i -= 1
+        end
+        names[i] = entry.name
+    end
+    if names.length == 0 then throw ValueError "目录里没有 Markdown 文件" end
+    return names
+end
+
+func target(string address, array<string> names) as int
+    string decoded = encoding.decodeUtf8(codec.percentDecode(string.replace(address,"&amp;","&")))
+    if string.startsWith(decoded,"./") then decoded = string.slice(decoded,2) end
+    for i in range(names.length)
+        if names[i] == decoded then return i end
+    end
+    throw ValueError "找不到本册章节 " + decoded
+end
+
+// md4c escapes source HTML and code examples. Only its generated anchors are links.
+func render(string markdown, Chapter chapter, array<string> names) as string
+    c_int flags = md4c.github_flags() + md4c.no_html_flag()
+    string html = md4c.html_flags(markdown,flags,md4c.skip_utf8_bom_flag())
+    if string.contains(html,"<img ") then throw ValueError "单文件手册不支持图片引用" end
+    string anchor = "<a href=\""
+    auto chunks = string.split(html,anchor)
+    if chunks.length > 501 then throw ValueError "每章最多 500 条链接" end
+    array<string> parts = [chunks[0]]
+    for i in range(chunks.length)
+        if i == 0 then continue end
+        int endQuote = string.indexOf(chunks[i],"\"")
+        if endQuote <= 0 then throw ValueError "链接缺少目标" end
+        string address = string.slice(chunks[i],0,endQuote)
+        int n = target(address,names)
+        parts.push(anchor + "#p" + string(n+1) + string.slice(chunks[i],endQuote))
+        chapter.links += 1
+    end
+    return string.join(parts,"")
+end
+
+export func load(string root) as Book
+    auto names = filenames(root)
+    auto result = Book()
+    int total = 0
+    for name in names
+        try
+            string filename = path.join(root,name)
+            if file.size(filename) > uint64(524288) then throw ValueError "单章超过 512 KiB" end
+            string text = encoding.decodeUtf8(file.readBytes(filename),bom=encoding.stripBom)
+            total += string.byteLen(text)
+            if total > 8388608 then throw ValueError "全册超过 8 MiB" end
+            string markdown = string.trim(string.replace(string.replace(text,"\r\n","\n"),"\r","\n"))
+            string line = string.split(markdown,"\n")[0]
+            if not string.startsWith(line,"# ") then throw ValueError "开头需要一级标题，例如 # 安装说明" end
+            auto chapter = Chapter()
+            chapter.name = name
+            chapter.title = string.trim(string.slice(line,2))
+            if chapter.title == "" or string.len(chapter.title)>100 then throw ValueError "章名应为 1 至 100 个字符" end
+            chapter.html = render(markdown,chapter,names)
+            result.chapters.push(chapter)
+            result.links += chapter.links
+        catch error
+            throw ValueError name+" · "+error.message
+        end
+    end
+    return result
+end

@@ -1,0 +1,36 @@
+{
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "纸舟",
+		"files": [
+			{
+				"id": "press-main",
+				"path": "main.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "press-book",
+				"path": "book.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "press-fixture",
+				"path": "fixture.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "press-reader",
+				"path": "reader.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "press-check",
+				"path": "check.xl",
+				"kind": "xlang"
+			}
+		]
+	}
+}

@@ -1,0 +1,44 @@
+import "./book.xl" as book
+import "./fixture.xl" as fixture
+
+func expectFailure(string root, string message)
+    bool failed = false
+    try
+        auto unexpected = book.load(root)
+        println("unexpected chapters",unexpected.chapters.length)
+    catch error
+        failed = string.contains(error.message,message)
+        if not failed then println(error.message) end
+    end
+    assert failed
+end
+
+func main(...) as int
+    string root = dir.temp(prefix="press-case-")
+    try
+        expectFailure(root,"没有 Markdown")
+        fixture.samples(root)
+        auto sample = book.load(root)
+        assert sample.chapters.length == 3 and sample.links == 4
+        assert string.contains(sample.chapters[0].html,"href=\"#p2\"")
+        assert string.contains(sample.chapters[1].html,"<table>")
+        string extra = path.join(root,"04.md")
+        assert file.writeText(extra,"没写标题")
+        expectFailure(root,"一级标题")
+        assert file.writeText(extra,"# 附录\n\n[旧版](99.md)")
+        expectFailure(root,"99.md")
+        assert file.writeText(extra,"# 附录\n\n![鸟](bird.png)")
+        expectFailure(root,"不支持图片")
+        assert file.writeText(extra,"# 附录\n\n[站点](https://example.org)")
+        expectFailure(root,"本册章节")
+        assert file.writeText(extra,"# 附录\r\n\r\n<em>原样</em>\r\n\r\n~~~md\n[示意](missing.md)\n~~~\n\n[返回](01.md \"手册\")")
+        auto completed = book.load(root)
+        assert completed.links == 5 and completed.chapters[3].title == "附录"
+        assert string.contains(completed.chapters[3].html,"&lt;em&gt;")
+        assert string.contains(completed.chapters[3].html,"missing.md")
+        println("press links OK")
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end
