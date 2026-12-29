@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | 在 Windows 上刷新子智能体记录 | [927 版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1217/trial1/xlang-xrt25-windows-x64-927.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1217/trial1/xrt25-927.html) | 25 个包全部通过联合导入，完成 28 个包内程序和 7 个下载副本的运行验证 |
 | 在 Windows IDE 中编辑范例 | [926 版使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/lessons) | [34 个 GUI 运行任务](#2026-12-30-windows-926-的-ide-预览)覆盖 25 个包。其中 2 个任务使用固定帧数复测通过 |
-| 在两个平台对照同一份源码 | [924 版试用包](#2026-12-30-windows-和-linux-的-924-版试用包) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1193/trial1/xrt25-924.html) | [专项运行](#2026-12-30-两个平台的-924-版运行验证)覆盖 25 个包。Windows 运行 52 个包内程序和 27 个下载副本，Linux 运行 31 个包内程序 |
+| 在两个平台对照同一份源码 | [Linux 927](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1219/trial2/xlang-xrt25-linux-x64-927.tar.gz) · [Windows 927](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1217/trial1/xlang-xrt25-windows-x64-927.zip) | 两端 939 份范例源码逐字节一致。[924 版双平台运行记录](#2026-12-30-两个平台的-924-版运行验证)另列 |
 | 查看 Windows 完整运行记录 | [926 版](#2026-12-30-windows-926-版完整运行) | 926 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 926](#2026-12-30-windows-926-的-250-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1207/matched1/measure.html) | 总表与试用包使用同一套安装文件。250 组中 175 组冷、热逐对一致，新增 4 组快照读取均为零分配 |
 
@@ -10763,3 +10763,16 @@ editor 整理索引
 压缩包 SHA-256 为 `f8355aaab0ab1ff46bd59ad4f7665d21f6b54a5e93cc18def0fd77f1184d5326`。25 包联合导入通过，927 个程序和 12 份辅助源码均通过编译检查。IDE 前端保留原有声明，新增 `subagentDefinitionAt`，共核对 16,329 条扩展声明。与 926 版逐项对照，51 个可执行文件、动态库和静态库的内容完全一致。
 
 包内 25 个入门程序和 3 个新增功能范例通过验证，另运行手册下载的 7 个副本，共 35 次 JIT 和 35 次独立运行。下载副本与包内对应版本的源码、依赖、静态库和输出摘要一致。
+
+## 2026-12-30 Linux 926 和 927 试用包的文件核对
+
+| Linux x64 | 包内文件 | 与 Windows 一致的范例源码 | SHA-256 |
+| --- | ---: | ---: | --- |
+| [926](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1206/trial3/xlang-xrt25-linux-x64-926.tar.gz) | 1,987 | 938 | `2230aae46d0b2218d47027082106a0b0eb9e22370efefc40cb6d98f8185c4e62` |
+| [927](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1219/trial2/xlang-xrt25-linux-x64-927.tar.gz) | 1,988 | 939 | `197c153a99fcffd1944975da3a8bc837e6c9dba67c1c858d9df69921aaef2edf` |
+
+在解压后的 927 目录中执行 `./xl run extlibs/xwork/examples/refresh_subagent.xl`。示例先读取 reader，越界读取时保留 reader，再更新为 editor。两个版本都含 25 个包、24 份静态归档和 12 份辅助源码。
+
+两个归档都已重新解包到内存，核对路径、权限、文件数量与摘要。926 版统一了 339 份范例的换行符。927 版相对 926 版只有七个文件新增或变化，集中在 XWORK 的绑定、范例和文档。命令行程序、26 个共享库和 24 份静态归档均未变化。
+
+这里记录打包核对，运行验证单列。两个版本的 `mcp_stdio_count.xl` 都使用原来的子进程启动方式，慢速模拟器上可能超时。修订后的[书目统计示例](../lib/bindings/xwork/examples/mcp_stdio_count.xl)已进入主线。

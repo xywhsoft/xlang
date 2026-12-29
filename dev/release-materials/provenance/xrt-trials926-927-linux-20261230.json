@@ -1,0 +1,77 @@
+{
+  "platform": "linux_x64",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "trials": [
+    {
+      "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1206/trial3/xlang-xrt25-linux-x64-926.tar.gz",
+      "sha256": "2230aae46d0b2218d47027082106a0b0eb9e22370efefc40cb6d98f8185c4e62",
+      "bytes": 34410190,
+      "bindingsRevision": "068b54f5c1be353920e66e6f9bfdf53c544c9e04",
+      "archiveFiles": 1987,
+      "runtime": {
+        "files": 1973,
+        "packages": 25,
+        "platform": "linux_x64",
+        "runtimeSha256": "4338b1b163c8dab963edec520871176b66256b785f849af560f5f1aea83df6da",
+        "staticVariants": 24
+      },
+      "programs": 926,
+      "matchedExampleFiles": 938,
+      "windowsSha256": "da5ac695cb7dd4f47db274e08dc21d81a0c927ab731e62052190825948de9539",
+      "base": "5d8be285cfef62026eee144bfd0664154fc0c6ca6d9ebeb5a98085a469987e40",
+      "changes": {
+        "exampleLineEndings": 339,
+        "peers": "ca53be85bd1ff44d93d78169b736b82fc9428deebd41fb72d64f70e61b0fc820"
+      }
+    },
+    {
+      "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1219/trial2/xlang-xrt25-linux-x64-927.tar.gz",
+      "sha256": "197c153a99fcffd1944975da3a8bc837e6c9dba67c1c858d9df69921aaef2edf",
+      "bytes": 34410750,
+      "bindingsRevision": "d5ad3ad1195a23743277e01e5406ecccac269f42",
+      "archiveFiles": 1988,
+      "runtime": {
+        "files": 1974,
+        "packages": 25,
+        "platform": "linux_x64",
+        "runtimeSha256": "2aeb1040655d3f6ba1e003d5a96b1b5829d294046e3ed6d6b66e701fd3dded17",
+        "staticVariants": 24
+      },
+      "programs": 927,
+      "matchedExampleFiles": 939,
+      "windowsSha256": "f8355aaab0ab1ff46bd59ad4f7665d21f6b54a5e93cc18def0fd77f1184d5326",
+      "base": "2230aae46d0b2218d47027082106a0b0eb9e22370efefc40cb6d98f8185c4e62",
+      "changes": [
+        "README.md",
+        "examples/README.md",
+        "examples/packages/xwork.md",
+        "extlibs/xwork/README.md",
+        "extlibs/xwork/examples/refresh_subagent.xl",
+        "extlibs/xwork/include/xlang_xwork_subagents.h",
+        "extlibs/xwork/src/xwork.xl"
+      ]
+    }
+  ],
+  "identicalLinuxNativeArtifacts": 51,
+  "scope": "Tar members, modes, digests, package inventories and counterpart example bytes. Execution is a separate check. Original MCP stdio example included.",
+  "evidence": {
+    "portable1206/platforms.py": "4ed72a6e7a4abdd4217bc3be90d7ccadf1436fee3d69aba023e915b0b5f00616",
+    "portable1206/intro.md": "d1022ba1327f900eb45723682ad8ff28a309395819dbf9992abead6fa69923b5",
+    "portable1206/trial3.log": "9c449877a099be6b824cb9df551e9635a390d8e2c6914144a85f88fb59148566",
+    "trial1204/trial1/inputs.json": "1ee56e65cfb4c6763be65f09e8891a8627824ff3cadc388e8a59e847aa5f92e6",
+    "portable1206/trial3/checked.json": "d1a9a7bc1f2e0684aa9c7a60e38611857ed5c02af1269c58a330d297b9ededd0",
+    "portable1206/trial3/inputs.json": "df98374be6f4367d977f03cb6d1dbb241bcc3bd107c4c1f181f485bc0b509255",
+    "portable1206/trial3/delta.json": "e0bf1222a897c3470631d8b288a7df9730866eebffa353991c21dfb67d1fa73d",
+    "portable1206/trial3/kit.json": "df887bec29b670e925c4b1ebbd65365719d0964509c99a7a2fa9c3f8671a6e47",
+    "portable1206/trial3/examples.json": "d3349cb5e6887abda9341f9cf5e8f1f2b31273f529973c44e7d598f505e1a018",
+    "portable1219/peers.py": "6395a57b6f71c25472b04af340e822ee72bebf0f326e5f946bcef7cf7c073f39",
+    "portable1219/intro.md": "1a2275b441aa876cf016b858f7c4a1fe74a67ee01b0c0f12d6777af31e7cab87",
+    "portable1219/trial2.log": "00cd305df35ff8f024c1a3ac5b92ae040dc57e037dbd76ba42c8a6f02fb1597b",
+    "trial1217/trial1/inputs.json": "9ed60d9cd81e156741ed45841ed9f623a53fd9e6612f6758fa49bfc7b17ab448",
+    "portable1219/trial2/checked.json": "f24111270a262d47591b0f1c3c133b9e401c89ce0129526a7f14c9f1f0432ca3",
+    "portable1219/trial2/inputs.json": "c992f9c603c943086b2cd78f8a9caba54266626e01c80572c4e4927130eed79e",
+    "portable1219/trial2/delta.json": "2cd1e60ac598495cf6f8e070e88ff9b87eed7a55d63309406617045c8363178d",
+    "portable1219/trial2/kit.json": "6741943ff19a9397a1964d9ecf8d470cd0b1be117ea80dead7070f95c73eff67",
+    "portable1219/trial2/examples.json": "9d0aec461edc85a97e6d931ef41b2c922bac194a2509ffd88d5572ed8ae02c13"
+  }
+}
