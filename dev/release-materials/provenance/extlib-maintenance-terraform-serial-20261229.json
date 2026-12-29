@@ -1,0 +1,259 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "before": "af339239c2d6d99d051f86eefb43efaca3ef70e4587d17c9e752dac31414a791",
+  "after": "9d22101a0611f8bb29289d6c47bfd2a403cf3f409b21cb30588328371d8c9a83",
+  "changed": {
+    "extlibs/terraform_state/terraform_state_native.c": [
+      "9fd37b61892da397e5abe43c011b027157392ec3efba27435a77bf56206c11b9",
+      "ccc52995cb70c25c261a564f3246330b66668578485721401865d15a760453ff"
+    ],
+    "extlibs/terraform_state/test/test_terraform_state.c": [
+      "aa06b0b58c4ad78209a39c8ee855aa59f03d244688a1e35551eac5fb6e5dd747",
+      "2b0e1565fcb08bfd99b07b4c320650636d1e1401607c8cac969ce77f5901c843"
+    ],
+    "extlibs/terraform_state/test/literal_state.xl": [
+      "36a492bb3c1ca6dbce04374fa07ba823dae4898d398c3e963fdf4f37c06e4152",
+      "8b10d0b99ec60d39942b59804e47990a4a04254eece1ea6e4179ce5e08375bd6"
+    ],
+    "extlibs/terraform_state/test/check.ps1": [
+      "31c502c21afcc848426bf3cc0645357c909a6d0d6f302953b13f2122485eb684",
+      "d5ce676fc7b5beb5fc649f153500e4e7bb03ad66a4e6ef214c5b473c3884cc9d"
+    ]
+  },
+  "patches": {
+    "dev/extlibs/terraform-serial/package.patch": "3d40950a151b4c491061dc28f9801ec348191f4bdc2f62950787430ff58af9c8"
+  },
+  "scope": "terraform_state",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "release/win_x64/extlibs/_common/xl_value_read_wire.h": "00105239b9a8c1abc536c4d201a4e67413b825430c38160e5abcbbb375072b1c",
+    "release/win_x64/examples/extlibs/net/terraform_state.xl": "bb75ad385168c4bd04f38ae07da48031705510f498fcddf38d06449ca179e9aa",
+    "test/cases/extlib_terraform_state.xl": "7bb6b30fdb40680de48644ca7b3495c6def684d8c02f355eeaf921a882ea5e43",
+    "examples/learn/extlibs/terraform_state/01_read_state_header.xl": "5ba60ad46d065b38d0759e5edc0783f1165273d187bf5c9ff89f8d29007550e9",
+    "examples/learn/extlibs/terraform_state/02_list_resource_addresses.xl": "5e835e295a413309e0303c58328671b18f78203aec6593d1e9ec297e4e636b69",
+    "examples/learn/extlibs/terraform_state/03_select_instance_attributes.xl": "d28549cf52cac276740a4088d140ca538c030f9b1d1c3f866006e7ef02b09afb",
+    "examples/learn/extlibs/terraform_state/04_handle_missing_output.xl": "87c866612aa261c61b107b57ab665246d32c0ab11e04c1cdbf0548006c6ab958",
+    "examples/learn/extlibs/terraform_state/sample-state.json": "e51dfa29751b089d57898a2a94cc0de1569f21cc9acf2b19d320550e6f0231e0"
+  },
+  "windows": {
+    "candidate": {
+      "report": "39066be1f6bc2f8626a544708787c2e17092fd4266603969bc2813f2a92b527a",
+      "count": 28,
+      "log": {
+        "seconds": 172.047,
+        "exit": 0,
+        "log": "f053be6b440ef6d63d38e585189a35c03be731c8081fcf9a270534391e3b5670"
+      }
+    },
+    "rebuilt": {
+      "report": "858349ef76c3b4595a8326a6f13bf7110061f7518f28bc3ac051dec5eafcd9ea",
+      "count": 28,
+      "log": {
+        "seconds": 263.766,
+        "exit": 0,
+        "log": "f053be6b440ef6d63d38e585189a35c03be731c8081fcf9a270534391e3b5670"
+      }
+    },
+    "installed": {
+      "report": "846a4b8c75b67636c764580a6626dcf8aab255045fc9901e2c0a4347304f3afc",
+      "count": 28,
+      "checks": [
+        "strict GCC",
+        "XRT GCC compile",
+        "C GCC boundaries build",
+        "C GCC boundaries",
+        "C GCC example build",
+        "C GCC example",
+        "C resident boundaries",
+        "C direct example",
+        "C example AOT build",
+        "C example AOT",
+        "extlib_terraform_state JIT",
+        "extlib_terraform_state AOT build",
+        "extlib_terraform_state AOT",
+        "boundaries JIT",
+        "boundaries AOT build",
+        "boundaries AOT",
+        "literal_state JIT",
+        "literal_state AOT build",
+        "literal_state AOT",
+        "allocations JIT",
+        "allocations AOT build",
+        "allocations AOT",
+        "basic JIT",
+        "basic AOT build",
+        "basic AOT",
+        "terraform_state JIT",
+        "terraform_state AOT build",
+        "terraform_state AOT"
+      ],
+      "log": {
+        "seconds": 157.594,
+        "exit": 0,
+        "log": "f053be6b440ef6d63d38e585189a35c03be731c8081fcf9a270534391e3b5670"
+      }
+    }
+  },
+  "lessons": {
+    "examples/learn/extlibs/terraform_state/01_read_state_header.xl": {
+      "expected": "4\n17\nclassroom-state\n",
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "428ed462da642b9a44eb3e1b72f21d32794aadf83de164ec78019540563086c1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "428ed462da642b9a44eb3e1b72f21d32794aadf83de164ec78019540563086c1"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "428ed462da642b9a44eb3e1b72f21d32794aadf83de164ec78019540563086c1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "428ed462da642b9a44eb3e1b72f21d32794aadf83de164ec78019540563086c1"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "428ed462da642b9a44eb3e1b72f21d32794aadf83de164ec78019540563086c1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "428ed462da642b9a44eb3e1b72f21d32794aadf83de164ec78019540563086c1"
+      }
+    },
+    "examples/learn/extlibs/terraform_state/02_list_resource_addresses.xl": {
+      "expected": "terraform_data.inventory\nmodule.report.data.local_file.summary\n",
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "8ade7f2c4b2dff4f26425e979c3f83069592f685b3b7ff8652144f3ce6f891cc",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "8ade7f2c4b2dff4f26425e979c3f83069592f685b3b7ff8652144f3ce6f891cc"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "8ade7f2c4b2dff4f26425e979c3f83069592f685b3b7ff8652144f3ce6f891cc",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "8ade7f2c4b2dff4f26425e979c3f83069592f685b3b7ff8652144f3ce6f891cc"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "8ade7f2c4b2dff4f26425e979c3f83069592f685b3b7ff8652144f3ce6f891cc",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "8ade7f2c4b2dff4f26425e979c3f83069592f685b3b7ff8652144f3ce6f891cc"
+      }
+    },
+    "examples/learn/extlibs/terraform_state/03_select_instance_attributes.xl": {
+      "expected": "2\nsouth\ntrue\n",
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "38b14b260d78670934e6ea3e220ae9cc51c8cc95cc996ebf1e4f6cd6c180d0f3",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "38b14b260d78670934e6ea3e220ae9cc51c8cc95cc996ebf1e4f6cd6c180d0f3"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "38b14b260d78670934e6ea3e220ae9cc51c8cc95cc996ebf1e4f6cd6c180d0f3",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "38b14b260d78670934e6ea3e220ae9cc51c8cc95cc996ebf1e4f6cd6c180d0f3"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "38b14b260d78670934e6ea3e220ae9cc51c8cc95cc996ebf1e4f6cd6c180d0f3",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "38b14b260d78670934e6ea3e220ae9cc51c8cc95cc996ebf1e4f6cd6c180d0f3"
+      }
+    },
+    "examples/learn/extlibs/terraform_state/04_handle_missing_output.xl": {
+      "expected": "inventory\nmissing\n",
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "33759366111f851f0d7c60c3b28fd748ef40b607bf0870396e355fa86244da52",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "33759366111f851f0d7c60c3b28fd748ef40b607bf0870396e355fa86244da52"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "33759366111f851f0d7c60c3b28fd748ef40b607bf0870396e355fa86244da52",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "33759366111f851f0d7c60c3b28fd748ef40b607bf0870396e355fa86244da52"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "33759366111f851f0d7c60c3b28fd748ef40b607bf0870396e355fa86244da52",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "33759366111f851f0d7c60c3b28fd748ef40b607bf0870396e355fa86244da52"
+      }
+    }
+  },
+  "regression": {
+    "before-c": {
+      "stdout": "terraform_state C smoke failed: negative serial accepted",
+      "seconds": 1.312,
+      "exit": 1,
+      "log": "8f91e5101f1e6cd9b6b74e18b7bfd73d5db059cd4880b23929cb9a3d2509db64"
+    },
+    "before-xl": {
+      "stdout": "uncaught xlang error: AssertionError: negative serial accepted\n  at release\\win_x64\\extlibs\\terraform_state\\test\\literal_state.xl:27:5",
+      "seconds": 1.891,
+      "exit": 1,
+      "log": "049f8979a64a4a5fddea27a22db57a30445a2e3faa43394372dbc1ae57fd4a68"
+    },
+    "after-c": {
+      "stdout": "terraform_state addresses fault points: 5\nterraform_state find fault points: 0\nterraform_state C smoke: PASS",
+      "seconds": 1.093,
+      "exit": 0,
+      "log": "dc736da3797bd3072ec3d4ac0e7ef7dd48630a9b228cbcc5408b43cff61f56da"
+    },
+    "after-xl": {
+      "stdout": "terraform_state literal and typed inputs: PASS",
+      "seconds": 1.797,
+      "exit": 0,
+      "log": "939693130503f83b8d074e68d2c0e4a3df2fa28c8da591c5ad88381b0a79a91d"
+    },
+    "source-c": {
+      "stdout": "terraform_state addresses fault points: 5\nterraform_state find fault points: 0\nterraform_state C smoke: PASS",
+      "seconds": 1.109,
+      "exit": 0,
+      "log": "dc736da3797bd3072ec3d4ac0e7ef7dd48630a9b228cbcc5408b43cff61f56da"
+    },
+    "source-xl": {
+      "stdout": "terraform_state literal and typed inputs: PASS",
+      "seconds": 2.359,
+      "exit": 0,
+      "log": "939693130503f83b8d074e68d2c0e4a3df2fa28c8da591c5ad88381b0a79a91d"
+    }
+  },
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/tf",
+  "patchVerification": "git -c core.autocrlf=false apply --check and apply in an isolated platform tree, verified all package files against both tested copies and installed package.",
+  "treeDigest": "SHA256 of UTF-8 rows sorted by package-relative slash path. Each row is SHA256, two spaces, path, LF.",
+  "cleanup": {
+    "failedReportWrite": {
+      "seconds": 12.578,
+      "exit": 1,
+      "log": "fe54f1f129562803398324a01885eed3b34f2cd7e0d41bd73e47fb87b1d260ab"
+    },
+    "remainingGuardDirectories": 0
+  },
+  "limits": "Synthetic state only. Serial getter rejects negative integers on direct input. Top-level parsing remains lazy about resource details. No compiler or online service changes.",
+  "linux": {
+    "manifest": "610b9b3122971011840c56ee5bf7addb2353eff83041a9e5dabe36f802b70b27",
+    "verifier": "12e2d0a0f1ef5806b28b418926a40864d1e249d7b7fa43c53da6157d310ce4bd",
+    "inputs": 687,
+    "status": "Linux x64 prepared. No Linux pass claimed."
+  }
+}

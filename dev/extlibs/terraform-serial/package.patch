@@ -1,0 +1,117 @@
+diff --git a/extlibs/terraform_state/terraform_state_native.c b/extlibs/terraform_state/terraform_state_native.c
+--- a/extlibs/terraform_state/terraform_state_native.c
++++ b/extlibs/terraform_state/terraform_state_native.c
+@@ -264,7 +264,12 @@
+ 
+ int64_t xtf_serial(xvalue* pState)
+ {
+-    return xtf_integer(pState, XRT_STR_LITERAL("serial"), "Terraform state field 'serial' must be an integer");
++    int64_t Serial = xtf_integer(pState, XRT_STR_LITERAL("serial"), "Terraform state field 'serial' must be an integer");
++    if (Serial < 0 && xrtGetError() == NULL) {
++        xtf_error(XERR_VALUE, "Terraform state field 'serial' must be nonnegative");
++        return -1;
++    }
++    return Serial;
+ }
+ 
+ static bool xtf_check_lineage(xstrview Text)
+diff --git a/extlibs/terraform_state/test/check.ps1 b/extlibs/terraform_state/test/check.ps1
+--- a/extlibs/terraform_state/test/check.ps1
++++ b/extlibs/terraform_state/test/check.ps1
+@@ -6,16 +6,17 @@
+ $pkg = Join-Path $release 'extlibs/terraform_state'
+ $xl = Join-Path $release 'xl.exe'
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
++. (Join-Path $root 'tools/extlib_smoke_process.ps1')
+ if (!$WorkRoot) { $WorkRoot = [IO.Path]::GetTempPath() }
+ [void][IO.Directory]::CreateDirectory($WorkRoot)
+ $WorkRoot = (Resolve-Path -LiteralPath $WorkRoot).Path
+ $work = Join-Path $WorkRoot ('xlang-terraform-state-' + [guid]::NewGuid().ToString('N'))
+ [void][IO.Directory]::CreateDirectory($work)
+ $results = [System.Collections.Generic.List[object]]::new()
+-. (Join-Path $root 'tools/extlib_smoke_process.ps1')
+ 
+ function Run([string]$name, [string]$program, [string[]]$arguments) {
+-    $result = Invoke-ExtlibSmokeProcess $program $arguments $root 180 @{ TMP=$work; TEMP=$work }
++    $timeoutSeconds = if ($name -eq 'XRT GCC compile') { 600 } else { 180 }
++    $result = Invoke-ExtlibSmokeProcess $program $arguments $root $timeoutSeconds @{ TMP=$work; TEMP=$work }
+     $results.Add([pscustomobject]@{name=$name; result=$result})
+     if ($result.status -ne 'pass') { throw "$($name): $($result.status), exit $($result.exitCode) [stdout] $($result.stdout) [stderr] $($result.stderr)" }
+     Write-Host "[terraform_state] $($name): PASS"
+@@ -63,12 +64,15 @@
+     }
+     Write-Output 'terraform_state Windows C/XLang parity: PASS'
+ } finally {
+-    if ($Report) { [IO.File]::WriteAllText([IO.Path]::GetFullPath($Report), (ConvertTo-Json -Depth 8 -InputObject @($results.ToArray()))) }
+-    $target = (Resolve-Path -LiteralPath $work).Path
+-    if (!$target.StartsWith($WorkRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or
+-        ![IO.Path]::GetFileName($target).StartsWith('xlang-terraform-state-') -or
+-        ((Get-Item -LiteralPath $target).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+-        throw "Invalid Terraform test work directory: $target"
++    try {
++        if ($Report) { [IO.File]::WriteAllText([IO.Path]::GetFullPath($Report), (ConvertTo-Json -Depth 8 -InputObject @($results.ToArray()))) }
++    } finally {
++        $target = (Resolve-Path -LiteralPath $work).Path
++        if (!$target.StartsWith($WorkRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or
++            ![IO.Path]::GetFileName($target).StartsWith('xlang-terraform-state-') -or
++            ((Get-Item -LiteralPath $target).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
++            throw "Invalid Terraform test work directory: $target"
++        }
++        Remove-Item -LiteralPath $target -Recurse -Force
+     }
+-    Remove-Item -LiteralPath $target -Recurse -Force
+ }
+diff --git a/extlibs/terraform_state/test/literal_state.xl b/extlibs/terraform_state/test/literal_state.xl
+--- a/extlibs/terraform_state/test/literal_state.xl
++++ b/extlibs/terraform_state/test/literal_state.xl
+@@ -16,6 +16,17 @@
+     string source = """{"version":4,"serial":0,"lineage":"probe","resources":[],"outputs":{}}"""
+     var parsed = terraform_state.parse(source)
+     assert terraform_state.version(parsed) == 4, "parsed XRT object works"
++
++    dict<int> negative = {"serial": -1}
++    bool badSerial = false
++    try
++        terraform_state.serial(negative)
++    catch ValueError
++        badSerial = true
++    end
++    assert badSerial, "negative serial accepted"
++    assert terraform_state.serial({"serial": 0}) == 0, "zero serial after failure"
++    assert terraform_state.serial({"serial": 9223372036854775807}) == 9223372036854775807, "int64 serial"
+ 
+     dict<int> numbers = {"version": 4, "serial": 11}
+     assert terraform_state.version(numbers) == 4 and terraform_state.serial(numbers) == 11
+diff --git a/extlibs/terraform_state/test/test_terraform_state.c b/extlibs/terraform_state/test/test_terraform_state.c
+--- a/extlibs/terraform_state/test/test_terraform_state.c
++++ b/extlibs/terraform_state/test/test_terraform_state.c
+@@ -192,6 +192,21 @@
+     return 0;
+ }
+ 
++/* 直接传入的原始对象与通过 parse 得到的状态遵守相同的序列号约束。 */
++static int check_serial(void)
++{
++    xvalue* pInvalid = xrtJsonParse(XRT_STR_LITERAL("{\"serial\":-2}"));
++    xvalue* pValid = xrtJsonParse(XRT_STR_LITERAL("{\"serial\":0}"));
++    bool rejected = pInvalid != NULL && xtf_serial(pInvalid) == -1 &&
++        xrtGetError() != NULL && xrtErrorKind(xrtGetError()) == XERR_VALUE;
++    bool recovered = pValid != NULL && xtf_serial(pValid) == 0 && xrtGetError() == NULL;
++    xrtValueRelease(pInvalid);
++    xrtValueRelease(pValid);
++    if (!rejected) return fail("negative serial accepted");
++    if (!recovered) return fail("serial recovery");
++    return 0;
++}
++
+ int main(void)
+ {
+     cstr sState = "{\"version\":4,\"serial\":9,\"lineage\":\"c-smoke\","
+@@ -205,6 +220,7 @@
+     char* sLineage = NULL;
+     int64 iAnswer;
+ 
++    if (check_serial() != 0) return 1;
+     if (check_validation_memory(sState) != 0) return 1;
+     if (check_query_ownership(sState) != 0) return 1;
+     if (check_query_memory(sState) != 0) return 1;

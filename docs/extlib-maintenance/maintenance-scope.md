@@ -506,6 +506,12 @@ Windows 严格 C、JIT、独立程序、跨进程编辑和截图像素检查通�
 
 [Windows 复验](../../dev/release-materials/provenance/extlib-maintenance-fix-frame-20261229.json)核对 16 MiB 上下各一字节和恰好达到上限的三种情况，覆盖长度进位、输入释放、独立校验和及内存不足恢复。已安装和重建工具链各通过 80 项、17 份独立程序和 12 个教程。范围限于报文编解码。
 
+### Terraform 状态序列号
+
+原来直接读取负序列号会得到负整数。现在 C 接口返回 -1 并设置 XERR_VALUE，xlang 抛出 ValueError。回归用例检查异常后重新读取零和 64 位正整数上限，使用仓库里的合成数据。
+
+[补丁](../../dev/extlibs/terraform-serial/package.patch)在原包重放后与本机安装副本一致。重建工具和本机安装工具各通过 28 项 Windows 检查，4 个教程按示例参数运行。额外模拟写报告失败，确认临时目录仍会删除。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-terraform-serial-20261229.json)
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -636,7 +642,7 @@ Windows 严格 C、JIT、独立程序、跨进程编辑和截图像素检查通�
 | `statistics` | 统计计算 | 按公开范围有包级通过记录，升级后需复验。 | 修复直方图错分，补测分配故障与恢复。Windows 96 项、18 个教程与 24,709 组精确对照通过。Linux 分段通过 96 步，含 20 份独立程序。 |
 | `stb_image_write` | 图像编码与写入 | 按公开范围有包级通过记录，升级后需复验。 | Windows 59 项、Linux 双语写图与 108 个 BMP 文件头通过，Linux 完整检测待验 |
 | `sysinfo` | 系统信息查询 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
-| `terraform_state` | Terraform 状态读取 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `terraform_state` | Terraform 状态读取 | 按公开范围有包级通过记录，升级后需复验。 | 字典和原生对象读取负序列号时，与解析文本一致地报错。Windows 28 项、7 个独立程序和 4 个教程通过，Linux 待核。 |
 | `totp` | 动态口令 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `ui.auto` | Windows UI 自动化 | 受控桌面窗口验证，第三方应用兼容性另验。 | 修复跨进程查找与范例路径。受控窗口 C、JIT、独立程序、5 次截图检查和 3 个教程通过。第三方应用另验。 |
 | `uia` | Windows UI Automation | Windows 受控窗口验证，长时间压力另验。 | 修复事件退订后关闭、限时只读查找与定位器重查。严格 C、8 份 XLang 独立程序及 3 个教程通过。长时压力另验。 |

@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localTerraformSerial": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-terraform-serial-20261229.json",
+    "provenanceSha256": "7522effd205727ded1c8e27994d398a221bf14deeb6045a34ed6cc2687e319c0",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localFixFrame": {
     "date": "2026-12-29",
     "platform": "win_x64",
