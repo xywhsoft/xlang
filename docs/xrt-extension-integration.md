@@ -10542,3 +10542,9 @@ Windows 验证包括 7 个程序、17 次已安装包 JIT、7 个静态独立程
 | dynamic-reader_at | 0.2133 | 21.9617 |
 
 `reader_flags` 统计缺少等号的字段，`reader_at` 把名称和值读入缓冲区并逐项检查。xlang 耗时仍明显高于 C，不能据此认定零桥接开销。Linux 验证另计。见 [Windows 对照记录](../dev/release-materials/provenance/xrt-query-indexed-snapshot-20261230.json)。
+
+## 2026-12-30 Linux 复验 XLLM 流式错误分类
+
+Linux x64 在隔离虚拟机中按 XRT `ca51cb40` 重新编译 XLLM。78 个原生函数的语言映射检查无缺项。[区分流中断和服务商拒绝](../lib/bindings/xllm/examples/classify_stream_failure.xl)、10 种流结束情形、取消、交换、异步等待和重试回调共 6 个程序，自动、静态和动态三种模式合计 18 次 JIT 和 18 次独立运行均通过，逐程序输出与 Windows 对应模式一致。只有动态模式的独立程序导入 `libxllm_native.so`。
+
+本次只验证离线和本机回环行为。上游 C 套件、外部服务、三包组合与完整试用包另验。见 [Linux 对照记录](../dev/release-materials/provenance/xrt-llm-stream-linux-20261230.json)。

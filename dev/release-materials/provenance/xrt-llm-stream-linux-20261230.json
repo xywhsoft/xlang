@@ -1,0 +1,52 @@
+{
+  "platform": "linux_x64",
+  "execution": "QEMU TCG, local loopback",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "sdkHeaderSha256": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+  "providerHeaderSha256": "5b4619c4061be462090673b370af6598652a70fb78c6d8ad22a388c0dd3a9404",
+  "imageSha256": "e447321301ad74e8472a4fe9b6e83592ea184429154d193d329b44b0d9658c45",
+  "archiveSha256": "e4d761ba407f6223d5d9d35affb1442b41f5f73a369aa0a26902b71d6a41eae9",
+  "counts": {
+    "aliases": 10,
+    "callbackFields": 6,
+    "callbacks": 2,
+    "enumerators": 98,
+    "functions": 78,
+    "macros": 25,
+    "records": 38
+  },
+  "outputs": {
+    "classify_stream_failure": "interrupted server_error\nrefused insufficient_quota",
+    "stream_failure_contract": "xllm interrupted drafts and refusals classified without replay",
+    "stream_cancel": "xllm callback cancellation at parse and completion passed",
+    "exchange_contract": "xllm exchange, response ownership and expired views passed",
+    "call_future": "xllm future timeout, cancellation, independent references and shutdown passed",
+    "hook_retry": "xllm local retry, suppression and post-receive body hooks passed"
+  },
+  "jit": 18,
+  "standalone": 18,
+  "matchingWindowsPrograms": 6,
+  "dynamicDependencyChecks": 18,
+  "scope": "Standalone XLLM build and test harness, independent of the portable archive and upstream C model tests. No external service contacted.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-543/native.json": "9073694023cec433e634e7a1faaef420e87293ac50a532892b19f325b5f3fae5",
+    "pass25e-543/audit.json": "10b0320187acfe5cb8d4d20469c89d2f2c229ab53c8818a54bd17e769231798e",
+    "pass25e-543/vm.log": "2e0ba092216889e274e4a510416dccf21865a8f56a3435c640be539dac7562ab",
+    "pass25e-543/inputs.json": "5af4b06c677523847e746ff959f90eb161ea036a0a3809b66335401212b1b5c9",
+    "pass25e-543/sealed.json": "106f06332e388208b589cfa027ca3094e98053c4a5752e736af25188d2e04bbd",
+    "pass25e-543/check1.log": "e3f16a3db212db4fc35ff40aa45c359361511917718e1642497fd87d634cb86e",
+    "pass25e-543/classify_stream_failure.json": "3a8fb9039ce052a48638c226d047e9c4954690da0927213259409bd489ba6385",
+    "llm1195/native3/classify_stream_failure.json": "43ddf8f43c48cab142a945de94b6a5ce2f87a0643a9e6e6344b851862b80eec1",
+    "pass25e-543/stream_failure_contract.json": "b9a4496fc645852e4e2a2210958bbe345342ae7daed49bb0eb75bc945b75340e",
+    "llm1195/native3/stream_failure_contract.json": "ef3161ae026d034dd0f5f343d10d1d4655b163307d140f14f271327c11b57ba5",
+    "pass25e-543/stream_cancel.json": "8c65606675a9a0e9b101bf7f0dc0f7c6e8e843fe14d624455ae77ffdd702638f",
+    "llm1195/native3/stream_cancel.json": "a3efae2c522fa6524dc33d9e23c75c5df16612254a1fdd33b84f3ef48c3393a2",
+    "pass25e-543/exchange_contract.json": "ab48a35352ce05ca4dd99a24e545fbc70e7b81a2cb5b7d7ce44344c624011e50",
+    "llm1195/native3/exchange_contract.json": "5fb2060d908b15dde56ec75483a6f9a686ce668d89b6f56fa77c94f3ae02e752",
+    "pass25e-543/call_future.json": "69a8435c93bbf26812709a3af790fe9d169f5611893103e8df7ac917ea151d13",
+    "llm1195/native3/call_future.json": "8643b7384de58f52d19e9d8a6392d2c52fed8fbb11e6f124143d6417c791dc84",
+    "pass25e-543/hook_retry.json": "c96460174a6c41cb72f2b3dd8dec751277efedde3e75c964e2b0e1cc7dc8ab0e",
+    "llm1195/native3/hook_retry.json": "662a125ae9c38902a581dd98e8d1f7c23355778cd739516b3780a60e997e9ef1"
+  }
+}
