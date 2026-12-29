@@ -16,7 +16,7 @@ import threading
 import time
 import urllib.request
 
-from check_ml_extlibs import PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity, sha, tree, verify
+from check_ml_extlibs import EXPECTED, PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity, sha, tree, verify
 from core_linux_guest import SETUP, initrd, prepare_guest, start
 
 
@@ -160,7 +160,11 @@ def server(folder, qemu, boot, binaries):
         image.unlink(missing_ok=True)
 
 
-FAULTS = ["badjson", "truncated", "denied", "redirect", "meta", "rows", "width", "sqlerror", "code",
+WEST = "`west` VALUES (11, 2) (12, 3)"
+EAST = "`east` (`ts`, `memo`) VALUES (13, '东')"
+MULTI = f"INSERT INTO {WEST} {EAST}"
+LOST = f"INSERT INTO {EAST} {WEST}"
+FAULTS = [MULTI, LOST, "badjson", "truncated", "denied", "redirect", "meta", "rows", "width", "sqlerror", "code",
           "mime", "noack", "negative", "lost", "recovered"]
 
 
@@ -174,10 +178,13 @@ class BadResponse(BaseHTTPRequestHandler):
             self.send_error(400)
             return
         self.server.seen.append(name)
-        if name == "lost":
+        if name in ("lost", LOST):
             self.close_connection = True
             return
         data = {"code": 0, "column_meta": [["n", "INT", 4]], "data": [[42]], "rows": 1}
+        if name == MULTI:
+            data["column_meta"][0][0] = "affected_rows"
+            data["data"] = [[3]]
         if name == "meta":
             data["column_meta"][0].pop()
         if name == "width":
@@ -219,12 +226,20 @@ def exercise(work, package, args):
     services = binaries(work.parent / "downloads", args.fetch)
     modes = []
     timestamp = int(time.time() // 3600) * 3600000
+    EXPECTED["tdengine"]["examples/meters.xl"] = "4\n"
 
     def prepare(case, source):
         if source.name == "responses.xl":
             return [str(peer.server_address[1])]
         if source.name == "count.xl":
             return [str(port), "root", str(key), "xl_test", "seed"]
+        if source.name == "meters.xl":
+            def meters(mode):
+                tables = [f"sample_{mode}_{place}" for place in ("west", "east")]
+                for table in tables:
+                    sql(f"CREATE TABLE xl_test.{table} (ts TIMESTAMP, watts INT, memo NCHAR(32))")
+                return [str(port), "root", str(key), "xl_test", *tables, str(timestamp)]
+            return meters
         if source.name == "service.xl":
             def arguments(mode):
                 modes.append(mode)
@@ -254,7 +269,13 @@ def exercise(work, package, args):
             tests = verify(package, None, work, prepare=prepare)
         finally:
             key.unlink(missing_ok=True)
+        samples = {"west": [[timestamp, 21, "西'站"], [timestamp + 100, 27, None]],
+                   "east": [[timestamp + 50, 31, None], [timestamp + 150, 42, "东站"]]}
         for mode in modes:
+            for place, points in samples.items():
+                actual = sql(f"SELECT CAST(ts AS BIGINT), watts, memo FROM xl_test.sample_{mode}_{place} ORDER BY ts")
+                if actual != points:
+                    raise ValueError("Multi-table or named-column insert differs from reference")
             rows = sql(f"SELECT CAST(ts AS BIGINT), watts, voltage, ok, memo, total, room, zone "
                        f"FROM xl_test.meters_{mode} ORDER BY ts")
             if rows != expected:
@@ -263,6 +284,7 @@ def exercise(work, package, args):
         raise RuntimeError("Missing operations or automatic retry")
     return tests, {"version": VERSION, "url": URL, "sha256": DIGEST, "guest": guest,
                    "ubuntu": BASE_URL + BASE_FILE,
+                   "checkedSampleRows": sum(map(len, samples.values())) * len(modes),
                    "binaries": {name: hashlib.sha256(data).hexdigest() for name, data in services.items()},
                    "checkedRows": len(expected) * len(modes), "scriptedRequestsPerMode": FAULTS}
 

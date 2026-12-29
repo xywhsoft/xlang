@@ -278,6 +278,8 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 [lmdb 2.1.0](../lib/bindings/lmdb/README.md) 支持命名子库、跨库提交和回滚。Windows x64 的[11 个入口](../dev/release-materials/provenance/core-storage-lmdb-named-win-x64-20261228.json)通过检查、JIT、AOT 和重复归档比对。持有读快照时由独立的 mdb_load 进程提交变更，核对新旧视图。跨库写入后通过 mdb_dump 分别核对库存 259 条、销售 2 条，另覆盖中文库名、创建失败回滚、游标切换和默认库兼容。尚未验证 Linux、在线扩容与多值排序。
 
+[tdengine 2.1.0](../lib/bindings/tdengine/examples/meters.xl) 新增 `TableRows` 和 `Client.insertMany`，可对各表分别选列，在一个请求中写入多张表。`insert` 也支持指定列顺序。[Windows x64 验证](../dev/release-materials/provenance/core-storage-tdengine-multi-win-x64-20261230.json)使用隔离的 Linux TDengine 3.3.6.13，8 个入口通过检查、JIT 和独立程序测试。Python 独立读回 8 条双表采样和原有的 8 条时序记录，核对毫秒时间戳、缺省列、中文和空值。另核对完整请求，确认第二张表含错误时不发送、丢失回执时不重试。未验证多节点故障下的部分写入。
+
 [tdengine 2.0.0](../lib/bindings/tdengine/README.md) 通过 taosAdapter REST 接口提供超级表与子表、批量写入、半开区间查询和时间窗口聚合。运行 `python -B tools/check_tdengine_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。QEMU 在内存中运行 Ubuntu 22.04.5 用户空间、taosd 与 taosAdapter。
 
 [7 个入口](../dev/release-materials/provenance/core-storage-tdengine-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。真实 TDengine 3.3.6.13 验证两组时序数据、标签分组和跨子表窗口求和，Python 独立检查 8 行的时间戳、数值、大整数、布尔、中文及空值。另测 HTTP 成功状态中的 SQL 错误、无效回执及丢失应答后不重发。两次归档一致。其他客户端平台、远程 TLS、WebSocket 预处理和订阅待验证或开发。

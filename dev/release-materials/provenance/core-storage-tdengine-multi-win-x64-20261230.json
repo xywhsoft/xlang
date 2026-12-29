@@ -1,0 +1,121 @@
+{
+  "name": "tdengine",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/count.xl": "b88bdefcf0c5d901c8ba9c3fc5408898e2ccab0c8fea0c8679be381b9f19a8d9",
+    "examples/meters.xl": "e9ef3b2236dfb2d4655fc2be6f5ebd0a0f23c7f6cbce9cb0b18d8957b4a78b32",
+    "README.md": "ca94737a8221bddc35807ccc9cb6cf0efc1552c705d4e62972da006f8a17458a",
+    "src/client.xl": "e62a235838e2e2cbc905adc2dc9ba5a07f66cdd304f0445c28daf56c07aa673f",
+    "src/legacy.xl": "c232c2767bbce5c3bd5ddd46ac1e622a247aa11e657c8346998359337d655e61",
+    "src/protocol.xl": "f3620c188d720f8bffe1750488e69e8b4169214b06f7b97db9fd8954ab47fa07",
+    "test/errors.xl": "7422975396911a49deaa5bea5cf9d143e52000e9c71da0e0e120cc7c7dcf18e7",
+    "test/responses.xl": "c9d3079b0dff2e6ecd1670d3349041ce17298b1d7b1255a52efbcdbdb8b130d7",
+    "test/service.xl": "5b1e5281a0d54557c9d122a9dee691e56dd4ae94205f40716f8a61aa9ab75396",
+    "xlang.package.json": "4a348b54c1b97b7b9b1b5f5a407eec7c0058d1a48803dc2811c5d943bdd498a9"
+  },
+  "tests": [
+    {
+      "source": "extlib_tdengine.xl",
+      "sha256": "f183a9041c17da6b4e79ea58b4c2e9c726eb0fcce68dda4faad7a6f505f38995"
+    },
+    {
+      "source": "count.xl",
+      "sha256": "b88bdefcf0c5d901c8ba9c3fc5408898e2ccab0c8fea0c8679be381b9f19a8d9"
+    },
+    {
+      "source": "meters.xl",
+      "sha256": "e9ef3b2236dfb2d4655fc2be6f5ebd0a0f23c7f6cbce9cb0b18d8957b4a78b32"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "7422975396911a49deaa5bea5cf9d143e52000e9c71da0e0e120cc7c7dcf18e7"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "c9d3079b0dff2e6ecd1670d3349041ce17298b1d7b1255a52efbcdbdb8b130d7"
+    },
+    {
+      "source": "service.xl",
+      "sha256": "5b1e5281a0d54557c9d122a9dee691e56dd4ae94205f40716f8a61aa9ab75396"
+    },
+    {
+      "source": "01_build_a_tagged_table.xl",
+      "sha256": "e3e9638c246a61e446e29c5a349ec7112f75f0a082bd3f06842cd93117535dc3"
+    },
+    {
+      "source": "02_build_half_open_time_range.xl",
+      "sha256": "c5f6cf4f6920c19b04dccef377e3592d3f3e0b65ee8781448bf592fb8b2062d2"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-tdengine-grii5o2y/tdengine-win_x64-8trdziks/tdengine-win_x64.zip",
+  "archiveSha256": "8670ed4cb8ed67de4995ba9d4a379dc9a2eb06f0c026c7ae9479133a1689d411",
+  "reference": {
+    "version": "3.3.6.13",
+    "url": "https://www.tdengine.com/assets-download/3.0/TDengine-server-3.3.6.13-Linux-x64.tar.gz",
+    "sha256": "3fa7cecb23349af4e1fb18656012d70dd11728a5619b96d9e4ea2508c61fb5c3",
+    "guest": {
+      "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+      "iso": "CorePure64-16.2.iso",
+      "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+      "bootSha256": {
+        "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+        "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+      }
+    },
+    "ubuntu": "https://cdimage.ubuntu.com/ubuntu-base/releases/22.04/release/ubuntu-base-22.04.5-base-amd64.tar.gz",
+    "checkedSampleRows": 8,
+    "binaries": {
+      "base.tar.gz": "242cd8898b33ea806ef5f13b1076ed7c76f9f989d18384452f7166692438ff1a",
+      "taosd": "a6a61aa102b239ad1f06a48bcba269b640c497099b104ec7d5d67076498ce4e3",
+      "taosadapter": "b0b2d257de4fe57bb645fdc7cfd05501b247eac266e4068fcbee5e568680e215",
+      "libtaosnative.so": "8edc4cc3272d95ee1248410e36d2c98553456466c756211b5b459d925d879fdc"
+    },
+    "checkedRows": 8,
+    "scriptedRequestsPerMode": [
+      "INSERT INTO `west` VALUES (11, 2) (12, 3) `east` (`ts`, `memo`) VALUES (13, '东')",
+      "INSERT INTO `east` (`ts`, `memo`) VALUES (13, '东') `west` VALUES (11, 2) (12, 3)",
+      "badjson",
+      "truncated",
+      "denied",
+      "redirect",
+      "meta",
+      "rows",
+      "width",
+      "sqlerror",
+      "code",
+      "mime",
+      "noack",
+      "negative",
+      "lost",
+      "recovered"
+    ]
+  },
+  "builders": {
+    "check_tdengine_extlib.py": "87195cff16a5ebd8b4af6d49b878aca68af710adb5ecb4bd6f8163eae0f218b6",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "Linux TDengine in RAM with local port forwarding and no host disks",
+    "supertables, tagged subtables, multi-row insert and independent Python time series readback",
+    "half-open ranges, per-window sums, tag grouping, nulls, BIGINT and invalid SQL",
+    "malformed and partial results, redirects, dropped acknowledgement without automatic retry",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-tdengine-grii5o2y/tdengine-win_x64-repeat-t_6uhth2/tdengine-win_x64.zip",
+    "archiveSha256": "8670ed4cb8ed67de4995ba9d4a379dc9a2eb06f0c026c7ae9479133a1689d411"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/8670ed4cb8ed67de4995ba9d4a379dc9a2eb06f0c026c7ae9479133a1689d411.zip"
+}

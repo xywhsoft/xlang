@@ -143,17 +143,18 @@ export class Client
     end
 
     // 一次写入同一张表，首列是与库精度一致的时间戳，其他列按表定义顺序提供。
-    func insert(string table, array<var> rows) as int
-        if rows.length == 0 then throw ValueError "Expected TDengine rows" end
-        auto sql = Buffer("INSERT INTO " + quoteName(table) + " VALUES")
-        int width = 0
-        for row in rows
-            if not (row is array) or row.length < 2 or not (row[0] is int)
-                throw ValueError "Expected integer timestamp and fields"
-            end
-            if width == 0 then width = int(row.length) end
-            if row.length != width then throw ValueError "Inconsistent TDengine row width" end
-            writeValues(sql, row)
+    func insert(string table, array<var> rows, array<string> columns=[]) as int
+        auto sql = Buffer("INSERT INTO")
+        writeTable(sql, table, rows, columns)
+        return self.request(sql).affectedRows()
+    end
+
+    // 校验和编码全部完成后只发一个请求，跨表写入不保证原子性。
+    func insertMany(array<TableRows> tables) as int
+        if tables.length == 0 then throw ValueError "Expected TDengine tables" end
+        auto sql = Buffer("INSERT INTO")
+        for item in tables
+            writeTable(sql, item.table, item.rows, item.columns)
         end
         return self.request(sql).affectedRows()
     end

@@ -1,0 +1,20 @@
+import tdengine
+
+// 参数为本机端口、用户、密码文件、库名、两张设备表名及起始毫秒时间戳。
+func main(...) as int
+    auto db = tdengine.Client(string(arg[2]), file.readText(string(arg[3])), port=int(arg[1]), database=string(arg[4]), timeoutMs=60000)
+    try
+        int start = int(arg[7])
+        auto west = tdengine.TableRows(string(arg[5]), [[start, 21, "西'站"], [start+100, 27, null]])
+        array<int> sample = [start+50, 31]
+        auto east = tdengine.TableRows(string(arg[6]), [sample], ["ts", "watts"])
+        int changed = db.insertMany([west, east])
+        assert changed == 3
+        int extra = db.insert(string(arg[6]), [[start+150, "东站", 42]], columns=["ts", "memo", "watts"])
+        assert extra == 1
+        println(changed + extra)
+    finally
+        db.close()
+    end
+    return 0
+end

@@ -3,6 +3,37 @@ import tdengine
 func main(...) as int
     auto db = tdengine.Client("fixture","fixture",port=int(arg[1]),database="meters")
     try
+        try
+            db.insertMany([])
+            assert false, "empty multi-table insert"
+        catch ValueError problem
+        end
+        auto first = tdengine.TableRows("west", [[11, 2], [12, 3]])
+        array<var> point = [13, "东"]
+        auto second = tdengine.TableRows("east", [point], ["ts", "memo"])
+        array<tdengine.TableRows> invalid = [
+            tdengine.TableRows("east", []),
+            tdengine.TableRows("bad`name", [[1, 2]]),
+            tdengine.TableRows("east", [[1, 2]], ["ts", "bad`name"]),
+            tdengine.TableRows("east", [[1, 2]], ["ts", "TS"]),
+            tdengine.TableRows("east", [[1, 2]], ["ts", "watts", "memo"]),
+            tdengine.TableRows("east", [["not a timestamp", 2]]),
+            tdengine.TableRows("east", [[1, 2], [2, 3, 4]]),
+            tdengine.TableRows("east", [[1, string.repeat("长", 349520)]])
+        ]
+        for bad in invalid
+            try
+                db.insertMany([first, bad])
+                assert false, "invalid second table"
+            catch ValueError problem
+            end
+        end
+        assert db.insertMany([first, second]) == 3
+        try
+            db.insertMany([second, first])
+            assert false, "lost multi-table response"
+        catch IOError problem
+        end
         for sql in ["badjson", "truncated", "denied", "redirect", "meta", "rows", "width", "sqlerror", "code", "mime"]
             try
                 db.query(sql)

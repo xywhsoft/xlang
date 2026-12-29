@@ -38,8 +38,20 @@ func appendSql(Buffer sink, string part)
     if not sink.append(part) then throw IOError "Cannot build TDengine query" end
 end
 
+// 每张表独立指定列名与行宽。未指定列名时按表定义顺序写入。
+export class TableRows
+    string table
+    array<var> rows
+    array<string> columns
+
+    create(string table, array<var> rows, array<string> columns=[])
+        self.table = table
+        self.rows = rows
+        self.columns = columns
+    end
+end
+
 func writeValues(Buffer sink, var values)
-    if not (values is array) or values.length == 0 then throw ValueError "Expected TDengine values" end
     appendSql(sink, " (")
     bool first = true
     for value in values
@@ -48,6 +60,34 @@ func writeValues(Buffer sink, var values)
         first = false
     end
     appendSql(sink, ")")
+end
+
+func writeTable(Buffer sql, string table, array<var> rows, array<string> columns)
+    if rows.length == 0 then throw ValueError "Expected TDengine rows" end
+    appendSql(sql, " " + quoteName(table))
+    int width = columns.length
+    if width > 0
+        dict<bool> used = {}
+        appendSql(sql, " (")
+        for i in range(width)
+            string name = quoteName(columns[i])
+            string key = string.lower(name)
+            if used.contains(key) then throw ValueError "Repeated TDengine column" end
+            used[key] = true
+            if i > 0 then appendSql(sql, ", ") end
+            appendSql(sql, name)
+        end
+        appendSql(sql, ")")
+    end
+    appendSql(sql, " VALUES")
+    for row in rows
+        if not (row is array or row is array<var> or row is array<int>) or row.length < 2 or not (row[0] is int)
+            throw ValueError "Expected integer timestamp and fields"
+        end
+        if width == 0 then width = int(row.length) end
+        if row.length != width then throw ValueError "Inconsistent TDengine row width" end
+        writeValues(sql, row)
+    end
 end
 
 func parseResponse(Http1Head head, Buffer body) as Result
