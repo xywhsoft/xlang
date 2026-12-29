@@ -12,6 +12,29 @@ Both examples work without a display. Widgets return the new value. Save it
 for the next frame. Use `imgui.ImGui_IsItemEdited()` immediately after the
 widget to query edits.
 
+## Highlight a short delivery
+
+Run [receiving_grid.xl](examples/receiving_grid.xl) with `xl run examples/receiving_grid.xl`.
+The receiving clerk ordered 30 units of K-08 and counted 26. The table
+marks the whole row in amber and the received quantity in red. The example
+computes the shortage before drawing because ImGui can skip offscreen rows.
+
+Inside the cell callback passed to `ui.table` you can use these methods.
+
+- `cellInfo()` copies the zero-based data row, column, column count, label
+  and native column flags into a `TableCellInfo`. The copy survives closing
+  the context. The `enabled`, `visible`, `sorted` and `hovered` properties
+  describe the column. To check hover over an individual item, use
+  `lastItem()` after drawing it.
+- `rowBackground(color)` replaces the alternating row fill. Pass `true`
+  as the second argument to draw over that fill. `cellBackground(color)`
+  draws above both row layers in the current column. The last color set on
+  a given layer wins. Colors are RGBA vectors with values from zero to one.
+  ImGui applies the current style alpha when packing the color.
+- All three methods require a data cell. Calls from the sorting callback or
+  after the table has closed raise `RuntimeError`. A failed callback releases
+  the current cell and restores the original context.
+
 ## Choose a card width for a handling note
 
 Run [handling_note.xl](examples/handling_note.xl) with `xl run examples/handling_note.xl`.

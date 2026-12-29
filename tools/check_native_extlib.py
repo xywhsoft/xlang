@@ -657,6 +657,14 @@ def main():
                           'examples/station_colors.xl': 'Station B03 ready RGB 0 255 0 opacity 75%'})
         if 'test/desktop_colors.xl' in metadata['coverage']['tests']:
             cases['test/desktop_colors.xl'] = 'ImGui desktop color swatches ok'
+        if 'test/table_cells.xl' in metadata['coverage']['tests']:
+            cases.update({'test/table_cells.xl': 'ImGui clipped cell labels and sort flags retained ok',
+                          'test/table_cell_input.xl': 'ImGui hovered and sorted column input ok',
+                          'test/table_cell_restore.xl': 'ImGui table cell context and exception recovery ok',
+                          'test/table_cell_errors.xl': 'ImGui table cell scope and color errors ok',
+                          'examples/receiving_grid.xl': 'Request 4 missing units'})
+        if 'test/desktop_table_colors.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_table_colors.xl'] = 'ImGui desktop row overlay and cell pixels ok'
         if 'test/text_wrap.xl' in metadata['coverage']['tests']:
             cases.update({'test/text_wrap.xl': 'ImGui text wrap width and nested override ok',
                           'test/text_wrap_measure.xl': 'ImGui wrap uses remaining column and visible label ok',

@@ -1,0 +1,52 @@
+import imgui
+
+func main(...)
+    auto a = imgui.Context()
+    auto b = imgui.Context()
+    auto columns = [imgui.TableColumn("Bay"), imgui.TableColumn("Cases")]
+    int failed = 0
+    int recovered = 0
+    for frame in range(3)
+        a.newFrame(620, 480)
+        a.beginWindow("Receipt", 480, 350)
+        auto owner = a.itemId("Receipt")
+        b.newFrame(640, 400)
+        b.beginWindow("Return", 400, 260)
+        try
+            a.table("loads", columns, 3, func(int row, int col)
+                b.text("Other")
+                auto current = a.cellInfo()
+                assert current.row == row and current.column == col
+                if col == 0 then
+                    b.makeCurrent()
+                    a.rowBackground(imgui.vec4(0.1, 0.2, 0.3, 1))
+                else
+                    b.makeCurrent()
+                    a.cellBackground(imgui.vec4(0, 1, 0, 1))
+                end
+                assert imgui.ImGui_TableGetColumnIndex() == c_int(col)
+                a.text(current.label)
+                b.makeCurrent()
+                if frame == 0 and col == 1 then throw ValueError "Stop" end
+                recovered += 1
+            end)
+        catch ValueError
+            failed += 1
+        end
+        assert imgui.ImGui_GetID("Receipt") == owner
+        try
+            a.cellInfo()
+            assert false
+        catch RuntimeError
+            a.text("Complete")
+        end
+        a.endWindow()
+        b.endWindow()
+        a.render()
+        b.render()
+    end
+    assert failed == 1 and recovered == 13
+    b.close()
+    a.close()
+    println("ImGui table cell context and exception recovery ok")
+end

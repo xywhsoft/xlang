@@ -1,0 +1,43 @@
+import imgui
+
+class Probe
+    imgui.TableCellInfo saved = imgui.TableCellInfo()
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    auto columns = [imgui.TableColumn("Part", 7, true), imgui.TableColumn("仓位", 11)]
+    auto probe = Probe()
+    int visits = 0
+    int forced = 0
+    ui.newFrame(640, 480)
+    ui.beginWindow("Assignments", 480, 350)
+    bool rendered = ui.table("positions", columns, 100000, func(int row, int col)
+        auto cell = ui.cellInfo()
+        assert cell.row == row and cell.column == col and cell.columnCount == 2
+        assert cell.enabled and cell.visible
+        assert cell.flags == imgui.ImGui_TableGetColumnFlags(c_int(col))
+        if col == 0 then
+            assert cell.label == "Part" and cell.sorted
+            ui.rowBackground(imgui.vec4(0, 0, 1, 1))
+        else
+            assert cell.label == "仓位" and not cell.sorted
+            ui.cellBackground(imgui.vec4(0, 1, 0, 1))
+            if row == 77777 then
+                probe.saved = cell
+                forced += 1
+            end
+        end
+        visits += 1
+        ui.text(string(row))
+    end, func(array<imgui.SortKey> keys)
+        assert keys.length == 1 and keys[0].id == 7
+    end, 160, 77777)
+    assert rendered and visits > 2 and visits < 100 and forced == 1
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    auto saved = probe.saved
+    assert saved.label == "仓位" and saved.row == 77777 and saved.column == 1
+    println("ImGui clipped cell labels and sort flags retained ok")
+end

@@ -590,6 +590,20 @@ export class TableColumn
     end
 end
 
+// Copy these fields while the column and the native table still exist.
+// row is the data index passed to the callback, even across clipped ranges.
+export class TableCellInfo
+    int row
+    int column
+    int columnCount
+    string label
+    c_int flags
+    bool sorted
+    bool hovered
+    bool visible
+    bool enabled
+end
+
 export class SortKey
     c_uint id
     int column
@@ -896,6 +910,8 @@ export class Context
     private bool inCanvas
     private ImVec2 canvasOrigin
     private bool inTable
+    private bool inTableCell
+    private int tableDataRow
     private int windows
     private int clipboardDepth
     private int popupDepth
@@ -3103,6 +3119,42 @@ export class Context
     end
 
     // One fixed-height row per item. The clipper owns no user data.
+    private func selectTableCell()
+        if not self.inTableCell then throw RuntimeError "Expected an ImGui table cell callback" end
+        self.selectWindow()
+    end
+
+    func cellInfo() as TableCellInfo
+        self.selectTableCell()
+        auto info = TableCellInfo()
+        info.row = self.tableDataRow
+        info.column = int(ImGui_TableGetColumnIndex())
+        info.columnCount = int(ImGui_TableGetColumnCount())
+        info.label = ImGui_TableGetColumnName(-1) ?? ""
+        info.flags = ImGui_TableGetColumnFlags(-1)
+        info.sorted = (info.flags & ImGuiTableColumnFlags_IsSorted) != 0
+        info.hovered = (info.flags & ImGuiTableColumnFlags_IsHovered) != 0
+        info.visible = (info.flags & ImGuiTableColumnFlags_IsVisible) != 0
+        info.enabled = (info.flags & ImGuiTableColumnFlags_IsEnabled) != 0
+        return info
+    end
+
+    // Limit the operation to the current column. The native row buffer
+    // assumes that all writes to each individual cell are consecutive.
+    func cellBackground(ImVec4 color)
+        self.selectTableCell()
+        colorValue(color)
+        ImGui_TableSetBgColor(ImGuiTableBgTarget_CellBg, ImGui_GetColorU32ImVec4(color), -1)
+    end
+
+    func rowBackground(ImVec4 color, bool overlay=false)
+        self.selectTableCell()
+        colorValue(color)
+        c_int layer = ImGuiTableBgTarget_RowBg0
+        if overlay then layer = ImGuiTableBgTarget_RowBg1 end
+        ImGui_TableSetBgColor(layer, ImGui_GetColorU32ImVec4(color), -1)
+    end
+
     private func clippedCells(ImGuiContext owner, int count, int width, TableCell cell, int includeRow)
         c_float rowHeight = ImGui_GetFrameHeight() + c_float(2) * ImGui_GetStyle().CellPadding.y
         point storage = _newClipper()
@@ -3118,9 +3170,12 @@ export class Context
                         if ImGui_TableSetColumnIndex(c_int(col)) then
                             ImGui_PushIDInt(c_int(row))
                             ImGui_PushIDInt(c_int(col))
+                            self.tableDataRow = row
+                            self.inTableCell = true
                             try
                                 cell(row, col)
                             finally
+                                self.inTableCell = false
                                 ImGui_SetCurrentContext(owner)
                                 ImGui_PopID()
                                 ImGui_PopID()

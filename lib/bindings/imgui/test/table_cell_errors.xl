@@ -1,0 +1,61 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    int blocked = 0
+    auto tint = imgui.vec4(1, 0, 0, 1)
+    try
+        ui.cellInfo()
+    catch RuntimeError
+        blocked += 1
+    end
+    ui.newFrame(680, 460)
+    ui.beginWindow("Cells", 360, 260)
+    try
+        ui.rowBackground(tint)
+    catch RuntimeError
+        blocked += 1
+    end
+    auto columns = [imgui.TableColumn("Count", 1, true)]
+    assert ui.table("counts", columns, 1, func(int row, int col)
+        try
+            ui.cellBackground(imgui.vec4(9000000, 0, 0, 1))
+        catch ValueError
+            blocked += 1
+        end
+        try
+            ui.rowBackground(imgui.vec4(0, 0, 0, -9000000), true)
+        catch ValueError
+            blocked += 1
+        end
+        ui.cellBackground(tint)
+        ui.text("Hold")
+    end, func(array<imgui.SortKey> keys)
+        // A sort callback has a table and a header, but no data cell.
+        try
+            ui.cellBackground(tint)
+        catch RuntimeError
+            blocked += 1
+        end
+        try
+            ui.cellInfo()
+        catch RuntimeError
+            blocked += 1
+        end
+    end)
+    try
+        ui.cellBackground(tint)
+    catch RuntimeError
+        blocked += 1
+    end
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    try
+        ui.rowBackground(tint, true)
+    catch RuntimeError
+        blocked += 1
+    end
+    assert blocked == 8
+    println("ImGui table cell scope and color errors ok")
+end

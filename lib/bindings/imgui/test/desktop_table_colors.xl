@@ -1,0 +1,49 @@
+import imgui
+
+// Sample the interior of two columns, away from text, headings and borders.
+func main(...)
+    auto ui = imgui.Context()
+    auto columns = [imgui.TableColumn("Expected"), imgui.TableColumn("Actual")]
+    try
+        ui.openDesktop(640, 480, "Receiving", false)
+        for frame in range(4)
+            assert ui.desktopFrame()
+            ui.beginWindow("Receipt", 480, 350)
+            array<imgui.ImVec2> positions = []
+            assert ui.table("stock", columns, 2, func(int row, int col)
+                if col == 0 then
+                    ui.rowBackground(imgui.vec4(1, 0, 0, 1))
+                    if row == 1 then ui.rowBackground(imgui.vec4(0, 1, 0, 1), true) end
+                elseif row == 1 then
+                    ui.cellBackground(imgui.vec4(1, 0, 0, 1))
+                    ui.cellBackground(imgui.vec4(0, 0, 1, 1))
+                end
+                positions.append(imgui.ImGui_GetCursorScreenPos())
+                ui.text(" ")
+            end)
+            ui.endWindow()
+            ui.drawDesktop()
+            if frame == 3 then
+                auto snap = ui.drawSnapshot()
+                assert positions.length == 4
+                for i in range(4)
+                    int x = int((positions[i].x + 12) * snap.scaleX)
+                    int y = int((positions[i].y + 6) * snap.scaleY)
+                    auto pixel = ui.desktopPixels(x, y, 1, 1)
+                    assert pixel.length == 4
+                    if i < 2 then
+                        assert pixel[0] > 224 and pixel[1] < 30 and pixel[2] < 30
+                    elseif i == 2 then
+                        assert pixel[0] < 30 and pixel[1] > 224 and pixel[2] < 30
+                    else
+                        assert pixel[0] < 30 and pixel[1] < 30 and pixel[2] > 224
+                    end
+                end
+            end
+            ui.presentDesktop()
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui desktop row overlay and cell pixels ok")
+end

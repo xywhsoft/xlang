@@ -1,0 +1,40 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    auto columns = [imgui.TableColumn("Code", 7), imgui.TableColumn("Balance", 8)]
+    c_float x = 0
+    c_float y = 0
+    int hovered = 0
+    int sorted = 0
+    int changes = 0
+    for frame in range(8)
+        if frame == 2 then ui.mousePosition(x, y) end
+        if frame == 3 then ui.mouseButton(0, true) end
+        if frame == 4 then ui.mouseButton(0, false) end
+        ui.newFrame(640, 480)
+        ui.beginWindow("Counts", 420, 300)
+        auto origin = imgui.ImGui_GetCursorScreenPos()
+        x = origin.x + 276
+        y = origin.y + 8
+        assert ui.table("stock", columns, 3, func(int row, int col)
+            auto cell = ui.cellInfo()
+            if frame >= 5 then
+                assert cell.hovered == (col == 1)
+                assert cell.sorted == (col == 1)
+                if cell.hovered then hovered += 1 end
+                if cell.sorted then sorted += 1 end
+            end
+            ui.text(cell.label)
+        end, func(array<imgui.SortKey> keys)
+            changes += 1
+            if changes == 2 then assert keys.length == 1 and keys[0].id == 8 end
+        end)
+        ui.endWindow()
+        ui.render()
+    end
+    assert changes == 2 and hovered == 9 and sorted == 9
+    ui.close()
+    println("ImGui hovered and sorted column input ok")
+end

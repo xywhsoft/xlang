@@ -1,0 +1,36 @@
+import imgui
+
+// Reconcile before drawing. A table can skip rows outside its visible area.
+func main(...)
+    array<string> parts = ["B-10", "K-08", "L-11"]
+    array<int> expected = [48, 30, 12]
+    array<int> received = [48, 26, 12]
+    int missing = 0
+    for row in range(parts.length)
+        if received[row] < expected[row] then missing += expected[row] - received[row] end
+    end
+
+    auto ui = imgui.Context()
+    try
+        ui.newFrame(640, 480)
+        ui.beginWindow("Check delivery", 470, 300)
+        auto columns = [imgui.TableColumn("Part"), imgui.TableColumn("Ordered"), imgui.TableColumn("Received")]
+        ui.table("intake", columns, parts.length, func(int row, int col)
+            bool shortfall = received[row] < expected[row]
+            if col == 0 then
+                if shortfall then ui.rowBackground(imgui.vec4(0.3, 0.15, 0, 1)) end
+                ui.text(parts[row])
+            elseif col == 1 then
+                ui.text(string(expected[row]))
+            else
+                if shortfall then ui.cellBackground(imgui.vec4(0.7, 0.05, 0, 1)) end
+                ui.text(string(received[row]))
+            end
+        end)
+        ui.endWindow()
+        ui.render()
+    finally
+        ui.close()
+    end
+    println("Request " + string(missing) + " missing units")
+end
