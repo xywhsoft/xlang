@@ -1,0 +1,20 @@
+import clickhouse
+
+// 向 xl_test 库中已存在的空表写入 11 条读数。参数为端口、密码文件和表名。
+func main(...) as int
+    auto db = clickhouse.Client(port=int(arg[1]), password=file.readText(string(arg[2])), database="xl_test", timeoutMs=60000)
+    try
+        string table = string(arg[3])
+        auto batch = db.batch(table, maxRows=4)
+        for i in range(11)
+            batch.append({"id":i, "site":"东站\n" + string(i), "reading":string(9007199254740993 + i) + ".01"})
+        end
+        assert batch.confirmedRows() == 8 and batch.pendingRows() == 3
+        batch.flush()
+        assert batch.pendingRows() == 0
+        println(batch.confirmedRows())
+    finally
+        db.close()
+    end
+    return 0
+end

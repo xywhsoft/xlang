@@ -1,7 +1,7 @@
 {
   "format": "xlang-package-1",
   "name": "clickhouse",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "abiVersion": "1",
   "kind": "xlang-extlib",
   "artifact": {
@@ -9,7 +9,8 @@
     "xlSources": [
       "src/legacy.xl",
       "src/protocol.xl",
-      "src/client.xl"
+      "src/client.xl",
+      "src/batch.xl"
     ],
     "cSources": []
   },

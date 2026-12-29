@@ -17,7 +17,7 @@ import time
 import urllib.parse
 import urllib.request
 
-from check_ml_extlibs import PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity, sha, tree, verify
+from check_ml_extlibs import EXPECTED, PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity, sha, tree, verify
 from core_linux_guest import SETUP, initrd, prepare_guest, start
 
 
@@ -128,6 +128,10 @@ FAULTS = ["badjson", "truncated", "denied", "redirect", "meta", "rows", "width",
           "mime", "errortext", "lost", "recovered"]
 
 
+BATCHES = [("items", [{"label": "甲"}, {"label": "乙"}]), ("items", [{"label": "丙"}]),
+           ("events", [{"id": 1}, {"id": 2}]), ("events", [{"id": 3}]), ("events", [{"id": 3}])]
+
+
 class BadResponse(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -138,6 +142,22 @@ class BadResponse(BaseHTTPRequestHandler):
         if (self.headers.get("X-ClickHouse-Key") != "fixture" or fields.get("wait_end_of_query") != ["1"]
                 or fields.get("default_format") != ["JSONCompact"] or "fixture" in self.path):
             self.send_error(400)
+            return
+        if name.startswith("INSERT INTO "):
+            index = len(self.server.batches) % len(BATCHES)
+            table, expected = BATCHES[index]
+            lines = name.split("\n")
+            rows = [json.loads(line) for line in lines[1:-1]]
+            if lines[0] != f"INSERT INTO `{table}` FORMAT JSONEachRow" or lines[-1] or rows != expected:
+                self.send_error(400)
+                return
+            self.server.batches.append(name)
+            if index == 2:
+                self.close_connection = True
+                return
+            self.send_response(503 if index == 3 else 200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
             return
         self.server.seen.append(name)
         if name == "lost":
@@ -168,6 +188,7 @@ class BadResponse(BaseHTTPRequestHandler):
 def faults():
     with HTTPServer(("127.0.0.1", 0), BadResponse) as peer:
         peer.seen = []
+        peer.batches = []
         worker = threading.Thread(target=peer.serve_forever, args=(0.05,))
         worker.start()
         try:
@@ -181,10 +202,18 @@ def exercise(work, package, args):
     qemu, guest = prepare_guest(work, args.vm.resolve(), args.seven.resolve())
     binary = executable(work.parent / "downloads" / FILENAME, args.fetch)
     modes = []
+    EXPECTED["clickhouse"]["examples/load.xl"] = "11\n"
 
     def prepare(case, source):
-        if source.name == "responses.xl":
+        if source.name in ("responses.xl", "batch.xl"):
             return [str(peer.server_address[1])]
+        if source.name == "load.xl":
+            def load(mode):
+                table = f"batch_{mode}"
+                api(port, password, f"CREATE TABLE xl_test.{table} (id UInt32, site String, reading Decimal(24, 2)) "
+                                    "ENGINE=MergeTree ORDER BY id")
+                return [str(port), str(key), table]
+            return load
         if source.name == "sum.xl":
             return [str(port), str(key)]
         if source.name == "service.xl":
@@ -208,10 +237,20 @@ def exercise(work, package, args):
             rows = [json.loads(line, parse_float=Decimal) for line in api(port, password, sql).splitlines()]
             if rows != expected:
                 raise ValueError("Unexpected rows after batch insert")
+            sql = f"SELECT * FROM xl_test.batch_{mode} ORDER BY id FORMAT JSONEachRow"
+            streamed = [json.loads(line, parse_float=Decimal) for line in api(port, password, sql).splitlines()]
+            wanted = [dict(id=i, site=f"东站\n{i}", reading=Decimal(f"{2**53 + 1 + i}.01")) for i in range(11)]
+            if streamed != wanted:
+                raise ValueError("Unexpected streamed readings or duplicate inserts")
+    if len(peer.batches) != 2 * len(BATCHES) or any(
+            peer.batches[end - 2] != peer.batches[end - 1] for end in (len(BATCHES), 2 * len(BATCHES))):
+        raise RuntimeError("Unexpected request count or changed retry payload")
     if modes != ["jit", "aot"] or peer.seen != FAULTS * 2:
         raise RuntimeError("Missing operations or automatic retry")
     return tests, {"version": VERSION, "url": URL, "sha512": SHA512, "guest": guest,
                    "serverSha256": hashlib.sha256(binary).hexdigest(), "checkedRows": len(expected) * len(modes),
+                   "streamedRows": len(wanted) * len(modes), "controlledBatchSizes": [len(v) for _, v in BATCHES],
+                   "identicalExplicitRetries": len(modes),
                    "scriptedRequestsPerMode": FAULTS}
 
 
@@ -242,6 +281,7 @@ def main():
         "reference": reference, "builders": builders,
         "checks": ["check", "JIT", "AOT", "Linux ClickHouse in RAM with local port forwarding and no host disks",
                    "MergeTree, typed parameters, JSONEachRow insert and independent Decimal/UInt64 readback",
+                   "bounded batches, UTF-8 byte limits, lost acknowledgement, discard and identical explicit retry",
                    "metadata, arrays, nulls, aggregate and empty results, rejected inserts and invalid SQL",
                    "malformed and partial results, redirects, dropped acknowledgement without automatic retry"],
     }

@@ -133,13 +133,16 @@ export class Client
         self.sql(statement, parameters, false)
     end
 
+    func batch(string table, int maxRows=1000, int maxBytes=8388608) as Batch
+        return Batch(self, table, maxRows, maxBytes)
+    end
+
     // 全批校验、编码成功后再发送，表名只允许单个简单标识符。
     func insert(string table, array<var> rows)
         if rows.length < 1 then throw ValueError "Empty ClickHouse insert" end
-        auto body = Buffer("INSERT INTO `" + identifier(table) + "` FORMAT JSONEachRow\n")
+        auto body = Buffer(insertPrefix(table))
         for row in rows
-            if not (row is dict) or row.length == 0 then throw ValueError "Expected nonempty row object" end
-            string line = json.stringify(row) + "\n"
+            string line = encodeRow(row)
             if string.byteLen(line) > 8388608 - body.length then throw ValueError "ClickHouse insert exceeds 8 MiB" end
             if not body.append(line) then throw IOError "Cannot encode ClickHouse row" end
         end

@@ -1,0 +1,95 @@
+func insertPrefix(string table) as string
+    return "INSERT INTO `" + identifier(table) + "` FORMAT JSONEachRow\n"
+end
+
+func encodeRow(var row) as string
+    if not (row is dict) or row.length == 0 then throw ValueError "Expected nonempty row object" end
+    return json.stringify(row) + "\n"
+end
+
+// 每次只保留一个批次。请求异常后暂停写入，调用者核实结果后显式丢弃或重发。
+export class Batch
+    private Client client
+    private string prefix
+    private Buffer body
+    private int maxRows
+    private int maxBytes
+    private int rows = 0
+    private int sent = 0
+    private bool uncertain = false
+
+    create(Client client, string table, int maxRows=1000, int maxBytes=8388608)
+        self.prefix = insertPrefix(table)
+        if maxRows < 1 or maxBytes <= string.byteLen(self.prefix) or maxBytes > 8388608
+            throw ValueError "Invalid ClickHouse batch limits"
+        end
+        self.client = client
+        self.maxRows = maxRows
+        self.maxBytes = maxBytes
+        self.body = Buffer(self.prefix)
+    end
+
+    func pendingRows() as int
+        return self.rows
+    end
+
+    func pendingBytes() as int
+        if self.rows == 0 then return 0 end
+        return self.body.length
+    end
+
+    func confirmedRows() as int
+        return self.sent
+    end
+
+    func needsReview() as bool
+        return self.uncertain
+    end
+
+    private func checkReady()
+        if self.uncertain then throw RuntimeError "Check the previous ClickHouse insert before retrying or discarding" end
+    end
+
+    func append(var row)
+        self.checkReady()
+        string line = encodeRow(row)
+        int size = string.byteLen(line)
+        if size > self.maxBytes - string.byteLen(self.prefix) then throw ValueError "Row exceeds ClickHouse batch limit" end
+        // 新行校验通过后才发送旧批次。发送失败时，新行尚未加入。
+        if self.rows == self.maxRows or size > self.maxBytes - self.body.length then self.flush() end
+        if not self.body.append(line) then throw IOError "Cannot encode ClickHouse row" end
+        self.rows += 1
+    end
+
+    private func submit() as int
+        int count = self.rows
+        if count == 0 then return 0 end
+        auto next = Buffer(self.prefix)
+        string statement = self.body.text()
+        self.uncertain = true
+        self.client.execute(statement)
+        self.body = next
+        self.rows = 0
+        self.sent += count
+        self.uncertain = false
+        return count
+    end
+
+    func flush() as int
+        self.checkReady()
+        return self.submit()
+    end
+
+    func retry() as int
+        if not self.uncertain then throw RuntimeError "No failed ClickHouse batch" end
+        return self.submit()
+    end
+
+    func discard() as int
+        int count = self.rows
+        self.body = Buffer(self.prefix)
+        self.rows = 0
+        self.uncertain = false
+        return count
+    end
+end

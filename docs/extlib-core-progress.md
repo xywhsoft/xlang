@@ -268,6 +268,8 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 [7 个入口](../dev/release-materials/provenance/core-storage-tdengine-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。真实 TDengine 3.3.6.13 验证两组时序数据、标签分组和跨子表窗口求和，Python 独立检查 8 行的时间戳、数值、大整数、布尔、中文及空值。另测 HTTP 成功状态中的 SQL 错误、无效回执及丢失应答后不重发。两次归档一致。其他客户端平台、远程 TLS、WebSocket 预处理和订阅待验证或开发。
 
+[clickhouse 2.1.0](../lib/bindings/clickhouse/examples/load.xl) 新增 `Client.batch`，按行数和实际请求字节数切分 JSONEachRow 批次。提交失败时保留原批次并暂停写入，调用方核实后可显式重发或丢弃。[Windows x64 验证](../dev/release-materials/provenance/core-storage-clickhouse-batches-win-x64-20261229.json)在隔离的 Linux ClickHouse 25.8.9.20 上运行，9 个入口通过检查、JIT 和独立程序测试。两种执行方式各分三批写入 11 行，Python 对照全部 22 行及原有 6 行。另用本机对端验证中文字节边界、回执丢失、禁止隐式重发和两次显式重发内容一致。两次构建所得归档一致。
+
 [clickhouse 2.0.0](../lib/bindings/clickhouse/README.md) 支持带类型参数的 SQL 查询、JSONEachRow 批量写入、按列名与序号取值。运行 `python -B tools/check_clickhouse_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。QEMU 在内存中启动临时 Linux 服务，仅向本机转发 HTTP 端口。
 
 [7 个入口](../dev/release-materials/provenance/core-storage-clickhouse-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。真实 ClickHouse 25.8.9.20 LTS 使用 MergeTree 验证建表、筛选、聚合、写入失败后恢复与空结果，Python 独立回读 6 行，覆盖 UInt64 最大值、Decimal、中文及转义、数组与 null。另测响应截断、隐含异常及丢失应答后不重发。两次归档一致。远程 TLS、其他客户端平台、原生 TCP 与流式读取待验证或开发。

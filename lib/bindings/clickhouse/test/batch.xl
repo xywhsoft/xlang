@@ -1,0 +1,92 @@
+import clickhouse
+
+func main(...) as int
+    auto db = clickhouse.Client(port=int(arg[1]), password="fixture")
+    try
+        for size in [-1, 0, 16, 8388609]
+            try
+                db.batch("items", maxBytes=size)
+                assert false, "invalid byte limit"
+            catch ValueError problem
+            end
+        end
+        try
+            db.batch("items", maxRows=0)
+            assert false, "invalid row limit"
+        catch ValueError problem
+        end
+        try
+            db.batch("invalid`name")
+            assert false, "invalid table"
+        catch ValueError problem
+        end
+
+        // 以 UTF-8 的实际请求长度为界，恰好容纳两行。
+        var row = {"label":"甲"}
+        int size = string.byteLen("INSERT INTO `items` FORMAT JSONEachRow\n") + 2 * (string.byteLen(json.stringify(row)) + 1)
+        auto batch = db.batch("items", maxBytes=size)
+        assert batch.pendingBytes() == 0 and batch.flush() == 0
+        batch.append(row)
+        row["label"] = "乙"
+        batch.append(row)
+        assert batch.pendingBytes() == size
+        try
+            batch.append({"label":string.repeat("长", 100)})
+            assert false, "row too large"
+        catch ValueError problem
+        end
+        try
+            batch.append(null)
+            assert false, "null row"
+        catch ValueError problem
+        end
+        assert batch.pendingRows() == 2 and batch.confirmedRows() == 0
+        batch.append({"label":"丙"})
+        assert batch.pendingRows() == 1 and batch.confirmedRows() == 2
+        assert batch.flush() == 1 and batch.confirmedRows() == 3
+        assert batch.flush() == 0
+        try
+            batch.retry()
+            assert false, "nothing to retry"
+        catch RuntimeError problem
+        end
+
+        // 对端收下请求后断线。此时不确定数据是否落库，不能自动重发。
+        auto writer = db.batch("events", maxRows=2)
+        writer.append({"id":1})
+        writer.append({"id":2})
+        int original = writer.pendingBytes()
+        try
+            writer.append({"id":3})
+            assert false, "missing acknowledgement"
+        catch IOError problem
+        end
+        assert writer.needsReview() and writer.pendingRows() == 2 and writer.pendingBytes() == original
+        assert writer.confirmedRows() == 0
+        try
+            writer.flush()
+            assert false, "implicit retry"
+        catch RuntimeError problem
+        end
+        try
+            writer.append({"id":4})
+            assert false, "append to failed batch"
+        catch RuntimeError problem
+        end
+        assert writer.discard() == 2 and not writer.needsReview()
+        writer.append({"id":3})
+        try
+            writer.flush()
+            assert false, "server rejected batch"
+        catch IOError problem
+        end
+        assert writer.needsReview() and writer.pendingRows() == 1
+        assert writer.retry() == 1 and not writer.needsReview()
+        assert writer.confirmedRows() == 1 and writer.pendingBytes() == 0
+        writer.append({"id":4})
+        assert writer.discard() == 1 and writer.flush() == 0
+    finally
+        db.close()
+    end
+    return 0
+end
