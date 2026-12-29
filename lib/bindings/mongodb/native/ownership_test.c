@@ -443,6 +443,87 @@ static void test_transferred_descriptors(void)
 
 /* Self-contained firstBatch, no server or socket. Run before starting
  * pooled monitor threads. Only the child resets the inherited client. */
+static void test_id_list(void)
+{
+    uint8_t wire[1 + 257 * 12] = {0};
+    xbytesview source = {wire + 1, sizeof(wire) - 1};
+    for (size_t i = 0; i < 257; ++i) {
+        uint8_t *p = wire + 1 + i * 12;
+        p[0] = (uint8_t)((i / 3) * 2 + 1);
+        p[7] = 0xff;
+    }
+    void *ids = wire;
+    fail_next = 1;
+    assert(xl_bson_ids_new(source, false, &ids) == -1 && !ids && !fail_next);
+    assert(xl_bson_ids_new(source, false, &ids) == 1 && ids);
+    assert(xl_bson_ids_length(ids) == 257 && xl_bson_ids_sorted(ids));
+    assert(!xl_bson_ids_at(ids, -1) && !xl_bson_ids_at(ids, 257));
+    assert(!xl_bson_ids_at(ids, INT64_MAX) && xl_bson_ids_time(ids, -1) == -1);
+    assert(!xl_bson_ids_hash(ids, INT64_MAX));
+    fail_next = 1;
+    assert(!xl_bson_ids_at(ids, 3) && !fail_next);
+    for (size_t i = 0; i < 257; ++i) {
+        uint8_t *p = wire + 1 + i * 12;
+        bson_oid_t ref;
+        bson_oid_init_from_data(&ref, p);
+        XlObjectId *entry = xl_bson_ids_at(ids, (int64_t)i);
+        assert(entry && bson_oid_equal(&entry->value, &ref));
+        assert(xl_bson_ids_time(ids, i) == bson_oid_get_time_t(&ref));
+        assert(xl_bson_ids_hash(ids, i) == bson_oid_hash(&ref));
+        xl_bson_id_close(entry);
+    }
+    // Compare every one-byte search prefix with a linear SDK reference.
+    for (unsigned n = 0; n <= UINT8_MAX; ++n) {
+        XlObjectId key = {0};
+        key.value.bytes[0] = (uint8_t)n;
+        key.value.bytes[7] = 0xff;
+        int64_t pos = 0, found = -1;
+        for (; pos < 257; ++pos) {
+            bson_oid_t ref;
+            bson_oid_init_from_data(&ref, wire + 1 + pos * 12);
+            if (bson_oid_compare(&ref, &key.value) < 0) continue;
+            if (bson_oid_equal(&ref, &key.value)) found = pos;
+            break;
+        }
+        assert(xl_bson_ids_lower_bound(ids, &key) == pos);
+        assert(xl_bson_ids_find(ids, &key) == found);
+    }
+    memset(wire, 0, sizeof(wire));
+    xbytesview packed = xl_bson_ids_bytes(ids);
+    assert(packed.Size == 257 * 12 && ((const uint8_t *)packed.Data)[0] == 1);
+    XlObjectId *saved = xl_bson_ids_at(ids, 256);
+    xl_bson_ids_close(ids);
+    assert(saved && saved->value.bytes[0] == 171);
+    xl_bson_id_close(saved);
+
+    uint8_t text[48];
+    memset(text, 'F', 24);
+    memset(text + 24, '0', 24);
+    source = (xbytesview){text, sizeof text};
+    for (size_t i = 0; i < sizeof text; ++i) {
+        uint8_t saved_char = text[i];
+        text[i] = (uint8_t)(i % 2 ? 0 : 'z');
+        assert(xl_bson_ids_new(source, true, &ids) == 0 && !ids);
+        text[i] = saved_char;
+    }
+    assert(xl_bson_ids_new(source, true, &ids) == 1 && !xl_bson_ids_sorted(ids));
+    XlObjectId key = {0};
+    assert(xl_bson_ids_find(ids, &key) == 1 && xl_bson_ids_lower_bound(ids, &key) == -1);
+    assert(xl_bson_ids_time(ids, 0) == UINT32_MAX);
+    xl_bson_ids_close(ids);
+    assert(!xl_bson_ids_new((xbytesview){NULL, 12}, false, &ids) && !ids);
+    assert(!xl_bson_ids_new((xbytesview){text, 23}, true, &ids) && !ids);
+    assert(!xl_bson_ids_new((xbytesview){text, 11}, false, &ids) && !ids);
+    assert(!xl_bson_ids_new((xbytesview){text, SIZE_MAX}, false, &ids) && !ids);
+    assert(xl_bson_ids_new((xbytesview){NULL, 0}, true, &ids) == 1);
+    assert(xl_bson_ids_length(ids) == 0 && xl_bson_ids_sorted(ids));
+    packed = xl_bson_ids_bytes(ids);
+    assert(packed.Data && !packed.Size);
+    assert(xl_bson_ids_lower_bound(ids, &key) == 0 && xl_bson_ids_find(ids, &key) == -1);
+    xl_bson_ids_close(ids);
+    puts("MongoDB packed ObjectId lookup and allocator recovery ok");
+}
+
 static void test_binary_numbers(void)
 {
     unsigned char bytes[10] = { 0 };
@@ -842,6 +923,10 @@ static void test_buffer_ownership(void)
 #ifdef XL_MONGO_TEST_POOL_ONLY
 int main(int argc, char **argv)
 {
+    if (argc == 2 && !strcmp(argv[1], "--id-list")) {
+        test_id_list();
+        return 0;
+    }
     if (argc == 2 && !strcmp(argv[1], "--binary-numbers")) {
         test_binary_numbers();
         return 0;
@@ -2086,6 +2171,7 @@ int mongo_test_ownership(void)
     test_uri_ownership();
     test_driver_settings();
     test_server_api_ownership();
+    test_id_list();
     test_binary_numbers();
     test_cursor_target();
     test_cursor_ownership();

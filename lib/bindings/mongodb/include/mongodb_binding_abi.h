@@ -155,6 +155,16 @@ bool xl_bson_push_decimal(bson_array_builder_t *, const char *);
 bson_t *xl_bson_array_take(bson_array_builder_t *);
 
 bool xl_bson_append_binary(bson_t *, const char *, unsigned int, xbytesview);
+int xl_bson_ids_new(xbytesview data, bool hex, void **output);
+void xl_bson_ids_close(void *list);
+int64_t xl_bson_ids_length(void *list);
+bool xl_bson_ids_sorted(void *list);
+xbytesview xl_bson_ids_bytes(void *list);
+void *xl_bson_ids_at(void *list, int64_t index);
+int64_t xl_bson_ids_time(void *list, int64_t index);
+unsigned int xl_bson_ids_hash(void *list, int64_t index);
+int64_t xl_bson_ids_lower_bound(void *list, void *key);
+int64_t xl_bson_ids_find(void *list, void *key);
 void *xl_bson_context_new(unsigned int flags);
 void xl_bson_context_close(void *context);
 void *xl_bson_id_generate(void *context);

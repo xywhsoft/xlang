@@ -1,0 +1,66 @@
+import mongodb
+
+func main(...)
+    int errors = 0
+    string text = "6553f1000011223344556601"
+    for bad in [text + "0", text + "6553f100001122334455660g", "6553f100001122334455660\0" + text]
+        try
+            mongodb.ObjectIdList(bad)
+        catch ValueError
+            errors += 1
+        end
+    end
+    for data in [b"x", b"12345678901", b"1234567890123"]
+        try
+            mongodb.ObjectIdList(data)
+        catch ValueError
+            errors += 1
+        end
+    end
+    assert errors == 6
+    auto ids = mongodb.ObjectIdList(text + "000000000000000000000000")
+    auto key = mongodb.ObjectId(text)
+    for index in [-1, 2, 4294967296]
+        try
+            ids.at(index)
+        catch ValueError
+            errors += 1
+        end
+        try
+            ids.hashAt(index)
+        catch ValueError
+            errors += 1
+        end
+        try
+            ids.unixSecondsAt(index)
+        catch ValueError
+            errors += 1
+        end
+    end
+    try
+        ids.lowerBound(key)
+    catch ValueError
+        errors += 1
+    end
+    assert errors == 16 and ids.indexOf(key) == 0
+    key.close()
+    try
+        ids.indexOf(key)
+    catch RuntimeError
+        errors += 1
+    end
+    ids.close()
+    ids.close()
+    try
+        ids.at(0)
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        ids.toBytes()
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 19
+    println("MongoDB ObjectId list validation and closure ok")
+end

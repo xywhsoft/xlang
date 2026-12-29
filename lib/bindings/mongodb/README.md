@@ -5,6 +5,30 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 一批 ObjectId 的位置和时间
+
+[标签续打](examples/resume_labels.xl)从有序清单中的第一条待打印记录开始。一个包裹可以有多个
+相同的标签，定位时要保留第一次匹配。清单在本地处理，无需连接服务。
+
+```xlang
+auto ids = mongodb.ObjectIdList("6553f1000011223344556601" + "6553f1000011223344556603")
+auto key = mongodb.ObjectId("6553f1000011223344556602")
+assert ids.indexOf(key) == -1
+assert ids.lowerBound(key) == 1
+auto saved = ids.at(1)
+ids.close()
+assert saved.unixSeconds() == 1700000000
+```
+
+- 传入 `bytes` 时每 12 字节一个编号，传入 `string` 时每 24 个十六进制字符一个编号，中间不加分隔符。
+  两种输入均可为空。长度错误或含非法字符时抛出 `ValueError`，不会返回部分清单。
+- `length()` 是编号个数。位置从零开始，`at(i)` 返回独立的 `ObjectId`。`toBytes()` 返回紧凑的二进制副本。
+  关闭清单后这些副本仍可用。`unixSecondsAt(i)`、`hashAt(i)` 直接读取单项，越界时抛出 `ValueError`。
+- `isSorted()` 按 ObjectId 的 12 字节顺序判断是否非递减。`indexOf(key)` 返回第一次匹配的位置，
+  找不到时返回 -1。有序时二分查找，无序时顺序查找，始终保留原顺序。
+- `lowerBound(key)` 只接受有序清单，返回第一个大于等于目标的位置，超过最后一项时返回 `length()`。
+  无序输入会抛出 `ValueError`。调用方如需精确匹配，可直接使用 `indexOf`。
+
 ## 读取二进制载荷中的传感器数据
 
 [冷链记录](examples/sensor_packet.xl)读取二进制字段 `sample`。设备将通道号、报文序号和温度

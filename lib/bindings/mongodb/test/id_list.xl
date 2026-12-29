@@ -1,0 +1,25 @@
+import mongodb
+
+func main(...)
+    string text = "6553F10000112233445566FF"
+    auto ids = mongodb.ObjectIdList(text + "ffffffff0000000000000000")
+    auto expected = mongodb.ObjectId(text)
+    assert ids.length() == 2 and ids.isSorted()
+    assert ids.unixSecondsAt(0) == 1700000000
+    assert ids.unixSecondsAt(1) == 4294967295
+    assert ids.hashAt(0) == expected.hash() and ids.hashAt(0) == 592908626
+    auto saved = ids.at(0)
+    bytes data = ids.toBytes()
+    ids.close()
+    assert saved.equals(expected) and data.length == 24
+    auto restored = mongodb.ObjectIdList(data)
+    assert restored.toBytes() == data and restored.indexOf(expected) == 0
+    auto last = restored.at(1)
+    assert last.hash() == restored.hashAt(1)
+    restored.close()
+    assert last.toHex() == "ffffffff0000000000000000"
+    assert saved.toBytes() == b"\x65\x53\xf1\0\0\x11\x22\x33\x44\x55\x66\xff"
+    auto zero = mongodb.ObjectIdList(b"\0\0\0\0\0\0\0\0\0\0\0\0")
+    assert zero.at(0).unixSeconds() == 0
+    println("MongoDB packed ObjectId fields and snapshots ok")
+end

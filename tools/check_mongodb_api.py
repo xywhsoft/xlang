@@ -73,6 +73,11 @@ def signature(attributes, inputs, result):
               params[:-2] not in (['const char*'], ['const char*', 'int', 'const char*', 'int64_t', 'double'])
               or params[-2:] != ['char*', 'size_t']):
             raise ValueError('Invalid BSON string buffer arguments')
+    if result == '(c_int,point)' and params[:1] == ['xbytesview']:
+        if params != ['xbytesview', 'bool'] or '@c_outputs(-1,2)' not in attributes:
+            raise ValueError('Invalid packed ObjectId result')
+        params.append('void**')
+        result = 'c_int'
     if result == '(c_int,point)' and params[:2] == ['void*', 'void*']:
         if (params != ['void*', 'void*', 'bool', 'const char*', 'const char*', 'const char*'] or
                 '@c_outputs(-1,6)' not in attributes):
@@ -223,6 +228,24 @@ ENDIAN_READERS = {
     '__bson_float_swap_slow': 'xl_bson_read_f32',
     '__bson_double_swap_slow': 'xl_bson_read_f64',
 }
+
+
+# The list constructor and lookup both compare fully initialized IDs.
+# A checked scalar import alone does not prove a path from the list API.
+ID_LIST_READERS = {
+    'bson_oid_init_from_string_unsafe': {'xl_bson_ids_new'},
+    'bson_oid_compare_unsafe': {'xl_bson_ids_new', 'xl_bson_ids_lower_bound'},
+    'bson_oid_equal_unsafe': {'xl_bson_ids_find'},
+    'bson_oid_copy_unsafe': {'xl_bson_ids_at'},
+    'bson_oid_get_time_t_unsafe': {'xl_bson_ids_time'},
+    'bson_oid_hash_unsafe': {'xl_bson_ids_hash'},
+}
+
+
+def verify_id_list(paths):
+    for helper, roots in ID_LIST_READERS.items():
+        if paths.get(helper) not in ([root, helper] for root in roots):
+            raise ValueError(f'Invalid ObjectId list path to {helper}')
 
 
 def verify_endian_readers(paths):
@@ -558,11 +581,19 @@ def main():
                 raise ValueError('Incomplete BSON binary view declarations')
             targets.update(ENDIAN_READERS)
             roots.update(binary_readers)
+        id_readers = set().union(*ID_LIST_READERS.values())
+        if id_readers & checked:
+            if not id_readers <= checked - direct:
+                raise ValueError('Incomplete ObjectId list declarations')
+            targets.update(ID_LIST_READERS)
+            roots.update(id_readers)
         paths = inline_call_paths(cmd, numeric_source, roots & (checked - direct), targets & pending)
         if set(paths) != targets:
             raise ValueError(f'Missing inline BSON numeric paths: {sorted(targets - paths.keys())}')
         if binary_readers & checked:
             verify_endian_readers(paths)
+        if id_readers & checked:
+            verify_id_list(paths)
         report['numericImports'] = sorted(required)
         report['numericInlineEvidence'] = {
             'scope': 'Separate unoptimized build of mongodb_bson.c. Local calls are not DLL imports.',

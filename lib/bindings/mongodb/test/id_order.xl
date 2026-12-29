@@ -1,0 +1,27 @@
+import mongodb
+
+func main(...)
+    string a = "6553f1000011223344556601"
+    string b = "6553f1000011223344556603"
+    string c = "6553f1000011223344556605"
+    auto first = mongodb.ObjectId(a)
+    auto target = mongodb.ObjectId(b)
+    auto last = mongodb.ObjectId(c)
+    auto gap = mongodb.ObjectId("6553f1000011223344556602")
+    auto ids = mongodb.ObjectIdList(a + b + b + c)
+    assert ids.isSorted() and ids.indexOf(target) == 1
+    assert ids.lowerBound(first) == 0 and ids.lowerBound(target) == 1
+    assert ids.lowerBound(last) == 3 and ids.lowerBound(gap) == 1
+    assert ids.indexOf(gap) == -1
+    assert ids.lowerBound(mongodb.ObjectId("000000000000000000000000")) == 0
+    assert ids.lowerBound(mongodb.ObjectId("ffffffffffffffffffffffff")) == 4
+    auto order = mongodb.ObjectIdList(c + b + a + b)
+    assert not order.isSorted() and order.indexOf(target) == 1
+    assert order.indexOf(first) == 2 and order.indexOf(gap) == -1
+    assert order.at(0).equals(last)
+    auto empty = mongodb.ObjectIdList("")
+    assert empty.length() == 0 and empty.isSorted() and empty.toBytes() == b""
+    assert empty.indexOf(target) == -1 and empty.lowerBound(target) == 0
+    assert mongodb.ObjectIdList(b"").length() == 0
+    println("MongoDB first match and sorted bounds ok")
+end

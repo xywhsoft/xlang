@@ -23,6 +23,17 @@ extern "xl_bson_id_append" @header("mongodb_binding_abi.h") @no_raise func _idAp
 extern "xl_bson_id_read" @header("mongodb_binding_abi.h") @no_raise func _idRead(_Iter fields) as point
 extern "xl_bson_id_overwrite" @header("mongodb_binding_abi.h") @no_raise func _idOverwrite(_Iter fields, point value)
 
+extern "xl_bson_ids_new" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) @c_outputs(-1,2) func _idsNew(bytes data, bool hex) as (c_int,point)
+extern "xl_bson_ids_close" @header("mongodb_binding_abi.h") @no_raise func _idsClose(point ids)
+extern "xl_bson_ids_length" @header("mongodb_binding_abi.h") @no_raise func _idsLength(point ids) as int64
+extern "xl_bson_ids_sorted" @header("mongodb_binding_abi.h") @no_raise func _idsSorted(point ids) as bool
+extern "xl_bson_ids_bytes" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _idsBytes(point ids) as bytes
+extern "xl_bson_ids_at" @header("mongodb_binding_abi.h") @no_raise func _idsAt(point ids, int64 index) as point
+extern "xl_bson_ids_time" @header("mongodb_binding_abi.h") @no_raise func _idsTime(point ids, int64 index) as int64
+extern "xl_bson_ids_hash" @header("mongodb_binding_abi.h") @no_raise func _idsHash(point ids, int64 index) as c_uint
+extern "xl_bson_ids_lower_bound" @header("mongodb_binding_abi.h") @no_raise func _idsLowerBound(point ids, point key) as int64
+extern "xl_bson_ids_find" @header("mongodb_binding_abi.h") @no_raise func _idsFind(point ids, point key) as int64
+
 export func isObjectId(string hex) as bool
     return _idValid(string.bytes(hex))
 end
@@ -52,6 +63,10 @@ export class ObjectId
     private func take(point value)
         if value == null then throw RuntimeError "Cannot create a BSON ObjectId" end
         self.handle = value
+    end
+
+    static func _fromList(ObjectIdList ids, int index) as ObjectId
+        return ObjectId(ids._copyAt(index))
     end
 
     static func _fromFields(_Iter fields) as ObjectId
@@ -102,6 +117,87 @@ export class ObjectId
 
     func compare(ObjectId other) as int
         return int(_idCompare(self._handle(), other._handle()))
+    end
+end
+
+// A packed sequence of 12-byte values, or groups of 24 hexadecimal digits.
+// No separators. Positions are zero-based. Duplicates keep their input order.
+export class ObjectIdList
+    private point handle
+
+    create(bytes packed)
+        self.load(packed, false)
+    end
+
+    create(string hex)
+        self.load(string.bytes(hex), true)
+    end
+
+    private func load(bytes data, bool hex)
+        auto status, result = _idsNew(data, hex)
+        if status == 0 then throw ValueError "Incomplete or invalid ObjectId list" end
+        if status < 0 then throw RuntimeError "Cannot allocate an ObjectId list" end
+        self.handle = result
+    end
+
+    destroy()
+        _idsClose(self.handle)
+    end
+
+    func close()
+        _idsClose(self.handle)
+        self.handle = null
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "ObjectId list is closed" end
+        return self.handle
+    end
+
+    func length() as int
+        return int(_idsLength(self.checked()))
+    end
+
+    func isSorted() as bool
+        return _idsSorted(self.checked())
+    end
+
+    func toBytes() as bytes
+        return _idsBytes(self.checked())
+    end
+
+    private func checkIndex(int index) as point
+        auto ids = self.checked()
+        if index < 0 or index >= _idsLength(ids) then throw ValueError "ObjectId index out of range" end
+        return ids
+    end
+
+    func _copyAt(int index) as point
+        return _idsAt(self.checkIndex(index), int64(index))
+    end
+
+    func at(int index) as ObjectId
+        return ObjectId._fromList(self, index)
+    end
+
+    func unixSecondsAt(int index) as int64
+        return _idsTime(self.checkIndex(index), int64(index))
+    end
+
+    func hashAt(int index) as c_uint
+        return _idsHash(self.checkIndex(index), int64(index))
+    end
+
+    // First occurrence, or -1. Unsorted input uses a linear scan.
+    func indexOf(ObjectId key) as int
+        return int(_idsFind(self.checked(), key._handle()))
+    end
+
+    // First value >= key. A key past the end returns length().
+    func lowerBound(ObjectId key) as int
+        auto index = _idsLowerBound(self.checked(), key._handle())
+        if index < 0 then throw ValueError "ObjectId list must be sorted" end
+        return int(index)
     end
 end
 

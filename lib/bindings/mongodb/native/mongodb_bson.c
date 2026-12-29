@@ -671,6 +671,124 @@ static XlObjectId *save_oid(const bson_oid_t *value)
     return id;
 }
 
+// Keep the original order and determine once whether binary search is legal.
+// The inline SDK accessors only see complete, validated bson_oid_t values.
+typedef struct {
+    size_t count;
+    bool sorted;
+    bson_oid_t values[];
+} XlIdList;
+
+// 1 success, 0 invalid payload, -1 allocation failure.
+API int xl_bson_ids_new(xbytesview data, bool hex, void **output)
+{
+    if (!output) return 0;
+    *output = NULL;
+    const size_t width = hex ? 24 : sizeof(bson_oid_t);
+    if ((!data.Data && data.Size) || data.Size > INT64_MAX || data.Size % width) return 0;
+    const size_t count = data.Size / width;
+    if (count > (SIZE_MAX - sizeof(XlIdList)) / sizeof(bson_oid_t)) return 0;
+    XlIdList *ids = calloc(1, sizeof(*ids) + count * sizeof(bson_oid_t));
+    if (!ids) return -1;
+    ids->count = count;
+    ids->sorted = true;
+    for (size_t i = 0; i < count; ++i) {
+        const uint8_t *p = (const uint8_t *)data.Data + i * width;
+        if (hex) {
+            if (!bson_oid_is_valid((const char *)p, width)) {
+                free(ids);
+                return 0;
+            }
+            bson_oid_init_from_string_unsafe(&ids->values[i], (const char *)p);
+        } else {
+            bson_oid_init_from_data(&ids->values[i], p);
+        }
+        if (i && ids->sorted && bson_oid_compare_unsafe(&ids->values[i - 1], &ids->values[i]) > 0)
+            ids->sorted = false;
+    }
+    *output = ids;
+    return 1;
+}
+
+API void xl_bson_ids_close(void *list) { free(list); }
+
+API int64_t xl_bson_ids_length(void *list)
+{
+    return list ? (int64_t)((XlIdList *)list)->count : -1;
+}
+
+API bool xl_bson_ids_sorted(void *list)
+{
+    return list && ((XlIdList *)list)->sorted;
+}
+
+API xbytesview xl_bson_ids_bytes(void *list)
+{
+    XlIdList *ids = list;
+    if (!ids) return (xbytesview){NULL, 0};
+    // A null view signals an error to a non-nullable xlang bytes result.
+    if (!ids->count) return (xbytesview){(const uint8_t *)"", 0};
+    return (xbytesview){(const uint8_t *)ids->values, ids->count * sizeof(bson_oid_t)};
+}
+
+static const bson_oid_t *id_at(const XlIdList *ids, int64_t index)
+{
+    if (!ids || index < 0 || (uint64_t)index >= ids->count) return NULL;
+    return &ids->values[index];
+}
+
+API void *xl_bson_ids_at(void *list, int64_t index)
+{
+    const bson_oid_t *value = id_at(list, index);
+    if (!value) return NULL;
+    XlObjectId *result = calloc(1, sizeof(*result));
+    if (result) {
+        bson_oid_copy_unsafe(value, &result->value);
+        bson_oid_to_string(&result->value, result->hex);
+    }
+    return result;
+}
+
+API int64_t xl_bson_ids_time(void *list, int64_t index)
+{
+    const bson_oid_t *value = id_at(list, index);
+    return value ? (int64_t)bson_oid_get_time_t_unsafe(value) : -1;
+}
+
+API unsigned int xl_bson_ids_hash(void *list, int64_t index)
+{
+    const bson_oid_t *value = id_at(list, index);
+    return value ? bson_oid_hash_unsafe(value) : 0;
+}
+
+API int64_t xl_bson_ids_lower_bound(void *list, void *key)
+{
+    const XlIdList *ids = list;
+    if (!ids || !key || !ids->sorted) return -1;
+    const bson_oid_t *needle = &((XlObjectId *)key)->value;
+    size_t first = 0, end = ids->count;
+    while (first < end) {
+        size_t mid = first + (end - first) / 2;
+        if (bson_oid_compare_unsafe(&ids->values[mid], needle) < 0) first = mid + 1;
+        else end = mid;
+    }
+    return (int64_t)first;
+}
+
+API int64_t xl_bson_ids_find(void *list, void *key)
+{
+    const XlIdList *ids = list;
+    if (!ids || !key) return -1;
+    const bson_oid_t *needle = &((XlObjectId *)key)->value;
+    if (ids->sorted) {
+        size_t i = (size_t)xl_bson_ids_lower_bound(list, key);
+        return i < ids->count && bson_oid_equal_unsafe(&ids->values[i], needle) ? (int64_t)i : -1;
+    }
+    for (size_t i = 0; i < ids->count; ++i)
+        if (bson_oid_equal_unsafe(&ids->values[i], needle)) return (int64_t)i;
+    return -1;
+}
+
 API void *xl_bson_context_new(unsigned int flags)
 {
     if (flags > 15 || !mongo_initialize()) return NULL;

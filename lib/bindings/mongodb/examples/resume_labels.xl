@@ -1,0 +1,23 @@
+import mongodb
+
+// A print run is sorted by ObjectId. A shipment can need several labels.
+// Resume at the first unprinted shipment, including all its duplicate labels.
+func main(...)
+    string first = "6553f1000011223344556601"
+    string second = "6553f1000011223344556603"
+    string third = "6553f1000011223344556607"
+    auto labels = mongodb.ObjectIdList(first + second + second + third)
+    auto checkpoint = mongodb.ObjectId(second)
+    try
+        int start = labels.lowerBound(checkpoint)
+        if start == labels.length() then
+            println("No labels left")
+            return
+        end
+        int remaining = labels.length() - start
+        println("Print " + string(remaining) + " labels from position " + string(start))
+    finally
+        checkpoint.close()
+        labels.close()
+    end
+end
