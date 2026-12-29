@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 LevelDB 批次字段切片
+
+[LevelDB 2.30.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-batch-views-20261229.json)覆盖 68 个主程序，含 30 个范例。另测了 C++ 文件提供器、后台加载器和 8 项原生用例。[扫码清单](../lib/bindings/kv_native/examples/scan_manifest.xl)直接截取包裹号和库位，整帧解析成功后才提交。范例在内存和磁盘上均已验证。
+
+批次在写入时复制切片内容。验证覆盖同一帧的多个字段、嵌入零字节、空字段、清空源数据、回调内修改、关闭后访问和原生边界检查。尚未注入 LevelDB 追加记录途中分配失败的故障。Linux 单独验收。
+
+[第 182 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-182.json)完成两轮静态检查，共 509 个范例。15 个库的 314 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,509 项，含 501 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 181 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 YAML 分组尾页回收
 
 [YAML 2.70.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-mapped-groups-20261229.json)覆盖 214 个主程序，含 71 个范例，另有 4 项原生与绑定检查。静态检查、JIT 和独立 AOT 均通过。[封存线路标签](../lib/bindings/yaml/examples/seal_routes.xl)交接前归还空闲尾页，扫码完成后重置分组。
