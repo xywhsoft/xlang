@@ -136,6 +136,52 @@ def inspect(path, validators, example):
     return {"sha256": sha(path), "slides": len(deck.slides), "validatedXmlParts": count}
 
 
+def inspect_tables(path, validators):
+    count = check_parts(path, validators)
+    deck = pptx.Presentation(path)
+    slide, = deck.slides
+    title, ledger, totals = slide.shapes
+    if title.text != "秋茶分拣记录" or not ledger.has_table or not totals.has_table:
+        raise ValueError("Expected two editable table objects after the title")
+    if len({s.shape_id for s in slide.shapes}) != 3:
+        raise ValueError("Duplicate shape ID")
+    body, summary = ledger.table, totals.table
+    if not body.first_row or summary.first_row:
+        raise ValueError("Header setting lost")
+    expected = [["产地", "批次", "鲜叶（公斤）"], ["北坡 & 南坡", "秋茶 <一号>", "120"], ["溪畔", "二号\n已复核", "85"]]
+    for shape, bounds, rows in [(ledger, (54, 132, 852, 215), expected),
+                                (totals, (54, 367, 851, 62), [["合计", "", "205"]])]:
+        if (shape.left, shape.top, shape.width, shape.height) != tuple(p * 12700 for p in bounds):
+            raise ValueError("Unexpected table dimensions")
+        table = shape.table
+        if [[cell.text for cell in r.cells] for r in table.rows] != rows:
+            raise ValueError("Incorrect table contents")
+        if sum(c.width for c in table.columns) != shape.width or sum(r.height for r in table.rows) != shape.height:
+            raise ValueError("Table grid and bounds differ")
+    if [c.width for c in body.columns] != [n * 12700 for n in (320, 282, 250)]:
+        raise ValueError("Lost explicit column widths")
+    widths = [c.width for c in summary.columns]
+    if max(widths) - min(widths) > 1:
+        raise ValueError("Unexpected automatic widths")
+    header = body.cell(0, 1)
+    para = header.text_frame.paragraphs[0]
+    font = para.runs[0].font
+    if (str(header.fill.fore_color.rgb) != "205147" or not font.bold or font.size.pt != 19
+            or str(font.color.rgb) != "FFFFFF" or para.alignment != PP_ALIGN.CENTER
+            or body.cell(1, 2).text_frame.paragraphs[0].alignment != PP_ALIGN.RIGHT
+            or str(body.cell(2, 0).fill.fore_color.rgb) != "EFF5F3"):
+        raise ValueError("Missing table styles")
+    # Edit a native cell and save again with an independent writer.
+    body.cell(2, 2).text = "87"
+    stream = io.BytesIO()
+    deck.save(stream)
+    stream.seek(0)
+    modified = pptx.Presentation(stream)
+    if modified.slides[0].shapes[1].table.cell(2, 2).text != "87":
+        raise ValueError("Table was not editable")
+    return {"sha256": sha(path), "slides": 1, "validatedXmlParts": count, "editableTables": 2, "cells": 12}
+
+
 def runtime_identity():
     results = {}
     for name in ("zip", "_libzip", "_zlib"):
@@ -156,9 +202,9 @@ def exercise(work, package, validators):
     outputs = {}
 
     def prepare(case, source):
-        if source.name not in ("harvest.xl", "roundtrip.xl"):
+        if source.name not in ("harvest.xl", "roundtrip.xl", "table.xl"):
             return []
-        example = source.name == "harvest.xl"
+        example = source.name != "roundtrip.xl"
         if not example:
             (case / "sample.png").write_bytes(sample_png())
 
@@ -169,9 +215,10 @@ def exercise(work, package, validators):
         return arguments
 
     tests = verify(package, None, work, prepare=prepare)
-    if len(outputs) != 4:
+    if len(outputs) != 6:
         raise ValueError("Missing JIT or AOT outputs")
-    return tests, {key: inspect(p, validators, ex) for key, (p, ex) in outputs.items()}
+    return tests, {key: inspect_tables(p, validators) if key.startswith("table.xl/") else inspect(p, validators, ex)
+                   for key, (p, ex) in outputs.items()}
 
 
 def main():
@@ -205,6 +252,7 @@ def main():
         "builders": builders, "runtime": runtime,
         "checks": ["check", "JIT", "AOT", "ZIP integrity, part reachability, XML schema and relationship references",
                    "independent readback of Unicode paragraphs, colors, font, geometry, positions and image bytes",
+                   "editable DrawingML tables, header and cell styles, exact grid dimensions and independent editing",
                    "invalid content and bounds, default overwrite prevention and explicit replacement"],
     }
     if args.verify_rebuild:

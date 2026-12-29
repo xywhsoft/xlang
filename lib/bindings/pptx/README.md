@@ -1,6 +1,6 @@
-# pptx 2.0.0
+# pptx 2.1.0
 
-以纯 xlang 源码生成 PowerPoint 的 .pptx 文档。使用运行目录的 `zip` 扩展和它的 `_libzip`、`_zlib` 依赖，不需要在写入端安装 PowerPoint。文本、形状和 PNG 图片分别作为可编辑的幻灯片对象保存。
+以纯 xlang 源码生成 PowerPoint 的 .pptx 文档。使用运行目录的 `zip` 扩展和它的 `_libzip`、`_zlib` 依赖，不需要在写入端安装 PowerPoint。文本、表格、形状和 PNG 图片分别作为可编辑的幻灯片对象保存。
 
 ## 从一页开始
 
@@ -20,6 +20,22 @@ end
 
 [可运行范例](examples/harvest.xl) 从第一个命令行参数读取输出路径。[多页用例](test/roundtrip.xl) 展示文本换行、形状、图片和再次保存。
 
+## 可编辑表格
+
+[分拣记录范例](examples/table.xl)使用两个原生表格分别保存明细和汇总。在 PowerPoint 中可以逐格编辑文字、插入行列或调整列宽。
+
+```xl
+array<array<string>> rows = [["产地", "鲜叶（公斤）"], ["北坡", "120"], ["溪畔", "85"]]
+sheet.addTable(rows, 60, 168, 840, 216, [520, 320], ["left", "right"], size=20)
+```
+
+`addTable(rows, x, y, width, height, columnWidths=null, align=null, header=true, size=16, headerColor="205147", font="Microsoft YaHei")` 以磅为单位创建表格，按行填入字符串。数字格式由调用者确定。每个表格计作一个幻灯片对象。
+
+- 行列必须为非空矩形，最多 1000 行、100 列、10000 个单元格。允许空白单元格和换行。写入失败时页面不保留半张表格。
+- 默认等分列宽；指定列宽时每列为正整数，宽度之和必须等于表宽。行高均分，细小余量按 Office 内部长度单位分配到前几行或列。
+- `align` 为逐列对齐方式，默认左对齐。可选 left、center、right。默认首行为白色加粗标题，其余行交替使用白色和浅绿色。汇总行不需要标题时传 `header=false`。
+- 暂不支持合并单元格、自动分页或按文字测量行高。调用者需为多行文字保留足够空间。
+
 ## API
 
 - `Presentation(width=960, height=540)` 的页面宽高、对象位置和大小均为整数磅，每英寸 72 磅，坐标原点在页面左上角。宽高各支持 72 到 4032 磅。默认宽高比为 16 比 9。
@@ -36,7 +52,7 @@ end
 仓库根目录运行以下命令，需 Python 3.12 以上、python-pptx 和 lxml。工作目录位于仓库外。
 
 ```powershell
-python -B tools/check_pptx_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild
+python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check pptx --fetch
 ```
 
-验证器校验 [ECMA-376 第四部分](https://ecma-international.org/publications-and-standards/standards/ecma-376/) 的 SHA-256，读取 Transitional XML 架构，缓存后可省略 `--fetch`。检查 JIT 和 AOT 输出的 ZIP 完整性、部件关系、主文档、母版、布局、主题和每一页的 XML。使用 python-pptx 独立核对页序、文本、字体样式、几何及原始图片字节。[PresentationML 结构说明](https://learn.microsoft.com/en-us/office/open-xml/presentation/structure-of-a-presentationml-document) 描述了各个部件的关系。此验证不覆盖特定桌面阅读器的渲染效果。
+验证器校验 [ECMA-376 第四部分](https://ecma-international.org/publications-and-standards/standards/ecma-376/) 的 SHA-256，读取 Transitional XML 架构。可用 `--input` 指定已缓存的 `ECMA-376-4_5th_edition_december_2016.zip` 完整路径来替代 `--fetch`。检查 JIT 和 AOT 输出的 ZIP 完整性、部件关系、主文档、母版、布局、主题和每一页的 XML。使用 python-pptx 独立核对页序、文本、字体样式、几何及原始图片字节。表格检查还会读取单元格、列宽、行高和样式，修改一格后重新保存并读回。验证结束自动清除临时目录，只保留候选归档和小型记录。[PresentationML 结构说明](https://learn.microsoft.com/en-us/office/open-xml/presentation/structure-of-a-presentationml-document) 描述了各个部件的关系。此验证不覆盖特定桌面阅读器的渲染效果。

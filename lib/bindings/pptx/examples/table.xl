@@ -1,0 +1,16 @@
+import pptx
+
+func main(...) as int
+    auto deck = pptx.Presentation()
+    auto sheet = deck.addSlide("F3F7F5")
+    sheet.addText("秋茶分拣记录", 54, 45, 840, 52, 34, "205147", true)
+    array<array<string>> records = [
+        ["产地", "批次", "鲜叶（公斤）"],
+        ["北坡 & 南坡", "秋茶 <一号>", "120"],
+        ["溪畔", "二号\n已复核", "85"]
+    ]
+    sheet.addTable(records, 54, 132, 852, 215, [320, 282, 250], ["left", "center", "right"], size=19)
+    sheet.addTable([["合计", "", "205"]], 54, 367, 851, 62, align=["left", "left", "right"], header=false)
+    deck.save(string(arg[1]))
+    return 0
+end

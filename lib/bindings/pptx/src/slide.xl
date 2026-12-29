@@ -26,7 +26,7 @@ func geometry(string kind) as string
     throw ValueError "Unsupported shape"
 end
 
-func paragraphs(string text, string font, int size, string color, bool bold, string align) as string
+func paragraphs(string text, string font, int size, string color, bool bold, string align, bool cell=false) as string
     if font == "" or string.byteLen(font) > 128 or size < 1 or size > 400 then throw ValueError "Invalid font or size" end
     string alignment = "l"
     if align == "center"
@@ -44,10 +44,20 @@ func paragraphs(string text, string font, int size, string color, bool bold, str
     auto lines = string.split(cleaned, "\n")
     if lines.length > 1000 then throw ValueError "Too many text paragraphs" end
     array<string> result = ["<p:txBody><a:bodyPr wrap='square' lIns='0' tIns='0' rIns='0' bIns='0' anchor='t'><a:noAutofit/></a:bodyPr><a:lstStyle/>"]
+    if cell then result[0] = "<a:txBody><a:bodyPr/><a:lstStyle/>" end
     for line in lines
         result.push("<a:p><a:pPr algn='" + alignment + "'/><a:r>" + style + "<a:t>" + line + "</a:t></a:r></a:p>")
     end
+    if cell then return string.join(result, "") + "</a:txBody>" end
     return string.join(result, "") + "</p:txBody>"
+end
+
+func share(int points, int count, int index) as int
+    int units = points * 12700
+    int extra = units % count
+    int part = int((units - extra) / count)
+    if index < extra then part += 1 end
+    return part
 end
 
 func checkPNG(bytes image)
@@ -76,12 +86,16 @@ export class Slide
         self.background = solid(background)
     end
 
-    private func transform(int x, int y, int width, int height) as string
+    private func placement(int x, int y, int width, int height) as string
         if x < 0 or y < 0 or width < 1 or height < 1 or x > self.width - width or y > self.height - height
             throw ValueError "Object outside slide bounds"
         end
         string offset = "<a:off x='" + string(x * 12700) + "' y='" + string(y * 12700) + "'/>"
-        return "<a:xfrm>" + offset + "<a:ext cx='" + string(width * 12700) + "' cy='" + string(height * 12700) + "'/></a:xfrm>"
+        return offset + "<a:ext cx='" + string(width * 12700) + "' cy='" + string(height * 12700) + "'/>"
+    end
+
+    private func transform(int x, int y, int width, int height) as string
+        return "<a:xfrm>" + self.placement(x, y, width, height) + "</a:xfrm>"
     end
 
     private func appendShape(string xml, int extra=0)
@@ -102,6 +116,72 @@ export class Slide
     func addText(string text, int x, int y, int width, int height, int size=24, string color="182835", bool bold=false, string align="left", string font="Microsoft YaHei")
         string props = self.transform(x, y, width, height) + geometry("rect") + "<a:noFill/>"
         self.shape(props, paragraphs(text, font, size, color, bold, align))
+    end
+
+    // 每个表格是一个 DrawingML 对象，列宽与行高使用 EMU 分配余数。
+    func addTable(array<array<string>> rows, int x, int y, int width, int height,
+                  array<int>? columnWidths=null, array<string>? align=null,
+                  bool header=true, int size=16, string headerColor="205147", string font="Microsoft YaHei")
+        string placement = self.placement(x, y, width, height)
+        int count = rows.length
+        if count < 1 or count > 1000 then throw ValueError "Expected 1 to 1000 table rows" end
+        int cols = rows[0].length
+        if cols < 1 or cols > 100 or cols * count > 10000 then throw ValueError "Invalid table size" end
+        for row in rows
+            if row.length != cols then throw ValueError "Unequal table row lengths" end
+        end
+        if columnWidths != null and columnWidths.length != cols then throw ValueError "Missing column widths" end
+        if align != null and align.length != cols then throw ValueError "Missing column alignments" end
+
+        string id = string(self.shapes.length + 2)
+        string title = "<p:cNvPr id='" + id + "' name='Table " + id + "'/>"
+        string props = "<p:nvGraphicFramePr>" + title + "<p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>"
+        string tag = "<a:graphic><a:graphicData uri='http://schemas.openxmlformats.org/drawingml/2006/table'>"
+        string first = "0"
+        if header then first = "1" end
+        array<string> parts = ["<p:graphicFrame>", props, "<p:xfrm>", placement, "</p:xfrm>", tag,
+            "<a:tbl><a:tblPr firstRow='" + first + "'/><a:tblGrid>"]
+        int total = 0
+        for col in range(cols)
+            int units = share(width, cols, col)
+            if columnWidths != null
+                int points = columnWidths[col]
+                if points < 1 or points > width then throw ValueError "Invalid column width" end
+                units = points * 12700
+            end
+            total += units
+            parts.push("<a:gridCol w='" + string(units) + "'/>")
+        end
+        if total != width * 12700 then throw ValueError "Column widths must sum to table width" end
+        parts.push("</a:tblGrid>")
+
+        string accent = solid(headerColor)
+        int remaining = 33554432 - self.used
+        for i, row in rows
+            bool heading = header and i == 0
+            string ink = "182835"
+            string fill = solid("FFFFFF")
+            if heading
+                ink = "FFFFFF"
+                fill = accent
+            elseif (header and i % 2 == 0) or (not header and i % 2 == 1)
+                fill = solid("EFF5F3")
+            end
+            parts.push("<a:tr h='" + string(share(height, count, i)) + "'>")
+            for j, text in row
+                string direction = "left"
+                if align != null then direction = align[j] end
+                string body = paragraphs(text, font, size, ink, heading, direction, true)
+                string style = "<a:tcPr marL='101600' marR='101600' marT='38100' marB='38100' anchor='ctr'>"
+                string cell = "<a:tc>" + body + style + fill + "</a:tcPr></a:tc>"
+                remaining -= string.byteLen(cell)
+                if remaining < 0 then throw ValueError "Table exceeds slide size limit" end
+                parts.push(cell)
+            end
+            parts.push("</a:tr>")
+        end
+        parts.push("</a:tbl></a:graphicData></a:graphic></p:graphicFrame>")
+        self.appendShape(string.join(parts, ""))
     end
 
     func addShape(string kind, int x, int y, int width, int height, string color)

@@ -46,6 +46,51 @@ func main(...) as int
         assert false, "invalid PNG"
     catch ValueError caught
     end
+    array<array<string>> empty = []
+    try
+        slide.addTable(empty, 10, 10, 100, 40)
+        assert false, "empty table"
+    catch ValueError caught
+    end
+    try
+        slide.addTable([["a", "b"], ["c"]], 10, 10, 100, 40)
+        assert false, "ragged table"
+    catch ValueError caught
+    end
+    array<array<string>> cells = [["a", "b"]]
+    for columns in [[80], [0, 100], [20, 79], [101, 1], [9223372036854775807, 1]]
+        try
+            slide.addTable(cells, 10, 10, 100, 40, columns)
+            assert false, "invalid column widths"
+        catch ValueError caught
+        end
+    end
+    for positions in [["left"], ["center", "middle"]]
+        try
+            slide.addTable(cells, 10, 10, 100, 40, align=positions)
+            assert false, "invalid column alignments"
+        catch ValueError caught
+        end
+    end
+    try
+        slide.addTable([["a"], ["b\0"]], 10, 10, 100, 40)
+        assert false, "bad cell"
+    catch ValueError caught
+    end
+    try
+        slide.addTable(cells, 900, 10, 100, 40)
+        assert false, "table outside slide"
+    catch ValueError caught
+    end
+    array<string> wide = []
+    for i in range(101)
+        wide.push(string(i))
+    end
+    try
+        slide.addTable([wide], 10, 10, 100, 40)
+        assert false, "column limit"
+    catch ValueError caught
+    end
     assert slide.payloadSize() == 0 and slide.pictureCount() == 0
     slide.addText("ok", 30, 30, 400, 70)
     assert deck.encode().length > 1000
