@@ -1,0 +1,95 @@
+{
+  "format": "xlang-xrt25-xhttp-client-retry-options-1",
+  "target": "win_x64",
+  "package": "xhttp-client",
+  "program": {
+    "path": "lib/bindings/xhttp-client/examples/choose_retry_per_request.xl",
+    "packages": [
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp"
+    ],
+    "text": "503 busy 0\n200 ready 1",
+    "helpers": [
+      "xhttp-client/examples/fixtures/http_peer.xl"
+    ]
+  },
+  "standalone": {
+    "sourceSha256": "67085243cfaa304860aa40c410b110b367c2b083a763d47a386731cd12bf0f95",
+    "packages": [
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy"
+    ],
+    "archives": {
+      "xhttp-client": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xhttp-policy": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5"
+    },
+    "binarySha256": "2e3d8d05a3663a2dde75dcca5bc7d448360189d7ae9a5a241b7b99de0cdc6194",
+    "inputsSha256": "e4603b446d166eb9d2ae745c07dd6cdc6cde8906bfea73a4a87ba22e70b01c09",
+    "outputSha256": "be597134daac94ee3a152ab9e24045dade34a29066ee5554641ea02edfb0555d",
+    "helpers": {
+      "xhttp-client/examples/fixtures/http_peer.xl": "b55db041dc2436efab6f7b59cebe0bc9589958a2a3f90743f6a3b1ae1637146a"
+    },
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-client": {
+        "source": "67085243cfaa304860aa40c410b110b367c2b083a763d47a386731cd12bf0f95",
+        "binding": "865ed2e942d80dbb188afe4bf2b61882f853f9af4e66055728ffe5ea1965c00c",
+        "guide": "d322494812da71991520b1a0c16c48cd607886f5d5e0e9e50e48f5210653a4e6",
+        "readme": "433c548ded9f67e648458607220e8b78f7567262d16fc51295c937961f743264",
+        "dependencies": [
+          "xhttp-client/examples/fixtures/http_peer.xl"
+        ],
+        "counts": {
+          "programs": 25,
+          "support": 1
+        }
+      }
+    },
+    "files": 924,
+    "support": 12,
+    "examples": 912,
+    "tests": 65
+  },
+  "checks": [
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttpRetryOptionsInit": 1
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Windows x64 loopback only. Uses the verified HTTP peer helper from Windows 908. Linux and packaged runs are separate.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "retry1089/validate3.py": "c1f5f054aec5c6a4471d77eda69643761b321b534a35ddf46d4fbd24c70785c3",
+    "retry1089/catalog.py": "9350c66247b44a90fc8529875214f07c2c4af29906ab08e7c1e25dff1f5d7b67",
+    "retry1089/meter3.py": "9c20c0d7088588179c9dbb5d8c51f1536b04063f72854e1a038b6e64d1cfdfb1",
+    "retry1089/programs.json": "e8292290c56c190beec61c2b89c1da939fc1ce3798b8f2cecf98fbb2d8063a80",
+    "retry1089/try1/xhttp-client.json": "0b76cb88b2e8dd6d7f3a317b06c229179e298a3eb251344a970df674dae89d5a",
+    "retry1089/coverage1/xhttp-client.json": "5032b1a47782e33b536b24f44e08f869d3b38dbbe5ecba18fc498917af160d57",
+    "retry1089/links1/checked.json": "c50adfcdfb30fa534f1a3dd17b0cd5aa64ee987766bd3b5b9e1247a9dcae3d5d",
+    "retry1089/try1.log": "add7c0bd8de5638fa4298d0a88b1ba887555d33c54378796eca34dd310640add",
+    "retry1089/links1.log": "96fcc8f4ad1e46fbafcc8fc1718ccb23e2cf2a5b111dc08266ee17c138d3a7e5",
+    "retry1089/coverage1.log": "999533f574129256db650b5678151c68d6a2cba72f473c29b334bbc1cca9d673",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "bundle1006/trial1/inputs.json": "ff905c7af595cb6ca975881288969a47b9aca75370652c008324591e1778cb8a"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-client/examples/choose_retry_per_request.xl": "67085243cfaa304860aa40c410b110b367c2b083a763d47a386731cd12bf0f95",
+    "lib/bindings/xhttp-client/README.md": "f9440f608a8a7ec4761f29c2af41f5b7b43b55db90625bd9f7387e5f4c44e403",
+    "tools/check_xhttp_client.py": "7a1571c6a099c248097c5b5dc5f7a6d1300ead2c3b395179cd3d458d78fa07d1",
+    "dev/extlibs/portable.lock.json": "88d62f28e27a131b660ea18d17312487f71526fac394e295f6b5f582755fafaf"
+  }
+}

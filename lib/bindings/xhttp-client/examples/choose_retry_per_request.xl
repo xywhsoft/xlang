@@ -1,0 +1,75 @@
+// 同一客户端发起两次查询。第一笔只尝试一次，第二笔恢复客户端的重试策略。
+import "xhttp-client" as client
+from "fixtures/http_peer.xl" import answer, waitStopped
+
+func respond(TcpListener listener, bytes target, bytes reply)
+    auto peer = listener.accept(10000)
+    try
+        answer(peer, "GET", target, b"", reply)
+    finally
+        peer.close()
+    end
+end
+
+func show(client.HttpFuture pending, int status, c_size retries)
+    assert pending.waitFor(10000) == client.XWAIT_OK
+    pending.raiseCause()
+    auto result = pending.result()
+    if result == null then throw RuntimeError "missing HTTP result" end
+    try
+        auto info = result.info()
+        auto response = result.takeResponse()
+        if response == null then throw RuntimeError "missing HTTP response" end
+        try
+            assert int(response.status) == status and info.Retries == retries
+            println(response.status, response.bodyText(), info.Retries)
+        finally
+            response.close()
+        end
+    finally
+        result.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto config = client.HttpClient.defaults()
+    config.Retry.MaxRetries = c_uint(1)
+    auto http = client.HttpClient.open(engine, config)
+    try
+        string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+        bytes busy = b"HTTP/1.1 503 Service Unavailable\r\nRetry-After: 0\r\nContent-Length: 4\r\nConnection: close\r\n\r\nbusy"
+        bytes ready = b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nready"
+
+        // 快速探测只看第一次响应，即使服务端建议立即重试。
+        auto options = client.HttpClient.callDefaults()
+        options.Retry.Mode = client.XHTTP_RETRY_DISABLED
+        auto probe = http.getAsync(origin + "/probe", options)
+        try
+            respond(listener, b"/probe", busy)
+            show(probe, 503, c_size(0))
+        finally
+            probe.close()
+        end
+
+        // 只重置重试选项。默认模式继承客户端配置，允许额外尝试一次。
+        options.Retry = client.HttpClient.retryOptionsDefault()
+        auto stock = http.getAsync(origin + "/stock", options)
+        try
+            respond(listener, b"/stock", busy)
+            respond(listener, b"/stock", ready)
+            show(stock, 200, c_size(1))
+        finally
+            stock.close()
+        end
+        waitStopped(http)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

@@ -12,6 +12,7 @@
 ./xl run extlibs/xhttp-client/examples/cancel_pending_request.xl
 ./xl run extlibs/xhttp-client/examples/reuse_cached_response.xl
 ./xl run extlibs/xhttp-client/examples/retry_get_over_loopback.xl
+./xl run extlibs/xhttp-client/examples/choose_retry_per_request.xl
 ./xl run extlibs/xhttp-client/examples/receive_sse_over_loopback.xl
 ./xl run extlibs/xhttp-client/examples/stream_response_body.xl
 ./xl run extlibs/xhttp-client/examples/pause_download.xl
@@ -37,6 +38,7 @@
 | [取消请求](examples/cancel_pending_request.xl) | 在服务端回复前取消，输出 `request cancelled` |
 | [复用缓存](examples/reuse_cached_response.xl) | 关闭回环服务后再次读取，输出 `200 cached` |
 | [重试 GET](examples/retry_get_over_loopback.xl) | 收到 503 后重试，输出 `200 ready 1` |
+| [按请求选择是否重试](examples/choose_retry_per_request.xl) | 同一客户端先禁用本次重试，再恢复继承。输出 `503 busy 0` 和 `200 ready 1` |
 | [接收服务器发送事件](examples/receive_sse_over_loopback.xl) | 通过请求头指定传感器，订阅后关闭原请求。本机对端核对字段，输出 `reading 21.5 7` 后停止订阅 |
 | [流式接收正文](examples/stream_response_body.xl) | 按回调顺序合并正文，输出 `streamed 9 hello sse` |
 | [按需生成正文](examples/post_generated_body.xl) | 提交后再生成正文，输出 `uploaded 7` |
@@ -90,6 +92,7 @@
 - 在 `openConfigured` 传入 `NetProxy` 可设默认代理。用 `HttpCallOptions.ProxyMode` 和 `doAsync` 或 `doSync` 的代理重载选择单次路由。`proxyInfo()` 返回代理地址、类型和认证方式。
 - 用 `xhttp-policy.CookieJar` 和 `xhttp-policy.Cache` 管理客户端的状态。`cookieJar()` 和 `cache()` 返回带独立引用的句柄。公共后缀回调跟随 Jar 的最后一个引用释放，客户端关闭后仍可通过保留的 Jar 继续检查域名。配置版 `doAsync`、`doSync` 接收 Cookie 和缓存分区键。`HttpCallOptions.Decompress` 可保留压缩原文，`HttpResult.info().Cache` 报告本次缓存结果。
 - `HttpClientConfig.Retry.MaxRetries` 为零时默认关闭重试。`HttpCallOptions.Retry.Mode` 可继承、启用或关闭单次调用的重试，显式启用时会为零额度使用上游默认值。退避以毫秒计，`Retry-After` 按 HTTP 字段语义解析并换算为毫秒。等待计入请求总超时。`HttpResult.info().Retries` 报告实际启动的额外尝试次数。
+- 复用同一份调用选项时，`options.Retry = client.HttpClient.retryOptionsDefault()` 会清除上一次请求的重试覆盖设置，恢复继承客户端策略。客户端配置和其他调用选项保持不变。
 - 原生策略要求请求方法幂等且正文可重放。调用方确认业务允许重复副作用后，可以用 `XHTTP_RETRY_UNSAFE` 单次授权非幂等方法，正文仍须可重放。额度耗尽后，最后的 HTTP 响应仍按正常结果交付。
 
 ## 服务器发送事件
