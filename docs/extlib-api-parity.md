@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 Sciter 无窗口纹理
+
+[Sciter 2.45.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bitmap-textures-20261228.json)覆盖 133 个主程序，含 45 个范例。静态检查、JIT 和独立 AOT 均通过。[冷库警示带](../lib/bindings/sciter/examples/cold_display.xl)在高温时只读取 41 × 5 个警示像素。标准版引擎用同一台 WARP 设备反复创建视图，纠正上下翻转后，区域和整帧均与内存位图逐字节相同。
+
+经典版窗口和标准版无窗口两项原生测试均通过。绑定导出 303 个函数，xlang 声明 302 个。经典版的无窗口创建探针在十组参数下均被拒绝。WARP 是软件设备，硬件驱动和 Linux 新版运行仍需验证。
+
+[第 163 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-163.json)完成两轮静态检查，共 491 个范例。15 个库的 302 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,438 项，含 483 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 162 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MySQL 分块导入
 
 [MySQL 2.35.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-local-stream-20261228.json)覆盖 119 个主程序，含 37 个范例。静态检查、JIT 和独立 AOT 均通过。[分批收货](../lib/bindings/mysql/examples/crate_feed.xl)按需提供数据，在临时表中核对 3 个货箱共 21 件。
