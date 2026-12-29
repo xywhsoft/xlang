@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-29",
+  "platform": "linux_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "fix": {
+    "package": "7160dd24c24d93bddb7e91238a9f9b1092f287be39456c5139e7772bc50c3fed",
+    "priorRecord": "dev/release-materials/provenance/extlib-maintenance-fix-frame-20261229.json",
+    "priorSha256": "20bef7f4986a4db578bb755540d250d9bebd97009f22415498d9227aab164c1d",
+    "evidenceRoot": "E:/xlang-extlibs-maintenance-20261228-8a2d1b518/fix/linux",
+    "launcher": "292661f8cf47c6f4a28d2cce03be4f1ace51d3a104c758c612fb7a4c4d1f5ab7",
+    "script": "e650cd9ca49c6fff9f7c067a8b70d33bca2bce7a422a8efa1abebebdb86c8b38",
+    "manifest": "bbcf5dbc0302622c09b45e429c068d4b95034febc94c6b9f9b49bde5a8376ebc",
+    "initrd": "917bad734d5a39db9372861fcc571e4d2d264fa0d9ab1eff22e7de2b8f38bdf6",
+    "inputs": 704,
+    "binaries": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "start": "2026-12-29 10:06:34.605666",
+    "end": "2026-12-29 12:09:09.652363",
+    "log": "24cac24ceff3afa7be42feef70529cf61b46e9eda76fd1dbbb724b3c878bc6c5",
+    "exit": 0,
+    "lessons": [
+      "examples/learn/extlibs/fix/01_build_heartbeat_fields.xl",
+      "examples/learn/extlibs/fix/02_detect_checksum_mismatch.xl",
+      "examples/learn/extlibs/fix/03_display_the_field_separator.xl",
+      "examples/learn/extlibs/fix/04_measure_body_length_in_bytes.xl",
+      "examples/learn/extlibs/fix/05_compute_the_checksum_from_bytes.xl",
+      "examples/learn/extlibs/fix/06_read_duplicate_tags_in_order.xl",
+      "examples/learn/extlibs/fix/07_keep_equals_signs_inside_a_value.xl",
+      "examples/learn/extlibs/fix/08_reject_a_wrong_body_length.xl",
+      "examples/learn/extlibs/fix/09_distinguish_tag_grammar_from_value_text.xl",
+      "examples/learn/extlibs/fix/10_handle_a_parse_error.xl",
+      "examples/learn/extlibs/fix/11_leave_framing_tags_to_the_builder.xl",
+      "examples/learn/extlibs/fix/12_round_trip_an_offline_order_sample.xl"
+    ],
+    "outputs": "dc9818bec82f40a166d03e307e11569bed573807cd4cf8687bc199e36f5e6ec3",
+    "finalPinnedInputs": 704,
+    "phases": 84,
+    "checkedExits": 85,
+    "report": "2e810fe234848c8a242318cbcd383f9c929564f04db8e4b42ffdc550863d2b79"
+  },
+  "terraform_state": {
+    "package": "9d22101a0611f8bb29289d6c47bfd2a403cf3f409b21cb30588328371d8c9a83",
+    "priorRecord": "dev/release-materials/provenance/extlib-maintenance-terraform-serial-20261229.json",
+    "priorSha256": "7522effd205727ded1c8e27994d398a221bf14deeb6045a34ed6cc2687e319c0",
+    "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/tf/linux",
+    "launcher": "f9a5204f95a434a2d2bc992b8950fb9d3b231cf4d038fd758884a5addedc3cf1",
+    "script": "12e2d0a0f1ef5806b28b418926a40864d1e249d7b7fa43c53da6157d310ce4bd",
+    "manifest": "610b9b3122971011840c56ee5bf7addb2353eff83041a9e5dabe36f802b70b27",
+    "initrd": "a39a62acd46ad449a9404bc8e195c4976b8064ea6cd0b59dc1da5a3ba57d9a57",
+    "inputs": 687,
+    "binaries": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "start": "2026-12-29 11:14:20.968311",
+    "end": "2026-12-29 12:09:40.385322",
+    "log": "4db0a13118933ee6871840f8b4c543c14f4578e747e2d1e4a8c5b41998415684",
+    "exit": 0,
+    "lessons": [
+      "examples/learn/extlibs/terraform_state/01_read_state_header.xl",
+      "examples/learn/extlibs/terraform_state/02_list_resource_addresses.xl",
+      "examples/learn/extlibs/terraform_state/03_select_instance_attributes.xl",
+      "examples/learn/extlibs/terraform_state/04_handle_missing_output.xl"
+    ],
+    "outputs": "d0629ee6b07e76a21489cc244b626be44f804dece237b1231461983a7fa704f9",
+    "finalPinnedInputs": 687
+  },
+  "environment": "Offline QEMU Linux x64, pinned guest toolchain. Per-process timeouts increased for software emulation. FIX gate logs phase numbers.",
+  "checks": "Both C sanitizer gates and C/XLang parity checks passed, including independent FIX frame tests. JIT and standalone outputs matched all prior tutorial expectations. Hashes checked before gates, after gates and at the end.",
+  "limits": "Applies to the recorded x64 packages and guest SDK. No native installation, external trading service or cloud account was used."
+}

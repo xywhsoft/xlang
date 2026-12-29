@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localFixTerraformLinux": {
+    "date": "2026-12-29",
+    "platform": "linux_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-fix-terraform-linux-20261229.json",
+    "provenanceSha256": "0822c083fff7046e7588d97276a23671a976ca54b1707be530aa715d4721b051",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localCalendarTestRuntime": {
     "date": "2026-12-29",
     "platform": "win_x64",
