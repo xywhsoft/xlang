@@ -1,0 +1,62 @@
+import "./toolcrib/client.xl" as rpc
+import "./maildrop/client.xl" as smtp
+import "./nightlog/client.xl" as logs
+import "./local_http.xl" as http
+
+// 独立记录观察结果，UDP 提交失败不会改变借还状态。
+func report(NetEngine engine, int port, string ref, string state, string detail, int code) as int
+    bool submitted = true
+    int level = 6
+    if code!=0 then level = 4 end
+    try
+        logs.publish(engine,port,level,"lending",state,"loan "+ref)
+    catch failure
+        submitted = false
+    end
+    println(json.stringify({"ref":ref,"state":state,"detail":detail,"logSubmitted":submitted}))
+    return code
+end
+
+func checkout(NetEngine engine, int loans, int mail, int logPort, string ref, string tool, string who) as int
+    var request = {"ref":ref,"tool":tool,"who":who}
+    var reply = {}
+    try
+        reply = rpc.invoke(engine,loans,"loans.open",request)
+    catch failure
+        return report(engine,logPort,ref,"unknown","请用原单号核对借用状态",4)
+    end
+    if "error" in reply then
+        return report(engine,logPort,ref,"rejected",string(reply["error"]["message"]),2)
+    end
+    var saved = reply["result"]
+    if saved["active"]!=true then return report(engine,logPort,ref,"closed","该单已归还",2) end
+    string receipt = ""
+    try
+        // 重试必须复用同一份通知内容，避免时间戳等变化造成冲突。
+        string body = "借用单 "+ref+"\n器材 "+tool+"\n借用人 "+who
+        receipt = smtp.deliver(engine,mail,"desk@lab.test","loan-"+ref,body)
+    catch failure
+        return report(engine,logPort,ref,"pending","借用成功，通知回执未确认",3)
+    end
+    return report(engine,logPort,ref,"notified",receipt,0)
+end
+
+func main(...) as int
+    if arg.length!=7 then
+        println("lending RPC_PORT SMTP_PORT UDP_PORT REF TOOL WHO")
+        return 2
+    end
+    int loans = http.decimal(string(arg[1]),65535)
+    int mail = http.decimal(string(arg[2]),65535)
+    int logPort = http.decimal(string(arg[3]),65535)
+    string who = string(arg[6])
+    if loans==0 or mail==0 or logPort==0 or string.contains(who,"\r") or string.contains(who,"\n") then return 2 end
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        return checkout(engine,loans,mail,logPort,string(arg[4]),string(arg[5]),who)
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+end
