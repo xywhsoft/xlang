@@ -1,0 +1,91 @@
+{
+  "scope": "Completed Windows XRT25 verification workspaces only. Historical evidence retained outside scratch directories.",
+  "batches": 20,
+  "programs": 17796,
+  "measured": 17040,
+  "earlierUnmeasured": 736,
+  "fixtures": 20,
+  "allocatedBytesRemoved": 15340043842,
+  "remaining": {
+    "closure574": "3dfd842125b8acbc65c95dc08646824b97fed392b81822017192e46206eca7c4",
+    "copy562": "432bec574684bb561b1b295558623b0f5c94f2c32dd60fc0483a7539f9a09c3e",
+    "headers581": "79b5975e940103589e0e9e2b5ca89b0a3123d86649e20e707b391390b2559f23",
+    "kit630": "43bb7459bec82ddc2c291f117a7bf4832aacc627816f7b06e15050eb8dd51bcd",
+    "kit674": "e17e0334cac40a8159ad33b9e3736902a30e62f17371c860febcc01f0fbc6333",
+    "mqtt542": "8e28f59cabff5d567594d179a7a7a42cd27ef61be0f34ee481d24bbb48f611ea",
+    "oauth576": "f803fe9424aa344a27fa8b891044176a4e3d66d41a7d6b87f704db6ae068687d",
+    "query692": "d6d70002342274b91c7962adf2dd2a661184633c87a9287be28fae5b16200346",
+    "rebuild543": "424d1681474fdc095c13a11264f92c19384c675d1dadec1a71e183e0098439b6",
+    "release683": "1438fbe9e2f361e6dfaf72c2e3b4e41fb6c46b65e7e37c87fc7e0712bd34fef6",
+    "rooms546": "079056313f7da4b8155b4b684b3483ba7a7b15b178bee200dfe32a6691013976",
+    "state558": "002704177d2bad37a704508daa079e02d991a3f31e33acd9030f586874916fb5",
+    "sync656": "8708907f54c6298b2cf00ca023e992ff44d3ec38e222fddb66a4c94f2a4c4f85",
+    "value553": "cc538463d132ce91025de480daf58ae0fc4b824a9b43e908bd2e0bf70d1db508",
+    "guide593": "d2d533abe02f11b34676e8123a8e75092682a9359ac518a40b08dc3b4608401b",
+    "mail588": "3c044bf5c6a866a051f967ec8311fb42b4e9273c9a5d4691ab429d3179dfda1e",
+    "match608": "452e9cde995d461ad07fe2dbbc7960b82292a292719ba4de47a434950c9641ff",
+    "reader603": "21812cdb4eed8e82e4bfe7cddd428901d393455b1a29704a4513c3ca4375a4af",
+    "reset596": "3006a14e70413a5d5e548f7c1bd8b5473562d8d6aea86c686daf1e79f4f36399",
+    "view619": "1011d4119fc2cec6469bb07bba7670943a75e9f3c4314017674c701775070e5d"
+  },
+  "moved": {
+    "records": [
+      {
+        "recordedPath": "D:/git/x-lang/build/xrt25/ssh19/verified-895-True.json",
+        "saved": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/lsp712/records1/verified-895-True.json",
+        "sha256": "e1dc9c72f1ccf99c245ac0fef8479e465b24555e2db98a4dc4db725a5792716f"
+      },
+      {
+        "recordedPath": "D:/git/x-lang/build/xrt25/ssh19/verified-895-False.json",
+        "saved": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/lsp712/records1/verified-895-False.json",
+        "sha256": "2aeb1b2e0a0d85cc244be15df52108aea66216875134513b1800cd8407d6f4df"
+      },
+      {
+        "recordedPath": "D:/git/x-lang/build/xrt25/ssh19/s712/ide/build/Release/server1/build-result.json",
+        "saved": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/lsp712/records1/build-result.json",
+        "sha256": "739f14906951cc68c9682f2a65b0b222eeb5e9ae23fcb64c2fd68134975ff3d5"
+      },
+      {
+        "recordedPath": "D:/git/x-lang/build/xrt25/ssh19/s712/ide/build/Release/gui-candidate-build-inputs.json",
+        "saved": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/lsp712/records1/gui-candidate-build-inputs.json",
+        "sha256": "1a1f00e5fd06437598d92f27e95ea8ff6476c4a3f5afd2dc1c4be091937bfbe9"
+      }
+    ],
+    "sources": 11240,
+    "compilerOutputs": 1678,
+    "logs": 291,
+    "pendingMarkers": 156,
+    "inputs": "8778ec128d9376458945b9e996d2da9ce201bf34cce459dd0d4236bc82d8f482",
+    "acceptedBuild": "77a5abd926f7d6088114fc873b69da793f7c078f0fa692bc3b01122befa1707b",
+    "compilerLogs": "d7d2114b31f3b10d33f01274e25d1b3505960f23050d34f1ecbec55ad78cb086",
+    "before": 513998378
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "lsp712/archive.py": "a7ded20277251d77964d71d69c4f13253ae7ce8987a70ec8e11a8dd45ed9a87e",
+    "lsp712/records1.log": "f4d7cfe514d1164bf0a68aa6dc70c08b7d521511ac901aee019f4a738ddf0bf1",
+    "lsp712/records1/build-result.json": "739f14906951cc68c9682f2a65b0b222eeb5e9ae23fcb64c2fd68134975ff3d5",
+    "lsp712/records1/compiler-logs.zip": "d7d2114b31f3b10d33f01274e25d1b3505960f23050d34f1ecbec55ad78cb086",
+    "lsp712/records1/gui-candidate-build-inputs.json": "1a1f00e5fd06437598d92f27e95ea8ff6476c4a3f5afd2dc1c4be091937bfbe9",
+    "lsp712/records1/manifest.json": "037e99933204cc3b30625f79f1b2aea6439362bbb2856d8f3860c9c41506107a",
+    "lsp712/records1/verified-895-False.json": "2aeb1b2e0a0d85cc244be15df52108aea66216875134513b1800cd8407d6f4df",
+    "lsp712/records1/verified-895-True.json": "e1dc9c72f1ccf99c245ac0fef8479e465b24555e2db98a4dc4db725a5792716f",
+    "receive818/cleanup.json": "8346578c808bf4e089dc76450a33bd0902a07ec9ceab3044b050d0673c8576b2",
+    "upload813/cleared.json": "53d9902ac9bc020d717564c38107a5bdc95a2fb577e56499a6ef4989d1b35394",
+    "fragments829/check2.log": "3e2f1171468c0ffc43c5c4346c4287dec025bb4805e9ccce5c21e83228fb896b",
+    "space698/confirmed_runs.py": "364d66b804196017f2036832ea316a7abd7f99af45dea92bb216b2bf21be49eb",
+    "space698/confirmed_remaining.py": "a5d083fc487ea471f8df0acfb18c7c80d0fd82210912e2e30f9d66a8c2cc3efb",
+    "space698/finish_fixtures.py": "2b60749ae5e689d9c1e75a10f21a210393ed23966a78da43fb954f37c885f0bb",
+    "space698/verified_outputs.py": "68b60995da9ee311d74c8ca5a9a8ab775e70e6306d65ee09d2f576b2427e7b70",
+    "space698/past757.log": "b9b73419c7630c63d540418d66b3d43e08bc96a930980eba1504c3aaae1eb3f1",
+    "space698/past757.err": "b42e2f7c509d62c09772af5ee98dd150d60d122bba1a6f0d7db8f0da959e79a6",
+    "space698/past758.log": "2db6b104bffb89cc7f37b353f0d6aa6d648af6e70703fcda0a8c991bd8b805f9",
+    "space698/past758.err": "8b9e47e957b7b2c81fd0e70ee3bfb7421c9fdc9c83d1416f6f8965c3aa943294",
+    "space698/past758.jsonl": "80d49a1d659da276e699b5d53d3178a1d2155b7c2483d1f553933a5916a673e5",
+    "space698/past760.log": "74880a75c9001eb8ce544f8fdcc053695cbc270f4318db03cb0a1fc81ad4bbd9",
+    "space698/past760.jsonl": "460244e45891365ef59e7ed48badabd7d7c91af225d44a5e323c6fe67b3b02f7",
+    "space698/finish765.log": "7e535ea18acb6ab053b6a092444acc7619a06b7f0f706a79830670baf7d9629f",
+    "space698/finish765.jsonl": "d9ef777f713d56c8d0c2466cadb7e18533f6b7b3a6786cf1bda9effd210a59fc"
+  },
+  "sourceSha256": {}
+}
