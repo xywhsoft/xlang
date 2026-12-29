@@ -10123,3 +10123,11 @@ Windows 已通过 76 项工具测试、4 个契约和 3 个范例。7 个程序�
 在五个字段的表单副本中合并同名标签，删除内部备注，替换版本和附件。关闭草稿和副本后，从请求正文重新解析表单，核对文件名、媒体类型和含零字节的三字节内容。全程在本地执行，输出 `draft 5 fields` 和 `upload data.bin 3`。
 
 Windows 类型检查、JIT、静态构建、独立运行和 4 次复跑通过。64 项工具测试通过。主线目录有 909 个独立程序和 12 个辅助文件。插桩记录到 11 个在 900 版范例中未执行的 XRT 函数，包含内部调用。Windows 908 版归档未包含此例，Linux 结果另记。
+
+## 2026-12-29 XHTTP 语言协商的两种选择
+
+[选择响应语言](../lib/bindings/xhttp/examples/choose_response_language.xl) · [Windows 验收记录](../dev/release-materials/provenance/xrt-http-language-choice-20261229.json)
+
+请求首选 `zh-Hant-TW`，其次是 `en`。服务端提供 `en` 和 `zh-Hant`。范例在同一份请求上核对两种结果。基本过滤选择 `en`，查找回退选择 `zh-Hant`。最终仍发送后者和 `Vary: Accept-Language`。
+
+Windows 新旧程序的输出逐字节相同。类型检查、JIT、静态构建、独立运行、4 次复跑及 64 项工具测试通过。插桩记录到 7 个此前在 900 版范例中未执行的 XRT 函数，包含内部调用。主线范例总数不变。Linux 结果另记。

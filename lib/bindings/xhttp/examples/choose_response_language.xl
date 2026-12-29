@@ -7,9 +7,24 @@ func main(...) as int
     auto response = xhttp.HttpHeaders.open()
     try
         array<bytes> supported = [b"en", b"zh-Hant"]
-        // Lookup 逐级缩短请求范围，直到匹配一个可用语言标签。
+        // 请求的首选语言位于第一个 Accept-Language 字段中。
+        auto cursor = xhttp.HttpLanguage.cursor()
+        auto item, next, parts, weight, first = xhttp.HttpLanguage.next(request, cursor)
+        if item != xhttp.XHTTP_NEXT_ITEM or first == null then throw RuntimeError "missing language" end
+        assert xhttp.HttpLanguage.rangeValid(first) and weight == 1000
+        assert xhttp.HttpLanguage.tagValid(supported[1])
+
+        // 基本过滤不会缩短 zh-Hant-TW。只有第二行的 en 能匹配，权重是 500/1000。
+        assert xhttp.HttpLanguage.basicMatch(first, supported[1]) == xhttp.XHTTP_NEXT_END
+        auto english = xhttp.HttpLanguage.matchTag(request, supported[0])
+        assert english.Field == 1 and english.Quality == 500
+        assert xhttp.HttpLanguage.quality(request, supported[1]) == 0
+        auto filtered, index = xhttp.HttpLanguage.selectTag(request, supported)
+        assert filtered == xhttp.XHTTP_NEXT_ITEM and supported[int(index)] == b"en"
+
+        // 本站允许地区回退。Lookup 先尝试 zh-Hant-TW，再尝试 zh-Hant。
         auto status, selected = xhttp.HttpLanguage.lookup(request, supported)
-        assert status == xhttp.XHTTP_NEXT_ITEM
+        assert status == xhttp.XHTTP_NEXT_ITEM and supported[int(selected)] == b"zh-Hant"
         assert response.add(b"Content-Language", supported[int(selected)])
         assert response.add(b"Vary", b"Accept-Language")
         println(encoding.decodeUtf8(response.build()))

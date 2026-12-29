@@ -229,7 +229,7 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 `HttpLanguage` 覆盖原生的范围与标签校验、Basic Filtering、单字段和重复字段迭代、匹配详情、有效权重、按服务端偏好选择及 Lookup。游标和匹配详情保留原生数值字段，权重以千分数表示。协商读取 `HttpHeaders` 的原生连续字段，不复制输入字段。调用方的语言候选列表由编译器投影成单个原生 `xstrview` 数组。
 
-使用 `./xl run extlibs/xhttp/examples/choose_response_language.xl` 运行协商练习。请求中的 `zh-Hant-TW` 逐级回退，响应输出 `Content-Language: zh-Hant` 和 `Vary: Accept-Language`。 [选择响应语言](examples/choose_response_language.xl)
+使用 `./xl run extlibs/xhttp/examples/choose_response_language.xl` 运行协商练习。同一请求用两种规则选择语言。基本过滤要求范围能匹配候选标签，`zh-Hant-TW` 不能匹配较短的 `zh-Hant`，于是 `selectTag` 选中第二个字段里的 `en`。本站采用 `lookup`，允许首选范围逐级回退，响应输出 `Content-Language: zh-Hant` 和 `Vary: Accept-Language`。 [选择响应语言](examples/choose_response_language.xl)
 
 ## MIME 与媒体类型协商
 

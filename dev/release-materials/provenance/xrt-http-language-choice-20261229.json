@@ -1,0 +1,91 @@
+{
+  "format": "xlang-xrt25-xhttp-language-1",
+  "target": "win_x64",
+  "package": "xhttp",
+  "program": {
+    "path": "lib/bindings/xhttp/examples/choose_response_language.xl",
+    "packages": [
+      "xhttp"
+    ],
+    "text": "Content-Language: zh-Hant\nVary: Accept-Language",
+    "helpers": []
+  },
+  "standalone": {
+    "sourceSha256": "e8d7d9096b0796a90d45658033d5b41c10ee0845fd46dbc4fd22a57abdf83c5f",
+    "packages": [
+      "xhttp"
+    ],
+    "archives": {
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+    },
+    "binarySha256": "b923ed4d365bbde0b9ee1e9c89e3f81b63c3904b923ceb5892247932191f0274",
+    "inputsSha256": "d9067f9065ed8567e4c1dec3c0d02ec27d891d2ce89b767ba69e7e957b2e1525",
+    "outputSha256": "f9e74302fb04d7edc7f475705e2f9f67f3756c20b8758a8563339d324662e992",
+    "helpers": {},
+    "previousSource": "75f58271ce758d25061113cb324a01b1bcaa5fee21fc1acffdce513ecdf6e0d0",
+    "previousOutput": "f9e74302fb04d7edc7f475705e2f9f67f3756c20b8758a8563339d324662e992",
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp": {
+        "source": "e8d7d9096b0796a90d45658033d5b41c10ee0845fd46dbc4fd22a57abdf83c5f",
+        "binding": "5e4974efdedb67a7659bf5c7493f2989d5b3208e719619d718b60ed25381a253",
+        "guide": "ad07056dcc15749a12ddff3980cf2477ca6705cd7e407f55ce0f3291bd8a809c",
+        "readme": "d41ae48f98dd99ac3dbd4d79514e7f4e9185882a7285bb83bc5cac76cf983373",
+        "dependencies": [],
+        "counts": {
+          "programs": 101,
+          "support": 0
+        }
+      }
+    },
+    "files": 921,
+    "support": 12,
+    "examples": 909,
+    "tests": 64
+  },
+  "checks": [
+    "old JIT output",
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttpLanguageRangeValid": 1,
+    "xrtHttpLanguageTagValid": 1,
+    "xrtHttpLanguageCursorInit": 1,
+    "xrtHttpLanguageBasicMatch": 1,
+    "xrtHttpAcceptLanguageMatch": 4,
+    "xrtHttpAcceptLanguageQuality": 1,
+    "xrtHttpAcceptLanguageSelect": 1
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Counts include nested calls. Windows x64 only. The earlier Windows 908 kit contains the previous lesson.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "languages1027/validate.py": "f6fd1ef6bc4a1a043b33891199a6d1636e1feb1c8bbacfea2666c3106cd1cd82",
+    "languages1027/catalog.py": "a7ce3fcf9eb34a5dae6cf3d307fd4ec29f168fa730437f9063f3aa815f06af36",
+    "languages1027/meter.py": "4582a79bb1cabfa8414fb15325ce56f546dbd9cc7086b495b9b435145fd87186",
+    "languages1027/programs.json": "ea576da74288a05ad56cb605ee1b8a4b1121985d3f3687cb36ed34a1ce9cf29e",
+    "languages1027/try1/xhttp.json": "8a1b383220ebd41cc5fc8634a518b2acc18d5b192242f45700b4f25b7fa6f912",
+    "languages1027/coverage1/xhttp.json": "e0b6c07bb38c602ae0196e2630d6a6dff508a009a2d1be8a4a6b97e362252b4e",
+    "languages1027/links1/checked.json": "18b6c321a4b6372bfbf68f8b839ed05bf643d269f3d7e6ae5752f4a92cc3ccec",
+    "languages1027/try1.log": "2e2c13292f5d3fac97c5d1ebcfb3bbd1a326664adbdceb5572a744642d13065c",
+    "languages1027/links1.log": "540e5b179a9664c8ae608a7b1bd7494a3a6875f5fd06d4f225b0dd25816589d7",
+    "languages1027/coverage1.log": "86f9e1c23413b5c374a6ef71567e3fcb06c013a31ab0a7b89906787da53b26c5",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "bundle1006/trial1/inputs.json": "ff905c7af595cb6ca975881288969a47b9aca75370652c008324591e1778cb8a"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp/examples/choose_response_language.xl": "e8d7d9096b0796a90d45658033d5b41c10ee0845fd46dbc4fd22a57abdf83c5f",
+    "lib/bindings/xhttp/README.md": "c95cc12ddc72573093df9a39feaf8de492ebc4da791cd962c0bf579c0fe99807",
+    "dev/extlibs/portable.lock.json": "8e1ce489aecc3d0030cff0b981c2aea66ddc0a863934c5e4bd3e2ceda1fcce90"
+  }
+}
