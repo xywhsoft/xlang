@@ -1,0 +1,169 @@
+{
+  "name": "opentelemetry",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/secure.xl": "2866eede5fa4fe04351b9ea6e95f564d11e83eb8405f56f15d0f36e3487d0316",
+    "examples/tracing.xl": "5aed1867fbef790cc7e228fe4e563343fdbbad1786b8a773fe61cc02b98cbded",
+    "README.md": "4e23594fc8518762912e6211ff5b6833d672dbb236c820f3815b9759110c72d3",
+    "src/context.xl": "88293242e4b1a53cca12fcae6fbc1b8a3b55e8f98a1fe33f7500d77b46bb5f20",
+    "src/data.xl": "775ef1f1e7b9c353404e84ed9d40f15226031cf2d5d428478a04c962b6492f91",
+    "src/exporter.xl": "d6901193fb7fb2bc7a65e7d0f8a330e8d7765930b55f15ad79470f267e1f96f6",
+    "src/legacy.xl": "555a4e8636f7932a6b33f4f2a8a71a72a765c297709441d706c094546557c913",
+    "src/metrics.xl": "15767cbc85485d458238c30a586994a03e8e9353906c4da105b7a54db00b1709",
+    "src/span.xl": "1aaa1f65d357355b96e20d81eaada2264dd70e023388ab1c485757bcf696aaae",
+    "src/telemetry.xl": "ec2a845f136b90516b62ff49cb47d9a6e20d681358628cbd801226d0776a8748",
+    "test/collector.xl": "db773303dd1ff110cfac678a05e592333c06bbf18954da1b2f3eabedf60b2d0a",
+    "test/context.xl": "7aa86b2ba11c5cd2b2cd57cdbbe66abf7f07c61e85d0a4b69e5b158b66b7ebf0",
+    "test/downstream.xl": "b4ee38f30e7b981d79205473284a6130b5621d8435f6fe8690d91872dd58cbad",
+    "test/errors.xl": "fb3440c33c45dbc3d94fb75645da11978976b832becb4b8cc4e987b11a622ce8",
+    "test/lifecycle.xl": "21f9a7210f77851decc9971169e7c213a90574ce3cd35e8353bae659e0c9e111",
+    "test/responses.xl": "7ea27e88a0c46c766a659ad7e811422e1f0e68260829043f9cf7d6526184c404",
+    "test/tls.xl": "21df4c13a6ebb8938212f8e266bcf6637a56ee2a6bfdc5bb9975eb148853676d",
+    "xlang.package.json": "1e25c7395a57b4d86ebb944dc549304981cd1ab133aca7cba8391cfa62afc6a5"
+  },
+  "tests": [
+    {
+      "source": "extlib_opentelemetry.xl",
+      "sha256": "2d52ffb9b87d568fcae0cc21cbe627cf2b17cdeb0fb8c12617d2dafa2c9bb298"
+    },
+    {
+      "source": "secure.xl",
+      "sha256": "2866eede5fa4fe04351b9ea6e95f564d11e83eb8405f56f15d0f36e3487d0316"
+    },
+    {
+      "source": "tracing.xl",
+      "sha256": "5aed1867fbef790cc7e228fe4e563343fdbbad1786b8a773fe61cc02b98cbded"
+    },
+    {
+      "source": "collector.xl",
+      "sha256": "db773303dd1ff110cfac678a05e592333c06bbf18954da1b2f3eabedf60b2d0a"
+    },
+    {
+      "source": "context.xl",
+      "sha256": "7aa86b2ba11c5cd2b2cd57cdbbe66abf7f07c61e85d0a4b69e5b158b66b7ebf0"
+    },
+    {
+      "source": "downstream.xl",
+      "sha256": "b4ee38f30e7b981d79205473284a6130b5621d8435f6fe8690d91872dd58cbad"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "fb3440c33c45dbc3d94fb75645da11978976b832becb4b8cc4e987b11a622ce8"
+    },
+    {
+      "source": "lifecycle.xl",
+      "sha256": "21f9a7210f77851decc9971169e7c213a90574ce3cd35e8353bae659e0c9e111"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "7ea27e88a0c46c766a659ad7e811422e1f0e68260829043f9cf7d6526184c404"
+    },
+    {
+      "source": "tls.xl",
+      "sha256": "21df4c13a6ebb8938212f8e266bcf6637a56ee2a6bfdc5bb9975eb148853676d"
+    },
+    {
+      "source": "01_describe_server_span.xl",
+      "sha256": "1a7111a363687e4165f45d7b29e587b133c00845f896c43126d5470a38813c7e"
+    },
+    {
+      "source": "02_make_trace_id_fixture.xl",
+      "sha256": "ccd82dfda7c2936aada6feacd287e0ebe19981fbb25811a60f7f2e09aeebf823"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-opentelemetry-e8tibpq_/opentelemetry-win_x64-a694ptpj/opentelemetry-win_x64.zip",
+  "archiveSha256": "988216e2314dab0326b0077efa86c17b79cabbfe83dab03b809504fecbc47fd2",
+  "reference": {
+    "collectorVersion": "0.141.0",
+    "url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.141.0/otelcol_0.141.0_windows_amd64.tar.gz",
+    "distributionSha256": "5477c4e53086784a905999116018bd53322ee85950ed1a8d151e328f555d151b",
+    "collectorSha256": "1c25a38ec36359e2ac51668bb0924fbe0b6c5b07f45d7eeca35a3f8a261c362e",
+    "signals": [
+      {
+        "mode": "jit",
+        "spans": 3,
+        "links": 1,
+        "events": 2,
+        "logs": 1,
+        "metrics": 3,
+        "downstreamParent": "27370ead43575593",
+        "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+      },
+      {
+        "mode": "aot",
+        "spans": 3,
+        "links": 1,
+        "events": 2,
+        "logs": 1,
+        "metrics": 3,
+        "downstreamParent": "cdc716b3577ee2da",
+        "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+      }
+    ],
+    "collectorFilesSha256": {
+      "traces": "2b98324c9ad2e147bad4aea3b444aceb2946c5f588748660318ecb413e1acf66",
+      "logs": "0af3deea81428a69b2609954b0a1cf1bcd99d4174b214156175a84cd1a500b0f",
+      "metrics": "c496fecad1687963c1b2de7cad12ab74d4b1bba92787b4b06b1534b73f246c1c"
+    },
+    "scriptedRequests": {
+      "jit": 12,
+      "aot": 12
+    },
+    "https": {
+      "signals": [
+        {
+          "mode": "jit",
+          "spans": 1,
+          "correlatedLogs": 1,
+          "metrics": 1,
+          "retainedLogs": 1
+        },
+        {
+          "mode": "aot",
+          "spans": 1,
+          "correlatedLogs": 1,
+          "metrics": 1,
+          "retainedLogs": 1
+        }
+      ],
+      "handshakeDelaysMs": {
+        "jit": 11000,
+        "aot": 11000
+      },
+      "collectorFilesSha256": {
+        "traces": "905659c8d0693f7b96c67124f7252e9a7f7a5e48b34b0ac0e4ace330b7c85be1",
+        "logs": "8c3339437c479ab41c9c587689d486147c96f1b15ddc68f393fa7614474ca832",
+        "metrics": "64453ae40a6011d57888818d78984c56d501a3717558c2b62eacfc86ee977a77"
+      }
+    }
+  },
+  "builders": {
+    "check_opentelemetry_extlib.py": "600f0a521c471edeea0c0fd5840ccf9104d8564e410c988983b9dd7ddbe0e3f1",
+    "check_minio_extlib.py": "1d163669aedeb918917ba71a2309a2ae39927fca5e94eaafaa5f523b82c46d24",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "OTLP HTTP JSON collector output, W3C cross-process parent and flags",
+    "typed attributes, events, links, correlated logs, gauge, cumulative sum and histogram",
+    "HTTPS Collector, separate untrusted root, queue preserved until explicit trusted export",
+    "429/503 retry, permanent errors, partial rejection, malformed and chunked responses",
+    "parent-based sampling, ID and timestamp validation, bounded queues, lifecycle and legacy fixtures",
+    "byte-identical source archive in another directory",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-opentelemetry-e8tibpq_/opentelemetry-win_x64-repeat-h33syj_u/opentelemetry-win_x64.zip",
+    "archiveSha256": "988216e2314dab0326b0077efa86c17b79cabbfe83dab03b809504fecbc47fd2"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/988216e2314dab0326b0077efa86c17b79cabbfe83dab03b809504fecbc47fd2.zip"
+}

@@ -2,7 +2,10 @@ import opentelemetry
 
 func main(...) as int
     auto app = opentelemetry.Telemetry("retry-" + string(arg[2]))
-    auto dest = opentelemetry.Exporter(port=int(arg[1]), timeoutMs=15000)
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto dest = opentelemetry.Exporter(port=int(arg[1]), timeoutMs=90000, tls=tls)
     try
         app.log("first")
         app.log("second")

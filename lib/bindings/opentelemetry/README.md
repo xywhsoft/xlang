@@ -1,4 +1,4 @@
-# opentelemetry 2.1.0
+# opentelemetry 2.1.1
 
 用纯 xlang 记录跨度、关联日志和指标快照，通过 OTLP/HTTP JSON 发给 OpenTelemetry Collector。应用不需要安装 Go 或原生扩展。在包内运行 `xl run examples/tracing.xl`，无需启动接收端即可查看本地链路和队列。
 
@@ -60,6 +60,8 @@ println(app.payload())
 ## 传输与错误
 
 `Exporter(host="127.0.0.1", port=4318, timeoutMs=5000, tls=null)` 按信号 POST 到 `/v1/traces`、`/v1/logs` 或 `/v1/metrics`。省略 tls 时沿用明文 HTTP，只适用于可信环境。传入 `TlsClientContext` 后使用 HTTPS，以 host 为证书验证名称。连接失败不会降级到明文。响应体上限 4 MiB。使用后调用 `close()`，可以重复关闭。
+
+从 2.1.1 起，TLS 握手使用本次请求的剩余时间。如果 `timeoutMs` 超过 10 秒，握手不再单独受 10 秒上限限制。默认请求预算仍为 5 秒。
 
 以下函数从 DER 格式的根证书文件建立信任库。host 只填写主机名或 IP，不带协议、路径或端口。请确认 [Collector 的 HTTP 接收器已启用 TLS](https://opentelemetry.io/docs/collector/configuration/) 并使用与该主机匹配的证书。
 

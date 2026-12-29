@@ -9,6 +9,7 @@ import platform
 import re
 import shutil
 import socket
+import ssl
 import subprocess
 import tarfile
 import tempfile
@@ -103,7 +104,7 @@ def collector(binary, root, secure):
 
 
 @contextmanager
-def scripted_peer(mode):
+def scripted_peer(mode, secure, delays):
     requests = []
     errors = []
     replies = [
@@ -160,7 +161,22 @@ def scripted_peer(mode):
                 errors.append(error)
                 self.close_connection = True
 
-    with http.server.HTTPServer(("127.0.0.1", 0), Handler) as server:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(secure / "public.crt", secure / "private.key")
+
+    class Server(http.server.HTTPServer):
+        def get_request(self):
+            stream, addr = super().get_request()
+            with stream:
+                stream.settimeout(90)
+                if not requests:
+                    # Exceed the stream's 10 s default on the first request only.
+                    start = time.monotonic()
+                    time.sleep(11)
+                    delays[mode] = round((time.monotonic() - start) * 1000)
+                return context.wrap_socket(stream, server_side=True), addr
+
+    with Server(("127.0.0.1", 0), Handler) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -322,6 +338,7 @@ def exercise(work, package, binary):
         tls_port, tls_outputs = endpoints["secure"]
         print("Collector ready on loopback", flush=True)
         scripted = {}
+        delays = {}
 
         def prepare(case, source):
             def arguments(mode):
@@ -330,9 +347,9 @@ def exercise(work, package, binary):
                 if source.name == "tls.xl":
                     return [str(tls_port), "recovered-" + mode, str(other / "root.der"), str(secure / "root.der")]
                 if source.name == "responses.xl":
-                    peer, requests = peers.enter_context(scripted_peer(mode))
+                    peer, requests = peers.enter_context(scripted_peer(mode, secure, delays))
                     scripted[mode] = requests
-                    return [str(peer), mode]
+                    return [str(peer), mode, str(secure / "root.der")]
                 return [str(port), mode, str(work / (mode + ".parent"))]
             return arguments if source.name in ("collector.xl", "downstream.xl", "responses.xl", "secure.xl", "tls.xl") else []
 
@@ -347,8 +364,10 @@ def exercise(work, package, binary):
     modes = [verify_mode(collected, work, mode) for mode in ("jit", "aot")]
     counts = {mode: len(requests) for mode, requests in scripted.items()}
     expect(counts, {"jit": 12, "aot": 12})
+    if set(delays) != {"jit", "aot"} or min(delays.values()) < 10500:
+        raise ValueError("Missing delayed TLS handshakes")
     secure_data = received(tls_outputs, tls=True)
-    tls = {"signals": [verify_tls(secure_data, mode) for mode in ("jit", "aot")],
+    tls = {"signals": [verify_tls(secure_data, mode) for mode in ("jit", "aot")], "handshakeDelaysMs": delays,
            "collectorFilesSha256": {k: sha(p) for k, p in tls_outputs.items()}}
     return tests, modes, counts, {signal: sha(p) for signal, p in outputs.items()}, tls
 

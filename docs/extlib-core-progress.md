@@ -533,6 +533,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 
 [9 个入口](../dev/release-materials/provenance/core-ops-prometheus-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。已验证空闲超时返回 0，HTTP 解析失败抛出 IOError，下一次正常抓取成功。使用 promtool 检查 HTTP 响应，Prometheus 3.13.7 实际抓取两次，各核对 11 条应用序列和 up。PromQL 查询确认任务总数从 7 变为 11，按直方图计算的中位数从 0.25 秒变为 0.2125 秒。另用独立脚本核对每种执行方式下 10000 条序列的 30000 次更新结果。两份源码归档相同。后续验证 Linux、多线程采集和 OpenMetrics。
 
+[opentelemetry 2.1.1](../lib/bindings/opentelemetry/README.md) 修复 HTTPS 握手未使用调用者指定的较长超时。首次握手故意等待 11 秒，JIT 与独立程序均通过 12 次受控 HTTPS 请求，另用 Collector 0.141.0 复验 HTTP 与 HTTPS 的三种信号。[Windows x64 验证](../dev/release-materials/provenance/core-ops-opentelemetry-timeout-win-x64-20261230.json)。
+
 [opentelemetry 2.1.0](../lib/bindings/opentelemetry/examples/secure.xl) 增加使用自定义受信任根证书的 HTTPS 导出。用同一个 Collector 0.141.0 的两个独立接收端核对 HTTP 与 HTTPS 的跨度、关联日志和指标。证书不受信任时保留原队列，换用正确根证书后仅收到一条重发日志。JIT 和独立程序还分别核对 12 次受控请求，覆盖重复字段、零字节、部分拒收与分块回执。[Windows x64 验证](../dev/release-materials/provenance/core-ops-opentelemetry-https-win-x64-20261230.json)。
 
 [opentelemetry 2.0.0](../lib/bindings/opentelemetry/README.md) 用纯 xlang 实现 W3C 上下文传递、父级采样、跨度生命周期、事件、异常、链接和关联日志。支持仪表、累计计数器和显式分桶直方图，通过 OTLP HTTP JSON 分信号导出。保留 8 个辅助接口。运行 `python -B tools/check_opentelemetry_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。

@@ -161,6 +161,7 @@ export class Exporter
         auto tls = self.security
         if tls != null
             auto options = TlsStreamOptions().withAsyncLimits(sendLimit, 128)
+            options = options.withTimeoutsMillis(remaining(deadline), options.closeTimeoutMillis)
             auto config = TlsDialOptions().withTransport(dial).withStream(options).withVerifyName(self.host)
             config = config.withTimeoutMillis(remaining(deadline))
             auto secure = TlsStream.dial(engine, resolver, self.host, self.port, tls, config, -1, remaining(deadline))
