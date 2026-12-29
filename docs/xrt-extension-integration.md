@@ -9828,3 +9828,15 @@ python tools/check_xrt_sample_runs.py --stage stage --out sample-results --jobs 
 加上 `--reviewed` 可以运行该组包目录中所有已审核的离线和本机范例。每个范例的程序、输入清单和临时测试数据在该例结束时清除。输出目录只保留 `report.json`，包含运行结果和构建哈希。可以用 `--resume-from` 读取同一版本工具留下的有效检查点。只保留报告的运行不产生可供下次复用的检查点。
 
 26 项测试通过，覆盖超时、意外中断和已有检查点保护。Windows 实跑 25 个入门范例和 9 个 XACME 范例，两组重叠 1 个。33 个不同程序均通过 JIT 和独立运行。两次输出目录均只剩汇总报告。
+
+## 2026-12-29 按单字节分片复验 HTTP 响应
+
+[分片检查工具](../tools/check_xhttp_fragments.py) · [27 个程序的运行记录](../dev/release-materials/provenance/xrt-http-fragments-20261229.json)
+
+用已安装原生扩展的 SDK，运行当前源码树中的服务端范例。下面的命令只测 HTTPS 协议升级，去掉 `--case upgrade_echo_tls` 会运行全部 27 个适用范例。
+
+```powershell
+python tools/check_xhttp_fragments.py --xl path/to/xl.exe --out response-results --case upgrade_echo_tls
+```
+
+工具在临时副本中把每次接收 HTTP 响应的长度改成 1 字节。升级后读取回显的长度保持不变。相对前一批 25 个程序，增加了流式上传和含零字节的固定长度响应。27 个程序逐个通过检查、JIT 和独立运行。6 项单元测试验证读取位置、辅助文件、范围选择、成功和失败时的清理。完成后 `response-results` 中只有 `report.json`。

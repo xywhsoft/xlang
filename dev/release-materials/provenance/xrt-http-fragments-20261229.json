@@ -1,0 +1,26 @@
+{
+  "platform": "Windows x64",
+  "sdk": "xrt-trial901-r2-20261229.json",
+  "oneByteReads": 27,
+  "checks": 27,
+  "jit": 27,
+  "static": 27,
+  "unitTests": 6,
+  "outputFiles": [
+    "report.json"
+  ],
+  "scope": "The tool limits HTTP response reads only. No change to the upgraded echo or to the installed SDK. The completed per-example directories were deleted after input and output verification.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "fragments829/sweep.py": "3df7e178482d688fe3e34b42fab3a1dab25cb870a987d3a3309e70236afdc013",
+    "fragments829/check2.log": "3e2f1171468c0ffc43c5c4346c4287dec025bb4805e9ccce5c21e83228fb896b",
+    "fragments829/check2/fragment.log": "ee4fe6d59e5422df6a40a53924c574b68a03fdcf5f586d35c191f5e9b30975c7",
+    "fragments829/check2/tests.log": "0d4ae383e2b9812cddc26f7dc7824a491c1c011a963cb6a23a45671a44f7d3a6",
+    "fragments829/check2/summary/report.json": "c9dea8969f80c46a8e78d10da64b00f8d14e44d4e2135f458679180f02993ffd",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467"
+  },
+  "sourceSha256": {
+    "tools/check_xhttp_fragments.py": "802ebe0a50e2b711bcfcfe3bbbba5042a80ffd74aeb295df971556284389c0ca",
+    "tools/test_check_xhttp_fragments.py": "fba2fe5483d2500798140154fa085f712e03d078a178db523ed3d300a4687d78"
+  }
+}
