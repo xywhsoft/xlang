@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 ImGui 长文本换行与测量
+
+[ImGui 2.41.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-wrap-text-20261229.json)覆盖 177 个主程序，含 46 个范例。[装卸说明卡](../lib/bindings/imgui/examples/handling_note.xl)先测量三行说明的宽高，再选择卡片尺寸。
+
+测试将控件矩形、换行测量值和原始 SDK 返回值逐项比对。空间为 420 时 SDK 曾报告 421 像素。换行不能代替严格裁剪。隔离桌面实际读取多行绿色文字及右侧空白，并验证嵌套换行、跨上下文抛错和标签后缀。Linux 单独验收。
+
+[第 184 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-184.json)完成两轮静态检查，共 511 个范例。15 个库的 316 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,518 项，含 503 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 183 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 缓冲区缩容
 
 [MongoDB 2.69.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bson-trim-20261229.json)覆盖 242 个主程序，含 71 个范例。[装车交班](../lib/bindings/mongodb/examples/close_manifest.xl)在保留发运快照后，将预留空间从 4096 字节缩至 64 字节，供下一个装卸口复用。
