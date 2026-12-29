@@ -1,0 +1,42 @@
+{
+  "platform": "win_x64",
+  "trial": "xrt-trial926-windows-20261230.json",
+  "tests": 68,
+  "programs": 926,
+  "files": 938,
+  "multiFile": 119,
+  "crossPackage": 25,
+  "examples": {
+    "xmqtt/examples/forward_a_local_mqtt_message_over_tls.xl": [
+      "xmqtt/examples/forward_a_local_mqtt_message_over_tls.xl",
+      "xmqtt/examples/tls_lesson_identity.xl"
+    ],
+    "xws-group/examples/broadcast_over_loopback.xl": [
+      "xws-client/examples/loopback_peer.xl",
+      "xws-group/examples/broadcast_over_loopback.xl",
+      "xws-group/examples/loopback_members.xl"
+    ],
+    "xhttp-client/examples/choose_retry_per_request.xl": [
+      "xhttp-client/examples/choose_retry_per_request.xl",
+      "xhttp-client/examples/fixtures/http_peer.xl"
+    ],
+    "xtp/examples/interop/ws_write.xl": [
+      "xtp/examples/interop/ws_write.xl",
+      "xws-client/examples/loopback_peer.xl"
+    ]
+  },
+  "scope": "Verified each isolated source closure and every copied file hash. These counts are independent of GUI execution.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "desk1211/copy1/lessons.json": "33618b6fa7a5c17acd0748f05269b31d754b3c255d85f243fe2e423ab27f9ab8",
+    "desk1211/copies.py": "cdb4dde21ba7b19a2786857d7834e18dd55c04c705e77b267cb63757f4922c32",
+    "desk1211/copy1.log": "a04b02db5749346b3ef5a2d2c01561ff8d6151aed337d79c7fd505ae82864981",
+    "desk1211/unit3.log": "bc2e0a354630b9cca6036c97f1df4dbba3b7a662b832eb2c4d5fb421946de94d",
+    "trial1204/trial1/report.json": "8f5786c5fa64773f291f7821934d4ad034bcdbc92ceb15458453224a37b9d872",
+    "trial1204/trial1/inputs.json": "1ee56e65cfb4c6763be65f09e8891a8627824ff3cadc388e8a59e847aa5f92e6"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_desktop.py": "94780b930562a4dfa51d19f0d857850cc0adc9077f06d17f2d5d1fbb669b396c",
+    "tools/test_check_xrt_desktop.py": "9528d4eb71bf1aa1b56f5a8c177352239c63d0673057c463a485cea281ca0b21"
+  }
+}
