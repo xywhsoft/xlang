@@ -1,0 +1,62 @@
+import git
+
+func invalid(git.Repository repo, string filename, int start, int limit)
+    try
+        repo.blame(filename,start=start,limit=limit)
+        assert false, "invalid range or filename"
+    catch ValueError caught
+    end
+end
+
+func main(...) as int
+    auto repo = git.Repository(string(arg[1]))
+    string before = string(arg[2])
+    string after = string(arg[3])
+    string original = string(arg[4])
+    string edited = string(arg[5])
+    auto root = repo.blame("note.txt")
+    assert root.length == 1 and root[0].id == repo.head()
+    assert root[0].author == "Demo" and root[0].email == "example@example.invalid"
+    assert root[0].subject == "保存第一份笔记" and root[0].text == "tea"
+    assert repo.blame("empty",edited).length == 0
+
+    auto moved = repo.blame("-新\t名.txt",after)
+    assert moved.length == 1 and moved[0].filename == "旧 名.txt" and moved[0].id == before
+    auto nested = repo.blame("归档 [1]/茶\t叶\n脚本",after,2,1)
+    assert nested.length == 1 and nested[0].line == 2 and nested[0].text == "line 2"
+    assert nested[0].filename == "归档 [1]/茶\t叶\n脚本" and nested[0].id == before
+    auto literal = repo.blame("item[1].txt",after)
+    assert literal.length == 3 and literal[0].id == before and literal[1].id == after
+    assert literal[2].line == 3 and literal[2].text == "d"
+
+    string name = "记录\t\"甲\".txt"
+    auto lines = repo.blame(name,edited)
+    assert lines.length == 5 and lines[0].id == edited and lines[1].id == edited
+    assert lines[0].text == "插入" and lines[1].text == " 甲" and lines[2].text == "\t乙 \r"
+    assert lines[3].text == "" and lines[4].text == "末行"
+    assert lines[2].id == original and lines[2].originalLine == 2 and lines[2].line == 3
+    assert lines[3].id == original and lines[3].filename == name and lines[3].subject == "录入文本"
+    assert lines[4].author == "编辑 甲" and lines[4].email == "edit@example.invalid"
+    assert lines[4].timestamp == repo.history(1,original)[0].timestamp
+    auto page = repo.blame(name,edited,start=2,limit=2,ignoreWhitespace=true)
+    assert page.length == 2 and page[0].id == original and page[0].originalLine == 1
+    assert page[0].line == 2 and page[0].text == " 甲" and page[1].line == 3
+    assert repo.blame(name,original,4,10000).length == 1
+
+    invalid(repo,"../name",1,1)
+    invalid(repo,name,0,1)
+    invalid(repo,name,1,0)
+    invalid(repo,name,1,10001)
+    invalid(repo,name,2147483647,2)
+    try
+        repo.blame("note.txt",start=2)
+        assert false, "outside file"
+    catch RuntimeError caught
+    end
+    try
+        repo.blame("missing.txt")
+        assert false, "missing path"
+    catch RuntimeError caught
+    end
+    return 0
+end

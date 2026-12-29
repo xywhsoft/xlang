@@ -422,6 +422,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 
 [treesitter 2.1.0](../lib/bindings/treesitter/README.md) 增加六种查询谓词，能按源码文本选择键值对、比较两个捕获、检查重复捕获。带谓词时按完整匹配筛选，再按源码位置输出，限制只计入通过筛选的捕获。Windows x64 的[10 个入口](../dev/release-materials/provenance/core-tools-treesitter-predicates-win-x64-20261228.json)通过检查、JIT 和 AOT。对照 42 版 C 与 JSON 源码的完整解析结果，并用 Python 从 257 条 JSON 记录独立计算 254 个捕获的文本、顺序与 UTF-8 字节区间。两次构建归档一致。暂未支持正则谓词和指令。
 
+[git 2.3.0](../lib/bindings/git/examples/annotate.xl) 新增 `Repository.blame`，可按提交和行范围查询文本来源、原路径、原行号、作者和提交标题，支持忽略空白变化。[13 个 Windows x64 入口](../dev/release-materials/provenance/core-git-line-origins-win-x64-20261230.json)完成检查、JIT 和独立程序验证。隔离仓库覆盖 SHA-1 和 SHA-256 对象 ID、改名、插行、未提交编辑、特殊文件名、空文件与越界请求。示例结果按行对照已知提交和文件内容。
+
 [git 2.2.0](../lib/bindings/git/examples/revisions.xl) 支持对提交历史分页，按字面路径筛选、跟随文件重命名和只走第一父链。跟随改名时先读取到当前页末尾再取页，避免跳过改名后漏掉旧路径的提交。新增 `divergence` 统计两侧独有的提交，列出所有最佳共同祖先。[11 个 Windows x64 入口](../dev/release-materials/provenance/core-git-history-graph-win-x64-20261229.json)完成检查、JIT 和独立程序验证。通过临时仓库中的 7 个提交对象核对相同、线性、分叉、不相交和交叉合并的历史，检查原工作树、HEAD 和索引隔离。两次归档字节一致，临时目录已回收。
 
 [git 2.1.0](../lib/bindings/git/README.md) 新增 `tree` 和 `diffStats`，支持只读浏览指定版本的目录和按字面路径汇总文本、二进制及重命名变更。在隔离的 SHA-1、SHA-256 仓库中检查嵌套目录、可执行位、制表符与换行路径，读取后复核工作树和 HEAD。[Windows x64 验证](../dev/release-materials/provenance/core-git-tree-stat-win-x64-20261229.json)覆盖静态检查、JIT、独立程序和两份字节一致的构建归档。临时仓库和编译目录已回收。

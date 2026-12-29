@@ -214,6 +214,27 @@ export class Repository
         return self.head()
     end
 
+    // 只检查固定提交，忽略工作树中的未提交编辑。
+    func blame(string filename, string revision="HEAD", int start=1, int limit=1000,
+               bool ignoreWhitespace=false) as array<BlameLine>
+        validPath(filename)
+        if start < 1 or start > 2147483647 or limit < 1 or limit > 10000 or start - 1 > 2147483647 - limit
+            throw ValueError "Invalid Git blame range"
+        end
+        string tip = self.resolve(revision)
+        // Git 对空文件使用 -L 会报错。只在第一页判断，保留其他无效范围的错误。
+        if start == 1 and self.line(["cat-file","-s",tip + ":" + filename]) == "0"
+            if self.line(["cat-file","-t",tip + ":" + filename]) == "blob" then return [] end
+        end
+        array<string> args = ["-c","core.quotePath=false","blame","--no-textconv","--line-porcelain",
+                              "--encoding=UTF-8","-L",string(start) + ",+" + string(limit)]
+        if ignoreWhitespace then args.push("-w") end
+        args.push(tip)
+        args.push("--")
+        args.push(filename)
+        return parseBlame(self.run(args),start,limit)
+    end
+
     func readFile(string filename, string revision="HEAD") as bytes
         validPath(filename)
         return self.run(["cat-file", "blob", self.resolve(revision) + ":" + filename])

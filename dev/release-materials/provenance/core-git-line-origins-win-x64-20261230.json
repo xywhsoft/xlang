@@ -1,0 +1,153 @@
+{
+  "name": "git",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/annotate.xl": "591a897600b0f8a888c0159d01002963148b401d73b90fc2a6b044c4c4648f18",
+    "examples/changes.xl": "ea695f686b7835adaaae026c1575da229d45ef5665fe69fecebe2963d110dc60",
+    "examples/history.xl": "6e9d920795803dd594190cd3c9aefd03a525ed24287111ce435dbc210bd55244",
+    "examples/revisions.xl": "6334b90085a524ca884c75585675e1181ff40e41f5ed1e3ba4c554525112c3b3",
+    "README.md": "471316a45593d876f909438731815160f0d1a9f216f1f230ed5cd65ef83298a2",
+    "src/blame.xl": "6e4d27ec8c75df00c9e0625de47235f459caa056324a7ba69b6074ff7b85fd46",
+    "src/objects.xl": "efee37f39c47e4e71609e7efc5a34028f2d1b57ef0b27fe4c9880e12ecd6bfd1",
+    "src/repository.xl": "1782fd9c93ea88c2c697b7a7517b513b855bb0759e63aa8e0e30a936c9c166cd",
+    "test/blob_ids.xl": "c61e3b62705b25187b8603c3968e65b66b323784d2083e66b72ea04f36af08d7",
+    "test/comparison.xl": "b6b8bcc52fa2e770395146c933f6fe0b4737f2b43148c0784715087577d87ace",
+    "test/errors.xl": "c2404e5f39b15699aa969346792e2e47aca3e0f1f9b976079c15bc6a72f6adad",
+    "test/graph.xl": "6d00862457ce9d9060f58a52825b6e52164096bfcf9ef478d51203687c554974",
+    "test/line_origins.xl": "ee656bb93cbd1658f3487d16163595320b06b54b5af057efea15e7eb47399eae",
+    "test/repository.xl": "84cc54bea63a22f008a143b157a38d06cda619a8638706cb5b62bcff38a5af5f",
+    "xlang.package.json": "808d5d9cacbf7275aceb6e77a0388fa880b6aead942d15e36528d1f36dc7caf2"
+  },
+  "tests": [
+    {
+      "source": "extlib_git.xl",
+      "sha256": "79ed5599ec65545d5513c4ce1dd100eeacc333633d517dd4a6328018da53e34a"
+    },
+    {
+      "source": "annotate.xl",
+      "sha256": "591a897600b0f8a888c0159d01002963148b401d73b90fc2a6b044c4c4648f18"
+    },
+    {
+      "source": "changes.xl",
+      "sha256": "ea695f686b7835adaaae026c1575da229d45ef5665fe69fecebe2963d110dc60"
+    },
+    {
+      "source": "history.xl",
+      "sha256": "6e9d920795803dd594190cd3c9aefd03a525ed24287111ce435dbc210bd55244"
+    },
+    {
+      "source": "revisions.xl",
+      "sha256": "6334b90085a524ca884c75585675e1181ff40e41f5ed1e3ba4c554525112c3b3"
+    },
+    {
+      "source": "blob_ids.xl",
+      "sha256": "c61e3b62705b25187b8603c3968e65b66b323784d2083e66b72ea04f36af08d7"
+    },
+    {
+      "source": "comparison.xl",
+      "sha256": "b6b8bcc52fa2e770395146c933f6fe0b4737f2b43148c0784715087577d87ace"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "c2404e5f39b15699aa969346792e2e47aca3e0f1f9b976079c15bc6a72f6adad"
+    },
+    {
+      "source": "graph.xl",
+      "sha256": "6d00862457ce9d9060f58a52825b6e52164096bfcf9ef478d51203687c554974"
+    },
+    {
+      "source": "line_origins.xl",
+      "sha256": "ee656bb93cbd1658f3487d16163595320b06b54b5af057efea15e7eb47399eae"
+    },
+    {
+      "source": "repository.xl",
+      "sha256": "84cc54bea63a22f008a143b157a38d06cda619a8638706cb5b62bcff38a5af5f"
+    },
+    {
+      "source": "01_compute_sha1_blob_id.xl",
+      "sha256": "45cf91ecd0e589b7408cf80be03bda70e26af8ae8756b993c67f0e129417b931"
+    },
+    {
+      "source": "02_compare_demonstration_hash.xl",
+      "sha256": "da2d5d6cf90e21001d49a2d3d56a4174ead7188e5ea3d45b3444fa0398284abf"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-git-9qb35m8f/git-win_x64-6v_xqjrk/git-win_x64.zip",
+  "archiveSha256": "baa699cad1276fe4bee2246a74f3d50e91a6a5ce0fd63ba6763a1c9651622535",
+  "reference": {
+    "git": "git version 2.53.0.windows.1",
+    "sha256Repository": "5e82f167f13e89931e75d3eecb81d98567aa7da0441a27b2248c2070bde32afb",
+    "legacyLesson": true,
+    "comparison": {
+      "before": "7cddf730a8fdea6f8b31eddcbdfacbe427528ae5edba176bc0be1f539072ae93",
+      "after": "426833fd8aeb06295de0bd0b932e32d793c64d6400ee53da3e910053df2f4977",
+      "nestedBlob": "dc7ff6401d71b1f67062c50243f27d1ff5fd5a9128c1e5c46aa1002567a9fa35"
+    },
+    "lineOrigins": {
+      "original": "ec6b2d8dbb11622ed2db4e31a5a86722101a816a51ec70a0f428fa897dff26cf",
+      "edited": "2bfb0a272175ee3283263867994f60723127d30dafdc0675a313dde96ae0df8c",
+      "reportLines": 3
+    },
+    "graph": {
+      "side": "577fac53737b3ff105e07c4e7488c86ac93e1b09163c0dd40b6d7abe99436c6e",
+      "merged": "4087a41d694ae7d3d39776c4d93651364c6178e958b6d4df7695991d92eff69c",
+      "reverse": "e5c2583c8c98b7728fba150f6ec0dc3f01dce99fdd8984b5289574cb80fac7eb",
+      "isolated": "e0214ea4ca38213ccc1a2c9c7bb648efc68b88a75d811859a8a553347d246c61"
+    },
+    "blobIds": [
+      "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "895028a03b00d68654f4b2b5031d902a6ad02c70",
+      "20b5be91886d0b6f26dc98a225c0dac05fe2c86e",
+      "0c991fcb4fe1739224d4a0df2973df2de4eef4ad",
+      "a01ebc374d00a6e64f55100ae31cf6aef8858f10",
+      "6aba2673884e0af7cc3c6a3b1b54667a13455537"
+    ],
+    "results": {
+      "jit": {
+        "commits": [
+          "f8a7625a94f396a17caf0c6ef32d10135f92d6de",
+          "65a10cd9075a7b98c3fec45e7a952fbb03a47803"
+        ],
+        "blob": "b80b1d96e3104e26b95bea56309e10137f174eb9"
+      },
+      "aot": {
+        "commits": [
+          "e052bce50c5e2813e5d26b8ec02f1bd127c3cf6b",
+          "6e021036be37b7dd33e67821f893a39c5aacd874"
+        ],
+        "blob": "b80b1d96e3104e26b95bea56309e10137f174eb9"
+      }
+    }
+  },
+  "builders": {
+    "check_git_extlib.py": "1226da2ee38b5608fa2f462c785714cf939d74d598e08fb270f65ff00a5e5310",
+    "check_ml_extlibs.py": "2328d7a98c3b5d3bb287e29b91e96da701f24ddf8962077845bf629fda5fbfbd",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "git hash-object for text, NULs and binary input",
+    "git fsck, decoded commit, tree and blob bytes, authors, branches, parent links",
+    "rename, literal paths, index isolation, invalid arguments, failed commit and retry",
+    "tree browsing and numstat for literal paths, rename, add, delete, binary and text changes",
+    "blame on shifted, renamed and quoted paths, whitespace, empty files, ranges and CRLF",
+    "history pagination, first parent, literal file and directory queries, renamed path tracking",
+    "divergence and merge bases on identical, linear, forked, unrelated and criss-cross histories",
+    "read external SHA-256 repository and verify version-specific lesson output",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-git-9qb35m8f/git-win_x64-repeat-dwpggjbb/git-win_x64.zip",
+    "archiveSha256": "baa699cad1276fe4bee2246a74f3d50e91a6a5ce0fd63ba6763a1c9651622535"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/baa699cad1276fe4bee2246a74f3d50e91a6a5ce0fd63ba6763a1c9651622535.zip"
+}

@@ -1,0 +1,100 @@
+// core.quotePath=false 时非 ASCII 字节原样输出，控制符、引号和反斜杠仍按 C 风格转义。
+func blamePath(string value) as string
+    if not value.startsWith("\"") then return value end
+    bytes raw = string.bytes(value)
+    int stop = raw.length - 1
+    if stop < 1 or raw[stop] != 34 then throw RuntimeError "Malformed Git filename" end
+    auto out = Buffer()
+    int i = 1
+    while i < stop
+        int code = raw[i]
+        i += 1
+        if code == 92
+            if i >= stop then throw RuntimeError "Incomplete Git escape" end
+            code = raw[i]
+            i += 1
+            if code >= 48 and code <= 51
+                if i + 1 >= stop then throw RuntimeError "Incomplete Git octal escape" end
+                code -= 48
+                for j in range(2)
+                    int digit = raw[i] - 48
+                    if digit < 0 or digit > 7 then throw RuntimeError "Invalid Git octal escape" end
+                    code = code * 8 + digit
+                    i += 1
+                end
+            elseif code == 97
+                code = 7
+            elseif code == 98
+                code = 8
+            elseif code == 116
+                code = 9
+            elseif code == 110
+                code = 10
+            elseif code == 118
+                code = 11
+            elseif code == 102
+                code = 12
+            elseif code == 114
+                code = 13
+            elseif code != 34 and code != 92
+                throw RuntimeError "Unknown Git escape"
+            end
+        end
+        out.appendByte(code)
+    end
+    return encoding.decodeUtf8(out.toBytes())
+end
+
+// 指定提交中的一行及其来源。两个行号均从 1 开始。
+export class BlameLine
+    string id
+    int originalLine
+    int line
+    string filename = ""
+    string author = ""
+    string email = ""
+    int timestamp = 0
+    string subject = ""
+    string text = ""
+
+    create(string header)
+        auto fields = string.split(header," ")
+        if fields.length != 3 and fields.length != 4 then throw RuntimeError "Malformed Git blame header" end
+        self.id = fields[0]
+        self.originalLine = int(fields[1])
+        self.line = int(fields[2])
+    end
+end
+
+func parseBlame(bytes response, int start, int limit) as array<BlameLine>
+    array<BlameLine> result = []
+    auto rows = string.split(encoding.decodeUtf8(response),"\n")
+    int i = 0
+    while i < rows.length - 1
+        auto item = BlameLine(rows[i])
+        if item.line != start + result.length or item.originalLine < 1 or result.length >= limit
+            throw RuntimeError "Unexpected Git blame line number"
+        end
+        i += 1
+        while i < rows.length and not rows[i].startsWith("\t")
+            string field = rows[i]
+            if field.startsWith("author ")
+                item.author = string.slice(field,7)
+            elseif field.startsWith("author-mail <") and field.endsWith(">")
+                item.email = string.slice(field,13,field.length - 14)
+            elseif field.startsWith("author-time ")
+                item.timestamp = int(string.slice(field,12))
+            elseif field.startsWith("summary ")
+                item.subject = string.slice(field,8)
+            elseif field.startsWith("filename ")
+                item.filename = blamePath(string.slice(field,9))
+            end
+            i += 1
+        end
+        if i >= rows.length or item.filename == "" then throw RuntimeError "Incomplete Git blame output" end
+        item.text = string.slice(rows[i],1)
+        result.push(item)
+        i += 1
+    end
+    return result
+end

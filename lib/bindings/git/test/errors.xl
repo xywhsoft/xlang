@@ -81,5 +81,14 @@ func main(...) as int
     catch RuntimeError caught
     end
     assert repo.readFile("note.txt") == b"not staged"
+    assert file.writeText(path.join(repo.directory(),"note.txt"),"local edit")
+    auto lines = repo.blame("note.txt")
+    assert lines.length == 1 and lines[0].text == "not staged" and lines[0].id == repo.head()
+    assert lines[0].id.length == 40 and lines[0].subject == "ok"
+    try
+        repo.blame("note.txt","--help")
+        assert false, "revision option"
+    catch ValueError caught
+    end
     return 0
 end

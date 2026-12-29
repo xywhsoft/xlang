@@ -1,0 +1,19 @@
+import git
+
+// 列出提交中某个文件前 20 行的来源。可选第四个参数用于保存结果。
+func main(...) as int
+    if arg.length < 3 then throw ValueError "Expected repository, path, optional revision and report path" end
+    auto repo = git.Repository(string(arg[1]))
+    string revision = "HEAD"
+    if arg.length > 3 then revision = string(arg[3]) end
+    string output = ""
+    for item in repo.blame(string(arg[2]),revision,limit=20)
+        output += string(item.line) + " " + item.id + " " + item.author + " " + item.text + "\n"
+    end
+    if arg.length > 4
+        assert file.writeBytesAtomic(string(arg[4]),encoding.encodeUtf8(output))
+    else
+        print(output)
+    end
+    return 0
+end

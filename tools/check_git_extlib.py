@@ -108,6 +108,22 @@ def seed_comparison(root, parent):
     return before, after, child
 
 
+def seed_lines(root, parent):
+    """Unreferenced commits keep the worktree untouched while exercising line shifts."""
+    def commit(base, text, title):
+        entries = []
+        for name, data in [("empty", b""), ('记录\t"甲".txt', text)]:
+            oid = git(root, "hash-object", "-w", "--stdin", data=data).decode().strip()
+            entries.append(f"100644 blob {oid}\t{name}\0".encode())
+        tree = git(root, "mktree", "-z", data=b"".join(entries)).decode().strip()
+        return git(root, "-c", "user.name=编辑 甲", "-c", "user.email=edit@example.invalid",
+                   "commit-tree", tree, "-p", base, "-m", title).decode().strip()
+
+    original = commit(parent, "甲\n\t乙 \r\n\n末行".encode(), "录入文本")
+    edited = commit(original, "插入\n 甲\n\t乙 \r\n\n末行".encode(), "缩进与插入")
+    return original, edited
+
+
 def seed_graph(root, tip, after):
     """Two children with reversed merge parents and an independent root. No refs or checkout."""
     tree_id = git(root, "rev-parse", tip + "^{tree}").decode().strip()
@@ -132,6 +148,10 @@ def exercise(work, package):
         cases[source.name] = case
         if source.name == "history.xl":
             return [str(external), "note.txt"]
+        if source.name == "line_origins.xl":
+            return [str(external), *comparison[:2], *lines]
+        if source.name == "annotate.xl":
+            return lambda mode: [str(external), "item[1].txt", comparison[1], mode + ".txt"]
         if source.name == "changes.xl":
             return lambda mode: [str(external), *comparison[:2], mode + ".txt"]
         if source.name == "graph.xl":
@@ -154,6 +174,7 @@ def exercise(work, package):
         external = work / "external"
         tip = seed(external)
         comparison = seed_comparison(external, tip)
+        lines = seed_lines(external, tip)
         graph = seed_graph(external, tip, comparison[1])
         expected = [git(work, "hash-object", "--stdin", data=item).decode().strip() for item in data]
         with patch.dict(os.environ, GIT_INDEX_FILE=str(sentinel)):
@@ -163,6 +184,10 @@ def exercise(work, package):
             raise ValueError("Repository isolation failed")
         results = {}
         for mode in ("jit", "aot"):
+            annotated = (cases["annotate.xl"] / f"{mode}.txt").read_bytes()
+            expected_lines = (f"1 {comparison[0]} Demo a\n2 {comparison[1]} Demo c\n3 {comparison[1]} Demo d\n")
+            if annotated != expected_lines.encode():
+                raise ValueError(f"Incorrect line origins: {annotated!r}")
             summary = (cases["changes.xl"] / f"{mode}.txt").read_text(encoding="utf-8")
             if summary != "快照条目 5，变更 5，文本行 +3 -2，二进制 1":
                 raise ValueError(f"Unexpected revision summary: {summary!r}")
@@ -183,6 +208,7 @@ def exercise(work, package):
                 raise ValueError("Released 1.0.0 demonstration changed")
     return tests, {"git": git(work, "--version").decode().strip(), "sha256Repository": tip, "legacyLesson": legacy,
                    "comparison": {"before": comparison[0], "after": comparison[1], "nestedBlob": comparison[2]},
+                   "lineOrigins": {"original": lines[0], "edited": lines[1], "reportLines": 3},
                    "graph": dict(zip(("side", "merged", "reverse", "isolated"), graph)),
                    "blobIds": expected, "results": results}
 
@@ -213,6 +239,7 @@ def main():
                    "git fsck, decoded commit, tree and blob bytes, authors, branches, parent links",
                    "rename, literal paths, index isolation, invalid arguments, failed commit and retry",
                    "tree browsing and numstat for literal paths, rename, add, delete, binary and text changes",
+                   "blame on shifted, renamed and quoted paths, whitespace, empty files, ranges and CRLF",
                    "history pagination, first parent, literal file and directory queries, renamed path tracking",
                    "divergence and merge bases on identical, linear, forked, unrelated and criss-cross histories",
                    "read external SHA-256 repository and verify version-specific lesson output"],

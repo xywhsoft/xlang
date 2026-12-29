@@ -1,6 +1,6 @@
-# git 2.2.0
+# git 2.3.0
 
-通过本机 Git 操作可信的本地工作树。支持初始化、状态、暂存、差异、提交、创建分支、查询历史、浏览提交目录、统计两个版本间的变更和比较提交历史。使用 xlang 的 `process.cmd` 直接传入参数，路径和提交内容不经过 shell。仓库操作需要 PATH 中可找到支持 `--initial-branch` 和 `--end-of-options` 的 Git。对象 ID 函数和枚举不启动子进程。
+通过本机 Git 操作可信的本地工作树。支持初始化、状态、暂存、差异、提交、创建分支、查询历史、浏览提交目录、统计两个版本间的变更、比较提交历史和追踪文本行的来源。使用 xlang 的 `process.cmd` 直接传入参数，路径和提交内容不经过 shell。仓库操作需要 PATH 中可找到支持 `--initial-branch` 和 `--end-of-options` 的 Git。对象 ID 函数和枚举不启动子进程。
 
 ## 读取历史
 
@@ -18,6 +18,24 @@ end
 ```
 
 [只读范例](examples/history.xl)无参数时打印 `tea` 的 blob ID。传入工作树根路径后打印当前分支和最新提交标题。还可给出相对文件路径，按 UTF-8 打印最近一次提交里的正文。
+
+## 查询每一行的来源
+
+[逐行查询范例](examples/annotate.xl)接收工作树根目录、相对文件名和可选提交，打印前 20 行的行号、提交 ID、作者和内容。下面查询第 30 行起的 10 行，忽略纯空白差异。
+
+```xl
+import git
+
+auto repo = git.Repository(".")
+string tip = repo.resolve("HEAD")
+for item in repo.blame("README.md",tip,start=30,limit=10,ignoreWhitespace=true)
+    println(item.line, item.author, item.id, item.filename, item.originalLine, item.text)
+end
+```
+
+- `blame(filename, revision="HEAD", start=1, limit=1000, ignoreWhitespace=false)` 返回 `BlameLine` 数组。查询指定提交中的 UTF-8 文本，不包含暂存和工作树改动。多次分页时可传同一个提交 ID 固定版本。
+- `line` 是查询文件中的行号，`originalLine` 和 `filename` 是来源提交中的行号和文件名。行号从 1 开始。Git 识别到整份文件改名时会返回旧路径。每项还提供 `id`、`author`、`email`、`timestamp` 和 `subject`。来源判定使用 [git blame](https://git-scm.com/docs/git-blame)，可选忽略空白变化。
+- `text` 去掉行尾 LF，保留缩进、尾随空格以及 CRLF 中的 CR。查询空文件第一页返回空数组。到达文件末尾时返回实际剩余行数，起始行超出文件范围或找不到文件时抛出 `RuntimeError`。每次可请求 1 到 10000 行，末行不得超过 2147483647。
 
 ## 按文件查询和比较历史
 
@@ -83,4 +101,4 @@ end
 python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check git
 ```
 
-在外部工作目录中隔离 Git 配置和索引，解包后运行静态检查、JIT 和 AOT。用 Git CLI 在隔离的 SHA-256 仓库中创建不检出的快照和合并提交，检查嵌套目录、可执行模式、特殊文件名、二进制及文本变更和重命名统计。[历史测试](test/graph.xl)核对分页、字面路径、追踪改名、第一父链、无共同祖先和多个共同祖先。对 xlang 创建的 SHA-1 仓库运行 `git fsck --strict`，并用 Python 解压核对提交、目录树与二进制对象。验证器也会在找到 1.0.0 运行包时单独验证旧课例。最后重新构建并比较归档，自动回收验证目录。
+在外部工作目录中隔离 Git 配置和索引，解包后运行静态检查、JIT 和 AOT。用 Git CLI 在隔离的 SHA-256 仓库中创建不检出的快照和合并提交，检查嵌套目录、可执行模式、特殊文件名、二进制及文本变更和重命名统计。[历史测试](test/graph.xl)核对分页、字面路径、追踪改名、第一父链、无共同祖先和多个共同祖先。[逐行来源测试](test/line_origins.xl)核对改名前的路径、行号移动、带引号和制表符的文件名、空文件、空白变化及行尾字节。对 xlang 创建的 SHA-1 仓库运行 `git fsck --strict`，并用 Python 解压核对提交、目录树与二进制对象。验证器也会在找到 1.0.0 运行包时单独验证旧课例。最后重新构建并比较归档，自动回收验证目录。

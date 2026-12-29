@@ -1,13 +1,14 @@
 {
   "format": "xlang-package-1",
   "name": "git",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "abiVersion": "1",
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
     "xlSources": [
       "src/objects.xl",
+      "src/blame.xl",
       "src/repository.xl"
     ],
     "cSources": []
