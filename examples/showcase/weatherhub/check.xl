@@ -22,6 +22,8 @@ func main(...) as int
         var second = hub.handle({"op":"sample","station":"west","seq":4,"mm10":20})
         assert second["gaps"]==2 and second["window10"]==100 and second["alert"]==true
         assert hub.handle(sample)["status"]=="late"
+        assert hub.handle({"op":"trend","station":"west"})["need"]==4
+        rejects(hub,{"op":"trend","station":"other"})
         var warnings = hub.handle({"op":"alerts","threshold10":100})
         assert warnings["wet"][0]=="west" and warnings["gaps"][0]=="west"
         assert hub.handle({"op":"alerts","threshold10":101})["wet"].length==0
@@ -45,6 +47,8 @@ func main(...) as int
         auto restored = gauges.Hub(filename)
         assert restored.handle({"op":"history","station":"west","count":5})["peak10"]==0
         assert restored.handle({"op":"history","station":"west","count":6})["peak10"]==20
+        var falling = restored.handle({"op":"trend","station":"west"})
+        assert falling["status"]=="down" and falling["delta10"]==-20 and falling["gaps"]==2
         println("rain history OK")
         var result = restored.handle({"op":"read","station":"west"})
         assert result["total10"]==100 and result["received"]==7 and result["window10"]==20 and result["alert"]==false

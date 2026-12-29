@@ -3,13 +3,13 @@ import "./client.xl" as client
 
 func main(...) as int
     if arg.length < 2 then
-        println("dispatch serve [PORT] [FILE] | put PORT TEXT | work PORT | retry PORT | list PORT | cancel PORT ID")
+        println("dispatch serve [PORT] [FILE] | put PORT TEXT | work PORT | retry PORT | stats PORT | list PORT | cancel PORT ID")
         return 2
     end
     string action = string(arg[1])
     int port = 8095
     if arg.length > 2 then port = int.parse(string(arg[2])) end
-    if port<0 or port>65535 or not (action in ["serve","put","work","list","retry","cancel"]) then return 2 end
+    if port<0 or port>65535 or not (action in ["serve","put","work","list","stats","retry","cancel"]) then return 2 end
     string value = ""
     if arg.length > 3 then value = string(arg[3]) end
     auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))

@@ -60,7 +60,7 @@ end
 
 func main(...) as int
     if arg.length<3 then
-        println("weatherhub serve PORT [FILE] | sample PORT STATION SEQ MM10 | read PORT STATION | history PORT STATION COUNT | alerts PORT THRESHOLD10 | list PORT")
+        println("weatherhub serve PORT [FILE] | sample PORT STATION SEQ MM10 | trend PORT STATION | read PORT STATION | history PORT STATION COUNT | alerts PORT THRESHOLD10 | list PORT")
         return 2
     end
     string action = string(arg[1])
@@ -82,8 +82,8 @@ func main(...) as int
             return exchange(engine,port,{"op":"alerts","threshold10":int.parse(string(arg[3]))})
         elseif action=="history" and arg.length==5 then
             return exchange(engine,port,{"op":"history","station":string(arg[3]),"count":int.parse(string(arg[4]))})
-        elseif action=="read" and arg.length==4 then
-            return exchange(engine,port,{"op":"read","station":string(arg[3])})
+        elseif (action=="read" or action=="trend") and arg.length==4 then
+            return exchange(engine,port,{"op":action,"station":string(arg[3])})
         elseif action=="list" and arg.length==3 then
             return exchange(engine,port,{"op":"list"})
         end

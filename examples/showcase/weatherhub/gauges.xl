@@ -90,6 +90,23 @@ export class Hub
             if item["station"]==name then old = item else others.append(item) end
         end
         int last = int(old["seq"])
+        if data["op"]=="trend" then
+            if last==0 then throw ValueError "station not found" end
+            var values = old["recent"]
+            if values.length<6 then
+                return {"station":name,"gaps":old["gaps"],"status":"pending","need":6-int(values.length)}
+            end
+            int early = 0
+            int late = 0
+            for i in range(3)
+                early += int(values[i])
+                late += int(values[i+3])
+            end
+            string direction = "steady"
+            if late>early then direction = "up" end
+            if late<early then direction = "down" end
+            return {"station":name,"gaps":old["gaps"],"status":direction,"first10":early,"last10":late,"delta10":late-early}
+        end
         if data["op"]=="history" then
             if last==0 then throw ValueError "station not found" end
             int count = number(data,"count",1,6)

@@ -66,6 +66,7 @@ def test(exe, work):
     with running(exe, "tcp", filename) as port:
         assert [row["id"] for row in json.loads(invoke(exe,"list",port,cwd=work))["items"]]==[1,2]
         assert json.loads(invoke(exe,"put",port,"再次排队",cwd=work))["id"]==4
+        assert json.loads(invoke(exe,"stats",port,cwd=work)) == dict(ready=1, leased=0, done=2, next=4, expiresMs=0)
         print("dispatch restart OK", flush=True)
 
 

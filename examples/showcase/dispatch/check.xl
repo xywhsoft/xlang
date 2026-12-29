@@ -31,6 +31,10 @@ func main(...) as int
         assert q.handle(3,{"op":"take"},30000)["empty"]==true
         var ack = {"op":"done","id":1,"ticket":job["ticket"],"result":"3"}
         rejected(q,3,ack,30000)
+        var busy = q.handle(3,{"op":"stats"},30000)
+        assert busy["leased"]==1 and busy["expiresMs"]==1 and busy["next"]==0
+        var idle = q.handle(3,{"op":"stats"},30001)
+        assert idle["leased"]==0 and idle["expiresMs"]==0 and idle["next"]==1 and idle["ready"]==1
         rejected(q,2,ack,30001)
         var next = q.handle(2,{"op":"take"},30002)
         assert next["ticket"]!=job["ticket"]

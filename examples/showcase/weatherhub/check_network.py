@@ -57,6 +57,10 @@ def test(exe, work):
         assert client("alerts",112)==dict(threshold10=112,wet=[],gaps=["north"])
         assert client("read","south")["total10"]==0
         assert sorted(client("list")["stations"])==["north","south"]
+        assert client("trend","north")["need"] == 3
+        for seq, rain in enumerate([0,1,2,3,4,5],1):
+            client("sample","delta",seq,rain)
+        assert client("trend","delta")==dict(station="delta",gaps=0,status="up",first10=3,last10=12,delta10=9)
         print("weather restart OK", flush=True)
 
 

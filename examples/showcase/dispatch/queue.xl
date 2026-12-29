@@ -101,7 +101,25 @@ export class Queue
         self.expire(now)
         if not (input is dict) then throw ValueError "expected object" end
         string op = textField(input,"op",12)
-        if op == "list" then
+        if op == "stats" then
+            int ready = 0
+            int done = 0
+            int first = 0
+            for row in self.jobs
+                if row["result"]!="" then
+                    done += 1
+                elseif self.owner(int(row["id"]))==0 then
+                    if first==0 then first = int(row["id"]) end
+                    ready += 1
+                end
+            end
+            int waitMs = 0
+            for lock in self.leases
+                int left = int(lock.due-now)
+                if waitMs==0 or left<waitMs then waitMs = left end
+            end
+            return {"ready":ready,"leased":self.leases.length,"done":done,"next":first,"expiresMs":waitMs}
+        elseif op == "list" then
             var rows = []
             for row in self.jobs
                 string state = "ready"
