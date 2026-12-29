@@ -19,6 +19,7 @@ export class Stats
 	int falling = 0
 	int longestHigh = 0
 	int longestLow = 0
+	int longestGap = 0
 
 
 
@@ -37,6 +38,7 @@ export func measure(string values) as Stats
 	auto result = Stats()
 	string previous = ""
 	int streak = 0
+	int gap = 0
 	for i in range(string.len(values))
 		string bit = string.slice(values,i,1)
 		if bit != previous then streak = 0 end
@@ -55,6 +57,13 @@ export func measure(string values) as Stats
 			result.floating += 1
 		else
 			throw ValueError "Invalid sample"
+		end
+		// 连续的不确定区间即使在 X 和 Z 之间切换也不中断。
+		if bit == "X" or bit == "Z"
+			gap += 1
+			if gap > result.longestGap then result.longestGap = gap end
+		else
+			gap = 0
 		end
 		previous = bit
 	end

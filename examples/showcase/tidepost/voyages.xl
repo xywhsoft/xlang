@@ -121,6 +121,12 @@ export class Session
             self.boat = ocean.replay(self.boat.chart,"")
         elseif command == "last" then
             self.boat = ocean.replay(self.boat.chart,self.recording)
+        elseif command == "delivery" then
+            // 只沿原始航迹前进，遇到首次点亮的新灯塔就停下。
+            int previous = self.boat.lit
+            while self.boat.turn < self.replayLength() and self.boat.lit == previous
+                assert self.boat.play(string.slice(self.recording,self.boat.turn,1))
+            end
         elseif command == "forward" and self.boat.turn < self.replayLength() then
             assert self.boat.play(string.slice(self.recording,self.boat.turn,1))
         elseif command == "backward" and self.boat.turn > 0 then

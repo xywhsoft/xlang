@@ -187,7 +187,11 @@ export class Deck
             b.text(nextMove,829,459,301,43,pix.sun,0,1)
             if v.turn > 0 then self.key("回到起点","first",829,505,138,43) end
             if v.turn < s.replayLength() then self.key("跳到末步","last",993,505,138,43) end
-            b.text("回放不会改变本局进度",829,614,301,54,pix.quiet,-1,1)
+            if v.turn < s.replayLength() then
+                self.key("下一次投递 · 空格","delivery",829,616,302,48)
+            else
+                b.text("回放不会改变本局进度",829,614,301,54,pix.quiet,-1,1)
+            end
             return
         end
         self.key("北","U",934,465,94,45)
@@ -295,6 +299,7 @@ export class Deck
             return
         end
         if self.fleet.session.watching then
+            if xge.keyPressed(xge.XGE_KEY_SPACE) != 0 then self.queue("delivery") end
             if xge.keyPressed(xge.XGE_KEY_ESCAPE) != 0 then self.queue("exit") end
             if xge.keyPressed(xge.XGE_KEY_RIGHT) != 0 then self.queue("forward") end
             if xge.keyPressed(xge.XGE_KEY_LEFT) != 0 then self.queue("backward") end

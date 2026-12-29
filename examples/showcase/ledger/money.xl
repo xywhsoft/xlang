@@ -53,6 +53,19 @@ export func moveMonth(string month, int delta) as string
     return string.slice(day,0,7)
 end
 
+// Cumulative spending target through the end of today, rounded down to cents.
+export func pace(string month, string now, int budget) as int
+    checkDay(month+"-01")
+    checkDay(now)
+    if budget<0 then throw ValueError "预算不能为负" end
+    string current = string.slice(now,0,7)
+    if month < current then return budget end
+    if month > current then return 0 end
+    int days = time.daysInMonth(int.parse(string.slice(month,0,4)),int.parse(string.slice(month,5,2)))
+    int scaled = budget*int.parse(string.slice(now,8,2))
+    return int((scaled-scaled%days)/days)
+end
+
 // Include today. Future months use the full month, closed months have no allowance.
 export func daily(string month, string now, int remaining) as string
     checkDay(month+"-01")

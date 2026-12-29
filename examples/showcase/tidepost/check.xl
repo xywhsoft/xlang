@@ -62,6 +62,14 @@ func switching(string base, string mod, string compiler, string folder)
     string snapshot = file.readText(original.filename)
     original.act("record")
     assert original.watching and original.boat.turn == 0 and original.replayLength() == 6
+    original.act("delivery")
+    assert original.boat.turn == 3 and original.boat.lit == 1 and not original.boat.won
+    original.act("delivery")
+    original.act("delivery")
+    assert original.boat.turn == 6 and original.boat.won
+    assert file.readText(original.filename) == snapshot
+    original.act("first")
+    println("delivery replay OK")
     original.act("last")
     assert original.boat.won and original.boat.turn == 6
     original.act("last")

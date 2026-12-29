@@ -22,6 +22,12 @@ func amounts()
     end
     assert badDate
     println("daily allowance OK")
+    assert cash.pace("2024-02","2024-02-01",3000) == 103
+    assert cash.pace("2024-02","2024-02-29",3000) == 3000
+    assert cash.pace("2025-02","2025-02-14",9999999999) == 4999999999
+    assert cash.pace("2025-01","2024-12-31",123) == 0
+    assert cash.pace("2024-12","2025-01-01",123) == 123
+    println("budget pace OK")
     assert cash.share(0,0) == "—" and cash.share(0,100) == "0%"
     assert cash.share(1,8) == "13%" and cash.share(9999999999,9999999999) == "100%"
     bool invalidShare = false
