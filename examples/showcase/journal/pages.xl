@@ -38,17 +38,24 @@ func endPage() as string
     return "<footer><span>沿岸 · JOURNAL</span><span>xlang &nbsp; / &nbsp; xs + xweb</span></footer></main></html>"
 end
 
-func link(string term, string category, int page) as string
-    return "/?q=" + codec.percentEncode(term) + "&amp;category=" + codec.percentEncode(category) + "&amp;page=" + string(page)
+func link(string term, string category, int page, string author="") as string
+    string filter = ""
+    if author != "" then filter = "&amp;author=" + codec.percentEncode(author) end
+    return "/?q=" + codec.percentEncode(term) + "&amp;category=" + codec.percentEncode(category) + "&amp;page=" + string(page) + filter
 end
 
-export func index(xweb.Context ctx, array<posts.Post> list, string term, string category, int page, bool more)
+export func index(xweb.Context ctx, array<posts.Post> list, string term, string category, int page, bool more, string author)
     string html = frame("文章")
     string heading = "最新文章"
     if category != "" then heading = category end
+    if author != "" then heading = "作者 · " + author end
     if term != "" then heading = "搜索结果" end
-    html += render("<section class='line hero'><h1>{$heading}</h1><form class='inline' action='/'><input aria-label='搜索文章' name='q' value='{$q}' placeholder='标题或正文'><input type='hidden' name='category' value='{$category}'><button class='primary'>搜索</button></form></section>", {"heading":heading,"q":term,"category":category})
+    html += render("<section class='line hero'><h1>{$heading}</h1><form class='inline' action='/'><input aria-label='搜索文章' name='q' value='{$q}' placeholder='标题或正文'><input type='hidden' name='category' value='{$category}'><input type='hidden' name='author' value='{$author}'><button class='primary'>搜索</button></form></section>", {"heading":heading,"q":term,"category":category,"author":author})
     string feedUrl = "/feed.json?q=" + codec.percentEncode(term) + "&amp;category=" + codec.percentEncode(category)
+    if author != "" then
+        feedUrl += "&amp;author=" + codec.percentEncode(author)
+        html += "<a class='topic' href='" + link(term,category,1) + "'>取消作者筛选</a>"
+    end
     html += "<nav><small>最近 10 篇 · JSON Feed</small><a class='topic' href='" + feedUrl + "'>订阅当前列表 ↗</a></nav>"
     if list.length == 0 then
         html += "<article><h2>这里还没有文章</h2><p>试试其他关键词，或返回<a class='topic' href='/'>全部文章</a>。</p></article>"
@@ -56,12 +63,12 @@ export func index(xweb.Context ctx, array<posts.Post> list, string term, string 
     for row in list
         string excerpt = row.body
         if string.len(excerpt) > 120 then excerpt = string.slice(excerpt,0,120) + "…" end
-        html += "<article><div class='line'><a class='topic' href='" + link("",row.category,1) + "'>"
-        html += render("{$category}</a><time>{$stamp} UTC</time></div><h2><a href='/post/{$id}'>{$title}</a></h2><p>{$excerpt}</p><div class='line'><small>{$owner}</small><a href='/post/{$id}'>阅读全文 →</a></div></article>", {"id":row.id,"title":row.title,"category":row.category,"stamp":row.stamp,"owner":row.owner,"excerpt":excerpt})
+        html += "<article><div class='line'><a class='topic' href='" + link("",row.category,1,author) + "'>"
+        html += render("{$category}</a><time>{$stamp} UTC</time></div><h2><a href='/post/{$id}'>{$title}</a></h2><p>{$excerpt}</p><div class='line'><small><a class='byline' href='" + link(term,category,1,row.owner) + "'>{$owner}</a></small><a href='/post/{$id}'>阅读全文 →</a></div></article>", {"id":row.id,"title":row.title,"category":row.category,"stamp":row.stamp,"owner":row.owner,"excerpt":excerpt})
     end
     html += "<nav><small>第 " + string(page) + " 页</small>"
-    if page > 1 then html += "<a href='" + link(term,category,page-1) + "'>← 上一页</a>" end
-    if more then html += "<a href='" + link(term,category,page+1) + "'>下一页 →</a>" end
+    if page > 1 then html += "<a href='" + link(term,category,page-1,author) + "'>← 上一页</a>" end
+    if more then html += "<a href='" + link(term,category,page+1,author) + "'>下一页 →</a>" end
     ctx.send(200,"text/html; charset=utf-8",encoding.encodeUtf8(html + "</nav>" + endPage()))
 end
 

@@ -86,6 +86,13 @@ async function test() {
         const edition = await detail.json()
         assert.equal(edition.body,feed.items[0].content_text)
         assert.equal(edition.url,feed.items[0].url)
+        await visitor.locator("a.byline").click()
+        await visitor.getByText("取消作者筛选").waitFor()
+        const scoped = await visitor.getByRole("link",{name:/订阅当前列表/}).getAttribute("href")
+        assert.equal(new URL(scoped,site.url).searchParams.get("author"),edition.author)
+        const byline = await (await visitor.request.get(site.url+scoped)).json()
+        assert.equal(byline.items.length,1)
+        assert.equal(byline.feed_url,site.url+scoped)
         await visitor.getByRole("link",{name:title}).click()
         await visitor.getByText("风吹过树梢 & 石桥").waitFor()
         for (const page of [author,visitor,admin]) {

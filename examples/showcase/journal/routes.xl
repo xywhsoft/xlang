@@ -37,11 +37,14 @@ func listing(xweb.Context ctx, posts.Repository repo, bool live, bool html, stri
     string term = ctx.query("q")
     string category = ctx.query("category")
     int page = number(ctx.query("page"),1)
-    auto result = repo.list(live,term,category,"",page,author)
+    // Only a public request can choose a byline. Staff filtering comes from the session.
+    string selected = author
+    if live then selected = ctx.query("author") end
+    auto result = repo.list(live,term,category,"",page,selected)
     bool more = result.length > 10
     if more then result.pop() end
     if html then
-        pages.index(ctx,result,term,category,page,more)
+        pages.index(ctx,result,term,category,page,more,selected)
     else
         ctx.json({"items":result,"page":page,"more":more})
     end
@@ -74,7 +77,8 @@ end
 func feed(xweb.Context ctx, posts.Repository repo, Origin origin)
     string term = ctx.query("q")
     string category = ctx.query("category")
-    auto rows = repo.list(true,term,category)
+    string author = ctx.query("author")
+    auto rows = repo.list(true,term,category,owner=author)
     if rows.length > 10 then rows.pop() end
     var items = []
     for row in rows
@@ -84,6 +88,10 @@ func feed(xweb.Context ctx, posts.Repository repo, Origin origin)
     end
     string query = "?q=" + codec.percentEncode(term) + "&category=" + codec.percentEncode(category)
     string title = "沿岸"
+    if author != "" then
+        title += " · " + author
+        query += "&author=" + codec.percentEncode(author)
+    end
     if category != "" then title += " · " + category end
     if term != "" then title += " · " + term end
     var data = {"version":"https://jsonfeed.org/version/1.1","title":title,"home_page_url":origin.base+"/"+query,"feed_url":origin.base+"/feed.json"+query,"items":items}

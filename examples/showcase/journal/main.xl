@@ -46,6 +46,13 @@ func exercise(NetEngine engine, int port, xweb.Worker worker, array<string> keys
     var publicCopy = json.parse(guest.request(engine,port,worker,"GET","/api/articles/1","",200))
     assert publicCopy["body"] == "public&test" and publicCopy["version"] == 3
     assert publicCopy["title"] == "first<tag>" and publicCopy["id"] == 1
+    string byline = codec.percentEncode(string(publicCopy["author"]))
+    var filtered = json.parse(guest.request(engine,port,worker,"GET","/api/articles?category=note&author="+byline,"",200))
+    assert filtered["items"].length == 1 and filtered["items"][0]["title"] == publicCopy["title"]
+    var none = json.parse(guest.request(engine,port,worker,"GET","/feed.json?author=absent","",200))
+    assert none["items"].length == 0
+    assert not string.contains(guest.request(engine,port,worker,"GET","/api/articles?author=absent","",200),"first")
+    println("edition filters OK")
     var feed = json.parse(guest.request(engine,port,worker,"GET","/feed.json?category=note&q=public","",200))
     assert feed["items"][0]["content_text"] == "public&test"
     assert feed["items"][0]["title"] == "first<tag>"
