@@ -89,7 +89,8 @@ def check_kit_lessons(package, lessons, row):
         raise ValueError(f"incomplete example set for {package.name}")
     for path in lessons:
         original = expected[path.relative_to(package)].read_bytes()
-        if path.read_bytes() not in (original, original.replace(b"\r\n", b"\n")):
+        installed = path.read_bytes()
+        if installed.replace(b"\r\n", b"\n") != original.replace(b"\r\n", b"\n"):
             raise ValueError(f"stale lesson: {path}")
 
 

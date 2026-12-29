@@ -109,6 +109,25 @@ class ToolchainStagingTests(unittest.TestCase):
             verify_work.assert_called_once_with(src / "extlibs")
         self.assertEqual(tree_hash(target), tree_hash(src))
 
+    def test_lesson_line_endings_are_symmetric_but_contents_must_match(self):
+        source = self.runtime / "bindings/xhttp-client/examples/request.xl"
+        source.parent.mkdir(parents=True)
+        package = self.runtime / "kit/xhttp-client"
+        lesson = package / "examples/request.xl"
+        lesson.parent.mkdir(parents=True)
+        original = b"import xhttp\n// \xe8\xaf\xb7\xe6\xb1\x82\n"
+        windows = original.replace(b"\n", b"\r\n")
+        with patch("check_xrt_examples.BINDINGS", self.runtime / "bindings"):
+            for a, b in ((original, windows), (windows, original), (original, original)):
+                source.write_bytes(a)
+                lesson.write_bytes(b)
+                check_kit_lessons(package, [lesson], {"examples": 1})
+            for changed in (original.rstrip(), original.replace(b"\n", b"\r"), b"\xef\xbb\xbf" + original,
+                            original.replace(b"xhttp", b"xmail"), original + b"\n"):
+                with self.subTest(value=changed), self.assertRaisesRegex(ValueError, "stale"):
+                    lesson.write_bytes(changed)
+                    check_kit_lessons(package, [lesson], {"examples": 1})
+
     def test_lessons_match_both_mqtt_directories_and_tls_fixture(self):
         with patch("check_xrt_examples.ROOT", self.runtime), \
              patch("check_xrt_examples.BINDINGS", self.runtime / "bindings"):

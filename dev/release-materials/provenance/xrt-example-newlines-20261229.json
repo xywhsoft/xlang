@@ -1,0 +1,20 @@
+{
+  "platform": "Windows x64",
+  "unitTests": 51,
+  "files": 913,
+  "packages": 25,
+  "reversedLineEndings": 403,
+  "sourceEdits": 41,
+  "scope": "Checks source equivalence only. The archive inventory and compiler inputs still use hashes of the exact bytes.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "compare899/tests1.log": "2b02d39f3e46658418f7207271d1d1c89fd4e96e8ad265baa8be70562ac982ac",
+    "compare899/verified.json": "4b77aeb997c8e19a523be574997b78d61fb6dc79fbbe7672fb36af78c7be7a09",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "release895/archive1.err": "d0e99b466fd8b47ed4dd7b313a85683ff5a5d5cb15f67c14898f1f99da7e035b"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_examples.py": "f5239b0df59c74ee49b2b2b26259a7511a7635b8fb35f027cbac8dd1e41ca3aa",
+    "tools/test_check_xrt_examples.py": "0bbb85e2dc6f7054dd3498894ee456f55807c7e7ab8d533673ae11688c94239a"
+  }
+}
