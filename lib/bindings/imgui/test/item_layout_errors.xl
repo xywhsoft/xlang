@@ -1,0 +1,74 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    int blocked = 0
+    imgui.LayoutAction unused = func()
+        assert false
+    end
+    try
+        ui.group(unused)
+    catch RuntimeError
+        blocked += 1
+    end
+    ui.newFrame(640, 400)
+    ui.beginWindow("Check layout", 380, 230)
+    try
+        ui.withId("", unused)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.withId("sku\0tail", unused)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.withId(2147483648, unused)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.itemId(-2147483649)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.withItemWidth(1048577, unused)
+    catch ValueError
+        blocked += 1
+    end
+    ui.withId(-2147483648, func()
+        try
+            ui.endWindow()
+        catch RuntimeError
+            blocked += 1
+        end
+    end)
+    ui.group(func()
+        try
+            ui.close()
+        catch RuntimeError
+            blocked += 1
+        end
+        try
+            ui.cancelFrame()
+        catch RuntimeError
+            blocked += 1
+        end
+        ui.text("Still inside")
+    end)
+    ui.withItemWidth(70, func()
+        try
+            ui.beginWindow("Unexpected")
+        catch RuntimeError
+            blocked += 1
+        end
+    end)
+    assert blocked == 10
+    ui.button("OK")
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    println("ImGui item keys and layout lifetime guards ok")
+end

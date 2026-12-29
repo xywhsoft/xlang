@@ -120,6 +120,7 @@ extern "xl_imgui_visit_markers" @header("imgui_widgets.h") @c_sync_callback(5,-1
 export typedef CanvasAction = func()
 extern "xl_imgui_canvas" @header("imgui_widgets.h") @no_raise @c_array_group(0,0,1,"int",1) @c_array_input(0,0,"const ImVec2_t*","value") func _canvas(array<ImVec2> points, int count, ImVec2 origin, ImVec4 color, c_int mode, c_float thickness) as c_int
 export typedef DisabledAction = func()
+export typedef LayoutAction = func()
 export typedef StyleAction = func()
 export typedef FontAction = func()
 extern "xl_imgui_prepare_font" @no_raise func _prepareFont(c_int pixels) as c_uint
@@ -906,6 +907,7 @@ export class Context
     private int treeCallbacks
     private int menuDepth
     private int disabledDepth
+    private int layoutDepth
     private int styleDepth
     private int styleWindowBase
     private int fontDepth
@@ -933,6 +935,7 @@ export class Context
         if self.tabDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a tab callback" end
         if self.treeCallbacks != 0 then throw RuntimeError "Cannot change ImGui windows during a tree callback" end
         if self.menuDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a menu callback" end
+        if self.layoutDepth != 0 then throw RuntimeError "Cannot change ImGui windows inside an item layout" end
         if self.disabledDepth != 0 then throw RuntimeError "Cannot change ImGui scopes during a disabled callback" end
         if self.fontDepth != 0 then throw RuntimeError "Cannot change ImGui scopes during a font callback" end
         if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
@@ -1528,6 +1531,85 @@ export class Context
 
     func fillPolygon(array<ImVec2> points, ImVec4 color)
         self.drawPoints(points, color, 2, 1)
+    end
+
+    // These stacks belong to the current window. Pop on the original
+    // context even when a nested action switches contexts or throws.
+    private func inId(LayoutAction body)
+        self.layoutDepth += 1
+        try
+            body()
+        finally
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+            ImGui_PopID()
+            self.layoutDepth -= 1
+        end
+    end
+
+    func withId(string key, LayoutAction body)
+        if cstring(key) == "" then throw ValueError "Expected an ImGui item key" end
+        self.selectWindow()
+        ImGui_PushID(key)
+        self.inId(body)
+    end
+
+    func withId(int key, LayoutAction body)
+        if key < -2147483648 or key > 2147483647 then throw ValueError "Expected a signed 32-bit ImGui item key" end
+        self.selectWindow()
+        ImGui_PushIDInt(c_int(key))
+        self.inId(body)
+    end
+
+    func itemId(string label) as ImGuiID
+        self.selectWindow()
+        return ImGui_GetID(cstring(label))
+    end
+
+    func itemId(int key) as ImGuiID
+        if key < -2147483648 or key > 2147483647 then throw ValueError "Expected a signed 32-bit ImGui item key" end
+        self.selectWindow()
+        return ImGui_GetIDInt(c_int(key))
+    end
+
+    // Negative widths leave space at the right edge. Zero requests the
+    // window default. Neither changes the width of an ordinary button.
+    func withItemWidth(c_float width, LayoutAction body)
+        finite(width)
+        if width < -1048576 or width > 1048576 then throw ValueError "ImGui item width out of range" end
+        self.selectWindow()
+        ImGui_PushItemWidth(width)
+        self.layoutDepth += 1
+        try
+            body()
+        finally
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+            ImGui_PopItemWidth()
+            self.layoutDepth -= 1
+        end
+    end
+
+    func itemWidth() as c_float
+        self.selectWindow()
+        return ImGui_CalcItemWidth()
+    end
+
+    func contentAvailable() as ImVec2
+        self.selectWindow()
+        return ImGui_GetContentRegionAvail()
+    end
+
+    // EndGroup submits a single bounding box for lastItem() and sameLine().
+    func group(LayoutAction body)
+        self.selectWindow()
+        ImGui_BeginGroup()
+        self.layoutDepth += 1
+        try
+            body()
+        finally
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+            ImGui_EndGroup()
+            self.layoutDepth -= 1
+        end
     end
 
     // A false inner condition still inherits disabled items from the parent.

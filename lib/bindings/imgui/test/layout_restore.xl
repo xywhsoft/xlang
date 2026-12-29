@@ -1,0 +1,47 @@
+import imgui
+
+func main(...)
+    auto a = imgui.Context()
+    auto b = imgui.Context()
+    a.newFrame(720, 420)
+    a.beginWindow("Dispatch", 360, 220)
+    auto root = a.itemId("Send")
+    auto original = a.itemWidth()
+    b.newFrame(720, 420)
+    b.beginWindow("Other", 310, 210)
+    auto untouched = b.itemWidth()
+    bool escaped = false
+    try
+        a.withId("行李", func()
+            auto outer = a.itemId("Send")
+            assert outer != root
+            a.withId(0, func()
+                assert a.itemId("Send") != outer
+                a.withItemWidth(81, func()
+                    a.group(func()
+                        a.button("Send")
+                        assert a.itemWidth() == 81
+                        b.text("Other window")
+                        throw ValueError "Cancel dispatch"
+                    end)
+                end)
+            end)
+        end)
+    catch ValueError
+        escaped = true
+    end
+    assert escaped
+    assert imgui.ImGui_GetID("Send") == root and imgui.ImGui_CalcItemWidth() == original
+    assert b.itemWidth() == untouched
+    a.group(func()
+        a.button("Send")
+        assert a.lastItem().id == root
+    end)
+    a.endWindow()
+    b.endWindow()
+    b.render()
+    a.render()
+    a.close()
+    b.close()
+    println("ImGui layout exception restored owner stacks ok")
+end

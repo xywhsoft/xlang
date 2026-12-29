@@ -1,0 +1,53 @@
+import imgui
+
+// Sample the same horizontal offset on three rows. Only the middle bar
+// is wide enough to cover it. The third row must use the restored width.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(560, 340, "Pack sizes", false)
+        ui.focus(true)
+        ui.mousePosition(530, 310)
+        for frame in range(4)
+            assert ui.desktopFrame()
+            ui.beginWindow("Widths", 380, 210)
+            array<imgui.ImVec2> points = []
+            ui.withStyleColor(imgui.ImGuiCol_Button, imgui.vec4(0, 1, 0, 1), func()
+                ui.withItemWidth(64, func()
+                    for i in range(3)
+                        ui.withId(i, func()
+                            ui.group(func()
+                                if i == 1 then
+                                    ui.withItemWidth(148, func()
+                                        imgui.ImGui_ButtonEx("##bar", imgui.vec2(ui.itemWidth(), 32))
+                                    end)
+                                else
+                                    imgui.ImGui_ButtonEx("##bar", imgui.vec2(ui.itemWidth(), 32))
+                                end
+                            end)
+                            auto start = ui.lastItem().minimum
+                            points.append(imgui.vec2(start.x, start.y + 16))
+                        end)
+                    end
+                end)
+            end)
+            ui.endWindow()
+            ui.drawDesktop()
+            if frame == 3 then
+                auto snap = ui.drawSnapshot()
+                assert points.length == 3
+                for i in range(3)
+                    auto p = points[i]
+                    int y = int(p.y * snap.scaleY)
+                    assert ui.desktopPixel(int((p.x + 32) * snap.scaleX), y) == 0x00ff00
+                    int sample = ui.desktopPixel(int((p.x + 105) * snap.scaleX), y)
+                    assert (sample == 0x00ff00) == (i == 1)
+                end
+            end
+            ui.presentDesktop()
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui desktop grouped width pixels ok")
+end

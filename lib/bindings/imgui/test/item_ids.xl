@@ -1,0 +1,44 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    array<imgui.ImGuiID> stable = []
+    array<int> hits = [0, 0, 0]
+    auto target = imgui.vec2(0, 0)
+    ui.focus(true)
+    for frame in range(6)
+        if frame >= 2 then ui.mousePosition(target.x, target.y) end
+        if frame == 3 then ui.mouseButton(0, true) end
+        if frame == 4 then ui.mouseButton(0, false) end
+        ui.newFrame(660, 420)
+        ui.beginWindow("Identical labels", 420, 260)
+        auto base = ui.itemId("Pack")
+        for i in range(3)
+            auto seed = ui.itemId(i)
+            assert seed == imgui.ImGui_GetIDInt(c_int(i))
+            ui.withId(i, func()
+                auto id = ui.itemId("Pack")
+                assert id != base
+                if frame == 0 then
+                    stable.append(id)
+                else
+                    assert stable[i] == id
+                end
+                if ui.button("Pack") then hits[i] += 1 end
+                auto item = ui.lastItem()
+                assert item.id == id and item.visible
+            end)
+            if i == 1 then
+                auto item = ui.lastItem()
+                target = imgui.vec2(item.minimum.x + 6, item.minimum.y + 6)
+            end
+            assert base == ui.itemId("Pack")
+        end
+        assert stable[0] != stable[1] and stable[1] != stable[2] and stable[0] != stable[2]
+        ui.endWindow()
+        ui.render()
+    end
+    assert hits[0] == 0 and hits[1] == 1 and hits[2] == 0
+    ui.close()
+    println("ImGui repeated button isolated by row id ok")
+end

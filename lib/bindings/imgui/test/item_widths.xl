@@ -1,0 +1,38 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    ui.newFrame(650, 440)
+    ui.beginWindow("Columns", 460, 300)
+    auto available = ui.contentAvailable()
+    auto original = ui.itemWidth()
+    assert available.x > 220 and original > 0
+    ui.withItemWidth(142, func()
+        assert ui.itemWidth() == 142
+        ui.withItemWidth(0, func()
+            assert ui.itemWidth() == original
+        end)
+        ui.withItemWidth(-32, func()
+            auto width = ui.itemWidth()
+            assert width >= available.x - 33 and width <= available.x - 32
+        end)
+        assert ui.itemWidth() == 142
+        ui.group(func()
+            ui.text("Volume")
+            ui.sliderInt("##units", 7, 0, 10)
+            auto slider = ui.lastItem()
+            assert slider.maximum.x - slider.minimum.x == 142
+        end)
+        auto pair = ui.lastItem()
+        assert pair.visible and pair.maximum.x - pair.minimum.x == 142
+        assert pair.maximum.y - pair.minimum.y > imgui.ImGui_GetFrameHeight()
+        ui.sameLine()
+        ui.button("Save")
+        assert ui.lastItem().minimum.x > pair.maximum.x
+    end)
+    assert ui.itemWidth() == original
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    println("ImGui grouped bounds and nested widths ok")
+end

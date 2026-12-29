@@ -12,6 +12,43 @@ Both examples work without a display. Widgets return the new value. Save it
 for the next frame. Use `imgui.ImGui_IsItemEdited()` immediately after the
 widget to query edits.
 
+## Repeated labels in a packing form
+
+Run [packing_rows.xl](examples/packing_rows.xl) with `xl run examples/packing_rows.xl`.
+All three rows have a quantity slider and a button labeled Pack. A press and
+release on the second row prints `PK-42 packed 9 units`. Each order number
+remains a stable key even if the rows change order.
+
+```xlang
+ui.withId(orderNumber, func()
+    ui.group(func()
+        ui.text(orderNumber)
+        ui.withItemWidth(136, func()
+            units = ui.sliderInt("Units", units, 1, 24)
+        end)
+    end)
+    ui.sameLine()
+    if ui.button("Pack") then packed += int(units) end
+end)
+```
+
+- Use `withId(key, body)` inside a window. Use a nonempty string without NUL
+  or a signed 32-bit integer. Keys follow Dear ImGui string hashing rules,
+  including the special `###` label suffix. Choose distinct sibling keys.
+  `itemId(label)` and `itemId(number)` query the current ID stack without
+  submitting a widget. Compare with `lastItem().id` after a button.
+- `group(body)` submits the bounds of its contents as one layout item.
+  A group alone does not give its contents a new ID. Use `lastItem()` or
+  `sameLine()` after the group to operate on the whole row.
+- `withItemWidth(width, body)` changes the width used by sliders and editors.
+  Positive values are pixels, zero selects the window default and negative
+  values reserve space at the right. Widths must be finite and within ±1048576.
+  `itemWidth()` returns the effective width. `contentAvailable()` returns
+  the remaining width and height at the cursor.
+- These callbacks can nest. Keep the enclosing window open. On return or
+  exception the helper selects the original context and ends its own scope.
+  Direct use of raw push and pop functions requires separately balanced calls.
+
 ## Temporary colors and spacing
 
 Run [cold_storage.xl](examples/cold_storage.xl) with `xl run examples/cold_storage.xl`.

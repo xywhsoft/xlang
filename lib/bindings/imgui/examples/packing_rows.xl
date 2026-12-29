@@ -1,0 +1,42 @@
+import imgui
+
+// The visible labels repeat. Use the order number as a stable item key so
+// the active button still belongs to the right order when rows are sorted.
+func main(...)
+    auto ui = imgui.Context()
+    array<string> orders = ["PK-17", "PK-42", "PK-63"]
+    array<int> quantities = [4, 9, 5]
+    array<int> packed = [0, 0, 0]
+    array<c_float> target = [0, 0]
+    ui.focus(true)
+    for frame in range(6)
+        // Replay one press on the middle order for this offline example.
+        if frame >= 2 then ui.mousePosition(target[0], target[1]) end
+        if frame == 3 then ui.mouseButton(0, true) end
+        if frame == 4 then ui.mouseButton(0, false) end
+        ui.newFrame(720, 480)
+        ui.beginWindow("Packing bench", 510, 300)
+        ui.withItemWidth(136, func()
+            for i in range(orders.length)
+                ui.withId(orders[i], func()
+                    ui.group(func()
+                        ui.text(orders[i])
+                        quantities[i] = int(ui.sliderInt("Units", c_int(quantities[i]), 1, 24))
+                    end)
+                    ui.sameLine()
+                    if ui.button("Pack") then packed[i] += quantities[i] end
+                end)
+                if i == 1 then
+                    auto box = ui.lastItem()
+                    target[0] = box.minimum.x + 6
+                    target[1] = box.minimum.y + 6
+                end
+            end
+        end)
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    assert packed[0] == 0 and packed[1] == 9 and packed[2] == 0
+    println(orders[1], "packed", packed[1], "units")
+end

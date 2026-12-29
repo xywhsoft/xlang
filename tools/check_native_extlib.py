@@ -617,6 +617,14 @@ def main():
                           'examples/station_colors.xl': 'Station B03 ready RGB 0 255 0 opacity 75%'})
         if 'test/desktop_colors.xl' in metadata['coverage']['tests']:
             cases['test/desktop_colors.xl'] = 'ImGui desktop color swatches ok'
+        if 'test/item_ids.xl' in metadata['coverage']['tests']:
+            cases.update({'test/item_ids.xl': 'ImGui repeated button isolated by row id ok',
+                          'test/item_widths.xl': 'ImGui grouped bounds and nested widths ok',
+                          'test/layout_restore.xl': 'ImGui layout exception restored owner stacks ok',
+                          'test/item_layout_errors.xl': 'ImGui item keys and layout lifetime guards ok',
+                          'examples/packing_rows.xl': 'PK-42 packed 9 units'})
+        if 'test/desktop_layout.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_layout.xl'] = 'ImGui desktop grouped width pixels ok'
         if 'test/style_variables.xl' in metadata['coverage']['tests']:
             cases.update({'test/style_variables.xl': 'ImGui 39 style variables and axis overrides ok',
                           'test/style_colors.xl': 'ImGui 60 style colors and alpha ok',
