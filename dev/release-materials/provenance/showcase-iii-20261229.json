@@ -1,0 +1,294 @@
+{
+  "scope": "examples/showcase phase III, Windows x64",
+  "testedCommit": "3e26cb6a5eb106be35ca2931c01bc2fccd27ef4b",
+  "verifiedProjects": 14,
+  "verifiedSteps": 57,
+  "networkSteps": 15,
+  "result": "14 projects and 57 steps verified across the main run and scoped reruns of office and tidepost. The 15 network steps were also independently verified and are counted only once.",
+  "runs": {
+    "all": {
+      "report": "xlang-showcase-61fd314404d5453dac39ff3ce9f5bde5.json",
+      "sha256": "12d790af7aa337a63dfad52dc44a67e7f86a3c96df4a36d517341f6fbd4c9e71",
+      "completedUtc": "2026-12-29T11:11:59+00:00",
+      "passed": false,
+      "runnerStable": true,
+      "sdkStable": true,
+      "passedSteps": 55,
+      "projects": {
+        "dbdesk": {
+          "steps": 2,
+          "seconds": 86.32
+        },
+        "journal": {
+          "steps": 3,
+          "seconds": 313.34
+        },
+        "assistant": {
+          "steps": 1,
+          "seconds": 118.43
+        },
+        "ledger": {
+          "steps": 6,
+          "seconds": 730.65
+        },
+        "circuit": {
+          "steps": 1,
+          "seconds": 964.37
+        },
+        "xlens": {
+          "steps": 30,
+          "seconds": 173.58
+        },
+        "board": {
+          "steps": 2,
+          "seconds": 65.06
+        },
+        "photodesk": {
+          "steps": 2,
+          "seconds": 133.33
+        },
+        "press": {
+          "steps": 2,
+          "seconds": 88.15
+        },
+        "seat": {
+          "steps": 2,
+          "seconds": 156.44
+        },
+        "dispatch": {
+          "steps": 2,
+          "seconds": 29.27
+        },
+        "weatherhub": {
+          "steps": 2,
+          "seconds": 23.17
+        }
+      },
+      "failed": {
+        "office": {
+          "error": "Excel, PDF, OCR, Chrome and offline fallback exit 1, missing ['review workbook OK', 'review reasons OK', 'office OK', 'Office fallback OK']",
+          "inputHash": "78f2be5ec178e5b7307406b3189bce0a1695ac054b60e9277f7b65a7077562aa",
+          "seconds": 465.27
+        },
+        "tidepost": {
+          "error": "Eight routes, mod, rollback and nine views exit 1, missing ['Nine distinct sea views OK']",
+          "inputHash": "f844dcff7a30dd43de6a1c80fc212eba54c9308dbdbc518190fcb4614c556cbc",
+          "seconds": 490.91
+        }
+      }
+    },
+    "network": {
+      "report": "xlang-showcase-4bf939d986774746ba6a0b9cad1af940.json",
+      "sha256": "5c2b144d5d92b3b98ee52baed44ea369e76d04383bb5cda48b8a5f0a9f140399",
+      "completedUtc": "2026-12-29T10:00:36+00:00",
+      "passed": true,
+      "runnerStable": true,
+      "sdkStable": true,
+      "passedSteps": 15,
+      "projects": {
+        "journal": {
+          "steps": 3,
+          "seconds": 252.45
+        },
+        "board": {
+          "steps": 2,
+          "seconds": 120.25
+        },
+        "photodesk": {
+          "steps": 2,
+          "seconds": 93.59
+        },
+        "press": {
+          "steps": 2,
+          "seconds": 52.12
+        },
+        "seat": {
+          "steps": 2,
+          "seconds": 146.68
+        },
+        "dispatch": {
+          "steps": 2,
+          "seconds": 26.76
+        },
+        "weatherhub": {
+          "steps": 2,
+          "seconds": 24.33
+        }
+      },
+      "failed": {}
+    },
+    "officeRerun": {
+      "report": "xlang-showcase-1750163bbc164711a2274ce018131496.json",
+      "sha256": "7d6c716dbfb30b4a140ae1061cfd660f635039d49b842ddceb6be496aaaa1a43",
+      "completedUtc": "2026-12-29T10:38:36+00:00",
+      "passed": true,
+      "runnerStable": true,
+      "sdkStable": true,
+      "passedSteps": 1,
+      "projects": {
+        "office": {
+          "steps": 1,
+          "seconds": 766.87
+        }
+      },
+      "failed": {}
+    },
+    "tidepostRerun": {
+      "report": "xlang-showcase-7e2aa76380474243ac21c8c1e2309109.json",
+      "sha256": "d2d1b8a403c8dd7b5ba7e1a0ca3ae995fb6cf57e4d3f1cecd5de55016cc595c5",
+      "completedUtc": "2026-12-29T11:12:12+00:00",
+      "passed": true,
+      "runnerStable": true,
+      "sdkStable": true,
+      "passedSteps": 1,
+      "projects": {
+        "tidepost": {
+          "steps": 1,
+          "seconds": 545.52
+        }
+      },
+      "failed": {}
+    }
+  },
+  "verifiedStepSeconds": {
+    "dbdesk": {
+      "SQLite and CSV": 16.15,
+      "XUI transaction preview": 70.17
+    },
+    "journal": {
+      "Article editions": 28.1,
+      "Four HTTP sessions": 167.53,
+      "Chrome publication workflow": 117.71
+    },
+    "assistant": {
+      "Knowledge, MCP, streaming and XUI": 118.43
+    },
+    "office": {
+      "Excel, PDF, OCR, Chrome and offline fallback": 766.87
+    },
+    "ledger": {
+      "SQLite sync and responsive UI": 90.14,
+      "Isolated clipboard": 47.05,
+      "Build ARM64 APK": 588.14,
+      "Android v2 and v3": 2.8,
+      "Android 16 KiB alignment": 1.23,
+      "Native activity": 1.29
+    },
+    "circuit": {
+      "Board, cross-process restore and five views": 964.37
+    },
+    "tidepost": {
+      "Eight routes, mod, rollback and nine views": 545.52
+    },
+    "xlens": {
+      "Compile CLI": 35.18,
+      "Read dbdesk manifest": 1.35,
+      "Inventory dbdesk sources": 1.13,
+      "Read journal manifest": 1.17,
+      "Inventory journal sources": 1.36,
+      "Read assistant manifest": 1.29,
+      "Inventory assistant sources": 2.15,
+      "Read office manifest": 1.82,
+      "Inventory office sources": 1.24,
+      "Read ledger manifest": 1.32,
+      "Inventory ledger sources": 1.55,
+      "Read circuit manifest": 1.29,
+      "Inventory circuit sources": 1.55,
+      "Read tidepost manifest": 1.6,
+      "Inventory tidepost sources": 1.28,
+      "Read xlens manifest": 1.37,
+      "Inventory xlens sources": 1.38,
+      "Read board manifest": 1.15,
+      "Inventory board sources": 1.3,
+      "Read photodesk manifest": 1.17,
+      "Inventory photodesk sources": 1.56,
+      "Read press manifest": 1.38,
+      "Inventory press sources": 1.4,
+      "Read seat manifest": 1.6,
+      "Inventory seat sources": 1.1,
+      "Read dispatch manifest": 1.48,
+      "Inventory dispatch sources": 1.28,
+      "Read weatherhub manifest": 1.45,
+      "Inventory weatherhub sources": 1.55,
+      "Project, compiler, LSP and plugin": 99.13
+    },
+    "board": {
+      "Board revisions and storage": 5.3,
+      "Two WebSocket clients and stale edits": 59.76
+    },
+    "photodesk": {
+      "Thumbnails, copies and visual matches": 9.75,
+      "Offline photo selection and original export": 123.58
+    },
+    "press": {
+      "Markdown references and diagnostics": 5.33,
+      "Portable manual, offline search and print": 82.82
+    },
+    "seat": {
+      "Seat transactions and restart": 47.55,
+      "Two HTTP clients competing for one desk": 108.89
+    },
+    "dispatch": {
+      "Lease expiry and durable receipts": 5.3,
+      "TCP framing, disconnect and restart": 23.97
+    },
+    "weatherhub": {
+      "Rain windows, duplicate and late readings": 4.28,
+      "UDP replies to two senders and restart": 18.89
+    }
+  },
+  "networkProtocols": {
+    "journal": "xs/xweb HTTP",
+    "board": "HTTP/1 + WebSocket",
+    "photodesk": "HTTP/1",
+    "press": "HTTP/1",
+    "seat": "xs/xweb HTTP",
+    "dispatch": "TCP + JSON Lines",
+    "weatherhub": "UDP + JSON"
+  },
+  "runnerSha256": "7900571bd825caeb8e4a8b8f494f67e0cd1d4137359f0283a3a6ef96ce55adcd",
+  "sdkSha256": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+    "xlangs.exe": "60662dfcdf64094693e4a46f0fa19000788e1229cbfad8fc2cd8a2aaf1e718e1"
+  },
+  "inputHash": "SHA-256 of the UTF-8 JSON output of verify.snapshot(name), sorted keys, ensure_ascii=False, separators=(',',':').",
+  "inputHashes": {
+    "dbdesk": "caad4741507c1a7b790b783cad056429e30f171efb822c78ca3c77ae528c917f",
+    "journal": "80e5135bc89adda28910641ebdf611d2276f6342816dedb7bbecf0d36f4f7d9d",
+    "assistant": "f6e04c9064230246553f81bbdff91121edab131764d24919ee7360dfbe9a7787",
+    "ledger": "4449cd31e8e6c4586d328bfdd69617b80dbf6db1222b3cb9c7cfed8c6493aebe",
+    "circuit": "d62e04958dfc1e5c07e92ffbd487489dd031e3be71cb07f42c693e349730c349",
+    "xlens": "a400289fbec94523075213feb3948368fa7708c125b4cd5b3c2a11d8cc32e60d",
+    "board": "5ec8c2ce1893ef6a4efb1083558c389a2e2cbd114f8e88f418126911f357d450",
+    "photodesk": "66933c57e5fea1aa045336ddf81fa77581a2bd519240cd27204c6d349dd80f94",
+    "press": "6aeca0750f0d2aaace0dc7cc30bea8c6e9db48ec755308e5381d8aed2d6b625a",
+    "seat": "05e55c84ee5a563d2d94eb2b25b607df958d774cc5cbc1f21900fe7553ae51d0",
+    "dispatch": "0c06ee792393be703bd27fcf0a787ee00f85dbd590f805c1a010616a9ffd34f0",
+    "weatherhub": "626e3cbf328c925fc1c6525eaba5c2de7c84e42ff7d71f5db70af0630261dcb0",
+    "office": "ce9b2d47644f90832cf6b4cf19c065d21e62b7b7df876d5b5e4d2d15f40e72dc",
+    "tidepost": "9d406f5b9fc3dd52ca5de65f46dc174fab26020189a9f7dbeb328953bd3eaa83"
+  },
+  "inputReview": "Recomputed all 14 application input manifests. The seven network workflows used matching snapshots in both runs.",
+  "demo2Inputs": 14,
+  "androidDebugApkSha256": "604da38465341b18e7de24fffb8303de715b1bbdaba0cb9a0f424f8ad57dccbb",
+  "androidDeviceTested": false,
+  "additionalCliChecks": [
+    "PowerShell HTTP HEAD and If-None-Match on a compiled manual preview returned 304.",
+    "xl run rain samples 1/3/3/2 produced two accepted readings, one gap and 101 tenths of a millimetre.",
+    "xl run TCP put/retry/work/list produced one saved four-character receipt."
+  ],
+  "limits": [
+    "Local IPv4 loopback only. No public deployment or load testing.",
+    "Chrome desktop and narrow viewport tests. XUI workflows include offscreen checks.",
+    "Assistant used a loopback stream fixture and an actual local MCP process. Office receipts are local test data.",
+    "Android checks cover packaging only. Circuit requires the external demo2 source files."
+  ],
+  "developmentNotes": [
+    "Chrome timed out during office input on the all-project run. All nine rows stayed in review. The office rerun passed both normal and unavailable browser cases after extending individual input and click timeouts to 30 seconds without automatic resubmission.",
+    "Tidepost produced all nine frames during the main run but Get-FileHash was unavailable. The revised check used .NET SHA-256 on the loaded RGBA bytes. It passed on the original frames and on a fresh build, and separately rejected a duplicate, wrong color and truncated frame.",
+    "An earlier interrupted full run was excluded from the totals.",
+    "The assistant test initially encountered an accept timeout and nullable comparisons. Its corrected run passed.",
+    "The initial TCP disconnect test left a task leased with zero-time polling. A short positive read wait released the task on EOF in the network tests."
+  ]
+}
