@@ -9,7 +9,7 @@ import stat
 import tempfile
 import zipfile
 
-from check_core_progress import inventory, reports, require, verify
+from check_core_progress import inventory, reports, require, retained_zip, verify
 from check_ml_extlibs import ROOT, WINDOWS, XL, command, compiler_identity, sha, tree
 
 
@@ -53,8 +53,8 @@ def snapshot(folder):
     return hashlib.sha256(hashes).hexdigest()
 
 
-def stage(work):
-    counts, entries, pending = verify(archives=True)
+def stage(work, store=None):
+    counts, entries, pending = verify(archives=store is None, store=store)
     require(not pending, f"Missing package evidence: {pending}")
     text = (ROOT / "docs/extlib-core-progress.md").read_text(encoding="utf-8-sig")
     names, _ = inventory(text)
@@ -65,7 +65,8 @@ def stage(work):
         matches = [(link, data) for link, _, data in index[name] if data["sources"] == sources]
         require(len(matches) == 1, f"{name}: expected one source-matched record")
         link, data = matches[0]
-        folder = unpack(Path(data["archive"]), data["archiveSha256"], name, work)
+        archive = Path(data["archive"]) if store is None else retained_zip(store, data)
+        folder = unpack(archive, data["archiveSha256"], name, work)
         spec = json.loads((folder / MANIFEST).read_text(encoding="utf-8-sig"))
         require(spec["name"] == name, f"Unexpected package {spec['name']}")
         manifests[name] = spec
@@ -165,18 +166,47 @@ def run_workflow(work, env, packages, dependencies, source, group, expected, run
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--store", type=Path, help="Use SHA-256-verified package ZIPs retained after cleanup")
+    parser.add_argument("--verify-only", action="store_true", help="Retain just the receipt, without exporting extlibs")
     args = parser.parse_args()
     base = args.work.resolve()
     if not WINDOWS or base.is_relative_to(ROOT):
         parser.error("Use a work directory outside the repository on a Windows x64 host")
     base.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(dir=base, prefix="core-preview-win_x64-"))
-    print(work, flush=True)
+    # Keep the deployable package tree separate from validation-only binaries.
+    with tempfile.TemporaryDirectory(dir=base, prefix=".preview-") as scratch:
+        work = Path(scratch).resolve()
+        require(work.parent == base, "Unexpected temporary directory")
+        print(work, flush=True)
+        report = verify_preview(work, args.store)
+        name = "core-preview-win_x64-" + work.name.removeprefix(".preview-")
+        destination = base / name
+        if args.verify_only:
+            report["preview"] = None
+            receipt = base / (name + ".json")
+        else:
+            destination.mkdir()
+            target = destination / "extlibs"
+            require(target.resolve().parent.parent == base and (work / "extlibs").resolve().parent == work,
+                    "Unexpected preview destination")
+            (work / "extlibs").rename(target)
+            report["preview"] = target.as_posix()
+            receipt = destination / "verification.json"
+    require(not work.exists(), "Preview scratch directory remains")
+    report["scratchRemoved"] = True
+    with receipt.open("x", encoding="utf-8", newline="\n") as f:
+        json.dump(report, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    print(f"Verified {len(report['packages'])} packages with {len(report['runtimeDependencies'])} runtime dependencies")
+    print(receipt if args.verify_only else target)
+
+
+def verify_preview(work, store):
     compiler = compiler_identity()
     tools = (Path(__file__).resolve(), ROOT / "tools/check_core_progress.py", ROOT / "tools/check_ml_extlibs.py",
              ROOT / "tools/check_core_extlibs.py", WORKFLOW, MEASUREMENTS, ARTICLES, AUDIO)
     builders = {p.relative_to(ROOT).as_posix(): sha(p) for p in tools}
-    packages, specs, snapshots, entries = stage(work)
+    packages, specs, snapshots, entries = stage(work, store)
     extlibs = work / "extlibs"
     runtime = XL.parent / "extlibs"
     dependencies = resolve_dependencies(extlibs, specs, runtime)
@@ -200,9 +230,9 @@ def main():
               "builders": builders, "packages": packages, "runtimeDependencies": dependencies,
               "workflow": workflow, "measurements": measurements, "articles": articles, "audio": audio,
               "priorTestEntries": entries,
-              "checks": ["archive pairs", "grouped imports and manifest origins", "four workflows checked in JIT and AOT"]}
-    (work / "verification.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Verified {len(packages)} packages with {len(dependencies)} runtime dependencies in {extlibs}")
+              "checks": ["retained packages" if store else "archive pairs",
+                         "grouped imports and manifest origins", "four workflows checked in JIT and AOT"]}
+    return report
 
 
 if __name__ == "__main__":

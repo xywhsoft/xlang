@@ -63,6 +63,22 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 保留本地成对归档后，可用 `python -B tools/stage_core_extlibs.py --work E:/xlang-dev-materials/core-extlibs` 从匹配当前源码的报告创建新预览。成功后将当前终端的 `XLANG_PACKAGE_PATH` 指向最后打印的 `extlibs` 路径即可。脚本每次创建新目录，保留旧预览和 `release`。用 `python -B tools/test_stage_core_extlibs.py` 复查文件范围、依赖版本与路径验证。
 
+### 验证目录和成品归档
+
+单包验证和组合预览都用独立临时目录。新验证建议按以下方式运行，目录放在仓库外。以下命令在 Windows x64 的仓库根目录执行。
+
+```powershell
+$store = "D:/xlang-dev-materials/core-extlibs/packages"
+python -B tools/core_package_store.py --store $store --check sox --input D:/xlang-dev-materials/core-extlibs/downloads/sox-14.4.2-win32.zip
+python -B tools/check_core_progress.py --store $store
+python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs --store $store --verify-only
+```
+
+- 对支持 `--work`、`--verify-rebuild` 和单包报告的 Windows 检查脚本，`--check` 在临时目录运行验证，核对两个独立构建的 ZIP 后，按 SHA-256 保留一份成品及小型 JSON。用 `--input` 传入校验所需的缓存文件，或在对应脚本支持时传 `--fetch`。单包报告须按原流程复核并登记到本页，组合检查才会选用它。
+- `--store` 按登记的摘要验证现存成品及包内源码和动态库。原 `--archives` 仍要求两份原始 ZIP 都在记录的位置。历史报告中的构建路径保留作为当时的记录。使用 `--collect` 可以从报告收集已有 ZIP。原件缺失时可带 `--preview` 指向有 verification.json 和 extlibs 的已验证预览根目录，仅接受重新封装后与原 ZIP 哈希完全一致的包。
+- `--verify-only` 仅保存验收记录。需要导出实际可用的扩展目录时去掉该选项，保留 extlibs 与记录。两种模式退出时都回收编译和验证目录。其他底层脚本仍须在独立临时目录运行并在结束时清理。
+- [2026-12-29 组合验证](../dev/release-materials/provenance/core-stored-packages-win-x64-20261229.json)从成品目录核对 59 个包，复查 503 个既有入口的记录并运行四个跨库范例。原 C 盘的 hnswlib、libsvm、openvino、sentencepiece 和 treesitter ZIP 已缺失，本次使用音频预览中按原始摘要还原的成品。这五个包本次没有重新编译。
+
 ### 首批设计
 
 1. `vectordb` 提供定长向量的本地精确检索。按字符串 ID 批量写入、删除、分页和查询，支持余弦相似度、内积、欧氏距离和曼哈顿距离。可用字符串标签筛选并限定分数范围。按得分和 ID 确定结果次序。保存后可重建索引。原有召回估计仅作兼容。

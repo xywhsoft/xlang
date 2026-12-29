@@ -1,12 +1,13 @@
 """Exercise preview isolation, dependency versions and compiler-selected package paths."""
 import json
+import sys
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
 
-from stage_core_extlibs import MANIFEST, check_sources, resolve_dependencies, sha, unpack
+from stage_core_extlibs import MANIFEST, main, check_sources, resolve_dependencies, sha, unpack
 
 
 class StagingTests(unittest.TestCase):
@@ -27,6 +28,43 @@ class StagingTests(unittest.TestCase):
             if extra:
                 output.writestr(extra, b"other")
         return path
+
+    def preview(self, verify_only, error=False):
+        def verify(work, store):
+            self.scratch = work
+            (work / "workflow.exe").write_bytes(b"temporary")
+            if error:
+                raise RuntimeError("compiler error")
+            (work / "extlibs").mkdir()
+            (work / "extlibs/pkg").write_bytes(b"package")
+            return {"packages": {"pkg": {}}, "runtimeDependencies": {}}
+
+        args = ["stage_core_extlibs.py", "--work", str(self.work)]
+        if verify_only:
+            args.append("--verify-only")
+        with patch.object(sys, "argv", args), patch("stage_core_extlibs.WINDOWS", True), \
+                patch("stage_core_extlibs.verify_preview", side_effect=verify):
+            main()
+
+    def test_export_without_compilation_files(self):
+        self.preview(False)
+        self.assertFalse(self.scratch.exists())
+        destination, = self.work.iterdir()
+        self.assertEqual({p.name for p in destination.iterdir()}, {"extlibs", "verification.json"})
+        self.assertEqual((destination / "extlibs/pkg").read_bytes(), b"package")
+
+    def test_verify_only_leaves_a_receipt(self):
+        self.preview(True)
+        self.assertFalse(self.scratch.exists())
+        receipt, = self.work.iterdir()
+        data = json.loads(receipt.read_bytes())
+        self.assertTrue(data["scratchRemoved"])
+        self.assertIsNone(data["preview"])
+
+    def test_compiler_error_cleans_workspace(self):
+        with self.assertRaisesRegex(RuntimeError, "compiler error"):
+            self.preview(False, error=True)
+        self.assertFalse(list(self.work.iterdir()))
 
     def test_metadata_and_existing_files(self):
         path = self.archive()

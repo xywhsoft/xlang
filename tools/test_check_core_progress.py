@@ -46,6 +46,18 @@ class EvidenceTests(unittest.TestCase):
     def test_group_supersedes_history(self):
         self.assertEqual(verify(self.root, archives=True), ((1, 1, 0, 1), 2, ["other"]))
 
+    def test_retained_package_is_independent_of_scratch_paths(self):
+        package = self.data["packages"]["pkg.math"]
+        retained = self.root / (package["archiveSha256"] + ".zip")
+        self.repeat.rename(retained)
+        Path(package["archive"]).unlink()
+        self.assertEqual(verify(self.root, store=self.root), ((1, 1, 0, 1), 2, ["other"]))
+        with self.assertRaises(FileNotFoundError):
+            verify(self.root, archives=True)
+        retained.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "missing or changed package"):
+            verify(self.root, store=self.root)
+
     def test_changed_source_is_rejected(self):
         (self.pkg / "test/works.xl").write_text("assert false\n", encoding="utf8")
         with self.assertRaisesRegex(ValueError, "current sources"):

@@ -50,6 +50,16 @@ def check_zip(name, data, native):
     for path in (archive, second):
         require(sha(path) == data["archiveSha256"], f"{name}: bad archive hash for {path}")
 
+    check_contents(name, data, native, archive)
+
+
+def retained_zip(store, data):
+    digest = data["archiveSha256"]
+    require(re.fullmatch("[a-f0-9]{64}", digest), "Invalid retained package digest")
+    return store / (digest + ".zip")
+
+
+def check_contents(name, data, native, archive):
     prefix = f"extlibs/{name}/"
     with zipfile.ZipFile(archive) as z:
         files = set(z.namelist())
@@ -93,7 +103,7 @@ def package_tests(name, report):
     return tests
 
 
-def verify(root=ROOT, archives=False):
+def verify(root=ROOT, archives=False, store=None):
     text = (root / "docs/extlib-core-progress.md").read_text(encoding="utf-8-sig")
     names, recorded = inventory(text)
     indexed = reports(root, text)
@@ -126,6 +136,10 @@ def verify(root=ROOT, archives=False):
         native = bool(data.get("native") or data.get("nativeSha256"))
         if archives:
             check_zip(name, data, native)
+        if store is not None:
+            archive = retained_zip(store, data)
+            require(archive.is_file() and sha(archive) == digest, f"{name}: missing or changed package in {store}")
+            check_contents(name, data, native, archive)
         native_count += int(native)
         checked[name] = len(tests)
 
@@ -137,12 +151,15 @@ def verify(root=ROOT, archives=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archives", action="store_true", help="Also check original and rebuilt local ZIP files")
+    parser.add_argument("--store", type=Path, help="Verify one retained ZIP per package against the recorded digest")
     args = parser.parse_args()
-    counts, cases, pending = verify(archives=args.archives)
+    counts, cases, pending = verify(archives=args.archives, store=args.store)
     count, pure, native, todo = counts
     print(f"Verified {count} Windows x64 candidates ({pure} source, {native} native), {cases} test entries")
     if args.archives:
         print(f"Compared {count} pairs of archives with the reported source and library hashes")
+    if args.store:
+        print(f"Verified {count} retained packages against their recorded hashes and contents")
     print(f"Pending ({todo}): {', '.join(pending)}" if pending else "All listed packages have candidate reports")
 
 

@@ -1,0 +1,72 @@
+"""Check package retention and cleanup on success and subprocess failure."""
+import json
+import shutil
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import core_package_store as packages
+from check_ml_extlibs import archive_package, sha, tree
+
+
+class StoreTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.store = Path(directory.name)
+        self.source = self.store / "input.zip"
+        self.source.write_bytes(b"test")
+        self.marker = self.store / "existing"
+        self.marker.mkdir()
+
+    def check_invocation(self, command, **kwargs):
+        self.work = Path(command[command.index("--work") + 1])
+        self.assertEqual(self.work.parent, self.store.resolve())
+        for key in ("TMP", "TEMP", "TMPDIR"):
+            self.assertEqual(Path(kwargs["env"][key]), self.work / "temp")
+        self.assertEqual((self.work / "downloads/input.zip").read_bytes(), b"test")
+        (self.work / "temp/artifact").write_bytes(b"scratch")
+
+    def test_failed_check_cleans_only_owned_work(self):
+        def fail(command, **kwargs):
+            self.check_invocation(command, **kwargs)
+            raise subprocess.CalledProcessError(1, command)
+        with patch.object(packages.subprocess, "run", side_effect=fail):
+            with self.assertRaises(subprocess.CalledProcessError):
+                packages.run_check(self.store, "sox", [self.source])
+        self.assertFalse(self.work.exists())
+        self.assertEqual(set(self.store.iterdir()), {self.source, self.marker})
+
+    def test_keeps_one_matching_archive_and_small_record(self):
+        def success(command, **kwargs):
+            self.check_invocation(command, **kwargs)
+            paths = []
+            for run in ("first", "second"):
+                root = self.work / run
+                package = root / "extlibs/sox"
+                shutil.copytree(packages.ROOT / "lib/bindings/sox", package)
+                archive, _ = archive_package(package, root)
+                paths.append(archive)
+            report = {"name": "sox", "platform": "win_x64", "compiler": {}, "checks": ["check", "JIT", "AOT"],
+                      "tests": [{"source": "fixture"}], "sources": tree(package), "installed": False, "builders": {},
+                      "archive": str(paths[0]), "archiveSha256": sha(paths[0]),
+                      "rebuild": {"archive": str(paths[1]), "archiveSha256": sha(paths[1])}}
+            (self.work / "first/verification.json").write_text(json.dumps(report), encoding="utf-8")
+
+        with patch.object(packages.subprocess, "run", side_effect=success), patch.object(packages, "compiler_identity", return_value={}):
+            record = packages.run_check(self.store, "sox", [self.source])
+        self.assertFalse(self.work.exists())
+        report = json.loads(record.read_text(encoding="utf-8"))
+        target = Path(report["retainedArchive"])
+        self.assertEqual(set(self.store.iterdir()), {self.source, self.marker, target, record})
+        self.assertEqual(sha(target), report["archiveSha256"])
+        target.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "stored ZIP differs"):
+            packages.retain("sox", report, target, self.store)
+        self.assertEqual(target.read_bytes(), b"changed")
+
+
+if __name__ == "__main__":
+    unittest.main()
