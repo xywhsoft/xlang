@@ -12,6 +12,7 @@
 
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
+| 在 Windows 上试用模型错误分类 | [925 版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1197/trial1/xlang-xrt25-windows-x64-925.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1197/trial1/xrt25-925.html) | 25 个包全部通过联合导入，完成 26 个包内程序和 4 个下载副本的运行验证 |
 | 在两个平台对照同一份源码 | [924 版试用包](#2026-12-30-windows-和-linux-的-924-版试用包) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1193/trial1/xrt25-924.html) | [专项运行](#2026-12-30-两个平台的-924-版运行验证)覆盖 25 个包。Windows 运行 52 个包内程序和 27 个下载副本，Linux 运行 31 个包内程序 |
 | 查看 Windows 完整运行记录 | [901 第二版](#2026-12-29-windows-901-第二版完整运行) | 901 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 917](#2026-12-29-windows-917-的-246-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/bench1145/bench2/measure.html) | 246 组中 171 组冷、热逐对一致。新增 4 组查询读取均为零分配 |
@@ -10560,3 +10561,11 @@ Linux x64 在隔离虚拟机中按 XRT `ca51cb40` 重新编译 XLLM。78 个原�
 `tools/check_xrt_sample_runs.py` 为每条准备、JIT、编译和独立运行命令分别设置 `TEMP`、`TMP`、`TMPDIR`，命令结束时立即回收对应目录。成功、超时和异常退出共用同一清理逻辑，不修改父进程环境。默认只保留报告。显式要求复核检查点时也只保留下一步所需的输出，复核后应立即清理该批临时目录。
 
 29 项回归测试通过。Windows 925 试用包实测 XACME 全部 9 个范例，覆盖临时账户数据准备，另对 XHTTP 和 XWORK 的 2 个程序验证检查点生成和复用。运行后 2,010 个安装文件逐项核对无变动，测试目录和检查点均已回收。见[清理验证记录](../dev/release-materials/provenance/xrt-sample-scratch-20261230.json)。
+
+## 2026-12-30 Windows 925 试用包
+
+[Windows x64 命令行试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1197/trial1/xlang-xrt25-windows-x64-925.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1197/trial1/xrt25-925.html) · [验收记录](../dev/release-materials/provenance/xrt-trial925-windows-20261230.json)
+
+解压到新的可写目录，从解压目录运行 `.\xl.exe run extlibs/xllm/examples/classify_stream_failure.xl`。无需连接模型服务，预期依次输出 `interrupted server_error` 和 `refused insufficient_quota`。压缩包 SHA-256 为 `fbbc537e75df1442eeb13ca9f3aee45843983cada10370e87f5fab1cf679cff6`。
+
+此版采用 xlang `c853932e2` 的范例与 XRT `ca51cb40` 的扩展源码，25 包联合导入、925 个程序和 12 个辅助文件全部通过编译检查。IDE 前端重新提取并核对 16,326 条扩展声明。25 个入门程序和新增分类范例通过 JIT 及独立运行，另验证手册中下载的 4 个模型、会话和智能体程序。每个下载副本的源码、运行输出及静态依赖摘要均与包内版本一致。未覆盖全部 925 个程序的执行。后续新增的 XHTTP 查询快照按位置读取接口及第 926 个范例尚未收入此版。

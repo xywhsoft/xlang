@@ -1,0 +1,82 @@
+{
+  "platform": "win_x64",
+  "bindingsRevision": "c853932e2fae1b8f51219b175946f895f1ac4482",
+  "xrt": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1197/trial1/xlang-xrt25-windows-x64-925.zip",
+  "sha256": "fbbc537e75df1442eeb13ca9f3aee45843983cada10370e87f5fab1cf679cff6",
+  "bytes": 38361773,
+  "guide": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1197/trial1/xrt25-925.html",
+  "guideSha256": "5eeead47a994a4a7d5a7023348c429430d065cda2fc62a435b62309632af2ba3",
+  "checked": {
+    "runtimeSha256": "2437068999e62675e0ce6631560d0a657463e8bc8921fd65f712715918d440d9",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1995,
+    "archiveFiles": 2010,
+    "inventorySha256": "fed87b115c0b1c37b289f31a116ccdd2c93eb036a21fbdff78d4f3f46f9ddf69",
+    "checkedFiles": 937,
+    "guide": {
+      "programs": 925,
+      "support": 12,
+      "multiFile": 119
+    }
+  },
+  "combinedImports": {
+    "packages": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmail",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xwork",
+      "xws",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "sha256": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+    "passed": true
+  },
+  "downloadedPrograms": [
+    "extlibs/xllm-session/examples/borrow_messages.xl",
+    "extlibs/xllm/examples/classify_stream_failure.xl",
+    "extlibs/xllm/examples/client_defaults.xl",
+    "extlibs/xwork/examples/batch_resource.xl"
+  ],
+  "installedPrograms": 26,
+  "starters": 25,
+  "jit": 30,
+  "standalone": 30,
+  "frontendDeclarations": 16326,
+  "scope": "Windows CLI trial with 25 packages. All programs were type-checked. Runtime tests are a subset. No in-place installation or native release changes.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "kit1197/kit1/report.json": "b6754fc4b997e5186b4a8ff004c58dcade8bb2b4757208e358cf481e5cbdd1c7",
+    "kit1197/kit1/checked.json": "7df04afb1b9b941e5dfb070b74143948aba1e0b983c58fd5ca67cb6918816f9a",
+    "kit1197/trial1/checked.json": "4d24fd0d65beeb3f4aad573ce416fed8060684cb7b35bca623416a1ded589236",
+    "kit1197/trial1/catalog.json": "070cc393638d0f5126535083486abf8b9685921315fd67232c5cf1eebf0f3762",
+    "kit1197/trial1/inputs.json": "fed87b115c0b1c37b289f31a116ccdd2c93eb036a21fbdff78d4f3f46f9ddf69",
+    "kit1197/trial1/report.json": "1a0937a22e030b53b56c35b2d080f28f438e15a0943f37ef2f324d3ec69f8d6f",
+    "kit1197/trial1/source-map.json": "e2de75d2389a21413f7704be34ff9cf17d91cde8eaf064a8236b1d7d118bd027",
+    "kit1197/trial1/frontend.log": "691932f3fca40848ef1843dbbdaa8c933d6a2a9e3b950382daad06f797f11c56",
+    "kit1197/trial1/commands.json.gz": "91b3e1307218f28a4200fe2d9373bbcc3c67de7b300774ac669664083677c138",
+    "kit1197/sample1/summary.json": "23dd71aff17d2296aa0caae4cafff840dbc1841b825cdadcec2be41ace4b49f2",
+    "kit1197/sample1.log": "80a899bae9bb61e496b0f745264f750038784b320b0b96d58c2e7bab4b93629d"
+  }
+}
