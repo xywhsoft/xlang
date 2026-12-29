@@ -195,3 +195,32 @@ $apk = Get-ChildItem .\build\showcase\ledger\Yuejian-*.apk | Sort-Object LastWri
 ~~~
 
 退出码 0 代表选中项目都通过。终端首尾会显示系统临时目录下的 `xlang-showcase-<随机编号>.json` 路径。文件记录每个步骤的退出码、预期标记、缺失标记、耗时与输入文件摘要。selected 列出本轮选中工程，runnerStable 表示验收脚本前后是否一致。脚本比较每项测试前后的源码摘要和整轮执行前后的 xl.exe、xlc.dll、xlangs.exe 摘要，发现变化会判定失败。sameDemo2Inputs 表示所用游戏依赖是否与验收清单一致。androidDeviceTested 固定为 false，设备复测另按[月笺步骤](ledger/README.md)进行。工尺会对每个工程执行 info、inventory 和 stats，脚本根据原始源码独立核对各文件行数。签收簿还会逐行比对复核工作簿和 JSON 报告，检查完毕即清理本轮样单。
+
+## 核对分批验收结果
+
+[汇总脚本](summarize.py)接受一份成功的全量记录，也能组合多份互不重叠的成功记录。运行时重新核对工程输入、验收脚本、三份 SDK 可执行文件和脉冲台依赖。网络专项可单独使用 `--network` 核对。汇总不会重跑测试，原始记录应来自自己的本机验收。
+
+使用上文的 `$py` 和 `$verify`。准备好依赖后，以下命令会把每组的记录路径保存在变量中。如果 Playwright 没装在 Node.js 默认查找路径，替换 `$pw` 为模块绝对路径。
+
+~~~powershell
+$pw = "playwright"
+$summary = ".\examples\showcase\summarize.py"
+
+function Invoke-ShowcaseVerification([string[]]$Selection) {
+    & $py -I -B -X utf8 $verify --playwright $pw @Selection | Tee-Object -Variable trace | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "本批验收失败，请核对终端输出" }
+    return @($trace)[-1]
+}
+
+$network = Invoke-ShowcaseVerification -Selection @("--network")
+& $py -I -B -X utf8 $summary --network $network
+
+$desktop = Invoke-ShowcaseVerification -Selection @("--only","dbdesk","assistant","office","xlens")
+$graphics = Invoke-ShowcaseVerification -Selection @("--only","ledger","circuit","tidepost")
+$result = Join-Path $env:TEMP ("showcase-summary-" + [guid]::NewGuid().ToString("N") + ".json")
+& $py -I -B -X utf8 $summary $network $desktop $graphics --output $result
+~~~
+
+用 `--output` 只会创建新文件。失败或中断时重跑对应分组，替换该组记录，避免重复计数。默认重建 APK 时完整验收为 17 项 86 步。用 `--apk` 指定已有包会少一个构建步骤，汇总中的 `android.rebuilt` 会标明差异。网络专项 10 项 21 步已包含在完整验收中。
+
+用 `& $py -I -B -X utf8 .\examples\showcase\check_summary.py $network` 执行[汇总工具回归](check_summary.py)。它使用临时副本制造缺项、重复、失败和输入变化等情况，最后核实原件未变。
