@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 MySQL 行变更
+
+[MySQL 2.39.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-binlog-rows-20261229.json)覆盖 133 个主程序，含 41 个范例。静态检查、JIT 和独立 AOT 均通过。[发货台账](../lib/bindings/mysql/examples/shipment_changes.xl)处理插入、更新和删除，4 次变更后库存净增 4 件。
+
+首次完整复测发现未指定表名时过滤器未显式初始化。修复后使用临时 MariaDB 复测全部 8 个复制程序。两个 SDK 的复制头文件各有 10 个函数通过签名检查。行提取要求完整的列镜像、非空列元数据和受支持的字段类型。原生文件路径、半同步和 Linux 运行结果另计。
+
+[第 178 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-178.json)完成两轮静态检查，共 505 个范例。15 个库的 310 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,494 项，含 497 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 177 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MySQL 复制事件流
 
 [MySQL 2.38.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-binlog-stream-20261229.json)覆盖 129 个主程序，含 40 个范例。静态检查、JIT 和独立 AOT 均通过。[订单提交统计](../lib/bindings/mysql/examples/watch_commits.xl)读取服务端事件头并统计 XID，达到 4,096 个事件后主动停止。
