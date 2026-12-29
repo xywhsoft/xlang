@@ -1,0 +1,223 @@
+{
+  "platform": "Windows x64",
+  "trial": "xrt-trial901-sync-20261229.json",
+  "previous": "xrt-upgrade900-sync-20261229.json",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "tests": 41,
+  "runtimeSymbols": 69,
+  "unrelatedDependencyIssues": [
+    {
+      "actual": {
+        "abiVersion": "2",
+        "version": "3.0.0"
+      },
+      "package": "xge_shape_ex",
+      "required": {
+        "abiVersion": "1",
+        "name": "_xge_native",
+        "version": "2.0.0"
+      }
+    }
+  ],
+  "results": {
+    "first": {
+      "source": "a9d8cca93cb305e30568aaa869ba8e0a464c98c316254a09bf641cc291257d1f",
+      "runtime": "db3555cf84cb9943271acec89f0f0c9ac6a2c293a766f560313295db0cf97027",
+      "before": 218,
+      "after": 224,
+      "retired": [
+        "crontab",
+        "xhttp.body",
+        "xhttp.body_async",
+        "xhttp.body_codec",
+        "xhttp.body_decode",
+        "xhttp.body_file",
+        "xhttp.body_stream",
+        "xhttp.client",
+        "xhttp.form_data",
+        "xhttp.multipart",
+        "xhttp.protocol"
+      ],
+      "replaced": [
+        "xacme",
+        "xhttp",
+        "xhttp-server",
+        "xmail",
+        "xmqtt",
+        "xredis",
+        "xssh",
+        "xws"
+      ],
+      "migrated": [
+        "volc.core",
+        "volc.phone",
+        "volc.sts"
+      ],
+      "added": [
+        "xcron",
+        "xhttp-client",
+        "xhttp-policy",
+        "ximap",
+        "xjwt",
+        "xllm",
+        "xllm-session",
+        "xoauth2",
+        "xpop3",
+        "xrpc",
+        "xrudp",
+        "xsmtp",
+        "xtp",
+        "xwork",
+        "xws-client",
+        "xws-group",
+        "xws-server"
+      ],
+      "preservedPackages": 196,
+      "lessons": 1807,
+      "sourceFiles": 2016,
+      "destinationFiles": 2035,
+      "changedFiles": 42,
+      "checkedLessons": 57,
+      "changedArchivesInLessons": 3,
+      "skipped": 0,
+      "combinedOutput": "26b51d40ac170827430a7be0e28fd35b0c58f355730c66761fe5fa949cf9012a",
+      "packages": 25,
+      "archives": 24,
+      "changedArchives": [
+        "xcron"
+      ],
+      "http": [
+        "stdlib_http_client",
+        "stdlib_http_server",
+        "stdlib_http_server_app",
+        "stdlib_query",
+        "stdlib_url",
+        "url_batch_builder"
+      ],
+      "pairs": 8,
+      "httpC": 4,
+      "repeats": 5
+    },
+    "repeat": {
+      "source": "acd56a6d47e40d0969304c1065f89d44af7507bb0bc326c56d9640cd850fcbde",
+      "runtime": "d0660d5a6ea88cff7fa517c8f56de9cbabbc3c10121df836d177a2e2100c5c88",
+      "before": 224,
+      "after": 224,
+      "retired": [],
+      "replaced": [
+        "xacme",
+        "xcron",
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xhttp-server",
+        "ximap",
+        "xjwt",
+        "xllm",
+        "xllm-session",
+        "xmail",
+        "xmqtt",
+        "xoauth2",
+        "xpop3",
+        "xredis",
+        "xrpc",
+        "xrudp",
+        "xsmtp",
+        "xssh",
+        "xtp",
+        "xwork",
+        "xws",
+        "xws-client",
+        "xws-group",
+        "xws-server"
+      ],
+      "migrated": [
+        "volc.core",
+        "volc.phone",
+        "volc.sts"
+      ],
+      "added": [],
+      "preservedPackages": 196,
+      "lessons": 2850,
+      "sourceFiles": 3103,
+      "destinationFiles": 3103,
+      "changedFiles": 0,
+      "checkedLessons": 57,
+      "changedArchivesInLessons": 3,
+      "skipped": 0,
+      "combinedOutput": "26b51d40ac170827430a7be0e28fd35b0c58f355730c66761fe5fa949cf9012a",
+      "packages": 25,
+      "archives": 24,
+      "changedArchives": [
+        "xcron"
+      ],
+      "http": [
+        "stdlib_http_client",
+        "stdlib_http_server",
+        "stdlib_http_server_app",
+        "stdlib_query",
+        "stdlib_url",
+        "url_batch_builder"
+      ],
+      "pairs": 8,
+      "httpC": 4,
+      "repeats": 5
+    }
+  },
+  "scope": "Two independent upgrade checks with two lesson catalogs. Only the 48 selected XRT lessons and 9 dependent lessons ran in each catalog. No changes to the default runtime.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "migrate768/verify.py": "3dded7e84f2fb2bd8db640264e0cc188f6820d1e8746094e37733b005e7b325e",
+    "migrate768/both2.log": "40d8b014493b280a95d09bdc2159a08a016fa0d0a2d077caf9803e8d61062aef",
+    "migrate768/both2/tests.txt": "b2ef677bd40a4351cea3d5f59a823e8fad7dfed0e05a384b661aefd4bd20d07b",
+    "migrate768/both2/review.json": "d0c90aa7f5c26c7434460317e0f35e1a3729f55aa0f4ab37a14dd1b98e6e50e0",
+    "trial746/stage/report.json": "a5eee5568966459acec0cb06173b1813ef437ac5a69d53e8d1bedbf255946e6e",
+    "trial746/kit/report.json": "fa0feddf84c079830625eaf0fedf09dd8b8a480b73fdedcedf57a68b63ca4c07",
+    "migrate768/both2/first-verified/verified.json": "df8ec375841ff96fe12cf824d505f8c57473f85f557b176b375576488a584371",
+    "upgrade711/stage1/first-verified/combined.json": "9d16da7c9925009c833a8f5a907ce3fa345a8e818ea3a3fb86d0c0a31f67ba44",
+    "upgrade711/stage1/first-verified/lessons.json": "a8868177396c822b2f196a96468396b066f811429d14ef5ef00d2ba86901f021",
+    "migrate768/both2/first.txt": "3b97a16786f5eeac928d04f36a39e0db569e03cdb88a32ac436f12570efcceb1",
+    "migrate768/both2/first-before.json": "928973609e245698b1fcdca7973ecc102308244988e9b93cd05dcc20360a0a2a",
+    "migrate768/both2/first-after.json": "5a5572296e30dc27edb22f99b537983656bae3d21e3fba1103cded5eec83c0e4",
+    "migrate768/both2/first-checked.txt": "aa6cdf8a73f4d70132bbcd23a97065b4b0ff4c361436e0ccafcc186e430bf9bc",
+    "migrate768/both2/first/report.json": "2cf3160274aec636ff8af7c131410fa20367589c9bb2f7dfe03412f0fa5fb9cf",
+    "migrate768/both2/first/runtime/examples/learn/catalog.json": "612693a02fc902e43fac214a024dcf0de4c811f1c1823eff2f88392da30e54b7",
+    "migrate768/both2/first-verified/host.json": "a8c779077b8903f341a4165ab94e4a9f445b2a8eef89afa827556e81a55e059a",
+    "migrate768/both2/first-verified/combined.json": "cd7ffcf593bd36974b8278cb57355652a17ee09bc395e32bfc3ea368b9ba160f",
+    "migrate768/both2/first-verified/lessons.json": "6be8272247863a5b9410b31dc86459c4523d6d90dca17454996fd30878586826",
+    "migrate768/both2/first-verified/http/report.json": "11bb68111ea4a444a944b392912f839b8d7e4d105fa71ea3fe492be509f8b320",
+    "migrate768/both2/first-verified/http-c/results.json": "f449ef9300c12ffded8b9b597244508c476a9f6c95e3db17d9995b118204e8e0",
+    "migrate768/both2/first-verified/pairs/results.json": "ed32fb664062268baa43c7b761afd8b69a42701936dd1501986c85f3fa929c8d",
+    "migrate768/both2/repeat-verified/verified.json": "a1b1108d3ab6bf0d3ce17cdc07129a9d58b3cc1d441e8f5f50bd93ea1eaa6315",
+    "upgrade711/stage1/repeat-verified/combined.json": "85adc32cac8a3a90aa17589f635770d4c7f9c7f3399c5041b30fbc7b2fe2ef65",
+    "upgrade711/stage1/repeat-verified/lessons.json": "e2d5fd1410144a52be1805dc6c78078eb644bea10f55bed3eacb6c874dbcd15e",
+    "migrate768/both2/repeat.txt": "a0d9faadd101d2325400a141458a3cb927f51b5b34713f21cc64874fdba62837",
+    "migrate768/both2/repeat-before.json": "64ac9575522c06322dd35a69e054bfb8771c0352c5f02efda9e5818608295f77",
+    "migrate768/both2/repeat-after.json": "64ac9575522c06322dd35a69e054bfb8771c0352c5f02efda9e5818608295f77",
+    "migrate768/both2/repeat-checked.txt": "c2ce019b4bfd7e37f205f0651751b35f839dd8dc796582370d88604430e73be2",
+    "migrate768/both2/repeat/report.json": "fdb0cef2614ddc9463192406e77781a3d6d2f25e20d30b26f1af12b9e670ed14",
+    "migrate768/both2/repeat/runtime/examples/learn/catalog.json": "554a33afe1ef5d0dac69b1e3679cb40145bdf3f8ffbc6cf1fa29047356b0571e",
+    "migrate768/both2/repeat-verified/host.json": "a8c779077b8903f341a4165ab94e4a9f445b2a8eef89afa827556e81a55e059a",
+    "migrate768/both2/repeat-verified/combined.json": "ea478a12d0ee99a851c9c6814a86c25f7cdb4c1c5be45bb90f36975fbe8010b8",
+    "migrate768/both2/repeat-verified/lessons.json": "b71d31b663064253ce8b163d488d05c4d78cb3f9fc078005ae2b4a4ead7ff874",
+    "migrate768/both2/repeat-verified/http/report.json": "a84e91b830b0993f5e9985a601918da01aeaa01061b6d4519992002013d77dee",
+    "migrate768/both2/repeat-verified/http-c/results.json": "1b4e98186813ae1679e8478d4a68a7feae675fc3a1978991500b5059647afae3",
+    "migrate768/both2/repeat-verified/pairs/results.json": "e9798ced47d5b51f7b7b26bd69efefd3a92b8fcad8eec749ac0da55f7d4e224c"
+  },
+  "checksAtExit": [
+    "report",
+    "runtime",
+    "toolchain",
+    "lessons",
+    "combined"
+  ],
+  "sourceSha256": {}
+}
