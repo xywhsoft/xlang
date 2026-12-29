@@ -339,6 +339,10 @@ def main():
                           'test/key_byte_errors.xl': 'MongoDB invalid field spans preserve cursor ok',
                           'test/text_ranges.xl': 'MongoDB bounded regex and decimal input ok',
                           'examples/scan_lot.xl': 'Lot 0042 price 12.50'})
+        if 'test/cursor_target.xl' in metadata['coverage']['tests']:
+            cases.update({'test/cursor_target.xl': 'MongoDB cursor alias targets and independent clone settings ok',
+                          'test/cursor_target_errors.xl': 'MongoDB server ID overflow rejected without redirecting queries ok',
+                          'examples/pick_routes.xl': 'Zone B plans for servers 3 x 12, 8 x 6'})
         if 'test/tls_clients.xl' in metadata['coverage']['tests']:
             cases.update({'test/tls_clients.xl': 'MongoDB TLS snapshots before checkout and after pool close ok',
                           'test/tls_conflicts.xl': 'MongoDB conflicting TLS options and path guards ok',

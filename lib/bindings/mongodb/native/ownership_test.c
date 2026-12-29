@@ -443,6 +443,44 @@ static void test_transferred_descriptors(void)
 
 /* Self-contained firstBatch, no server or socket. Run before starting
  * pooled monitor threads. Only the child resets the inherited client. */
+static void test_cursor_target(void)
+{
+    MongoConnection *c = xl_mongo_open("mongodb://127.0.0.1:1/");
+    assert(c && xl_mongo_ready(c));
+    const char *overflow[] = {"{\"serverId\":4294967296}", "{\"serverId\":4294967297}",
+                              "{\"serverId\":{\"$numberLong\":\"9223372036854775807\"}}"};
+    bson_t reply = BSON_INITIALIZER;
+    for (size_t i = 0; i < sizeof overflow / sizeof *overflow; ++i) {
+        assert(!xl_mongo_query(c, "local", "stock", "{}", overflow[i]));
+        assert(strstr(c->error.message, "serverId exceeds") && c->references == 1);
+        assert(!xl_mongo_cursor_from_reply(c, &reply, overflow[i]));
+        assert(strstr(c->error.message, "serverId exceeds") && c->references == 1);
+    }
+    bson_destroy(&reply);
+
+    for (unsigned int i = 1; i <= 32; ++i) {
+        MongoCursor *row = xl_mongo_query(c, "local", "stock", "{}", "{}");
+        assert(row && c->references == 2 && !xl_mongo_cursor_server_id(row));
+        assert(!xl_mongo_cursor_set_server_id(row, 0));
+        assert(xl_mongo_cursor_set_server_id(row, UINT32_MAX));
+        assert(mongoc_cursor_get_server_id(row->cursor) == UINT32_MAX);
+        assert(!xl_mongo_cursor_set_server_id(row, i));
+        fail_next = 1;
+        assert(!xl_mongo_cursor_clone(row) && !fail_next && c->references == 2);
+        MongoCursor *copy = xl_mongo_cursor_clone(row);
+        assert(copy && !xl_mongo_cursor_server_id(copy) && c->references == 3);
+        assert(mongoc_cursor_set_server_id(copy->cursor, i));
+        assert(!xl_mongo_cursor_set_server_id(copy, i) && xl_mongo_cursor_server_id(copy) == i);
+        assert(xl_mongo_cursor_server_id(row) == UINT32_MAX);
+        xl_mongo_cursor_close(row);
+        assert(c->references == 2 && xl_mongo_cursor_server_id(copy) == i);
+        xl_mongo_cursor_close(copy);
+        assert(c->references == 1);
+    }
+    xl_mongo_close(c);
+    puts("MongoDB cursor targets and independent clones ok");
+}
+
 static void test_process_reset(void)
 {
     assert(mongo_initialize());
@@ -758,6 +796,10 @@ static void test_buffer_ownership(void)
 #ifdef XL_MONGO_TEST_POOL_ONLY
 int main(int argc, char **argv)
 {
+    if (argc == 2 && !strcmp(argv[1], "--cursor-target")) {
+        test_cursor_target();
+        return 0;
+    }
     if (argc == 2 && !strcmp(argv[1], "--tls-clients")) {
         test_tls_clients();
         return 0;
@@ -1994,6 +2036,7 @@ int mongo_test_ownership(void)
     test_uri_ownership();
     test_driver_settings();
     test_server_api_ownership();
+    test_cursor_target();
     test_cursor_ownership();
     test_session_defaults();
     test_classic_close();

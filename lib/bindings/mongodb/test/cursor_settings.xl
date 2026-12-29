@@ -22,6 +22,11 @@ func main(...)
     auto peer = rows.host()
     assert (peer ?? "") != "" and rows.serverId() > 0 and rows.hint() == rows.serverId()
     assert not rows.setLimit(5)
+    auto replay = rows.cloneAt(int(rows.serverId()))
+    assert replay.hint() == rows.serverId() and replay.batchSize() == 1 and replay.limit() == 2
+    assert replay.next().document == first.document and not replay.setHint(rows.serverId())
+    replay.close()
+    assert rows.current().document == first.document
     auto copied = rows.clone()
     auto pinned = client.find(name, table)
     assert pinned.setHint(rows.serverId()) and pinned.serverId() == rows.serverId()

@@ -190,6 +190,7 @@ OFFLINE = {
         'scan_relay': 'A17 received 18 units',
         'merge_scans': 'A17 2 scans 18 units',
         'scan_lot': 'Lot 0042 price 12.50',
+        'pick_routes': 'Zone B plans for servers 3 x 12, 8 x 6',
         'secure_dispatch': 'Dispatch requires TLS, checkout budget 750 ms',
         'dispatch_gate': 'D-17 held for retry, gateway rejected TLS',
         'close_manifest': 'D4 dispatched 28 units, 64 bytes retained for D5',

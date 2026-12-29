@@ -1,0 +1,36 @@
+import mongodb
+
+func main(...)
+    // Lazy queries only. This endpoint is never contacted.
+    auto db = mongodb.connect("mongodb://127.0.0.1:1/")
+    auto rows = db.find("warehouse", "bins")
+    assert rows.hint() == 0 and rows.serverId() == 0
+    assert not rows.setHint(0) and not rows.setServerId(0)
+    assert rows.hint() == 0
+    int last = 4294967295
+    assert rows.setHint(c_uint(last)) and int(rows.serverId()) == last
+    assert not rows.setServerId(1) and not rows.setHint(2)
+    assert int(rows.hint()) == last
+    rows.setBatchSize(8)
+    assert rows.setLimit(17)
+    auto plain = rows.clone()
+    assert plain.hint() == 0 and plain.setServerId(1)
+    assert plain.hint() == 1 and not plain.setHint(1)
+    auto copy = rows.cloneAt(2)
+    assert copy.hint() == 2 and copy.serverId() == 2 and not copy.setHint(3)
+    assert copy.batchSize() == 8 and copy.limit() == 17
+    copy.setBatchSize(3)
+    assert rows.batchSize() == 8 and plain.batchSize() == 8
+    auto upper = plain.cloneAt(last)
+    assert int(upper.serverId()) == last
+    auto selected = db.find("warehouse", "bins", "{}", "{\"serverId\":4294967295}")
+    assert int(selected.hint()) == last and not selected.setServerId(5)
+    db.close()
+    selected.close()
+    rows.close()
+    plain.close()
+    assert copy.batchSize() == 3 and copy.hint() == 2 and int(upper.hint()) == last
+    copy.close()
+    upper.close()
+    println("MongoDB cursor alias targets and independent clone settings ok")
+end

@@ -1,0 +1,22 @@
+import mongodb
+
+func main(...)
+    // Prepare two lazy reads. Real server IDs must come from the same client.
+    auto db = mongodb.connect("mongodb://127.0.0.1:1/")
+    auto plan = db.find("warehouse", "pickList", "{\"zone\":\"B\"}", "{\"sort\":{\"bin\":1}}")
+    plan.setBatchSize(12)
+    assert plan.setLimit(60)
+
+    auto primaryRoute = plan.cloneAt(3)
+    auto alternate = plan.cloneAt(8)
+    alternate.setBatchSize(6)
+    plan.close()
+    db.close()
+
+    assert primaryRoute.limit() == 60 and alternate.limit() == 60
+    assert not primaryRoute.setHint(8)
+    println("Zone B plans for servers " + string(primaryRoute.serverId()) + " x " + string(primaryRoute.batchSize()) +
+            ", " + string(alternate.serverId()) + " x " + string(alternate.batchSize()))
+    primaryRoute.close()
+    alternate.close()
+end

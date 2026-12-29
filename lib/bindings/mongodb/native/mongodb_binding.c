@@ -583,6 +583,16 @@ static bool attach_session(MongoConnection *c, bson_t *opts)
 bson_t *mongo_options(MongoConnection *c, const char *text)
 {
     bson_t *opts = strcmp(text, "{}") == 0 ? bson_new() : mongo_parse(c, text);
+    /* The cursor driver checks positivity but narrows int64 to uint32.
+     * Reject overflow before server 2^32 + N can be routed to server N.
+     * Other invalid types and non-positive IDs keep the SDK's diagnostics. */
+    bson_iter_t target;
+    if (opts && bson_iter_init_find(&target, opts, "serverId") &&
+        BSON_ITER_HOLDS_INT64(&target) && bson_iter_int64(&target) > UINT32_MAX) {
+        bson_destroy(opts);
+        mongo_report(c, "MongoDB serverId exceeds 4294967295");
+        return NULL;
+    }
     if (opts && !attach_session(c, opts)) {
         bson_destroy(opts);
         return NULL;

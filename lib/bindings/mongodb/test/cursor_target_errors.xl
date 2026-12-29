@@ -1,0 +1,62 @@
+import mongodb
+
+func main(...)
+    auto db = mongodb.connect("mongodb://127.0.0.1:1/")
+    auto query = db.find("warehouse", "bins", "{\"serverId\":4294967297}")
+    int failures = 0
+    for id in [0, -1, 4294967296, 4294967297, 9223372036854775807]
+        try
+            query.cloneAt(id)
+        catch ValueError
+            failures += 1
+        end
+    end
+    assert failures == 5 and query.hint() == 0
+    auto filter = mongodb.Document("{\"bin\":\"A3\"}")
+    auto reply = mongodb.Document("{\"ok\":1,\"cursor\":{\"id\":{\"$numberLong\":\"0\"},\"ns\":\"warehouse.bins\",\"firstBatch\":[]}}")
+    for options in ["{\"serverId\":4294967296}", "{\"serverId\":4294967297}", "{\"serverId\":{\"$numberLong\":\"9223372036854775807\"}}"]
+        try
+            db.find("warehouse", "bins", "{}", options)
+        catch RuntimeError
+            failures += 1
+        end
+        try
+            db.findDocuments("warehouse", "bins", filter, options)
+        catch RuntimeError
+            failures += 1
+        end
+        try
+            mongodb.Cursor.fromCommandReply(db, reply, options)
+        catch RuntimeError
+            failures += 1
+        end
+    end
+    assert failures == 14
+    auto empty = mongodb.Cursor.fromCommandReply(db, reply)
+    assert empty.next().document == null and empty.exhausted()
+    empty.close()
+    reply.close()
+    auto retry = db.findDocuments("warehouse", "bins", filter, "{\"serverId\":9}")
+    filter.close()
+    db.close()
+    assert retry.hint() == 9 and query.setHint(7)
+    query.close()
+    try
+        query.hint()
+    catch RuntimeError
+        failures += 1
+    end
+    try
+        query.setHint(5)
+    catch RuntimeError
+        failures += 1
+    end
+    try
+        query.cloneAt(2)
+    catch RuntimeError
+        failures += 1
+    end
+    retry.close()
+    assert failures == 17
+    println("MongoDB server ID overflow rejected without redirecting queries ok")
+end

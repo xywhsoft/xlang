@@ -776,6 +776,14 @@ def main():
             raise ValueError(f'Unresolved cursor imports: {sorted(imports - exported)}')
         report.update(cursorImports=sorted(imports), cursorExports=sorted(exported),
                       cursorLegacyAliases=aliases, cursorHeaderSha256=sha(header))
+    if 'test/cursor_target.xl' in metadata['coverage']['tests']:
+        methods = {'xl_mongo_cursor_' + name for name in ('clone', 'server_id', 'set_server_id')}
+        targets = {'mongoc_cursor_get_server_id', 'mongoc_cursor_set_server_id', 'mongoc_cursor_clone',
+                   'bson_iter_init_find', 'bson_iter_int64'}
+        linked = set(report['catalogEvidence']['nativeOnly']) | set(report['catalogEvidence']['directAndNative'])
+        if not methods <= set(checked) or not targets <= linked:
+            raise ValueError('Incomplete MongoDB cursor target imports')
+        report['cursorTargetImports'] = sorted(targets)
     if 'src/classic_log.xl' in sources:
         expected = {key for key in names if key == 'mongoc_log' or key.startswith('mongoc_log_')}
         if len(expected) != 6 or not expected <= driver:

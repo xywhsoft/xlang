@@ -207,6 +207,17 @@ export class Cursor
         return copy
     end
 
+    // Like clone(), start the query over, targeting the requested topology member.
+    func cloneAt(int serverId) as Cursor
+        if serverId < 1 or serverId > 4294967295 then throw ValueError "Invalid MongoDB server ID" end
+        auto copy = self.clone()
+        if not copy.setServerId(c_uint(serverId)) then
+            copy.close()
+            throw RuntimeError "Cannot set MongoDB cursor server ID"
+        end
+        return copy
+    end
+
     func current() as Reply
         point cursor = self.regular()
         auto result = Reply()
