@@ -54,10 +54,17 @@ func verify(reports.Batch result, string folder)
     assert again[6].code == "F1" and again[6].units == ""
     assert string.contains(file.readText(path.join(folder,"report.html")),"review.xlsx")
     auto grouped = reports.Batch()
-    grouped.hold("缺件",2)
+    grouped.hold("缺件",2,24)
     grouped.hold("数量",3)
     grouped.hold("缺件",7)
     assert grouped.held == 3 and grouped.reasons.length == 2 and grouped.reasons[0].lines[1] == 7
+    assert grouped.reasons[0].units == 24 and grouped.reasons[0].invalid == 1
+    int totalHeld = 0
+    for group in result.reasons
+        totalHeld += group.units
+    end
+    assert totalHeld == result.pendingUnits
+    println("reason totals OK")
     string page = file.readText(path.join(folder,"report.html"))
     int count = 0
     for reason in result.reasons

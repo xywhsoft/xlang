@@ -5,6 +5,17 @@ export class Reason
     derive value
     string message = ""
     array<int> lines = []
+    int units = 0
+    int invalid = 0
+
+    func add(int line, int count)
+        self.lines.push(line)
+        if count == 0 then
+            self.invalid += 1
+        else
+            self.units += count
+        end
+    end
 end
 
 export class Batch
@@ -16,17 +27,17 @@ export class Batch
     int uncounted = 0
     array<Reason> reasons = []
 
-    func hold(string reason, int line)
+    func hold(string reason, int line, int count=0)
         self.held += 1
         for item in self.reasons
             if item.message == reason then
-                item.lines.push(line)
+                item.add(line,count)
                 return
             end
         end
         auto item = Reason()
         item.message = reason
-        item.lines.push(line)
+        item.add(line,count)
         self.reasons.push(item)
     end
     string issue = ""
@@ -64,6 +75,7 @@ th{color:#42605d;background:#e4ede9}td:first-child{color:#68817d}
         top += "<h2>按原因复核</h2><ul>"
         for item in batch.reasons
             top += "<li>" + escape(item.message) + " · " + string(item.lines.length) + " 条　"
+            top += string(item.units)+" 件　数量无效 "+string(item.invalid)+" 行　"
             for line in item.lines
                 top += "<a href='#row-" + string(line) + "'>第 " + string(line) + " 行</a>　"
             end
@@ -93,24 +105,21 @@ export func publish(array<orders.Order> rows, string folder, string issue) as Ba
     batch.rows = rows
     batch.issue = issue
     for row in rows
+        // 缺失、超长或非数字的数量单独计行，不影响同一原因下的有效合计。
+        int count = 0
+        try
+            count = orders.number(row.units)
+        catch ValueError invalid
+            count = 0
+        end
+        if count == 0 then batch.uncounted += 1 end
         if row.receipt == "" then
             if row.reason == "" then row.reason = "未获得本机表单回执" end
-            batch.hold(row.reason,row.row)
+            batch.hold(row.reason,row.row,count)
+            batch.pendingUnits += count
         else
             batch.accepted += 1
-        end
-        // Quantity errors must not discard an otherwise usable receipt report.
-        try
-            int units = orders.number(row.units)
-            if units == 0 then
-                batch.uncounted += 1
-            elseif row.receipt == "" then
-                batch.pendingUnits += units
-            else
-                batch.registeredUnits += units
-            end
-        catch ValueError invalid
-            batch.uncounted += 1
+            batch.registeredUnits += count
         end
     end
     if batch.held > 0 then workbook.review(path.join(folder,"review.xlsx"),rows) end
