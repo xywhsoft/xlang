@@ -1,23 +1,58 @@
 // xl run lib/bindings/xhttp-client/examples/receive_sse_over_loopback.xl
-// 本地服务发送一条 SSE 消息。预期输出 reading 21.5 7。
+// 用请求头选择传感器。本机服务发送一条 SSE 消息，预期输出 reading 21.5 7。
+import xhttp
 import "xhttp-client" as client
 
 func serve(TcpStream peer)
-    auto request = Buffer()
-    auto marker = Buffer(b"\r\n\r\n")
-    while request.indexOf(marker) < 0
-        bytes part = peer.recv(128, 1000)
-        assert part.length > 0 and request.append(part)
+    // 一个请求头可能横跨多次接收。交给 HTTP 解析器拼接并查找字段。
+    auto parser = xhttp.Http1ServerExchange.open()
+    try
+        int remaining = 8192
+        while remaining > 0
+            int limit = 64
+            if limit > remaining then limit = remaining end
+            bytes part = peer.recv(limit, 10000)
+            assert part.length > 0
+            remaining -= part.length
+            auto state, used = parser.feed(part)
+            assert used == c_size(part.length)
+            if state == xhttp.XHTTP1_SERVER_FEED_COMPLETE then break end
+            assert state == xhttp.XHTTP1_SERVER_FEED_MORE
+        end
+        auto request = parser.request()
+        if request == null then throw RuntimeError "incomplete subscription" end
+        try
+            assert request.method() == "GET" and request.target() == b"/sensor"
+            assert (request.header("x-sensor") ?? b"") == b"desk-7"
+        finally
+            request.close()
+        end
+    finally
+        parser.close()
     end
-    assert request.indexOf(Buffer(b"GET /sensor HTTP/1.1\r\n")) == 0
     bytes wire = b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\nid: 7\nevent: reading\ndata: 21.5\n\n"
     assert peer.send(wire) == NetStatus.ok
 end
 
-func utf8(bytes value) as string
-    auto buffer = Buffer()
-    assert buffer.append(value)
-    return buffer.text()
+// connectRequest 返回前会复制这个无正文的 GET 请求。
+func subscribe(client.HttpClient http, string url, sem closed) as client.SseSession
+    auto config = client.SseSession.defaults()
+    config.MaxReconnects = c_size(0)
+    auto request = xhttp.HttpRequest.open("GET", url)
+    try
+        assert request.addHeader(b"X-Sensor", b"desk-7")
+        return client.SseSession.connectRequest(http, request, config,
+            func(client.SseControl control, client.SseMessageView message) as bool
+                println(encoding.decodeUtf8(message.eventType()), encoding.decodeUtf8(message.data()),
+                    encoding.decodeUtf8(message.lastEventId()))
+                control.stop()
+                return true
+            end, null, null, null, null, func(client.SseControl control, c_uint reason, client.SseErrorView? error)
+                assert closed.post()
+            end)
+    finally
+        request.close()
+    end
 end
 
 func main(...) as int
@@ -26,26 +61,19 @@ func main(...) as int
     auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
     auto http = client.HttpClient.open(engine)
     try
-        auto config = client.SseSession.defaults()
-        config.MaxReconnects = c_size(0)
         auto closed = sem(0, 1)
         string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/sensor"
-        auto session = client.SseSession.connect(http, url, config, func(client.SseControl control, client.SseMessageView message) as bool
-            println(utf8(message.eventType()), utf8(message.data()), utf8(message.lastEventId()))
-            control.stop()
-            return true
-        end, null, null, null, null, func(client.SseControl control, c_uint reason, client.SseErrorView? error)
-            assert closed.post()
-        end)
+        auto session = subscribe(http, url, closed)
         try
-            auto peer = listener.accept(5000)
+            auto peer = listener.accept(10000)
             try
                 serve(peer)
-                assert closed.waitTimeout(5000)
+                assert closed.waitTimeout(10000)
             finally
                 peer.close()
             end
             session.raiseCause()
+            assert session.state == client.XHTTP_SSE_CLIENT_CLOSED
             assert session.info().Messages == uint64(1)
             assert http.drain()
             auto completion = http.waitAsync()

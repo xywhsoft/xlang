@@ -1,0 +1,92 @@
+{
+  "format": "xlang-xrt25-xhttp-client-subscription-1",
+  "target": "win_x64",
+  "package": "xhttp-client",
+  "program": {
+    "path": "lib/bindings/xhttp-client/examples/receive_sse_over_loopback.xl",
+    "packages": [
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp"
+    ],
+    "text": "reading 21.5 7",
+    "helpers": []
+  },
+  "standalone": {
+    "sourceSha256": "b798f8496060d29a5891a90eb0b6362f591886e30f6d1e95e8f59596224e3186",
+    "packages": [
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy"
+    ],
+    "archives": {
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xhttp-client": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335",
+      "xhttp-policy": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5"
+    },
+    "binarySha256": "b2de0301df7e35ab361c5a62a0ea5d317c446ac48c5b632d993f5a2a16346d75",
+    "inputsSha256": "f80143fbe88f3f04eb0e86c19754bd2e3b93aae891aabec967d371d02117d64a",
+    "outputSha256": "06331e4045f70b132d62171558114a5c82e0d839eab0ae4491e95ec9e5c875bd",
+    "helpers": {},
+    "previousOutput": "06331e4045f70b132d62171558114a5c82e0d839eab0ae4491e95ec9e5c875bd",
+    "previousSource": "01e2897671721f217096e7998a7944a2a84c3e3266048063ecf684d5e38801cb",
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-client": {
+        "source": "b798f8496060d29a5891a90eb0b6362f591886e30f6d1e95e8f59596224e3186",
+        "binding": "d3c51a5a484d4da7984d2cc22494ab961283f0e731cf036742c65c456dfd5817",
+        "guide": "b52a5c1a887fbbf5b1ff870624faddb87504b330777f735b2fd42b10e38ef173",
+        "readme": "30879aa01381099e6f817ab4ade34fc4024ff307119e97c3f5b01c71498a4a18",
+        "dependencies": [],
+        "counts": {
+          "programs": 23,
+          "support": 1
+        }
+      }
+    },
+    "files": 922,
+    "support": 12,
+    "examples": 910,
+    "tests": 64
+  },
+  "checks": [
+    "old JIT output",
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttpSseConnectRequest": 1,
+    "xrtHttpSseClientState": 1
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Counts include nested calls. Windows x64 only. The earlier Windows 909 kit contains the previous lesson.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "subscription1050/validate.py": "e433450d5f1538ca6f738428c2b2ccb416102f4c337b73b57a92db190c97aa4a",
+    "subscription1050/catalog.py": "59571c0a8b049fa2635dd453d8c9753c493e9267412a4a98eebbd2c7d2a7e496",
+    "subscription1050/meter.py": "b36c0bb7e577a3062dcf52dc679981acc5fda4380af59dfccc4f77d6313b6c6b",
+    "subscription1050/programs.json": "2bfae17087161eed4cf76bbc1c4be2506aa1a4de1b897bd992dfd56f48755a13",
+    "subscription1050/try1/xhttp-client.json": "e605041c12c09a3e61534a20368e567763e0d54ef93184a5e2507019e0a0467f",
+    "subscription1050/coverage1/xhttp-client.json": "c9e261007066b8c11ef9169bb04ff911166e856fef68a53e0f38ef257798421b",
+    "subscription1050/links1/checked.json": "6c32f6f0f09a4c2a8aaf5649799b4f641d26dbf5660eaee47348345c960b3b2b",
+    "subscription1050/try1.log": "45301c0808a6e8a00a80667e91543009404e0f85526854063f178eff1bba957e",
+    "subscription1050/links1.log": "b507eadb684808b81d3f1ca1d7969d4631a8b1e0a740c7785c8ffd3a25a24e88",
+    "subscription1050/coverage1.log": "d2423e8804b8a22789f584358807f05fb7c40afbffa4f1c6258b8ae9d439b57f",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "bundle1006/trial1/inputs.json": "ff905c7af595cb6ca975881288969a47b9aca75370652c008324591e1778cb8a"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-client/examples/receive_sse_over_loopback.xl": "b798f8496060d29a5891a90eb0b6362f591886e30f6d1e95e8f59596224e3186",
+    "lib/bindings/xhttp-client/README.md": "7f76862a51a3d608304ec4d8f9f8a1d2b6279ac390fa98f55b5b924251da5fbc",
+    "dev/extlibs/portable.lock.json": "379af475bd8cb7d10a417e3731fe7b93ee95fdc6d588d127543c71241e4408f5"
+  }
+}

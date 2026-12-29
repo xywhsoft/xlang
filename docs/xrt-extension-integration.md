@@ -10157,3 +10157,11 @@ XWORK 92 个、XHTTP-Server 51 个、XRUDP 35 个、XHTTP-Client 19 个、XWS 14
 用完成回调提交 GET 和二进制 PUT。在请求执行期间取得独立副本，用本机对端核对请求方法、目标和正文。关闭原调用句柄后，从副本读出请求信息，核对包含零字节的内容。输出 `GET /readings` 和 `PUT /readings 3`。
 
 Windows 类型检查、JIT、静态构建、独立运行、4 次复跑和 64 项工具测试通过。插桩确认直接提交 GET、发送字节、查询状态和复制请求共四个此前在 900 版范例里未执行的接口。主线共 910 个程序和 12 个辅助文件。本例复用已有的回环对端，早期归档不含本例。
+
+## 2026-12-29 XHTTP-Client 用已有请求订阅事件
+
+[传感器订阅](../lib/bindings/xhttp-client/examples/receive_sse_over_loopback.xl) · [Windows 验收记录](../dev/release-materials/provenance/xrt-client-sse-request-20261229.json)
+
+在 GET 请求的 `X-Sensor` 字段中指定 `desk-7`，交给 `SseSession.connectRequest` 后关闭原请求。本机对端用 HTTP 解析器分段接收并核对字段。客户端读到一条消息后停止订阅，确认会话已关闭。新旧程序输出均为 `reading 21.5 7`。
+
+Windows 类型检查、JIT、静态构建、独立运行、4 次复跑及 64 项工具测试通过。插桩确认 `xrtHttpSseConnectRequest` 和 `xrtHttpSseClientState` 各执行一次。主线范例总数不变。Linux 复验另记。

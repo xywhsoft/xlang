@@ -36,7 +36,7 @@
 | [取消请求](examples/cancel_pending_request.xl) | 在服务端回复前取消，输出 `request cancelled` |
 | [复用缓存](examples/reuse_cached_response.xl) | 关闭回环服务后再次读取，输出 `200 cached` |
 | [重试 GET](examples/retry_get_over_loopback.xl) | 收到 503 后重试，输出 `200 ready 1` |
-| [接收服务器发送事件](examples/receive_sse_over_loopback.xl) | 输出 `reading 21.5 7` 后停止订阅 |
+| [接收服务器发送事件](examples/receive_sse_over_loopback.xl) | 通过请求头指定传感器，订阅后关闭原请求。本机对端核对字段，输出 `reading 21.5 7` 后停止订阅 |
 | [流式接收正文](examples/stream_response_body.xl) | 按回调顺序合并正文，输出 `streamed 9 hello sse` |
 | [按需生成正文](examples/post_generated_body.xl) | 提交后再生成正文，输出 `uploaded 7` |
 | [移交 TCP 流](examples/upgrade_tcp_over_loopback.xl) | HTTP 101 后读取随响应头到达的协议数据，输出 `buffered 3` |
