@@ -478,7 +478,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 [vectordb 1.4.0](../lib/bindings/vectordb/README.md) 的 [12 个 Linux x64 入口](../dev/release-materials/provenance/core-data-vectordb-groups-linux-x64-20261228.json)由 Windows 交叉编译，在无网络的 Tiny Core 虚拟机逐一运行。覆盖按文档分组检索、同分顺序、空标签、筛选和修改标签，对照已索引与未索引的结果，复查快照及基础排序。25,000 条记录的负载测试只在 Windows x64 运行，Linux 本机 JIT 尚未复验。
 
-[dataframe 1.8.0](../lib/bindings/dataframe/examples/leaderboard.xl) 新增 `rankBy`。按多列排序计算名次、连续名次、行号、百分比排名和累积分布，保留原始行序。用 SQLite 对照全表、单列和复合分组的 2,265 个排名值，覆盖并列、缺失、数值等价和单行分组。[Windows x64 验证](../dev/release-materials/provenance/core-data-dataframe-ranks-win-x64-20261229.json)覆盖 29 个入口的检查、JIT 与独立程序，含七段文档范例。两次构建的 ZIP 字节相同。临时目录已回收。
+[dataframe 1.8.0](../lib/bindings/dataframe/examples/leaderboard.xl) 新增 `rankBy`。按多列排序计算名次、连续名次、行号、百分比排名和累积分布，保留原始行序。用 SQLite 对照全表、单列和复合分组的 2,265 个排名值，覆盖并列、缺失、数值等价和单行分组。[Windows x64 验证](../dev/release-materials/provenance/core-data-dataframe-ranks-win-x64-20261229.json)覆盖 29 个入口的检查、JIT 与独立程序，含七段文档范例。两次构建的 ZIP 字节相同。[Linux x64 验证](../dev/release-materials/provenance/core-data-dataframe-ranks-linux-x64-20261229.json)在 QEMU 中运行 20 个独立程序，逐字节核对 SQLite 测试输出及 TSV 文件。两端的临时目录均已回收。
 
 [dataframe 1.7.0](../lib/bindings/dataframe/examples/weekly.xl) 新增 `pivot` 和 `melt`，按复合键将行转成列或将指定列展开成行。保留空字符串和缺失值的区别，拒绝重复单元格，可限制输出规模。[Windows x64 验证](../dev/release-materials/provenance/core-data-dataframe-reshape-win-x64-20261229.json)包含 26 个入口，JIT 和独立程序分别对照 Python，从 907 条输入生成并核对 126 行宽表及 1,134 行长表，排除缺失值后保留 793 行。另复查 SQLite、窗口计算及 CSV。两次 ZIP 一致，临时编译目录已回收。
 
