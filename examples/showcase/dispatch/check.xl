@@ -1,0 +1,61 @@
+import "./queue.xl" as tasks
+
+func rejected(tasks.Queue queue, int peer, var request, uint64 now)
+    bool failed = false
+    try
+        queue.handle(peer,request,now)
+    catch error
+        failed = true
+    end
+    assert failed
+end
+
+func main(...) as int
+    string folder = dir.temp(prefix="dispatch-test-")
+    try
+        string filename = path.join(folder,"队列.json")
+        auto q = tasks.Queue(filename)
+        assert q.handle(1,{"op":"put","text":"新任务"},0)["id"]==1
+        var job = q.handle(2,{"op":"take"},1)
+        assert q.handle(3,{"op":"take"},30000)["empty"]==true
+        var ack = {"op":"done","id":1,"ticket":job["ticket"],"result":"3"}
+        rejected(q,3,ack,30000)
+        rejected(q,2,ack,30001)
+        var next = q.handle(2,{"op":"take"},30002)
+        assert next["ticket"]!=job["ticket"]
+        rejected(q,2,ack,30003)
+        q.expire(30004,2)
+        assert q.handle(3,{"op":"take"},30005)["id"]==1
+        auto reset = tasks.Queue(filename)
+        var fresh = reset.handle(4,{"op":"take"},0)
+        assert fresh["id"]==1
+        assert reset.handle(4,{"op":"done","id":1,"ticket":fresh["ticket"],"result":"3"},1)["ok"]==true
+        auto done = tasks.Queue(filename)
+        assert done.handle(1,{"op":"list"},1)["items"][0]["result"]=="3"
+        assert done.handle(1,{"op":"take"},1)["empty"]==true
+        rejected(done,1,{"op":"put","text":"  "},1)
+        auto bad = tasks.Queue(path.join(folder,"missing","a"))
+        rejected(bad,1,{"op":"put","text":"任务"},1)
+        assert bad.handle(1,{"op":"list"},1)["items"].length==0
+        for i in range(21)
+            done.handle(1,{"op":"put","text":string(i)},2)
+            var one = done.handle(2,{"op":"take"},3)
+            done.handle(2,{"op":"done","id":one["id"],"ticket":one["ticket"],"result":"完成"},4)
+        end
+        var history = tasks.Queue(filename).handle(1,{"op":"list"},5)
+        assert history["items"].length==20 and history["items"][0]["id"]==3
+        assert file.writeText(filename,"{")
+        bool broken = false
+        try
+            auto invalid = tasks.Queue(filename)
+            println(invalid.handle(1,{"op":"list"},1))
+        catch error
+            broken = true
+        end
+        assert broken and file.readText(filename)=="{"
+        println("dispatch lease OK")
+    finally
+        assert dir.delete(folder)
+    end
+    return 0
+end

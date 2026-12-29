@@ -1,0 +1,36 @@
+{
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "接力",
+		"files": [
+			{
+				"id": "dispatch-main",
+				"path": "main.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "dispatch-queue",
+				"path": "queue.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "dispatch-server",
+				"path": "server.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "dispatch-client",
+				"path": "client.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "dispatch-check",
+				"path": "check.xl",
+				"kind": "xlang"
+			}
+		]
+	}
+}

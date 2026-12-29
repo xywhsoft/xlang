@@ -1,0 +1,152 @@
+// Durable work and receipts are independent of short-lived socket leases.
+class Lease
+    int owner
+    int id
+    int ticket
+    uint64 due
+
+    create(int owner, int id, int ticket, uint64 due)
+        self.owner = owner
+        self.id = id
+        self.ticket = ticket
+        self.due = due
+    end
+end
+
+func textField(var input, string key, int limit) as string
+    if not (input[key] is string) then throw ValueError "missing "+key end
+    string value = string.trim(string(input[key]))
+    if value == "" or string.len(value)>limit or string.contains(value,"\0") then throw ValueError "invalid "+key end
+    return value
+end
+
+export class Queue
+    private string filename
+    private var jobs = []
+    private array<Lease> leases = []
+    private int serial = 0
+    private int next = 1
+
+    create(string filename)
+        self.filename = filename
+        if not file.exists(filename) then return end
+        if file.size(filename)>uint64(524288) then throw ValueError "queue too large" end
+        string content = file.readText(filename)
+        if not json.valid(content) then throw ValueError "invalid queue" end
+        var data = json.parse(content)
+        if not (data is dict) or data["format"]!="jobs-1" or not (data["items"] is array) then throw ValueError "invalid queue" end
+        int pending = 0
+        int finished = 0
+        for job in data["items"]
+            if not (job is dict) or not (job["id"] is int) or job["id"]<self.next or job["id"]>2147483647 then throw ValueError "invalid job" end
+            string title = textField(job,"text",240)
+            string result = ""
+            if job["result"] == "" then
+                pending += 1
+            else
+                result = textField(job,"result",120)
+                finished += 1
+            end
+            if pending > 64 or finished > 20 then throw ValueError "invalid queue length" end
+            int id = int(job["id"])
+            self.jobs.append({"id":id,"text":title,"result":result})
+            self.next = id+1
+        end
+        if not (data["next"] is int) or data["next"] < self.next or data["next"]>2147483648 then throw ValueError "invalid next" end
+        self.next = int(data["next"])
+    end
+
+    private func save(var items, int next)
+        string content = json.stringify({"format":"jobs-1","next":next,"items":items})
+        if not file.writeTextAtomic(self.filename,content) then throw FileError "queue write failed" end
+        self.jobs = items
+        self.next = next
+    end
+
+    func expire(uint64 now, int disconnected=0)
+        array<Lease> kept = []
+        for lock in self.leases
+            if lock.owner != disconnected and now < lock.due then kept.push(lock) end
+        end
+        self.leases = kept
+    end
+
+    private func owner(int id) as int
+        for lock in self.leases
+            if lock.id == id then return lock.owner end
+        end
+        return 0
+    end
+
+    private func complete(int id, string answer)
+        // Keep receipt order deterministic by task ID, with a bounded history.
+        int count = 0
+        for row in self.jobs
+            if row["result"] != "" then count += 1 end
+        end
+        var updated = []
+        for row in self.jobs
+            if row["id"] == id then
+                updated.append({"id":id,"text":row["text"],"result":answer})
+            elseif count >= 20 and row["result"] != "" then
+                count -= 1
+            else
+                updated.append(row)
+            end
+        end
+        self.save(updated,self.next)
+    end
+
+    func handle(int peer, var input, uint64 now) as var
+        self.expire(now)
+        if not (input is dict) then throw ValueError "expected object" end
+        string op = textField(input,"op",12)
+        if op == "list" then
+            var rows = []
+            for row in self.jobs
+                string state = "ready"
+                if row["result"] != "" then state = "done" end
+                if self.owner(int(row["id"])) != 0 then state = "leased" end
+                rows.append({"id":row["id"],"state":state,"text":row["text"],"result":row["result"]})
+            end
+            return {"items":rows}
+        elseif op == "put" then
+            string title = textField(input,"text",240)
+            var updated = []
+            int pending = 0
+            for row in self.jobs
+                if row["result"] == "" then pending += 1 end
+                updated.append(row)
+            end
+            if pending >= 64 or self.next>2147483647 then throw ValueError "queue full" end
+            int id = self.next
+            updated.append({"id":id,"text":title,"result":""})
+            self.save(updated,id+1)
+            return {"id":id}
+        elseif op == "take" then
+            for lock in self.leases
+                if lock.owner == peer then throw ValueError "one task per connection" end
+            end
+            for row in self.jobs
+                int id = int(row["id"])
+                if row["result"]=="" and self.owner(id)==0 then
+                    self.serial += 1
+                    self.leases.push(Lease(peer,id,self.serial,now+uint64(30000)))
+                    return {"id":id,"text":row["text"],"ticket":self.serial,"leaseMs":30000}
+                end
+            end
+            return {"empty":true}
+        elseif op == "done" or op == "retry" then
+            if not (input["id"] is int) or not (input["ticket"] is int) then throw ValueError "missing ticket" end
+            for lock in self.leases
+                if lock.owner == peer and lock.id == input["id"] and lock.ticket == input["ticket"] then
+                    if op == "done" then self.complete(lock.id,textField(input,"result",120)) end
+                    self.expire(now,peer)
+                    return {"ok":true}
+                end
+            end
+            throw ValueError "stale ticket"
+        end
+        throw ValueError "unknown operation"
+    end
+end

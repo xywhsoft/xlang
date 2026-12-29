@@ -1,0 +1,102 @@
+import "./queue.xl" as tasks
+
+// Keep bytes until LF. Even a single UTF-8 character may span two reads.
+class Connection
+    TcpStream stream
+    int number
+    private Buffer pending = Buffer()
+    private uint64 last
+
+    create(TcpStream peer, int index)
+        self.stream = peer
+        self.number = index
+        self.last = time.monotonic()
+    end
+
+    private func execute(tasks.Queue queue) as string
+        try
+            string text = encoding.decodeUtf8(self.pending.toBytes())
+            if not json.valid(text) then throw ValueError "invalid JSON" end
+            return json.stringify(queue.handle(self.number,json.parse(text),time.monotonic()))
+        catch ValueError invalid
+            return json.stringify({"error":invalid.message})
+        catch error
+            return json.stringify({"error":"request failed"})
+        finally
+            self.pending.clear()
+        end
+    end
+
+    func step(tasks.Queue queue) as bool
+        if time.monotonic() >= self.last+uint64(120000) or self.stream.pendingSend > 262144 then return false end
+        // Allow the network worker to report EOF even while no new data is buffered.
+        auto status = self.stream.wait(TcpWait.readable,1)
+        if status == NetStatus.timeout then return true end
+        if status != NetStatus.ok then return false end
+        auto part = self.stream.recv(1024,1000)
+        if part.length == 0 then return false end
+        self.last = time.monotonic()
+        for i in range(part.length)
+            int octet = int(part[i])
+            if octet == 10 then
+                if self.stream.send(self.execute(queue)+"\n") != NetStatus.ok then return false end
+                if self.stream.pendingSend > 262144 then return false end
+            elseif self.pending.length >= 2048 then
+                self.stream.send("{\"error\":\"line too long\"}\n")
+                return false
+            else
+                assert self.pending.appendByte(octet)
+            end
+        end
+        return true
+    end
+end
+
+func closePeers(array<Connection> peers)
+    for peer in peers
+        peer.stream.close()
+    end
+end
+
+// A single owner advances all connections fairly, one bounded chunk per pass.
+export func serve(NetEngine engine, int port, string fileName)
+    auto queue = tasks.Queue(fileName)
+    auto server = TcpServer(engine,TcpServerOptions(TcpListenOptions(NetAddress.loopback(4,port))).withAcceptQueueLimit(32))
+    array<Connection> peers = []
+    int next = 1
+    try
+        println(f"tcp://127.0.0.1:{server.localAddress().port}")
+        while true
+            auto candidate = server.tryAccept()
+            if candidate != null then
+                if peers.length >= 32 then
+                    candidate.send("{\"error\":\"busy\"}\n")
+                    candidate.close()
+                else
+                    peers.push(Connection(candidate,next))
+                    next += 1
+                end
+            end
+            array<Connection> keep = []
+            for peer in peers
+                bool connected = false
+                try
+                    connected = peer.step(queue)
+                catch error
+                    println("connection ended",peer.number,error.message)
+                end
+                if connected then
+                    keep.push(peer)
+                else
+                    queue.expire(time.monotonic(),peer.number)
+                    peer.stream.close()
+                end
+            end
+            peers = keep
+            time.sleep(5)
+        end
+    finally
+        closePeers(peers)
+        server.close()
+    end
+end
