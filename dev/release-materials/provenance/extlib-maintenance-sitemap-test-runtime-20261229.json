@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "before": "8088b2f2531dbd658c31869580dd5ff4ac8ed87ff656963f7a6aac67681b77d0",
+  "after": "db182cb545544d76934035cd3dc8ab71e0906853309413608c500c22768bbcfa",
+  "portable": {
+    "before": "f9ff1631d53521e2d3fc38e75d723f53d68da33831409d52a044288e08cfd6e7",
+    "after": "cd82c26752f67e2c3ffd23314fd4d6a62fd5a6729af0806497742dbd22a070da"
+  },
+  "modules": [
+    "XRT_MODULE_BUFFER",
+    "XRT_MODULE_IO_BUFFER",
+    "XRT_MODULE_IO_FILE",
+    "XRT_MODULE_MEMORY_DEBUG",
+    "XRT_MODULE_ONCE",
+    "XRT_MODULE_RANDOM_SECURE",
+    "XRT_MODULE_STRING",
+    "XRT_MODULE_THREAD_KEY",
+    "XRT_MODULE_UNICODE",
+    "XRT_MODULE_VALUE_CONTAINER"
+  ],
+  "changed": {
+    "extlibs/sitemap/test/xrt_runtime.c": [
+      "152349a7e36da9892b98207a25e9f421fd3ba121f20c4580201913a984224444",
+      "176db298d78ede5060ed4e752465ab7bbc629c07b5c3cc2030f222dadf2e2dd6"
+    ]
+  },
+  "patches": {
+    "dev/extlibs/sitemap-test-runtime/package.patch": "be54620869119617ae45fea70386bad92f5c4ed2db5e628dcd5eb94780b29e45"
+  },
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "release/win_x64/extlibs/_common/xl_value_read_wire.h": "00105239b9a8c1abc536c4d201a4e67413b825430c38160e5abcbbb375072b1c",
+    "tools/run_extlib_c.ps1": "f4ed366d6577ab436ec82e24feb15a078b787d12e39fc2f97e6b88075c348818",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "test/cases/extlib_sitemap.xl": "2766cf2b4d6c64d9c8d78d8b32c7e75b004317dc8cb9317fd7c155f11ece0d35",
+    "dev/extlib_blockers/sitemap_build_var_array_projection.xl": "2265480eaaf15532be98919cdc2ec4ccb163b9d363d48021bf1a319225f8fa31",
+    "release/win_x64/examples/extlibs/data_format/sitemap_pair.xl": "da04256980e2ea32bc1819b20756e4dd69b0028cf40a092788e7bff3b03e9256",
+    "release/win_x64/examples/extlibs/data_format/sitemap.xl": "d7dc32237a812345079d050c0ae37d34b91fcc588edeb5b62ca2d9df63922c20",
+    "examples/learn/extlibs/sitemap/01_round_trip_page_url.xl": "6ea5769af0a8c5cbfd6ed309fd35d8c2ac911c74191007e239c247f9dfa5bfb1",
+    "examples/learn/extlibs/sitemap/02_index_two_sitemaps.xl": "ea0b30f2ee873034f867fe0cb9986f79c041097eccc058c1577e3f699fc45b96",
+    "examples/learn/extlibs/sitemap/03_compare_robots_rules.xl": "a75452750a9a95e57586e818c845fff835bf193ee738b7ab252650c12f26be03",
+    "examples/learn/extlibs/sitemap/04_round_trip_optional_page_metadata.xl": "b1c324e76d026ec012b5d735ac999723c618f8afd8f2e003c4d6a817055b1705",
+    "examples/learn/extlibs/sitemap/05_select_the_parser_for_the_document_root.xl": "bbe2768e8b290d036d0734774f7669c3c6f650f01fdf704517a95622abf767d7",
+    "examples/learn/extlibs/sitemap/06_check_the_namespace_of_a_page_address.xl": "9b22bdb1856f913de7d2079342f814ccf21f01070e04cd311c039893047ca897",
+    "examples/learn/extlibs/sitemap/07_choose_the_exact_robots_agent_group.xl": "2852854985d3eaf3eec8b29573cf0bfd18fdc54fb5b049a7cb8a922d5d6d3ae5",
+    "examples/learn/extlibs/sitemap/08_anchor_a_robots_rule_at_the_end.xl": "8349998cc37227de95a79e8b983a7f24174d25026f23d24b8afcb9a88af1d9a3",
+    "examples/learn/extlibs/sitemap/09_allow_a_robots_path_when_rules_tie.xl": "ec0195500b03f9b8ae05a80c7433a32870eaea11d1f4a0f2d6e628f421558170",
+    "examples/learn/extlibs/sitemap/10_read_sitemap_declarations_from_robots.xl": "2c0c591fbb8ffa2ec1746494392aa5febb2d3be69f06f13cf9147ea1b3ba7022",
+    "examples/learn/extlibs/sitemap/11_require_an_address_when_building.xl": "3b0c740603cd03f62f52908c9e27b8e21126f75ea648195d3df6def5ddacaa58",
+    "examples/learn/extlibs/sitemap/12_build_a_sitemap_from_xml_events.xl": "da7ec89e6eeb5dd651dc6b7062e161c846f7675a46675d799704feb32c3f1572"
+  },
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/sitemap-runtime",
+  "windows": {
+    "candidate": {
+      "phases": 74,
+      "report": "f078a1e3d7a44bc92b107569a1b73e1b348ccb28b54882d7271379ddf8bb98c3",
+      "log": {
+        "seconds": 322.641,
+        "exit": 0,
+        "log": "b36645b3f9605ea24885c0c9c8324725856b3ab7b300d1de47b15acb2ce0ddb5"
+      }
+    },
+    "installed": {
+      "phases": 74,
+      "report": "55a41627c34e9fcc4eaa729a60dc923d4eaff10f5a061b912a60e242f8322331",
+      "log": {
+        "seconds": 456.984,
+        "exit": 0,
+        "log": "b36645b3f9605ea24885c0c9c8324725856b3ab7b300d1de47b15acb2ce0ddb5"
+      }
+    }
+  },
+  "previousReport": "d2ad78a09e07cbf076b8d2b88ca09aa86f8547bb63236b2883a65dbaffd6e04e",
+  "testRuntimeCompileMs": {
+    "previous": 215929,
+    "candidate": 21622,
+    "installed": 37091
+  },
+  "prior": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-sitemap-fields-20261229.json",
+    "provenanceSha256": "106041565bc8023f35997818af388b93ad763908d17436b0cddf383ce293035d",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
+  "linux": {
+    "previousLog": "38fc7ae36d6d6b0101262ad881f17aba6629b46c1ec775b045050a2a305a3052",
+    "previousExit": 124,
+    "previousPhases": 6,
+    "inputs": 765,
+    "manifest": "3daaebc2d27662945b271309a3c43e6f4aade89201be00e2ed419a1720f93b03",
+    "verifier": "5a918a059c8f121e8e2e3c790947615ef448bf28634d415641b9b8a5f3141c7c",
+    "status": "Reached later compilation stages with the same SDK, launcher and timeouts. Full rerun pending."
+  },
+  "scope": "The only changed input is test/xrt_runtime.c. Select modules from sitemap, xml.sax and _expat plus memory diagnostics. No published API change.",
+  "patchVerification": "Replayed in a fresh temporary tree, compared complete package contents, validated assembly against both lock files and the installed copy.",
+  "limits": "Single wall-clock observations under concurrent load. Linux gate incomplete."
+}

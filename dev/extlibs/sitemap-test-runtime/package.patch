@@ -1,0 +1,18 @@
+diff --git a/extlibs/sitemap/test/xrt_runtime.c b/extlibs/sitemap/test/xrt_runtime.c
+--- a/extlibs/sitemap/test/xrt_runtime.c
++++ b/extlibs/sitemap/test/xrt_runtime.c
+@@ -1,3 +1,13 @@
+-#define XRT_MODULE_ALL
++/* 只编译站点地图、XML 依赖和分配故障测试需要的模块。 */
++#define XRT_MODULE_BUFFER
++#define XRT_MODULE_IO_BUFFER
++#define XRT_MODULE_IO_FILE
++#define XRT_MODULE_MEMORY_DEBUG
++#define XRT_MODULE_ONCE
++#define XRT_MODULE_RANDOM_SECURE
++#define XRT_MODULE_STRING
++#define XRT_MODULE_THREAD_KEY
++#define XRT_MODULE_UNICODE
++#define XRT_MODULE_VALUE_CONTAINER
+ #define XRT_IMPLEMENTATION
+ #include "xrt.h"
