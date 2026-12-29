@@ -1,0 +1,76 @@
+{
+  "schema": "xlang-extlib-verification-storage-v1",
+  "date": "2026-12-29",
+  "published": false,
+  "releaseModified": false,
+  "ledgerRoot": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229",
+  "builds": [
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc244b-isolated",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc244b-isolated",
+      "ledger": "sc244b-isolated.json",
+      "ledgerSha256": "b6e9a451a43df613a8783b370501ede646d9fe1c55453043897453ade693a669",
+      "removedFiles": 2,
+      "binaryBytes": 2046464,
+      "stagingCopies": 5,
+      "copyBytes": 73477411
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc244d-isolated",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc244d-isolated",
+      "ledger": "sc244d-isolated.json",
+      "ledgerSha256": "322d4b09383e0a2f745859e39641823dc9bc130c7c106a05f03723f6273f9724",
+      "removedFiles": 2,
+      "binaryBytes": 2046464,
+      "stagingCopies": 5,
+      "copyBytes": 73477411,
+      "acceptance": "extlib-api-parity-windows-egl-replay-20261227.json"
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc245b-isolated",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc245b-isolated",
+      "ledger": "sc245b-isolated.json",
+      "ledgerSha256": "00cb9f9879d1d333abb1cdab7a29272e81be4a9d87209d16cc3f6f14e379a76d",
+      "removedFiles": 6,
+      "binaryBytes": 6466882,
+      "stagingCopies": 5,
+      "copyBytes": 73477411,
+      "acceptance": "extlib-api-parity-windows-glyphs-styles-20261227.json"
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc246a-isolated",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc246a-isolated",
+      "ledger": "sc246a-isolated.json",
+      "ledgerSha256": "937cfb268719ddfa77f2038ca0058b9c46993350fb2dab34702eb69223ac655a",
+      "removedFiles": 3,
+      "binaryBytes": 3025408,
+      "stagingCopies": 0,
+      "copyBytes": 0,
+      "acceptance": "extlib-api-parity-windows-gtk-widgets-20261228.json"
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc247a-isolated",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc247a-isolated",
+      "ledger": "sc247a-isolated.json",
+      "ledgerSha256": "1dd443fb2a0bc35c14db76373f4cc919c9b40ce9b921fc44f259c032b4f702ba",
+      "removedFiles": 0,
+      "binaryBytes": 0,
+      "stagingCopies": 0,
+      "copyBytes": 0
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc247b-isolated",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc247b-isolated",
+      "ledger": "sc247b-isolated.json",
+      "ledgerSha256": "d12eb1f1cfe03a411816466ccda605ee8c59ce907f59c6086631495e1485a810",
+      "removedFiles": 3,
+      "binaryBytes": 3044864,
+      "stagingCopies": 0,
+      "copyBytes": 0,
+      "acceptance": "extlib-api-parity-windows-bitmap-textures-20261228.json"
+    }
+  ],
+  "verification": [
+    "Compared the 16 validation binaries with the recorded checksums and corresponding sources. Matched 15 runtime and Sciter engine copies with retained originals by SHA-256. Preserved the isolated receipts and logs including the interrupted bitmap run. This storage review does not change historical test outcomes."
+  ]
+}

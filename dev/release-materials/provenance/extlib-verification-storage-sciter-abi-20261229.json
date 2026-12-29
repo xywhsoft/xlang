@@ -1,0 +1,116 @@
+{
+  "schema": "xlang-extlib-verification-storage-v1",
+  "date": "2026-12-29",
+  "published": false,
+  "releaseModified": false,
+  "ledgerRoot": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229",
+  "builds": [
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc240d-probe",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc240d-probe",
+      "ledger": "sc240d-probe.json",
+      "ledgerSha256": "3219df3e1b9df96f55c48a5aeb7efff6680738a0ff38c648fad052a4c3d365a0",
+      "removedFiles": 2,
+      "binaryBytes": 1823752
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc241b-probe",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc241b-probe",
+      "ledger": "sc241b-probe.json",
+      "ledgerSha256": "35a409941337c5407413a2c9331537c12a842841590592d8806e46b64bec27b5",
+      "removedFiles": 2,
+      "binaryBytes": 1825654
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc241c-probe",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc241c-probe",
+      "ledger": "sc241c-probe.json",
+      "ledgerSha256": "bf165625d32a815ab0a91567662e77f5ae238437e4ee7902cd77263f6da72f41",
+      "removedFiles": 2,
+      "binaryBytes": 1825654
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc242a-probe",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc242a-probe",
+      "ledger": "sc242a-probe.json",
+      "ledgerSha256": "7df821d668f3416ea58e27be7c35676feeacf3becde4bcc2dc97efaf510be172",
+      "removedFiles": 2,
+      "binaryBytes": 1835199
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc242b-probe",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc242b-probe",
+      "ledger": "sc242b-probe.json",
+      "ledgerSha256": "7d44aa580c87f0d2cf8c7dcfe8cdbef129336f88640548a00e362abe05cbce81",
+      "removedFiles": 2,
+      "binaryBytes": 1835199
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc243a-probe",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc243a-probe",
+      "ledger": "sc243a-probe.json",
+      "ledgerSha256": "dcf91b729c6638f6e79842d2ef2f3387bcf03ddb548aa5384c4237a43d5a9649",
+      "removedFiles": 2,
+      "binaryBytes": 1841813
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc244b-probe",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc244b-probe",
+      "ledger": "sc244b-probe.json",
+      "ledgerSha256": "c6975921c2624c2992f1ef14152f473348cc7879e6d01a82ec6523933b2245f2",
+      "removedFiles": 2,
+      "binaryBytes": 1843665
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc244d-probe",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc244d-probe",
+      "ledger": "sc244d-probe.json",
+      "ledgerSha256": "5a6eb148752d7f25971997f486ebf1fcd2af4e24b61990f4549ba1fe20d82df6",
+      "removedFiles": 2,
+      "binaryBytes": 1843665
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc245a-probe",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc245a-probe",
+      "ledger": "sc245a-probe.json",
+      "ledgerSha256": "9109cf65ea6334909e0998a209d87f210e84d5332f4cbb35a12f81cc303628b7",
+      "removedFiles": 2,
+      "binaryBytes": 1823841
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc245b-probe",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc245b-probe",
+      "ledger": "sc245b-probe.json",
+      "ledgerSha256": "2dfe99f5942d586cbe2c6eff69673771478420ad9c9f6c9c594bdc0d38b0f2ad",
+      "removedFiles": 2,
+      "binaryBytes": 1823841
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc246a-probe",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc246a-probe",
+      "ledger": "sc246a-probe.json",
+      "ledgerSha256": "984edf52c307e6a278e1b505741a6492b5eb1698a46ab9b6b22ef739c8e6d2a0",
+      "removedFiles": 2,
+      "binaryBytes": 1824137
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc247a-probe",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc247a-probe",
+      "ledger": "sc247a-probe.json",
+      "ledgerSha256": "710d4a714ebbadcdecd1b1529c96a7ae5ead3e801f0af5d8ebdd578a8d8c87f0",
+      "removedFiles": 2,
+      "binaryBytes": 1829778
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/sc247b-probe",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/sc247b-probe",
+      "ledger": "sc247b-probe.json",
+      "ledgerSha256": "56061ecc1e876e080afd549aa077a4a4d5b07fd487f21b92b2c373aa438b4ae2",
+      "removedFiles": 2,
+      "binaryBytes": 1829778
+    }
+  ],
+  "verification": [
+    "Checked 277 legacy ABI 9 and 278 standard ABI 10 function names in both generated probe sources and the corresponding executables and compared them with the recorded slot lists. Kept all generated C++ sources, logs and text lists. Storage verification only."
+  ]
+}
