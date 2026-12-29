@@ -9977,3 +9977,22 @@ Windows 901 第二版静态库，三字节载荷含一个零字节。分别执�
 复用 XHTTP-Server 的本机教学身份。客户端连接回环地址并验证 `localhost`，服务端先核对 TLS 协商的 HTTP/1.1，再选用 `alerts.v1`。升级后检查连接仍使用 TLS，并在对端读取第一条文本消息。输出 `101 alerts.v1 online`。
 
 Windows 上通过类型检查、JIT、静态编译和运行，独立程序又运行 10 次。动态计数确认调用了 `xrtWsConnAttachTls`。合并前一例的记录，900 版范例当时未命中的五个 XWS 原生函数都有新增范例的执行记录。这里包含库内调用。25 包源码目录已有 904 个独立程序和 12 个辅助文件。目录与文档相关的 38 项测试通过。已归档的 901 版不含本例。
+
+## 2026-12-29 Windows 901 第三版试用包
+
+[本地 Windows x64 压缩包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release895/archive3/xlang-xrt25-windows-x64-901-r3.zip) · [离线范例手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release895/archive3/xrt25-901.html) · [归档与运行记录](../dev/release-materials/provenance/xrt-trial901-r3-20261229.json)
+
+在同一个新目录解压完整包，进入解压后的 SDK 根目录。以下命令运行本机 HTTP 和 IMAP 范例。
+
+```powershell
+./xl.exe run extlibs/xhttp-client/examples/follow_redirect.xl
+./xl.exe run extlibs/ximap/examples/exchange_local_parts.xl
+```
+
+第三版保留第二版的工具链和原生库。更新了 40 个程序和 1 个辅助文件，另有 6 个程序依赖这个辅助文件。改动集中在 HTTP 短读、流式传输和邮件连接关闭顺序。逐项核对 1,986 个归档文件，第三版与第二版的差异仅含上述 41 个源码文件、总说明和离线手册。
+
+- 重新检查 47 个源码文件和 25 包联合导入。另 866 个文件的类型检查沿用输入字节相同的第二版记录。
+- 实际运行 46 个受影响程序和 25 个起步程序，重叠 1 个。去重后 70 个程序全部通过 JIT、静态编译及独立执行。
+- 其中 11 个多文件程序另外从手册中提取源码包运行。编译依赖和输出与安装目录一致。全部临时解压、编译目录均已删除。
+
+压缩包 SHA-256 为 `8dbb8f3156b154fd22472e8a32af5177d6324295a9fc5e646aff7e606ef49d1b`。此版含 901 个独立程序和 12 个辅助文件，未包含之后增加的三个教学程序，也未覆盖本机默认运行目录。
