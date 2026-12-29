@@ -93,6 +93,11 @@ int64_t xl_mongo_count_matching(void *, const char *, const char *, const bson_t
 void *xl_mongo_insert_batch(void *, const char *, const char *, void *, const char *);
 int xl_bson_copy_to(const bson_t *, bson_t *);
 bson_t *xl_bson_parse(const char *, size_t);
+unsigned int xl_bson_read_u16(xbytesview data, int64_t offset, bool big_endian);
+unsigned int xl_bson_read_u32(xbytesview data, int64_t offset, bool big_endian);
+uint64_t xl_bson_read_u64(xbytesview data, int64_t offset, bool big_endian);
+float xl_bson_read_f32(xbytesview data, int64_t offset, bool big_endian);
+double xl_bson_read_f64(xbytesview data, int64_t offset, bool big_endian);
 int xl_bson_ascii_integer(const char *text, int base, int64_t *value, int64_t *consumed);
 bool xl_bson_is_space(int code);
 int xl_bson_oid_digit(int code);

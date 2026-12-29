@@ -443,6 +443,52 @@ static void test_transferred_descriptors(void)
 
 /* Self-contained firstBatch, no server or socket. Run before starting
  * pooled monitor threads. Only the child resets the inherited client. */
+static void test_binary_numbers(void)
+{
+    unsigned char bytes[10] = { 0 };
+    xbytesview span = { bytes, sizeof(bytes) };
+    // The prefix makes the values unaligned. Compare bit representations,
+    // including signed zero, subnormals, infinities and quiet NaNs.
+    const uint64_t patterns[] = {
+        0, 1, UINT64_MAX, UINT64_C(0x8000000080000000), UINT64_C(0x8000000000000000),
+        UINT64_C(0x7ff000007f800000), UINT64_C(0x7ff0000000000000),
+        UINT64_C(0x7ff800017fc00042), UINT64_C(0x0123456789abcdef)
+    };
+    for (unsigned order = 0; order < 2; ++order) {
+        for (size_t n = 0; n < sizeof(patterns) / sizeof(patterns[0]); ++n) {
+            uint64_t bits = patterns[n];
+            for (size_t i = 0; i < 8; ++i)
+                bytes[1 + (order ? 7 - i : i)] = (unsigned char)(bits >> (i * 8));
+            assert(xl_bson_read_u64(span, 1, order) == bits);
+            double d = xl_bson_read_f64(span, 1, order);
+            uint64_t d_bits;
+            memcpy(&d_bits, &d, sizeof(d_bits));
+            assert(d_bits == bits);
+            int start = order ? 5 : 1;
+            assert(xl_bson_read_u32(span, start, order) == (uint32_t)bits);
+            float f = xl_bson_read_f32(span, start, order);
+            uint32_t f_bits;
+            memcpy(&f_bits, &f, sizeof(f_bits));
+            assert(f_bits == (uint32_t)bits);
+        }
+        for (unsigned n = 0; n <= UINT16_MAX; ++n) {
+            bytes[order ? 2 : 1] = (unsigned char)n;
+            bytes[order ? 1 : 2] = (unsigned char)(n >> 8);
+            assert(xl_bson_read_u16(span, 1, order) == n);
+        }
+    }
+    memset(bytes, 0xff, sizeof(bytes));
+    assert(xl_bson_read_u16(span, 8, false) == UINT16_MAX);
+    assert(xl_bson_read_u16(span, 9, false) == 0);
+    assert(xl_bson_read_u32(span, -1, true) == 0);
+    assert(xl_bson_read_u64(span, INT64_MAX, false) == 0);
+    assert(xl_bson_read_f32(span, 7, false) == 0);
+    assert(xl_bson_read_f64(span, 3, true) == 0);
+    span.Data = NULL;
+    assert(xl_bson_read_u64(span, 0, false) == 0);
+    puts("MongoDB unaligned binary numbers and floating bits ok");
+}
+
 static void test_cursor_target(void)
 {
     MongoConnection *c = xl_mongo_open("mongodb://127.0.0.1:1/");
@@ -796,6 +842,10 @@ static void test_buffer_ownership(void)
 #ifdef XL_MONGO_TEST_POOL_ONLY
 int main(int argc, char **argv)
 {
+    if (argc == 2 && !strcmp(argv[1], "--binary-numbers")) {
+        test_binary_numbers();
+        return 0;
+    }
     if (argc == 2 && !strcmp(argv[1], "--cursor-target")) {
         test_cursor_target();
         return 0;
@@ -2036,6 +2086,7 @@ int mongo_test_ownership(void)
     test_uri_ownership();
     test_driver_settings();
     test_server_api_ownership();
+    test_binary_numbers();
     test_cursor_target();
     test_cursor_ownership();
     test_session_defaults();

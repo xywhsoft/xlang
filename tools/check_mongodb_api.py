@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BINDING = ROOT / 'lib/bindings/mongodb'
 DECL = re.compile(r'^extern "(\w+)" (.*?)func \w+\(([^)]*)\)(?: as (.+))?$', re.M)
 TYPES = {'c_int': 'int', 'c_uint': 'unsigned int', 'int64': 'int64_t', 'c_double': 'double',
+         'uint64': 'uint64_t', 'c_float': 'float',
          'string': 'const char*', 'bool': 'bool', 'point': 'void*', 'Buffer': 'char*', '_Bson': 'bson_t*',
          '_ArrayNative': 'bson_array_builder_t*', '_Iter': 'bson_iter_t*', 'bytes': 'xbytesview', '_BsonRead': 'XlBsonRead', '_GridWrite': 'XlGridWrite',
          '_BsonVisitor': 'XlBsonVisitor', '_TransactionBody': 'XlTransactionBody',
@@ -211,6 +212,23 @@ def vector_inline_paths(graph, symbols, roots, targets):
                 paths[callee] = paths[caller] + [callee]
                 queue.append(callee)
     return {name: paths[name] for name in sorted(local & targets & paths.keys())}
+
+
+# These header routines have internal linkage. Bind each to its own
+# width-specific bridge instead of inferring coverage from the symbol list.
+ENDIAN_READERS = {
+    '__bson_uint16_swap_slow': 'xl_bson_read_u16',
+    '__bson_uint32_swap_slow': 'xl_bson_read_u32',
+    '__bson_uint64_swap_slow': 'xl_bson_read_u64',
+    '__bson_float_swap_slow': 'xl_bson_read_f32',
+    '__bson_double_swap_slow': 'xl_bson_read_f64',
+}
+
+
+def verify_endian_readers(paths):
+    for helper, reader in ENDIAN_READERS.items():
+        if paths.get(helper) != [reader, helper]:
+            raise ValueError(f'Invalid BSON endian path from {reader} to {helper}')
 
 
 def inline_call_paths(flags, source, checked, targets):
@@ -534,9 +552,17 @@ def main():
         pending = set(report['vectorInlineEvidence']['unresolvedAfterVectorCalls'])
         targets = {'bson_oid_parse_hex_char', 'bson_next_power_of_two', 'bson_is_power_of_two'}
         roots = {'xl_bson_oid_digit', 'xl_bson_buffer_capacity', 'xl_bson_capacity_exact'}
+        binary_readers = set(ENDIAN_READERS.values())
+        if binary_readers & checked:
+            if not binary_readers <= checked - direct:
+                raise ValueError('Incomplete BSON binary view declarations')
+            targets.update(ENDIAN_READERS)
+            roots.update(binary_readers)
         paths = inline_call_paths(cmd, numeric_source, roots & (checked - direct), targets & pending)
         if set(paths) != targets:
             raise ValueError(f'Missing inline BSON numeric paths: {sorted(targets - paths.keys())}')
+        if binary_readers & checked:
+            verify_endian_readers(paths)
         report['numericImports'] = sorted(required)
         report['numericInlineEvidence'] = {
             'scope': 'Separate unoptimized build of mongodb_bson.c. Local calls are not DLL imports.',

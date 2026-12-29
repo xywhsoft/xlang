@@ -5,6 +5,25 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 读取二进制载荷中的传感器数据
+
+[冷链记录](examples/sensor_packet.xl)读取二进制字段 `sample`。设备将通道号、报文序号和温度
+按大端序写入 10 个字节。范例关闭文档后仍能解码，识别出第 258 帧中需要复查的 12 号通道。
+
+```xlang
+auto sample = mongodb.BinaryView(reading.requireField("sample").asBinary(), true)
+int channel = sample.uint16At()
+int sequence = sample.uint32At(2)
+auto degrees = sample.float32At(6)
+```
+
+- `BinaryView(data, bigEndian=false)` 保存字节串，默认按小端序读取。字节序仅适用于字段中的载荷。
+  解析整个 BSON 文档请用 `Document.fromBytes`。
+- `uint16At` 和 `uint32At` 返回非负的 `int`，`uint64At` 返回 `uint64`。
+  `float32At` 和 `float64At` 分别返回 `c_float` 和 `c_double`。
+- 每个方法接受从零开始的字节偏移，默认读起始位置。偏移无需对齐。
+  `length()` 给出字节总数。偏移为负或余下字节不足时抛出 `ValueError`，可更正偏移后重新读取。
+
 ## 为定长标签准备 C 字符串
 
 [货架标签](examples/shelf_code.xl)从 BSON 订单读取批次号。第一次写入的缓冲区放不下整张标签，

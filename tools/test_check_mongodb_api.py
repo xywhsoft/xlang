@@ -1,10 +1,31 @@
 """Distinguish direct xlang declarations, SDK imports and unconfirmed entries."""
 import unittest
 
-from check_mongodb_api import catalog_evidence, signature, vector_inline_paths
+from check_mongodb_api import (ENDIAN_READERS, catalog_evidence, signature,
+                               vector_inline_paths, verify_endian_readers)
 
 
 class FieldRangesTest(unittest.TestCase):
+    def test_binary_view_widths(self):
+        args = 'bytes data, int64 offset, bool bigEndian'
+        for value, native in [('uint64', 'uint64_t'), ('c_uint', 'unsigned int'),
+                              ('c_float', 'float'), ('c_double', 'double')]:
+            self.assertEqual(signature('@c_bytes_view(0)', args, value),
+                             f'{native} (*)(xbytesview, int64_t, bool)')
+        with self.assertRaises(ValueError):
+            signature('@c_bytes_view(1)', args, 'c_float')
+
+    def test_binary_view_inline_edges(self):
+        paths = {helper: [root, helper] for helper, root in ENDIAN_READERS.items()}
+        self.assertEqual(len(paths), 5)
+        verify_endian_readers(paths)
+        paths['__bson_double_swap_slow'][0] = 'xl_bson_read_f32'
+        with self.assertRaisesRegex(ValueError, 'xl_bson_read_f64'):
+            verify_endian_readers(paths)
+        del paths['__bson_double_swap_slow']
+        with self.assertRaisesRegex(ValueError, 'xl_bson_read_f64'):
+            verify_endian_readers(paths)
+
     def test_archive_reader_outputs(self):
         outputs = '@c_outputs(-1,2,3,4)'
         args = 'string path, c_int limit'

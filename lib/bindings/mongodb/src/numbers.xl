@@ -1,3 +1,8 @@
+extern "xl_bson_read_u16" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _readU16(bytes data, int64 offset, bool bigEndian) as c_uint
+extern "xl_bson_read_u32" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _readU32(bytes data, int64 offset, bool bigEndian) as c_uint
+extern "xl_bson_read_u64" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _readU64(bytes data, int64 offset, bool bigEndian) as uint64
+extern "xl_bson_read_f32" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _readF32(bytes data, int64 offset, bool bigEndian) as c_float
+extern "xl_bson_read_f64" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _readF64(bytes data, int64 offset, bool bigEndian) as c_double
 extern "xl_bson_ascii_integer" @header("mongodb_binding_abi.h") @no_raise @c_cstr(0) @c_outputs(-1,2,3) func _asciiInteger(string text, c_int base) as (c_int,int64,int64)
 extern "xl_bson_is_space" @header("mongodb_binding_abi.h") @no_raise func _isSpace(c_int code) as bool
 extern "xl_bson_oid_digit" @header("mongodb_binding_abi.h") @no_raise func _oidDigit(c_int code) as c_int
@@ -34,4 +39,47 @@ end
 
 export func isPowerOfTwo(c_uint count) as bool
     return _capacityExact(count)
+end
+
+// Offsets are byte offsets from the beginning of the payload. Each read is
+// independent so an invalid field cannot advance a shared cursor.
+export class BinaryView
+    private bytes data
+    private bool bigEndian
+
+    create(bytes data, bool bigEndian=false)
+        self.data = data
+        self.bigEndian = bigEndian
+    end
+
+    func length() as int
+        return self.data.length
+    end
+
+    private func checked(int offset, int width) as int64
+        if offset < 0 or offset > self.data.length - width then
+            throw ValueError "Binary number outside BSON payload"
+        end
+        return int64(offset)
+    end
+
+    func uint16At(int offset=0) as int
+        return int(_readU16(self.data, self.checked(offset, 2), self.bigEndian))
+    end
+
+    func uint32At(int offset=0) as int
+        return int(_readU32(self.data, self.checked(offset, 4), self.bigEndian))
+    end
+
+    func uint64At(int offset=0) as uint64
+        return _readU64(self.data, self.checked(offset, 8), self.bigEndian)
+    end
+
+    func float32At(int offset=0) as c_float
+        return _readF32(self.data, self.checked(offset, 4), self.bigEndian)
+    end
+
+    func float64At(int offset=0) as c_double
+        return _readF64(self.data, self.checked(offset, 8), self.bigEndian)
+    end
 end

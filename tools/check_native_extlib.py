@@ -339,6 +339,11 @@ def main():
                           'test/key_byte_errors.xl': 'MongoDB invalid field spans preserve cursor ok',
                           'test/text_ranges.xl': 'MongoDB bounded regex and decimal input ok',
                           'examples/scan_lot.xl': 'Lot 0042 price 12.50'})
+        if 'test/binary_numbers.xl' in metadata['coverage']['tests']:
+            cases.update({'test/binary_numbers.xl': 'MongoDB unsigned binary fields and lifetime ok',
+                          'test/binary_floats.xl': 'MongoDB unaligned binary floats in both orders ok',
+                          'test/binary_bounds.xl': 'MongoDB binary offset bounds and retry ok',
+                          'examples/sensor_packet.xl': 'Recheck channel 12 at packet 258'})
         if 'test/cursor_target.xl' in metadata['coverage']['tests']:
             cases.update({'test/cursor_target.xl': 'MongoDB cursor alias targets and independent clone settings ok',
                           'test/cursor_target_errors.xl': 'MongoDB server ID overflow rejected without redirecting queries ok',

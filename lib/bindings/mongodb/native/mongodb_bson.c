@@ -5,6 +5,61 @@
 #include <stdarg.h>
 #include <string.h>
 
+// BSON binary payloads may use a different byte order from the enclosing
+// document. Copy unaligned input before passing a value to the SDK.
+static bool mongo_binary_load(void *dest, size_t width, xbytesview data, int64_t offset)
+{
+    if (!data.Data || offset < 0 || (uint64_t)offset > data.Size ||
+        width > data.Size - (size_t)offset) return false;
+    memcpy(dest, (const unsigned char *)data.Data + (size_t)offset, width);
+    return true;
+}
+
+API unsigned int xl_bson_read_u16(xbytesview data, int64_t offset, bool big_endian)
+{
+    uint16_t value;
+    if (!mongo_binary_load(&value, sizeof(value), data, offset)) return 0;
+    if (big_endian != (BSON_BYTE_ORDER == BSON_BIG_ENDIAN))
+        return __bson_uint16_swap_slow(value);
+    return value;
+}
+
+API unsigned int xl_bson_read_u32(xbytesview data, int64_t offset, bool big_endian)
+{
+    uint32_t value;
+    if (!mongo_binary_load(&value, sizeof(value), data, offset)) return 0;
+    if (big_endian != (BSON_BYTE_ORDER == BSON_BIG_ENDIAN))
+        return __bson_uint32_swap_slow(value);
+    return value;
+}
+
+API uint64_t xl_bson_read_u64(xbytesview data, int64_t offset, bool big_endian)
+{
+    uint64_t value;
+    if (!mongo_binary_load(&value, sizeof(value), data, offset)) return 0;
+    if (big_endian != (BSON_BYTE_ORDER == BSON_BIG_ENDIAN))
+        return __bson_uint64_swap_slow(value);
+    return value;
+}
+
+API float xl_bson_read_f32(xbytesview data, int64_t offset, bool big_endian)
+{
+    float value;
+    if (!mongo_binary_load(&value, sizeof(value), data, offset)) return 0;
+    if (big_endian != (BSON_BYTE_ORDER == BSON_BIG_ENDIAN))
+        return __bson_float_swap_slow(value);
+    return value;
+}
+
+API double xl_bson_read_f64(xbytesview data, int64_t offset, bool big_endian)
+{
+    double value;
+    if (!mongo_binary_load(&value, sizeof(value), data, offset)) return 0;
+    if (big_endian != (BSON_BYTE_ORDER == BSON_BIG_ENDIAN))
+        return __bson_double_swap_slow(value);
+    return value;
+}
+
 // The driver leaves end untouched for some invalid inputs and stops before
 // the overflowing digit on ERANGE. Keep its offset even when it saturates.
 API int xl_bson_ascii_integer(const char *text, int base, int64_t *value, int64_t *consumed)

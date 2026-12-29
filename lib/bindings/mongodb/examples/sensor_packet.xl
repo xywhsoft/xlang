@@ -1,0 +1,17 @@
+import mongodb
+
+// A cold-chain sensor stores its channel, packet number and temperature
+// in network byte order inside one BSON binary field.
+func main(...)
+    auto reading = mongodb.Document()
+    reading.appendBinary("sample", b"\x00\x0c\x00\x00\x01\x02\x40\xb0\x00\x00")
+    auto sample = mongodb.BinaryView(reading.requireField("sample").asBinary(), true)
+    reading.close()
+    if sample.length() != 10 then throw ValueError "Expected one complete sensor record" end
+    int channel = sample.uint16At()
+    int sequence = sample.uint32At(2)
+    auto degrees = sample.float32At(6)
+    if degrees > 5 then
+        println("Recheck channel " + string(channel) + " at packet " + string(sequence))
+    end
+end

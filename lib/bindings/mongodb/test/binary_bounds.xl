@@ -1,0 +1,41 @@
+import mongodb
+
+func main(...)
+    auto data = mongodb.BinaryView(b"\x11\x22\x33\x44\x55\x66\x77\x88", true)
+    int rejected = 0
+    for offset in [-1, 7, 8, 4294967296, 9223372036854775807]
+        try
+            data.uint16At(offset)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    try
+        data.uint32At(5)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        data.float32At(5)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        data.uint64At(1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        data.float64At(1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        mongodb.BinaryView(b"").uint16At()
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 10 and data.uint16At(6) == 30600
+    assert data.uint32At(4) == 1432778632
+    println("MongoDB binary offset bounds and retry ok")
+end

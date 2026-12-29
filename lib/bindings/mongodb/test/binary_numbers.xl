@@ -1,0 +1,22 @@
+import mongodb
+
+func main(...)
+    auto packet = mongodb.Document()
+    packet.appendBinary("counts", b"\x00\x01\x23\x45\x67\x89\xab\xcd\xef")
+    auto data = packet.requireField("counts").asBinary()
+    auto big = mongodb.BinaryView(data, true)
+    auto little = mongodb.BinaryView(data)
+    packet.close()
+    assert big.length() == 9 and little.length() == 9
+    assert little.uint16At() == 256 and big.uint16At() == 1
+    assert little.uint16At(7) == 61389 and big.uint16At(7) == 52719
+    assert little.uint32At(1) == 1732584193 and big.uint32At(1) == 19088743
+    assert little.uint32At(5) == 4023233417 and big.uint32At(5) == 2309737967
+    assert big.uint64At(1) == uint64(81985529216486895)
+    auto reverse = mongodb.BinaryView(b"\xef\xcd\xab\x89\x67\x45\x23\x01", true)
+    assert little.uint64At(1) == reverse.uint64At()
+    auto full = mongodb.BinaryView(b"\xff\xff\xff\xff\xff\xff\xff\xff")
+    assert full.uint16At() == 65535 and full.uint32At() == 4294967295
+    assert full.uint64At() > uint64(9223372036854775807)
+    println("MongoDB unsigned binary fields and lifetime ok")
+end

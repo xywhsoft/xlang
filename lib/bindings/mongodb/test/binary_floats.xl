@@ -1,0 +1,13 @@
+import mongodb
+
+func main(...)
+    // Both records contain a float32 (-2.5) followed by a float64 (3.125).
+    auto a = mongodb.BinaryView(b"\x01\x00\x00\x20\xc0\x00\x00\x00\x00\x00\x00\x09\x40")
+    auto b = mongodb.BinaryView(b"\x01\xc0\x20\x00\x00\x40\x09\x00\x00\x00\x00\x00\x00", true)
+    assert a.float32At(1) == -2.5 and b.float32At(1) == -2.5
+    assert a.float64At(5) == 3.125 and b.float64At(5) == 3.125
+    assert a.float32At(1) == b.float32At(1)
+    assert mongodb.BinaryView(b"\x00\x00\x00\x00").float32At() == 0
+    assert mongodb.BinaryView(b"\x80\x00\x00\x00\x00\x00\x00\x00", true).float64At() == 0
+    println("MongoDB unaligned binary floats in both orders ok")
+end
