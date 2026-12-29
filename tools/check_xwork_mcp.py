@@ -12,6 +12,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from check_xwork import PACKAGE, PEERS, check_installed
 from check_xhttp_policy import artifacts
@@ -87,6 +88,40 @@ def local_http(peer, trace):
         raise ValueError(errors)
 
 
+def verify_book_service(xl, source, out):
+    """Exercise the service-only JIT branch without the client's packages."""
+    from check_xrt_examples import stage_toolchain
+
+    version = "2025-06-18"
+    requests = [
+        dict(id=1, method="initialize", params={"protocolVersion": version,
+             "capabilities": {}, "clientInfo": {"name": "reader", "version": "1.0"}}),
+        dict(method="notifications/initialized"),
+        dict(id=2, method="tools/list", params={}),
+        dict(id=3, method="tools/call", params={"name": "count", "arguments": {}}),
+    ]
+    wire = "".join(json.dumps(dict(jsonrpc="2.0", **row)) + "\n" for row in requests)
+    with TemporaryDirectory(dir=out, prefix="books-") as scratch:
+        root = Path(scratch)
+        stage_toolchain(xl, root)
+        lesson = root / source.name
+        shutil.copyfile(source, lesson)
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("XLANG_", "XL6_"))}
+        env.update(TMPDIR=scratch, TEMP=scratch, TMP=scratch)
+        command = [root / xl.name, "run", lesson, "-DXWORK_BOOK_SERVICE", "--", "--book-service"]
+        proc = subprocess.run(command, cwd=root, env=env, timeout=180, capture_output=True,
+                              input=wire, encoding="utf8")
+        if proc.returncode or proc.stderr:
+            raise ValueError(f"MCP service JIT failed ({proc.returncode}): {proc.stderr[-500:]}")
+        rows = [json.loads(line) for line in proc.stdout.splitlines()]
+        if ([row["id"] for row in rows] != [1, 2, 3] or any(row["jsonrpc"] != "2.0" for row in rows)
+                or rows[0]["result"]["protocolVersion"] != version
+                or [tool["name"] for tool in rows[1]["result"]["tools"]] != ["count"]
+                or rows[2]["result"] != {"content": [{"type": "text", "text": "three books"}], "isError": False}):
+            raise ValueError("unexpected MCP book service reply")
+        return dict(source=digest(lesson), output=hashlib.sha256(proc.stdout.encode()).hexdigest())
+
+
 def verify(xl, out, source, http=False):
     out.mkdir(parents=True, exist_ok=False)
     env = dict(os.environ)
@@ -102,46 +137,49 @@ def verify(xl, out, source, http=False):
     expected = "xwork local MCP HTTP authorization and one refresh passed" if http else EXPECTED
     report = {"compiler": digest(xl), "program": digest(program), "peer": digest(peer), "cases": {}}
 
+    if not http:
+        report["bookService"] = verify_book_service(xl, PACKAGE / "examples/mcp_stdio_count.xl", out)
     for mode in (("source",) if source else ("static", "dynamic")):
-        work = out / mode
-        work.mkdir()
-        flags = [] if source else ["--native-linkage", mode]
-        inputs = work / "inputs.json"
-        image = work / ("check.exe" if os.name == "nt" else "check")
-        subprocess.run([xl, "build", program, *flags, "--input-report", inputs, "-o", image],
-                       cwd=work, env=env, timeout=600, check=True)
-        manifest = json.loads(inputs.read_bytes())
-        recorded = {Path(row["path"]).resolve(): row.get("sha256", "").lower() for row in manifest["files"]}
-        if not manifest["complete"] or recorded.get(program) != digest(program):
-            raise ValueError("incomplete MCP program input report")
-        runtime_env = dict(env)
-        for name in PEERS:
-            if source:
-                path = PACKAGE.parent / name / "vendor" / (name + ".h")
-            else:
-                path = artifacts(xl.parent / "extlibs" / name)[mode]
-            if recorded.get(path) != digest(path):
-                raise ValueError(f"unverified {mode} dependency: {path}")
-            if mode == "dynamic":
-                shutil.copy2(path, work / path.name)
-                if os.name != "nt":
-                    runtime_env["LD_LIBRARY_PATH"] = str(work)
-        case = {"inputs": digest(inputs), "image": digest(image)}
-        for kind, prefix in [("jit", [xl, "run", program, *flags, "--"]), ("standalone", [image])]:
-            trace = work / (kind + ".log")
-            server = local_http(peer, trace) if http else contextlib.nullcontext([sys.executable, peer, trace])
-            with server as arguments:
-                proc = subprocess.run([*prefix, *arguments], cwd=work,
-                                      env=env if kind == "jit" else runtime_env,
-                                      timeout=600, capture_output=True, encoding="utf8", errors="replace")
-            if proc.returncode or proc.stdout.strip() != expected:
-                raise ValueError(f"{kind} {mode}: {proc.returncode}\n{proc.stdout}\n{proc.stderr}")
-            actual = trace.read_text(encoding="utf8").splitlines()
-            if actual != methods:
-                raise ValueError(f"{kind} {mode} protocol mismatch: {actual}")
-            case[kind] = digest(trace)
-            print(f"MCP {mode} {kind} OK", flush=True)
-        report["cases"][mode] = case
+        with TemporaryDirectory(dir=out, prefix=mode + "-") as scratch:
+            work = Path(scratch)
+            compile_env = dict(env, TEMP=scratch, TMP=scratch, TMPDIR=scratch)
+            flags = [] if source else ["--native-linkage", mode]
+            inputs = work / "inputs.json"
+            image = work / ("check.exe" if os.name == "nt" else "check")
+            subprocess.run([xl, "build", program, *flags, "--input-report", inputs, "-o", image],
+                           cwd=work, env=compile_env, timeout=600, check=True)
+            manifest = json.loads(inputs.read_bytes())
+            recorded = {Path(row["path"]).resolve(): row.get("sha256", "").lower() for row in manifest["files"]}
+            if not manifest["complete"] or recorded.get(program) != digest(program):
+                raise ValueError("incomplete MCP program input report")
+            runtime_env = dict(compile_env)
+            for name in PEERS:
+                if source:
+                    path = PACKAGE.parent / name / "vendor" / (name + ".h")
+                else:
+                    path = artifacts(xl.parent / "extlibs" / name)[mode]
+                if recorded.get(path) != digest(path):
+                    raise ValueError(f"unverified {mode} dependency: {path}")
+                if mode == "dynamic":
+                    shutil.copy2(path, work / path.name)
+                    if os.name != "nt":
+                        runtime_env["LD_LIBRARY_PATH"] = str(work)
+            case = {"inputs": digest(inputs), "image": digest(image)}
+            for kind, prefix in [("jit", [xl, "run", program, *flags, "--"]), ("standalone", [image])]:
+                trace = work / (kind + ".log")
+                server = local_http(peer, trace) if http else contextlib.nullcontext([sys.executable, peer, trace])
+                with server as arguments:
+                    proc = subprocess.run([*prefix, *arguments], cwd=work,
+                                          env=compile_env if kind == "jit" else runtime_env,
+                                          timeout=600, capture_output=True, encoding="utf8", errors="replace")
+                if proc.returncode or proc.stdout.strip() != expected:
+                    raise ValueError(f"{kind} {mode}: {proc.returncode}\n{proc.stdout}\n{proc.stderr}")
+                actual = trace.read_text(encoding="utf8").splitlines()
+                if actual != methods:
+                    raise ValueError(f"{kind} {mode} protocol mismatch: {actual}")
+                case[kind] = digest(trace)
+                print(f"MCP {mode} {kind} OK", flush=True)
+            report["cases"][mode] = case
     (out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
 
 

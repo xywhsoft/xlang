@@ -1,0 +1,115 @@
+{
+  "platforms": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "scope": "Revised single-source XWORK lesson tested with Windows 927 and Linux 924 installed packages. Unchanged startup and request limits. Timings collected on shared hosts, Linux under QEMU TCG.",
+  "binding": "9f82cca8a26b0a897fd2df55763a289697d036a23197e758335612cb7e104e61",
+  "originalSourceSha256": "7e251b491d074fb94c1cffafb23bcb001055d43910eae584a9bd7e69f5df08a5",
+  "tests": 23,
+  "protocols": [
+    "stdio",
+    "http"
+  ],
+  "windowsTrial": "f8355aaab0ab1ff46bd59ad4f7665d21f6b54a5e93cc18def0fd77f1184d5326",
+  "windowsChecks": {
+    "service-without-extlibs": {
+      "seconds": 1.625,
+      "output": "4cca81bbb968eae8a227c7d892f8470a8908775db3175ba26b5230b226d33901"
+    },
+    "original-service": {
+      "seconds": 46.125,
+      "output": "4cca81bbb968eae8a227c7d892f8470a8908775db3175ba26b5230b226d33901"
+    },
+    "service-with-extlibs": {
+      "seconds": 1.265,
+      "output": "4cca81bbb968eae8a227c7d892f8470a8908775db3175ba26b5230b226d33901"
+    },
+    "parent-jit-auto": {
+      "seconds": 42.672,
+      "output": "0cdbeeeb0c492e6dd41d70a3dccda4d85e3ca97732e4e227a7a87c4ef36bf874"
+    },
+    "parent-jit-dynamic": {
+      "seconds": 51.032,
+      "output": "0cdbeeeb0c492e6dd41d70a3dccda4d85e3ca97732e4e227a7a87c4ef36bf874"
+    },
+    "parent-jit-static": {
+      "seconds": 69.86,
+      "output": "0cdbeeeb0c492e6dd41d70a3dccda4d85e3ca97732e4e227a7a87c4ef36bf874"
+    },
+    "build-dynamic": {
+      "seconds": 22.266,
+      "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "service-dynamic": {
+      "seconds": 0.531,
+      "output": "4cca81bbb968eae8a227c7d892f8470a8908775db3175ba26b5230b226d33901"
+    },
+    "parent-dynamic": {
+      "seconds": 2.359,
+      "output": "0cdbeeeb0c492e6dd41d70a3dccda4d85e3ca97732e4e227a7a87c4ef36bf874"
+    },
+    "build-static": {
+      "seconds": 10.969,
+      "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "service-static": {
+      "seconds": 0.453,
+      "output": "4cca81bbb968eae8a227c7d892f8470a8908775db3175ba26b5230b226d33901"
+    },
+    "parent-static": {
+      "seconds": 2.578,
+      "output": "0cdbeeeb0c492e6dd41d70a3dccda4d85e3ca97732e4e227a7a87c4ef36bf874"
+    }
+  },
+  "linux": {
+    "source": "300b2886908d185fd39fded41ac6cc76470be490cf7e4d0ad3e0c5eaa383d37d",
+    "kit": "5d8be285cfef62026eee144bfd0664154fc0c6ca6d9ebeb5a98085a469987e40",
+    "seconds": {
+      "service-jit": 3.124,
+      "parent-jit": 140.708,
+      "build": 144.182,
+      "service-standalone": 0.196,
+      "parent-standalone-1": 0.186,
+      "parent-standalone-2": 0.128,
+      "parent-standalone-3": 0.122
+    }
+  },
+  "linuxBaselineServiceSeconds": 680.963,
+  "priorFailure": {
+    "archive": "linux-918",
+    "error": "MCP request timed out",
+    "log": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/pass25e-539/vm.log"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "stdio1221/timing.py": "f9a8e53f94eee6693fe5eccbd622d11c6d2d441ed0a5be35d0e42714d3f61871",
+    "stdio1221/protocol.py": "4e35ab40b6c8691a031105db27be2397fd9ba06a5dc6c639911d3a0606802ba5",
+    "stdio1221/deploy.py": "00e4b7195b2edd37cfdfb9b412712f22b8750678bbf70e365a5be5ffb82071de",
+    "stdio1221/copy1.log": "c6d210ea14dd36c17851f8906350420f220564b75c40e463d34d5b4386a5a9db",
+    "stdio1221/win1.log": "580060edf68ba4f907ea70a6503e3662ae082e31fc28635352a05b7d2dcb7cb7",
+    "stdio1221/proto1.log": "eb577440a1a8162b40ed792c698c13fff0b120f80931e1b9c0d7a7798b19ddaf",
+    "stdio1221/baseline-service.txt": "e609feb500e61a381266756f22a66f0cd9782fa5a3ebd6de68e4e4e2088ad65f",
+    "stdio1221/win1/deployment.json": "25712155b4244a67f0f57958f6532d19784e1962e0ffc67e145cc31475346289",
+    "stdio1221/win1/dynamic.json": "8b30a8106d3112c6e4c8e2998c46dd1804a6746eb4ba29438cbd3b214845ed9e",
+    "stdio1221/win1/result.json": "309456048e168360f04aae7d8a01ade29464f72739f19a979a049f1bf1307d5d",
+    "stdio1221/win1/static.json": "00ef06cf94ac18cd579c2a82b3111e60ac9a9e789059634f136173b10fdc6c96",
+    "stdio1221/proto1/http.json": "44350badc82c68407c86b853270bb2b27f4137df47c1a8f99ed3aa661330d405",
+    "stdio1221/proto1/pins.json": "04adb7fa5628cf852d596c7f615c9084feca1541b261b4d6ac57364bd4f2e2c6",
+    "stdio1221/proto1/stdio.json": "0fca42fc2fa4412c8fe16bcedd230fa714f4a5309ccde5fca1eb932e01ee3b6c",
+    "stdio1221/proto1/unit.log": "f0327b4fa87e74704f9372605b267a7d1c0f534367640118309dca0c13cf0d61",
+    "pass25e-557/guest.py": "37d44a23e5de5b2b01cfb7bd51f232f61558a7da7bca35f039b4d5cbf2e36dd6",
+    "pass25e-557/timings.json": "d73366e8e52d5022f92046b45489ce16ef5d4a8a64c5644d5a2bb03ae3a41d9c",
+    "pass25e-557/vm.log": "823aa65e499e369f6cdd8fa880d5ac38f8c24e02baf0a30b87ae9690ac7631d3",
+    "pass25e-557/check1.log": "dd0d01fe3827f7e028ca8164592d4cc607717cf4ca1d86bb6622d7796ece6f11",
+    "pass25e-557/programs.json": "f2edc3eabdf83a588a280d92d5752e0d956dcbf376d0281969cacae91dd1fa93",
+    "pass25e-556/guest.py": "4bb057d7021eb941381fa173e62662aaab8fa0da6c41bf4981772a699be6a2de",
+    "pass25e-539/programs.json": "f953035486e46d91207b057519d182aedc35a3f497ad4fffb986b4c77c3c064d"
+  },
+  "sourceSha256": {
+    "lib/bindings/xwork/examples/mcp_stdio_count.xl": "300b2886908d185fd39fded41ac6cc76470be490cf7e4d0ad3e0c5eaa383d37d",
+    "lib/bindings/xwork/README.md": "4d7d9ece229a68b8db09cf1acad6c260762abb0f1c92693b93a9f82c8d2facd7",
+    "tools/check_xwork_mcp.py": "a05efbf429e2d63008e08b310c2d25a50d360f4ac0c5c78c9a9f053ed92f73b8",
+    "tools/test_check_xwork_mcp.py": "b83f8830d5c0831bdb3e3be45b4156da78a29ec51b24d1f08662d7aa4789df2d"
+  }
+}

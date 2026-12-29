@@ -1,7 +1,10 @@
 // 一个程序承担两个角色。父进程发现并调用工具，子进程在标准输入输出上提供工具。
+// JIT 启动的子进程只编译 JSON-RPC 服务，避免第二次编译客户端的全部依赖。
+#ifndef XWORK_BOOK_SERVICE
 import "xwork" as work
 import "xllm" as llm
 import "xllm-session" as sessions
+#end
 
 // 每行一个 JSON-RPC 消息。标准输出只写协议回复，通知不需要应答。
 func provideBooks() as int
@@ -29,15 +32,21 @@ func provideBooks() as int
     return 0
 end
 
+#ifdef XWORK_BOOK_SERVICE
+func main(...) as int
+    assert arg.length == 2 and string(arg[1]) == "--book-service"
+    return provideBooks()
+end
+#else
 func countBooks(string entry, work.Agent agent, work.WorkError issue)
     auto options = work.McpStdioConfig.open()
     options.defaultToolEffects = work.XWORK_TOOL_EFFECT_READ_ONLY
     options.startupTimeoutMs = c_uint(180000)
     options.requestTimeoutMs = c_uint(15000)
     auto deadline = options.deadline
-    // JIT 模式再次启动当前 xl，独立程序直接启动自身。两种方式都只传固定的服务角色。
+    // JIT 启动当前 xl，用 -D 选择服务端。独立程序已编译好，直接启动自身。
     if string.endsWith(entry, ".xl", true) then
-        assert options.setArguments(array<string>["run", entry, "--", "--book-service"])
+        assert options.setArguments(array<string>["run", entry, "-DXWORK_BOOK_SERVICE", "--", "--book-service"])
     else
         assert options.setArguments(array<string>["--book-service"])
     end
@@ -85,3 +94,4 @@ func main(...) as int
     end
     return 0
 end
+#end

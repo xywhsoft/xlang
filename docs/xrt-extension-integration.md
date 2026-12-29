@@ -10732,3 +10732,18 @@ Windows 926 版的 XACME 现有 9 个教学程序已全部纳入调用计数。�
 Windows x64 与 Linux x64 分别重建 XLLM、XLLM-Session、XWORK。三个包分别声明 78、94、217 个函数。XLLM-Session 的两个用量估算函数复用 XLLM 的实现。389 条声明对应的 387 份独立映射逐项相同，两端的导出清单、上游实现摘要和布局摘要均匹配。XWORK 在 Windows 额外导入 `xrtUtf16Encode`，Windows 共导入 184 项，Linux 为 183 项。安装文件按目标平台分别核对。
 
 两端均用自动、动态和静态链接运行流式分发、分轮处理、草稿恢复和模型重连。每端 12 次 JIT、12 次独立运行通过，四个场景的输出逐项相同。Linux 在 QEMU 中运行。测试使用离线数据，不涉及外部模型服务。见[三包配套复验](../dev/release-materials/provenance/xrt-models4-peers-20261230.json)。
+
+## 2026-12-30 XWORK 缩短 MCP 服务端启动时间
+
+[最新单文件范例](../lib/bindings/xwork/examples/mcp_stdio_count.xl) · [测量和协议核对](../dev/release-materials/provenance/xrt-work-mcp-child-20261230.json)
+
+Linux 918 版的旧范例在连接本机服务时超时。父进程会再启动一次 `xl`，旧服务端必须再次编译 XWORK、模型和会话依赖。现在通过 `-DXWORK_BOOK_SERVICE` 只编译 JSON-RPC 服务端。独立程序仍通过 `--book-service` 启动自身。保留原来的 180 秒启动上限和 15 秒请求上限。
+
+| 测量服务端 JIT | 旧范例 | 新范例 |
+| --- | ---: | ---: |
+| Windows 927，处理初始化、工具列表和调用 | 46.125 秒 | 1.265 秒 |
+| Linux 924，处理初始化 | 680.963 秒 | 3.124 秒 |
+
+每项取一次完整进程时间。Linux 使用 QEMU，主机负载不同，数据用于诊断启动超时。两端的父进程均通过 JIT 和独立运行，输出 `three books`。Linux 独立程序连续运行 3 次。Windows 验证了无扩展包时的服务端、自动及两种显式链接的客户端，并在静态与动态链接下核对标准输入输出和 HTTP 两组协议。23 项测试通过。协议测试完成后立即清理每个模式的构建目录。
+
+这次修订晚于 927 版打包。使用 927 版工具链时可直接运行上方的最新源码。
