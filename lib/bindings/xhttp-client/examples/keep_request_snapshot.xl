@@ -1,0 +1,82 @@
+// 保存本次请求的独立副本。回调只报告完成，不把回调内的临时视图带出。
+import xhttp
+import "xhttp-client" as client
+from "fixtures/http_peer.xl" import answer, waitStopped
+
+func submit(client.HttpClient http, string url, string method, bytes data, client.HttpCallDone done) as client.HttpCall
+    auto options = client.HttpClient.callDefaults()
+    if method == "GET" then return http.get(url, options, done) end
+    return http.sendBytes(method, url, data, "application/octet-stream", options, done)
+end
+
+func exchange(client.HttpClient http, TcpListener listener, string method, bytes data) as xhttp.HttpRequest
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/readings"
+    auto completed = sem(0, 1)
+    auto call = submit(http, url, method, data,
+        func(client.HttpCallControl control, client.HttpCallCompletion result)
+            try
+                assert result.responseStatus == c_ushort(204)
+            finally
+                assert completed.post()
+            end
+        end)
+    try
+        auto snapshot = call.requestClone()
+        bool ready = false
+        try
+            auto peer = listener.accept(10000)
+            try
+                answer(peer, method, b"/readings", data, b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")
+                assert completed.waitTimeout(10000)
+                call.raiseCause()
+                assert call.state == client.XHTTP_CALL_SUCCEEDED
+            finally
+                peer.close()
+            end
+            ready = true
+            return snapshot
+        finally
+            if not ready then snapshot.close() end
+        end
+    finally
+        call.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        auto query = exchange(http, listener, "GET", b"")
+        try
+            println(query.method(), query.target())
+        finally
+            query.close()
+        end
+
+        bytes payload = b"A\x00B"
+        auto update = exchange(http, listener, "PUT", payload)
+        try
+            // 调用已经关闭。请求副本和取出的正文由当前代码分别关闭。
+            auto saved = update.body()
+            if saved == null then throw RuntimeError "missing body" end
+            try
+                assert (saved.copyView() ?? b"") == payload
+                println(update.method(), update.target(), saved.length)
+            finally
+                saved.close()
+            end
+        finally
+            update.close()
+        end
+        waitStopped(http)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

@@ -1,0 +1,98 @@
+{
+  "format": "xlang-xrt25-xhttp-client-request-snapshot-1",
+  "target": "win_x64",
+  "package": "xhttp-client",
+  "program": {
+    "path": "lib/bindings/xhttp-client/examples/keep_request_snapshot.xl",
+    "packages": [
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp"
+    ],
+    "text": "GET /readings\nPUT /readings 3",
+    "helpers": [
+      "xhttp-client/examples/fixtures/http_peer.xl"
+    ]
+  },
+  "standalone": {
+    "sourceSha256": "68ff21d9392b203315d8dbffd1e57837f3151cf6d0ad07f32af2ef5a87b1dc8d",
+    "packages": [
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy"
+    ],
+    "archives": {
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xhttp-client": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335",
+      "xhttp-policy": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5"
+    },
+    "binarySha256": "7a5fc71e76aac4a2d6f31227c91c51ef583439b33bf01fe074b7781746f196de",
+    "inputsSha256": "0885c0afdcd6f65b3128ee4bc55d040113159d71a56ef75a660b3be798fcd86b",
+    "outputSha256": "06ad906ea3615920d8cf9313b46f6580f49141154f1f32bc7d13e675c7196b32",
+    "helpers": {
+      "xhttp-client/examples/fixtures/http_peer.xl": "b55db041dc2436efab6f7b59cebe0bc9589958a2a3f90743f6a3b1ae1637146a"
+    },
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-client": {
+        "source": "68ff21d9392b203315d8dbffd1e57837f3151cf6d0ad07f32af2ef5a87b1dc8d",
+        "binding": "1d5c664f17a7276d96d82e0ee0b3bbf6e8625cb2636af2f14862057aaf5cb3b7",
+        "guide": "b52a5c1a887fbbf5b1ff870624faddb87504b330777f735b2fd42b10e38ef173",
+        "readme": "e537f507d4c2198e346bce4c9f456fec6f4ad26a6008d80bba9631bb8742f065",
+        "dependencies": [
+          "xhttp-client/examples/fixtures/http_peer.xl"
+        ],
+        "counts": {
+          "programs": 23,
+          "support": 1
+        }
+      }
+    },
+    "files": 922,
+    "support": 12,
+    "examples": 910,
+    "tests": 64
+  },
+  "checks": [
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttpCallRequestClone": 2,
+    "xrtHttpCallState": 2,
+    "xrtHttpClientGet": 1,
+    "xrtHttpClientSendBytes": 1
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Windows x64 loopback only. Uses the verified HTTP peer helper from Windows 908. Linux and packaged runs are separate.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "kept1042/validate2.py": "f7a5d43ef374d566a891200107abe08444fe273305feaff9aae6151c7da72fcc",
+    "kept1042/catalog.py": "3d561029680c5810291e8a56906b258195e5c4db6d471aa6b13877d4d5bec5d7",
+    "kept1042/meter2.py": "05de154b9a4b6898921946f37a3a45fa8eece3da4e8bea880eb2c71ae0fe3eff",
+    "kept1042/programs.json": "40af2c558cf980b850fe527c3164e3c882fe0200464788a48b0846d9f4ea9934",
+    "kept1042/try3/xhttp-client.json": "37017ea1596241a6d5c055d8f6c9b1f79c6c1e7b7ff4ff6d71d80ac2fdc5c1d5",
+    "kept1042/coverage1/xhttp-client.json": "4016204d21f648fae7b77c370a3d5c309dd4dc716d53aed21272f114fc024e88",
+    "kept1042/links1/checked.json": "9e2a8ad0a410afc5d16f6282efd69edbfd0c5599e6e6bfa33316b73a5fa47033",
+    "kept1042/try3.log": "add7c0bd8de5638fa4298d0a88b1ba887555d33c54378796eca34dd310640add",
+    "kept1042/links1.log": "d70c87ec5dc1f70bf3c6c2d5c74b1ff8a0e03ec680cd5a15b30b5bb9302fa914",
+    "kept1042/coverage1.log": "776304b64c2c3b2528d44f4a7f9418dc95b75430b081d698a8e1f485175f2856",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "bundle1006/trial1/inputs.json": "ff905c7af595cb6ca975881288969a47b9aca75370652c008324591e1778cb8a"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-client/examples/keep_request_snapshot.xl": "68ff21d9392b203315d8dbffd1e57837f3151cf6d0ad07f32af2ef5a87b1dc8d",
+    "lib/bindings/xhttp-client/README.md": "a33bd313dc67fcaa15daf3e53ae0920776c94c8f792e9b1ec717c9d3fd669913",
+    "tools/check_xhttp_client.py": "37d39a270d6030f3736364cad8d9bd36aa1deb54fc4f3e68751a5acc60ca92fe",
+    "dev/extlibs/portable.lock.json": "1a7f1a251673b139faab418b14385fd799d55e44f77b2ee0042367f0883abedb"
+  }
+}

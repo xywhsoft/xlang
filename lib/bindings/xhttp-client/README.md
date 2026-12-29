@@ -26,6 +26,7 @@
 ./xl run extlibs/xhttp-client/examples/resume_https.xl
 ./xl run extlibs/xhttp-client/examples/follow_redirect.xl
 ./xl run extlibs/xhttp-client/examples/send_binary_methods.xl
+./xl run extlibs/xhttp-client/examples/keep_request_snapshot.xl
 ./xl run extlibs/xhttp-client/examples/retain_client_policy.xl
 ```
 
@@ -69,6 +70,7 @@
 | [复用连接](examples/reuse_connection.xl) | 同一个 TCP 连接先读后写，用返回值和池统计核对复用次数 | `requests 2 opened 1 reused 1` |
 | [跟随重定向](examples/follow_redirect.xl) | 单次 GET 跟随 302 的相对地址，检查跳数和最终正文 | `redirects 1 here` |
 | [提交二进制数据](examples/send_binary_methods.xl) | 同步 POST、PATCH 在独立任务中接受请求，异步 PUT 由当前任务接收。正文含零字节 | `POST PATCH PUT 3` |
+| [保留请求副本](examples/keep_request_snapshot.xl) | 用回调发出 GET 和二进制 PUT。关闭调用句柄后再检查副本中的方法、请求目标及正文 | `GET /readings`、`PUT /readings 3` |
 | [保留客户端策略](examples/retain_client_policy.xl) | 读取代理地址，关闭客户端后继续使用独立持有的 Cookie 容器和缓存 | `cookies 1 cached 0` |
 
 ## 请求和关闭
@@ -134,6 +136,8 @@ end
 ## 一次请求用完就关闭客户端
 
 [暂停下载](examples/pause_download.xl) 在第一个正文回调中暂停读取，由调用线程继续下载。回调次数受传输分片影响。只核对完整的六字节正文，输出 `resumed 6 abcdef`。
+
+`HttpCall.requestClone()` 返回独立的请求对象。只在后续需要重新检查请求时才复制。完成回调中的控制对象和结果视图仅在回调内使用。调用结束后，副本与取出的正文各自需要关闭。
 
 [回调结束后读取响应](examples/scoped_request.xl) 使用本机回环端口。程序先在回调里提交请求，离开回调后才发送响应。收到 `after scope 204` 表明请求跨过了回调边界。
 
