@@ -58,21 +58,34 @@ export class Publisher
     end
 end
 
+// Keep the wire ID independent of edits to the public Message.
+class Delivery
+    Message message
+    string id
+
+    create(Message message)
+        self.message = message
+        self.id = message.id
+    end
+end
+
 export class Consumer
     private Session session
     private string subscription
     private int messageLimit
     private int timeout
+    private int capacity
     private bool waiting
-    private Message? current
-    private string deliveryId
+    private array<Delivery> active = []
 
-    create(string topic, string channel, string host="127.0.0.1", int port=4150, int timeoutMs=5000, int maxMessageBytes=1048576)
+    create(string topic, string channel, string host="127.0.0.1", int port=4150, int timeoutMs=5000, int maxMessageBytes=1048576, int maxInFlight=1)
         requireTopic(topic)
         if validChannel(channel) != 1 then throw ValueError "Invalid NSQ channel" end
         requireLimit(maxMessageBytes)
+        if maxInFlight < 1 or maxInFlight > 2500 then throw ValueError "Expected 1 to 2500 NSQ deliveries" end
         self.messageLimit = maxMessageBytes
         self.timeout = timeoutMs
+        self.capacity = maxInFlight
         self.subscription = "SUB " + topic + " " + channel + "\n"
         int limit = maxMessageBytes
         if limit < 65536 then limit = 65536 end
@@ -86,49 +99,90 @@ export class Consumer
     end
 
     func close()
-        self.current = null
+        self.active.clear()
         self.waiting = false
         self.session.close()
     end
 
-    func receive(int timeoutMs=-1) as Message?
-        if self.current != null then throw RuntimeError "Finish or requeue the current NSQ message first" end
-        if timeoutMs == -1 then timeoutMs = self.timeout end
-        auto msg = self.session.receive(timeoutMs, not self.waiting, self.messageLimit)
-        self.waiting = msg == null
-        if msg != null
-            self.current = msg
-            self.deliveryId = msg.id
-        end
-        return msg
+    func inFlight() as int
+        return self.active.length
     end
 
-    private func checkDelivery(Message msg)
-        auto current = self.current
-        if current == null then throw RuntimeError "No current NSQ delivery" end
-        if current != msg then throw RuntimeError "Stale NSQ delivery" end
+    func receive(int timeoutMs=-1) as Message?
+        if self.active.length >= self.capacity then throw RuntimeError "NSQ delivery limit reached" end
+        if timeoutMs == -1 then timeoutMs = self.timeout end
+        uint64 until = deadline(timeoutMs)
+        int ready = self.active.length + 1
+        if self.waiting then ready = 0 end
+        bool ok = false
+        try
+            auto msg = self.session.receive(until, ready, self.messageLimit)
+            self.waiting = msg == null
+            if msg != null
+                // A timed-out delivery may be sent again on the same connection.
+                for i in range(self.active.length)
+                    if self.active[i].id == msg.id
+                        self.sendControl("RDY 0\n")
+                        self.active[i] = Delivery(msg)
+                        ok = true
+                        return msg
+                    end
+                end
+                self.active.push(Delivery(msg))
+            end
+            ok = true
+            return msg
+        finally
+            if not ok then self.close() end
+        end
+    end
+
+    private func findDelivery(Message msg) as int
+        for i in range(self.active.length)
+            if self.active[i].message == msg then return i end
+        end
+        throw RuntimeError "Unknown or stale NSQ delivery"
+    end
+
+    private func sendControl(string command)
+        bool ok = false
+        try
+            self.session.control(command)
+            ok = true
+        finally
+            if not ok then self.close() end
+        end
+    end
+
+    private func releaseDelivery(int index, string command)
+        // RDY is a ceiling. Lower it before FIN/REQ releases a slot, preserving
+        // a single outstanding read when receive() previously timed out.
+        int last = self.active.length - 1
+        int ready = 0
+        if self.waiting then ready = last + 1 end
+        self.sendControl("RDY " + string(ready) + "\n" + command)
+        if index != last then self.active[index] = self.active[last] end
+        self.active.pop()
     end
 
     func finish(Message msg)
-        self.checkDelivery(msg)
-        self.session.control("FIN " + self.deliveryId + "\n")
-        self.current = null
+        int index = self.findDelivery(msg)
+        self.releaseDelivery(index, "FIN " + self.active[index].id + "\n")
     end
 
     func requeue(Message msg, int delayMs=0)
-        self.checkDelivery(msg)
+        int index = self.findDelivery(msg)
         requireDelay(delayMs)
-        self.session.control("REQ " + self.deliveryId + " " + string(delayMs) + "\n")
-        self.current = null
+        self.releaseDelivery(index, "REQ " + self.active[index].id + " " + string(delayMs) + "\n")
     end
 
     func touch(Message msg)
-        self.checkDelivery(msg)
-        self.session.control("TOUCH " + self.deliveryId + "\n")
+        int index = self.findDelivery(msg)
+        self.sendControl("TOUCH " + self.active[index].id + "\n")
     end
 
     func stop()
-        if self.current != null or self.waiting then throw RuntimeError "Stop requires an idle NSQ consumer" end
+        if self.active.length != 0 or self.waiting then throw RuntimeError "Stop requires an idle NSQ consumer" end
         self.session.request(Buffer("CLS\n"), "CLOSE_WAIT")
         self.close()
     end

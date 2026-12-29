@@ -126,7 +126,7 @@ def wire_peer(listener, mode):
             publisher.sendall(heartbeat + ok)
             exact(writer, b"NOP\n")
         consumer.sendall(message[13:])
-        exact(reader, b"TOUCH 0123456789abcdef\nFIN 0123456789abcdef\nCLS\n")
+        exact(reader, b"TOUCH 0123456789abcdef\nRDY 0\nFIN 0123456789abcdef\nCLS\n")
         consumer.sendall(packet(0, b"CLOSE_WAIT"))
 
     failures = {
@@ -155,9 +155,20 @@ def wire_peer(listener, mode):
         conn.sendall(message[:13])
     with connection(b"interrupted") as (conn, stream):
         conn.sendall(message)
-        exact(stream, b"FIN 0123456789abcdef\nCLS\n")
+        exact(stream, b"RDY 0\nFIN 0123456789abcdef\nCLS\n")
         conn.sendall(packet(0, b"CLOSE_WAIT"))
-    return {"mode": mode, "heartbeats": 2, "ackTimeout": True, "badResponses": len(failures), "badDeliveries": len(invalid),
+    with connection(b"window") as (conn, stream):
+        conn.sendall(message)
+        exact(stream, b"RDY 2\n")
+        retry = struct.pack(">QH", 1700000000123456789, 514) + b"0123456789abcdef"
+        conn.sendall(packet(2, retry + b"\xff\0test"))
+        exact(stream, b"RDY 0\nTOUCH 0123456789abcdef\nRDY 0\nFIN 0123456789abcdef\nCLS\n")
+        conn.sendall(packet(0, b"CLOSE_WAIT"))
+    with connection(b"failed") as (conn, stream):
+        conn.sendall(message)
+        exact(stream, b"RDY 2\n")
+        conn.sendall(message[:13])
+    return {"mode": mode, "sameIdReplacement": True, "pendingEof": True, "heartbeats": 2, "ackTimeout": True, "badResponses": len(failures), "badDeliveries": len(invalid),
             "partialEofReconnect": True,
             "partialFrameBytes": 13, "verifiedControls": ["RDY", "TOUCH", "FIN", "CLS", "NOP"]}
 
@@ -167,16 +178,16 @@ def broker_stats(port, expected):
     fields = ("message_count", "requeue_count", "timeout_count", "depth", "in_flight_count", "deferred_count")
     with http.open(f"http://127.0.0.1:{port}/stats?format=json", timeout=10) as response:
         topics = json.load(response)["topics"]
-    if {item["topic_name"] for item in topics} != set(expected) or len(topics) != 6:
+    if {item["topic_name"] for item in topics} != set(expected) or len(topics) != len(expected):
         raise ValueError(f"Unexpected nsqd topics: {[topic['topic_name'] for topic in topics]}")
     result = {}
     for topic in topics:
         name = topic["topic_name"]
         channel, = topic["channels"]
-        count, retries = expected[name]
+        count, retries, expired = expected[name]
         counts = [channel[field] for field in fields]
         if (topic["depth"] or topic["message_count"] != count or
-                counts != [count, retries, retries, 0, 0, 0]):
+                counts != [count, retries, expired, 0, 0, 0]):
             raise ValueError(f"Unexpected broker stats for {name}: {counts}")
         result[name] = dict(zip(fields, counts))
     return dict(sorted(result.items()))
@@ -185,7 +196,9 @@ def broker_stats(port, expected):
 def exercise(package, binary, work):
     expected = {}
     jobs = []
-    scenarios = {"delivery.xl": (1, 0), "limits.xl": (1, 0), "flow.xl": (6, 1)}
+    # Published, explicitly requeued, expired on a disconnected client.
+    scenarios = {"delivery.xl": (1, 0, 0), "limits.xl": (1, 0, 0), "flow.xl": (6, 1, 1),
+                 "jobs.xl": (2, 0, 0), "window.xl": (5, 1, 2)}
 
     def peer(mode):
         with socket.socket() as listener:
@@ -212,6 +225,8 @@ def exercise(package, binary, work):
         peers = [job.result(timeout=35) for job in jobs]
         if [item["mode"] for item in peers] != ["jit", "aot"]:
             raise ValueError("Missing wire tests")
+        if set(expected) != {Path(script).stem + "_" + mode for script in scenarios for mode in ("jit", "aot")}:
+            raise ValueError("Missing nsqd scenario")
         stats = broker_stats(ports["HTTP"], expected)
     return tests, peers, stats
 
@@ -242,6 +257,7 @@ def main():
         "builders": {name: sha(ROOT / "tools" / name) for name in ("check_nsq_extlib.py", "check_ml_extlibs.py")},
         "checks": ["check", "JIT", "AOT", "real nsqd PUB, MPUB, DPUB, SUB, RDY, FIN, REQ, TOUCH and CLS",
                    "1 MiB binary message, explicit requeue, disconnect redelivery, stale delivery rejection",
+                   "out-of-order acknowledgement, bounded delivery window and same-ID replacement",
                    "heartbeat and timeout recovery, partial frames, malformed messages and lost publish reply"],
     }
     if args.verify_rebuild:

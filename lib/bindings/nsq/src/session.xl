@@ -138,11 +138,10 @@ class Session
         end
     end
 
-    func receive(int timeoutMs, bool ready, int maxBytes) as Message?
-        uint64 until = deadline(timeoutMs)
+    func receive(uint64 until, int ready, int maxBytes) as Message?
         bool ok = false
         try
-            if ready then self.write(Buffer("RDY 1\n"), until) end
+            if ready > 0 then self.write(Buffer("RDY " + string(ready) + "\n"), until) end
             auto packet = self.nextFrame(2, until)
             if packet == null
                 ok = true

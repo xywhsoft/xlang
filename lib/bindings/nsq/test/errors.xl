@@ -42,3 +42,10 @@ try
     assert false
 catch ValueError caught
 end
+for bad in [0, -1, 2501, 4294967297]
+    try
+        nsq.Consumer("a", "b", maxInFlight=bad)
+        assert false
+    catch ValueError caught
+    end
+end

@@ -92,7 +92,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 ### 本轮进度
 
-2026-12-29 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索、传感器汇总、文章检索和音频处理四个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows 和 Linux x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。CoAP 已在本地与 aiocoap 双向验证 Block1 上传。pdfium 已验证中文、英文和跨行匹配位置。FTP 已验证断点下载和失败保留。vectordb 1.4.0 分组检索已在 Linux x64 复验。独立预览已复查分块收发和 CSV 汇总。opus 已验证压缩帧重组和定长填充。libsndfile 已验证内存读写及输出限额。已在组合预览中复验四个跨库范例。Linux x64 的 embeddings 已搭配 vectordb 1.4.0 复验。SoX 已校验混音矩阵和五种渐变曲线。PortAudio 已验证回调输出队列。TagLib 已验证内存标签编辑。已验证四个音频库协作。ZeroMQ 和 nanomsg 已验证多套接字读写等待。下一批完善 NSQ 消费。
+2026-12-29 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索、传感器汇总、文章检索和音频处理四个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows 和 Linux x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。CoAP 已在本地与 aiocoap 双向验证 Block1 上传。pdfium 已验证中文、英文和跨行匹配位置。FTP 已验证断点下载和失败保留。vectordb 1.4.0 分组检索已在 Linux x64 复验。独立预览已复查分块收发和 CSV 汇总。opus 已验证压缩帧重组和定长填充。libsndfile 已验证内存读写及输出限额。已在组合预览中复验四个跨库范例。Linux x64 的 embeddings 已搭配 vectordb 1.4.0 复验。SoX 已校验混音矩阵和五种渐变曲线。PortAudio 已验证回调输出队列。TagLib 已验证内存标签编辑。已验证四个音频库协作。ZeroMQ 和 nanomsg 已验证多套接字读写等待。NSQ 已验证多条在途和乱序确认。下一批联测消息队列与二进制数据。
 
 ### 原生机器学习包设计
 
@@ -348,6 +348,8 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 ### 消息通信候选
 
+[nsq 2.1.0](../lib/bindings/nsq/examples/jobs.xl) 新增可配置的在途上限和当前消息计数，默认一次一条。允许按任务完成顺序确认、延长处理时间和重新入队。重投时核对原始 ID 与对象身份，重连或断线使原有句柄失效。[Windows x64 验证](../dev/release-materials/provenance/core-message-nsq-window-win-x64-20261229.json)共 10 个入口通过检查、JIT 和独立程序测试。真实 nsqd 1.3.0 的 10 个主题共发布 30 条，主动重新入队 4 次，断线后超时重投 6 次，最终积压、在途、延迟均为零。独立 TCP 对端复查额度调整、同 ID 替换及另有在途任务时的断线。保留一份两次构建一致的 ZIP 并回收验证目录。
+
 [zeromq 2.1.0](../lib/bindings/zeromq/examples/queues.xl) 和 [nanomsg 2.1.0](../lib/bindings/nanomsg/examples/queues.xl) 增加 `Socket.poll`，多个队列共用一次超时，按原顺序返回每个套接字的读写状态。Windows x64 各 10 个入口通过检查、JIT 和独立程序验证。[ZeroMQ 对照](../dev/release-materials/provenance/core-messages-zeromq-poll-win-x64-20261229.json)使用 PyZMQ 的 ROUTER 回复多帧消息。[nanomsg 对照](../dev/release-materials/provenance/core-messages-nanomsg-poll-win-x64-20261229.json)由独立 TCP 对端断开再重连，两者都检查首个队列空闲、第二个队列就绪。另测双向就绪、无消息、关闭、重复、容量边界和非法掩码。ZeroMQ 最多 64 个套接字，nanomsg 最多 64 个方向。两包各复用固定静态库重复构建，ZIP 字节一致。
 
 [nanomsg 2.0.1](../lib/bindings/nanomsg/README.md) 绑定 nanomsg 1.2.1，支持二进制消息、端点管理、订阅过滤、轮询、超时、重发与重连设置。保留 10 个辅助入口并兼容旧的问卷协议编号。运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check nanomsg --fetch` 可复查。
@@ -358,7 +360,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 [8 个入口](../dev/release-materials/provenance/core-message-zeromq-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。与 PyZMQ 26.4.0 在回环 TCP 上交换带路由标识的多帧消息，包含空帧、中文、内嵌零字节与 128 KiB 二进制数据。另测请求回复、XPUB 订阅事件、管道断开重连、超时、超限后读取下一条及资源释放。复用同一份上游静态库的两次归档相同。Windows MinGW 未启用 IPC，后续验证 Linux、跨机负载和代理场景。
 
-[nsq 2.0.1](../lib/bindings/nsq/README.md) 用纯 xlang 实现 NSQ V2 TCP 直连，保留 8 个辅助接口，支持单条、批量和延迟发布，订阅后逐条消费、续期、确认、重新入队以及显式重连。运行 `python -B tools/check_nsq_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+[nsq 2.0.1](../lib/bindings/nsq/README.md) 用纯 xlang 实现 NSQ V2 TCP 直连，保留 8 个辅助接口，支持单条、批量和延迟发布，订阅后逐条消费、续期、确认、重新入队以及显式重连。运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check nsq --fetch` 可复查。
 
 [8 个入口](../dev/release-materials/provenance/core-message-nsq-eof-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。与 nsqd 1.3.0 交换 1 MiB 二进制消息，核对六个主题的 16 条发布记录。两种运行方式各观察到一次主动重新入队、一次断线后超时重投，最终无积压、在途或延迟消息。独立 TCP 对端检查心跳、发布应答丢失和 9 类错误输入。收到帧的前 13 字节后，真实超时允许续读。对端关闭则抛出 IOError，拒绝复用旧会话，显式重连后可收取并确认完整消息。两份源码归档相同。后续验证 Linux、并发消费和服务发现，当前仅适用于可信环境中的明文连接。
 

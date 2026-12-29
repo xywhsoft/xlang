@@ -101,5 +101,44 @@ func main(...) as int
     finally
         interrupted.close()
     end
+    // Redelivery with the same ID supersedes the previous handle, even after an ID edit.
+    auto window = nsq.Consumer("window", "test", port=port, maxInFlight=2)
+    try
+        auto old = window.receive()
+        if old == null then throw TimeoutError "Missing original" end
+        old.id = "changed"
+        auto current = window.receive()
+        if current == null then throw TimeoutError "Missing retry" end
+        assert current.attempts == 514 and window.inFlight() == 1
+        try
+            window.finish(old)
+            assert false
+        catch RuntimeError caught
+        end
+        window.touch(current)
+        window.finish(current)
+        window.stop()
+    finally
+        window.close()
+    end
+    // A transport failure while another delivery is active invalidates both.
+    auto failed = nsq.Consumer("failed", "test", port=port, maxInFlight=2)
+    try
+        auto active = failed.receive()
+        if active == null then throw TimeoutError "Missing original" end
+        try
+            failed.receive()
+            assert false
+        catch IOError caught
+        end
+        assert failed.inFlight() == 0
+        try
+            failed.finish(active)
+            assert false
+        catch RuntimeError caught
+        end
+    finally
+        failed.close()
+    end
     return 0
 end

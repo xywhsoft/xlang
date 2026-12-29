@@ -1,0 +1,88 @@
+import nsq
+
+func nextMessage(nsq.Consumer reader) as nsq.Message
+    auto item = reader.receive(15000)
+    if item == null then throw TimeoutError "Expected an NSQ delivery" end
+    return item
+end
+
+func main(...) as int
+    int port = int(arg[1])
+    string topic = string(arg[2])
+    auto reader = nsq.Consumer(topic, "workers", port=port, maxInFlight=3)
+    auto writer = nsq.Publisher(port=port)
+    try
+        writer.publishBatch(topic, [b"a", b"b", b"c"])
+        auto a = nextMessage(reader)
+        auto b = nextMessage(reader)
+        auto c = nextMessage(reader)
+        assert a.body == b"a" and b.body == b"b" and c.body == b"c"
+        assert reader.inFlight() == 3
+        try
+            reader.receive(10)
+            assert false
+        catch RuntimeError caught
+        end
+        try
+            reader.stop()
+            assert false
+        catch RuntimeError caught
+        end
+        try
+            reader.requeue(a, -1)
+            assert false
+        catch ValueError caught
+        end
+        assert reader.inFlight() == 3
+        // Editing a visible ID must not change the ID used on the wire.
+        b.id = c.id
+        reader.touch(b)
+        reader.finish(b)
+        assert reader.inFlight() == 2
+        try
+            reader.finish(b)
+            assert false
+        catch RuntimeError caught
+        end
+        assert reader.receive(40) == null
+        reader.requeue(a)
+        auto retry = nextMessage(reader)
+        assert retry.id == a.id and retry.attempts == 2 and retry.body == b"a"
+        try
+            reader.touch(a)
+            assert false
+        catch RuntimeError caught
+        end
+        reader.finish(retry)
+        reader.finish(c)
+        assert reader.inFlight() == 0
+
+        // Keep both old handles and force both deliveries onto the replacement connection.
+        writer.publishBatch(topic, [b"x", b"y"])
+        auto x = nextMessage(reader)
+        auto y = nextMessage(reader)
+        reader.reconnect()
+        assert reader.inFlight() == 0
+        auto one = nextMessage(reader)
+        auto two = nextMessage(reader)
+        assert one.attempts == 2 and two.attempts == 2
+        assert (one.id == x.id and two.id == y.id) or (one.id == y.id and two.id == x.id)
+        try
+            reader.finish(x)
+            assert false
+        catch RuntimeError caught
+        end
+        try
+            reader.requeue(y)
+            assert false
+        catch RuntimeError caught
+        end
+        reader.finish(two)
+        reader.finish(one)
+        reader.stop()
+    finally
+        writer.close()
+        reader.close()
+    end
+    return 0
+end
