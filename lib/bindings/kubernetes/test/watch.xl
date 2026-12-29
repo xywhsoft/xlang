@@ -1,0 +1,66 @@
+import kubernetes
+
+func main(...) as int
+    auto client = kubernetes.Client("127.0.0.1", int(arg[1]), "xl-test", timeoutMs=15000)
+    try
+        array<string> events = []
+        kubernetes.WatchVisitor record = func(kubernetes.WatchEvent event) as bool
+            events.push(event.action + ":" + event.resourceVersion)
+            if event.action != "BOOKMARK" then assert event.resource["data"]["city"] == "武汉" end
+            return true
+        end
+        for size in [0, -1, 16777217]
+            try
+                client.watch("ConfigMap", "unused", record, maxEventBytes=size)
+                assert false, "invalid event limit"
+            catch ValueError problem
+            end
+        end
+        try
+            client.watch("ConfigMap", "unused", record, timeoutSeconds=0)
+            assert false, "invalid watch timeout"
+        catch ValueError problem
+        end
+        auto done = client.watch("ConfigMap", "v+/=", record, labels="app in (a,b)", fields="metadata.name=city", timeoutSeconds=7)
+        assert done.count == 4 and events.length == 4 and done.resourceVersion == "r4"
+        assert not done.stopped and not done.expired
+        assert events[0] == "ADDED:r1" and events[1] == "BOOKMARK:r2"
+        assert events[2] == "MODIFIED:r3" and events[3] == "DELETED:r4"
+        auto empty = client.watch("ConfigMap", "empty", record)
+        assert empty.count == 0 and empty.resourceVersion == "empty" and not empty.expired
+        auto stop = client.watch("ConfigMap", "early", func(kubernetes.WatchEvent event) as bool
+            assert event.action == "ADDED" and event.resourceVersion == "r1"
+            event.resourceVersion = "mutated"
+            return false
+        end)
+        assert stop.stopped and stop.count == 1 and stop.resourceVersion == "r1"
+        try
+            client.watch("ConfigMap", "callback", func(kubernetes.WatchEvent event) as bool
+                if event.action == "ADDED" then throw ValueError "visitor failed" end
+                return true
+            end)
+            assert false, "callback exception"
+        catch ValueError problem
+            assert problem.message == "visitor failed"
+        end
+        for version in ["gone", "expired"]
+            auto old = client.watch("ConfigMap", version, record)
+            assert old.expired and old.resourceVersion == "" and not old.stopped
+            if version == "gone" then assert old.count == 0 else assert old.count == 1 end
+        end
+        assert events.length == 5
+        for version in ["denied", "mime", "status", "object", "namespace", "revision", "bookmark", "unknown", "duplicate", "partial", "oversize", "split-large"]
+            try
+                client.watch("ConfigMap", version, record, maxEventBytes=512)
+                assert false, "invalid watch response: " + version
+            catch IOError problem
+            end
+        end
+        assert events.length == 5
+        auto finalWatch = client.watch("ConfigMap", "recovered", record)
+        assert finalWatch.count == 1 and events.length == 6
+    finally
+        client.close()
+    end
+    return 0
+end

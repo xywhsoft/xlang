@@ -71,7 +71,7 @@ export class Client
         end
     end
 
-    private func request(string verb, string path, int expected=200, string body="", string missing="") as var
+    private func request(string verb, string path, int expected=200, string body="", string missing="", WatchReader? watchReader=null) as var
         auto engine = self.engine
         auto resolver = self.resolver
         if engine == null then throw RuntimeError "Kubernetes client is closed" end
@@ -93,7 +93,9 @@ export class Client
         uint64 deadline = time.monotonic() + uint64(self.timeout)
         auto opts = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(33554432))
         auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(remaining(deadline))
-        auto limits = Http1Limits(65536, 8192, 8192, 100, 16777216, 8192, 16384, 8192, 32, 65536)
+        int bodyLimit = 16777216
+        if watchReader != null then bodyLimit = -1 end
+        auto limits = Http1Limits(65536, 8192, 8192, 100, bodyLimit, 8192, 16384, 8192, 32, 65536)
         auto tls = self.security
         if tls != null
             auto limitsTls = TlsStreamOptions().withAsyncLimits(uint64(17825792), 128)
@@ -106,6 +108,13 @@ export class Client
                 auto head = session.readResponseHead(verb, remaining(deadline))
                 if head == null then throw IOError "Missing Kubernetes response" end
                 auto data = Buffer()
+                if watchReader != null
+                    if not watchReader.start(head) then return null end
+                    while true
+                        auto status = session.readBodyInto(data, remaining(deadline))
+                        if not watchReader.consume(data, status) then return null end
+                    end
+                end
                 session.readBodyAllInto(data, remaining(deadline))
                 return parseResponse(head, data, expected, missing)
             finally
@@ -119,6 +128,13 @@ export class Client
             auto head = session.readResponseHead(verb, remaining(deadline))
             if head == null then throw IOError "Missing Kubernetes response" end
             auto data = Buffer()
+            if watchReader != null
+                if not watchReader.start(head) then return null end
+                while true
+                    auto status = session.readBodyInto(data, remaining(deadline))
+                    if not watchReader.consume(data, status) then return null end
+                end
+            end
             session.readBodyAllInto(data, remaining(deadline))
             return parseResponse(head, data, expected, missing)
         finally
@@ -140,6 +156,20 @@ export class Client
         if fields != "" then path += "&fieldSelector=" + codec.percentEncode(fields) end
         if nextToken != "" then path += "&continue=" + codec.percentEncode(nextToken) end
         return Page(self.request("GET", path), self.ns, kind)
+    end
+
+    // 从列表或上次已处理的版本开始。回调返回 false 时立即关闭本次连接。
+    func watch(string kind, string resourceVersion, WatchVisitor visitor, string labels="", string fields="", int timeoutSeconds=10, int maxEventBytes=4194304) as WatchResult
+        if timeoutSeconds < 1 or timeoutSeconds > 2147483647 then throw ValueError "Invalid Kubernetes watch duration" end
+        if maxEventBytes < 1 or maxEventBytes > 16777216 then throw ValueError "Invalid Kubernetes watch event limit" end
+        if resourceVersion.contains("\0") then throw ValueError "Invalid Kubernetes watch version" end
+        string path = route(self.ns, kind) + "?watch=true&allowWatchBookmarks=true&timeoutSeconds=" + string(timeoutSeconds)
+        if resourceVersion != "" then path += "&resourceVersion=" + codec.percentEncode(resourceVersion) end
+        if labels != "" then path += "&labelSelector=" + codec.percentEncode(labels) end
+        if fields != "" then path += "&fieldSelector=" + codec.percentEncode(fields) end
+        auto reader = WatchReader(self.ns, kind, resourceVersion, visitor, maxEventBytes)
+        self.request("GET", path, watchReader=reader)
+        return reader.result
     end
 
     func createResource(var manifest) as var

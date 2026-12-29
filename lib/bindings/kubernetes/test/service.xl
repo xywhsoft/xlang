@@ -50,6 +50,31 @@ func main(...) as int
         end
         client.deleteResource("ConfigMap", second, string(other["metadata"]["uid"]))
         assert client.get("ConfigMap", second) == null
+
+        // 从列表的版本读取历史变化，第一条处理后断开，再从已处理的位置继续。
+        array<string> changes = []
+        auto firstWatch = client.watch("ConfigMap", page.resourceVersion, func(kubernetes.WatchEvent event) as bool
+            if event.action == "BOOKMARK" then return true end
+            assert event.action == "MODIFIED"
+            assert event.resourceVersion == string(saved["metadata"]["resourceVersion"])
+            changes.push(string(event.resource["data"]["message"]))
+            return false
+        end, labels=selector, timeoutSeconds=30)
+        assert firstWatch.stopped and not firstWatch.expired
+        assert firstWatch.resourceVersion == string(saved["metadata"]["resourceVersion"])
+        auto resumed = client.watch("ConfigMap", firstWatch.resourceVersion, func(kubernetes.WatchEvent event) as bool
+            if event.action == "BOOKMARK" then return true end
+            if event.action == "MODIFIED"
+                assert event.resourceVersion == string(changed["metadata"]["resourceVersion"])
+                changes.push(string(event.resource["data"]["message"]))
+                return true
+            end
+            assert event.action == "DELETED" and event.resource["metadata"]["uid"] == other["metadata"]["uid"]
+            changes.push(string(event.resource["metadata"]["name"]))
+            return false
+        end, labels=selector, timeoutSeconds=30)
+        assert resumed.stopped and not resumed.expired
+        assert changes.length == 3 and changes[0] == "保存" and changes[1] == "已更新" and changes[2] == second
         try
             client.listPage("Pod")
             assert false, "namespace role must not include Pods"

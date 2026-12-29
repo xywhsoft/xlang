@@ -96,25 +96,34 @@ export class Page
     end
 end
 
-func parseResponse(Http1Head head, Buffer body, int expected, string missing) as var
-    int code = head.statusCode
-    bool absent = code == 404 and missing != ""
-    if code != expected and not absent and not (expected == 202 and code == 200)
-        throw IOError "Kubernetes HTTP " + string(code)
-    end
+func requireJson(Http1Head head)
     auto header = head.getText("Content-Type")
     if header == null or string.lower(string.trim(string.split(header, ";")[0])) != "application/json"
         throw IOError "Expected Kubernetes JSON"
     end
+end
+
+func decodeObject(Buffer body, int size=-1) as var
     var obj = null
     try
-        string text = body.text()
+        string text = body.text(size)
         if text.contains("\0") then throw IOError "Invalid Kubernetes JSON" end
         obj = json.parse(text, {"duplicate":0, "bigInteger":0})
     catch ValueError problem
         throw IOError "Invalid Kubernetes JSON"
     end
     if not (obj is dict) then throw IOError "Invalid Kubernetes object" end
+    return obj
+end
+
+func parseResponse(Http1Head head, Buffer body, int expected, string missing) as var
+    int code = head.statusCode
+    bool absent = code == 404 and missing != ""
+    if code != expected and not absent and not (expected == 202 and code == 200)
+        throw IOError "Kubernetes HTTP " + string(code)
+    end
+    requireJson(head)
+    var obj = decodeObject(body)
     if absent
         var details = obj["details"]
         if obj["kind"] == "Status" and obj["reason"] == "NotFound" and obj["code"] == 404 and details is dict

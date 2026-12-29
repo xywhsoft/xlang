@@ -1,0 +1,22 @@
+import kubernetes
+
+// 从给定版本开始，最多等 10 秒。只打印第一条资源变更的类型和名称。
+func main(...) as int
+    if arg.length != 7 then throw ValueError "Pass port, token file, DER CA, namespace, labels and resource version" end
+    string token = string.trim(file.readText(string(arg[2])))
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto client = kubernetes.Client("127.0.0.1", int(arg[1]), string(arg[4]), tls, token, 60000)
+    try
+        auto result = client.watch("ConfigMap", string(arg[6]), func(kubernetes.WatchEvent event) as bool
+            if event.action == "BOOKMARK" then return true end
+            println(event.action + " " + string(event.resource["metadata"]["name"]))
+            return false
+        end, labels=string(arg[5]))
+        if result.expired then throw IOError "List ConfigMaps again before watching" end
+    finally
+        client.close()
+    end
+    return 0
+end

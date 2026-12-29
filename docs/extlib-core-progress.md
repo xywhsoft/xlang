@@ -505,6 +505,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 
 ### 云原生与运维候选
 
+[kubernetes 2.1.0](../lib/bindings/kubernetes/examples/watch.xl) 新增 `Client.watch`，按资源版本接收变化，支持选择器、书签、主动断开和版本过期提示。[Windows x64 验证](../dev/release-materials/provenance/core-ops-kubernetes-watch-win-x64-20261230.json)在隔离的 Linux kube-apiserver 1.36.2 与 etcd 上完成 9 个入口的检查、JIT 和独立程序运行。两轮分别监听新增的 ConfigMap，从列表版本读到首次修改后断开，按已处理的版本续读第二次修改和删除。每轮另用 19 个本地请求核对跨块中文、书签、两种 410、异常和提前结束。未验证其他客户端平台、实际调度或跨节点故障转移。
+
 [kubernetes 2.0.0](../lib/bindings/kubernetes/README.md) 提供命名空间对象的读取、创建、条件替换、合并补丁、按 UID 删除、标签与字段筛选、分页。运行 `python -B tools/check_kubernetes_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。使用隔离的 Linux envtest 1.36.2 API 服务器和 etcd，测试账户仅有 xl-test 命名空间内两类资源的权限。
 
 [7 个入口](../dev/release-materials/provenance/core-ops-kubernetes-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。验证分页快照、过期版本与错误 UID 返回 409、越权访问返回 403、删除后读取和异常应答。Python 独立核对 2 个 ConfigMap 的内容和 2 个 Deployment 的期望副本数及代次。两次归档一致。环境没有调度器和 kubelet，未验证实际副本运行。其他平台、watch 和更多资源的实测待推进。

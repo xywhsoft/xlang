@@ -1,0 +1,113 @@
+export class WatchEvent
+    string action
+    var resource
+    string resourceVersion
+
+    create(string action, var resource, string version)
+        self.action = action
+        self.resource = resource
+        self.resourceVersion = version
+    end
+end
+
+export typedef WatchVisitor = func(WatchEvent) as bool
+
+export class WatchResult
+    string resourceVersion
+    int count = 0
+    bool stopped = false
+    bool expired = false
+
+    create(string version)
+        self.resourceVersion = version
+    end
+end
+
+// 单次请求只保留未处理的字节。传输层的分块边界不一定是事件或 UTF-8 字符的边界。
+class WatchReader
+    WatchResult result
+    private string ns
+    private string kind
+    private WatchVisitor visitor
+    private int limit
+    private Buffer newline
+    private int scanned = 0
+
+    create(string ns, string kind, string version, WatchVisitor visitor, int limit)
+        self.ns = ns
+        self.kind = kind
+        self.result = WatchResult(version)
+        self.visitor = visitor
+        self.limit = limit
+        self.newline = Buffer("\n")
+    end
+
+    private func expire()
+        self.result.expired = true
+        self.result.resourceVersion = ""
+    end
+
+    func start(Http1Head head) as bool
+        if head.statusCode == 410
+            self.expire()
+            return false
+        end
+        if head.statusCode != 200 then throw IOError "Kubernetes HTTP " + string(head.statusCode) end
+        requireJson(head)
+        return true
+    end
+
+    private func dispatch(var record) as bool
+        if not requiredText(record["type"]) or not (record["object"] is dict)
+            throw IOError "Invalid Kubernetes watch event"
+        end
+        string action = string(record["type"])
+        var obj = record["object"]
+        if action == "ERROR"
+            if obj["kind"] == "Status" and obj["code"] is int and obj["code"] == 410
+                self.expire()
+                return false
+            end
+            throw IOError "Kubernetes watch failed"
+        elseif action == "BOOKMARK"
+            var meta = obj["metadata"]
+            if obj["kind"] != self.kind or obj["apiVersion"] != apiVersionFor(self.kind) or not (meta is dict)
+                throw IOError "Invalid Kubernetes bookmark"
+            end
+            if (meta["namespace"] != null and meta["namespace"] != self.ns) or not requiredText(meta["resourceVersion"])
+                throw IOError "Invalid Kubernetes bookmark metadata"
+            end
+        elseif action == "ADDED" or action == "MODIFIED" or action == "DELETED"
+            verifyResource(obj, self.ns, self.kind)
+        else
+            throw IOError "Unknown Kubernetes watch event"
+        end
+        string version = string(obj["metadata"]["resourceVersion"])
+        if version.contains("\0") then throw IOError "Invalid Kubernetes watch version" end
+        bool more = self.visitor(WatchEvent(action, obj, version))
+        self.result.resourceVersion = version
+        self.result.count += 1
+        self.result.stopped = not more
+        return more
+    end
+
+    func consume(Buffer pending, HttpBodyStatus status) as bool
+        while pending.length > 0
+            int size = pending.indexOf(self.newline, self.scanned)
+            if size < 0
+                if pending.length > self.limit then throw IOError "Kubernetes watch event too large" end
+                if status == HttpBodyStatus.done then throw IOError "Truncated Kubernetes watch event" end
+                self.scanned = pending.length
+                return true
+            end
+            if size > self.limit then throw IOError "Kubernetes watch event too large" end
+            self.scanned = 0
+            if size > 0 and not (size == 1 and pending.byteAt(0) == 13)
+                var event = decodeObject(pending, size)
+                if not self.dispatch(event) then return false end
+            end
+            pending.remove(0, size + 1)
+        end
+        return status != HttpBodyStatus.done
+    end
+end

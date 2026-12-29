@@ -18,7 +18,7 @@ import time
 import urllib.parse
 import urllib.request
 
-from check_ml_extlibs import PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity, sha, tree, verify
+from check_ml_extlibs import EXPECTED, PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity, sha, tree, verify
 from core_linux_guest import SETUP, initrd, prepare_guest, start
 
 
@@ -143,7 +143,7 @@ def server(work, qemu, boot, executables, openssl):
                 prefix = "/apis/" + group + "/v1/namespaces/xl-test/"
                 verbs = ["create", "get", "list", "update", "patch", "delete"]
                 api(prefix + "roles", {"apiVersion": group + "/v1", "kind": "Role", "metadata": meta,
-                                       "rules": [{"apiGroups": [""], "resources": ["configmaps"], "verbs": verbs},
+                                       "rules": [{"apiGroups": [""], "resources": ["configmaps"], "verbs": verbs + ["watch"]},
                                                  {"apiGroups": ["apps"], "resources": ["deployments"], "verbs": verbs}]})
                 api(prefix + "rolebindings", {"apiVersion": group + "/v1", "kind": "RoleBinding", "metadata": meta,
                                              "subjects": [{"kind": "User", "apiGroup": group, "name": "xl-fixture"}],
@@ -155,15 +155,82 @@ def server(work, qemu, boot, executables, openssl):
 
 FAULTS = ["badjson", "partial", "denied", "redirect", "status", "mime", "namespace", "wrongname", "revision",
           "ambiguous", "continuation", "lost", "absent"]
+WATCHES = ["v+/=", "empty", "early", "callback", "gone", "expired", "denied", "mime", "status", "object",
+           "namespace", "revision", "bookmark", "unknown", "duplicate", "partial", "oversize", "split-large",
+           "recovered"]
+
+
+def watch_payloads(name):
+    def event(action, version, namespace="xl-test"):
+        meta = {"resourceVersion": version}
+        obj = {"apiVersion": "v1", "kind": "ConfigMap", "metadata": meta}
+        if action != "BOOKMARK":
+            meta.update(name="city", namespace=namespace, uid="abcd")
+            obj["data"] = {"city": "武汉"}
+        return json.dumps({"type": action, "object": obj}, ensure_ascii=False).encode() + b"\n"
+
+    added = event("ADDED", "r1")
+    if name == "v+/=":
+        offset = added.index("武".encode()) + 1
+        return [added[:offset], added[offset:-1], b"\r\n\n" + event("BOOKMARK", "r2") +
+                event("MODIFIED", "r3") + event("DELETED", "r4")]
+    if name in ("status", "expired"):
+        error = {"kind": "Status", "status": "Failure", "code": 410 if name == "expired" else 500}
+        return ([added] if name == "expired" else []) + [json.dumps({"type": "ERROR", "object": error}).encode() + b"\n"]
+    if name in ("early", "callback"):
+        return [added + b"not-an-event\n"]
+    bad = {"object": b'{"type":"ADDED","object":null}\n', "namespace": event("ADDED", "r2", "other"),
+           "revision": event("ADDED", ""), "bookmark": event("BOOKMARK", ""), "unknown": event("BAD", "r1"),
+           "duplicate": added.replace(b'"ADDED"', b'"ADDED","type":"ADDED"'), "partial": added[:-1],
+           "oversize": b" " * 512 + added}
+    if name == "split-large":
+        return [b" " * 300, b" " * 213]
+    if name in ("empty", "denied", "mime", "gone"):
+        return []
+    return [bad.get(name, added)]
 
 
 class BadResponse(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def log_message(self, *args):
         pass
+
+    def watch(self, query):
+        name = query.get("resourceVersion", [""])[0]
+        expected = {"watch": ["true"], "allowWatchBookmarks": ["true"], "timeoutSeconds": ["10"],
+                    "resourceVersion": [name]}
+        if name == "v+/=":
+            expected.update(labelSelector=["app in (a,b)"], fieldSelector=["metadata.name=city"], timeoutSeconds=["7"])
+        if name not in WATCHES or query != expected:
+            self.send_error(400)
+            return
+        self.server.watches.append(name)
+        self.send_response({"gone": 410, "denied": 403}.get(name, 200))
+        self.send_header("Content-Type", "text/plain" if name == "mime" else "application/json;stream=watch")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+        try:
+            for chunk in watch_payloads(name):
+                self.wfile.write(f"{len(chunk):x}\r\n".encode() + chunk + b"\r\n")
+            if name in ("early", "callback"):
+                # Never send the final chunk. Both callback exits must close the socket immediately.
+                self.connection.settimeout(8)
+                if not self.connection.recv(1):
+                    self.server.closed.append(name)
+            else:
+                self.wfile.write(b"0\r\n\r\n")
+        except ConnectionError:
+            if name in ("early", "callback"):
+                self.server.closed.append(name)
+        except TimeoutError:
+            self.close_connection = True
 
     def do_GET(self):
         url = urllib.parse.urlsplit(self.path)
         name = url.path.rsplit("/", 1)[-1]
+        if url.path == "/api/v1/namespaces/xl-test/configmaps":
+            return self.watch(urllib.parse.parse_qs(url.query, keep_blank_values=True))
         if name == "deployments":
             query = {"continue": ["+a=b/c"], "limit": ["1"], "labelSelector": ["app in (a,b)"]}
             if url.path != "/apis/apps/v1/namespaces/xl-test/deployments" or urllib.parse.parse_qs(url.query) != query:
@@ -208,6 +275,8 @@ class BadResponse(BaseHTTPRequestHandler):
 def faults():
     with HTTPServer(("127.0.0.1", 0), BadResponse) as peer:
         peer.seen = []
+        peer.watches = []
+        peer.closed = []
         worker = threading.Thread(target=peer.serve_forever, args=(0.05,))
         worker.start()
         try:
@@ -221,8 +290,13 @@ def exercise(work, package, args):
     qemu, guest = prepare_guest(work, args.vm.resolve(), args.seven.resolve())
     tools = executables(work.parent / "downloads" / FILENAME, args.fetch)
     modes = []
+    EXPECTED["kubernetes"]["examples/watch.xl"] = "ADDED city\n"
 
     def prepare(case, source):
+        if source.name == "watch.xl":
+            if source.parent.name == "examples":
+                return [str(port), str(key), str(root), "xl-test", "track=city", version]
+            return [str(peer.server_address[1])]
         if source.name == "responses.xl":
             return [str(peer.server_address[1])]
         if source.name in ("names.xl", "service.xl"):
@@ -240,9 +314,11 @@ def exercise(work, package, args):
         configs = "/api/v1/namespaces/xl-test/configmaps"
         jobs = "/apis/apps/v1/namespaces/xl-test/deployments"
         api(configs, {"kind": "ConfigMap", "apiVersion": "v1", "metadata": {"name": "hello", "labels": {"example": "yes"}}})
+        version = api(configs)["metadata"]["resourceVersion"]
+        api(configs, {"kind": "ConfigMap", "apiVersion": "v1", "metadata": {"name": "city", "labels": {"track": "city"}}})
         tests = verify(package, None, work, prepare=prepare)
         actual = {item["metadata"]["name"]: item for item in api(configs)["items"]}
-        if set(actual) != {"hello", "first-jit", "first-aot"}:
+        if set(actual) != {"hello", "city", "first-jit", "first-aot"}:
             raise ValueError("Unexpected ConfigMaps after UID-conditional deletes")
         for mode in modes:
             obj = actual["first-" + mode]
@@ -253,9 +329,13 @@ def exercise(work, package, args):
                 raise ValueError("Unexpected Deployment desired state")
     if modes != ["jit", "aot"] or peer.seen != FAULTS * 2:
         raise RuntimeError("Missing requests or automatic retry")
+    if peer.watches != WATCHES * 2 or peer.closed != ["early", "callback"] * 2:
+        raise RuntimeError("Missing watch requests or client did not close the live stream")
     return tests, {"version": VERSION, "url": URL, "sha512": SHA512, "guest": guest,
                    "binaries": {name: hashlib.sha256(data).hexdigest() for name, data in tools.items()},
                    "checkedConfigMaps": len(modes), "checkedDeployments": len(modes),
+                   "watchedChangesPerMode": ["ADDED", "MODIFIED", "MODIFIED", "DELETED"],
+                   "scriptedWatchesPerMode": WATCHES, "earlyCloses": len(peer.closed),
                    "scriptedRequestsPerMode": FAULTS}
 
 
@@ -289,6 +369,7 @@ def main():
         "reference": reference, "builders": builders,
         "checks": ["check", "JIT", "AOT", "QEMU envtest kube-apiserver with TLS, RBAC and mTLS etcd",
                    "ConfigMap create, label and field selectors, continue token and consistent pagination",
+                   "streaming watch, resume from a processed change, split UTF-8, bookmarks and HTTP/in-stream 410",
                    "replace with stale version conflict, merge patch, delete precondition and permission denial",
                    "independent stored ConfigMap and Deployment desired state readback, no scheduler or kubelet",
                    "response identities, invalid JSON, status errors and lost write acknowledgement"],
