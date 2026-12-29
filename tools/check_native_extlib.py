@@ -1048,6 +1048,9 @@ def main():
                 cases.update({'test/binlog_stream.xl': 'MySQL live binlog changes, XID and EOF ok',
                               'test/binlog_fault.xl': 'MySQL binlog server error and early close ok',
                               'examples/watch_commits.xl': 'Order log contains commits'})
+        if 'test/plugin_register.xl' in metadata['coverage']['tests']:
+            cases.update({'test/plugin_register.xl': 'MySQL plugin provider paths and missing module ok',
+                          'examples/terminal_plugins.xl': 'Terminal ready pvio_socket tracing off'})
         if 'test/plugin_info.xl' in metadata['coverage']['tests']:
             cases.update({'test/plugin_info.xl': 'MySQL client plugin snapshots ok',
                           'test/plugin_errors.xl': 'MySQL client plugin name, type and directory guards ok',
@@ -1160,6 +1163,8 @@ def main():
                           'test/prepared_rows_lifetime.xl': 'MySQL prepared cursor ownership ok',
                           'examples/compare_offers.xl': 'Best North ceiling 16 backup West'})
         public_headers = [package / 'include/mysql_binding_abi.h']
+        if 'test/plugin_register.xl' in metadata['coverage']['tests']:
+            public_headers.append(package / 'include/mysql_client_plugins.h')
         if os.environ.get('XLANG_MYSQL_PROCEDURES') == '1':
             cases = {**cases, 'test/procedures.xl': 'MySQL stored procedure results ok'}
             if 'test/direct_groups.xl' in metadata['coverage']['tests']:

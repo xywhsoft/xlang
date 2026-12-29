@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 void *xl_mysql_plugin_open(const char *, int, const char *, int, const char *);
+void *xl_mysql_plugin_register(const char *, int, const char *);
 void xl_mysql_plugin_close(void *);
 int xl_mysql_plugin_status(void *);
 unsigned int xl_mysql_plugin_number(void *, int);

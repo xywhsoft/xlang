@@ -1,0 +1,25 @@
+import mysql
+
+// 发货终端启动检查。可选模块为扫描枪和标签机分别提供一个跟踪插件。
+func requireTrace(string name, string path) as string
+    auto result = mysql.registerClientPlugin(name, mysql.MARIADB_CLIENT_TRACE_PLUGIN, path)
+    auto plugin = result.plugin
+    if plugin == null then throw RuntimeError result.message end
+    if plugin.major != 2 then throw RuntimeError "Unsupported terminal plugin version" end
+    return plugin.description ?? plugin.name
+end
+
+func main(...)
+    array args = os.args()
+    int count = args.length
+    auto driver = mysql.findClientPlugin("pvio_socket", mysql.MARIADB_CLIENT_PVIO_PLUGIN).plugin
+    if driver == null then throw RuntimeError "No socket transport" end
+    if count >= 3 and string(args[count - 2]) == "--provider" then
+        string path = string(args[count - 1])
+        string scan = requireTrace("xl_scan", path)
+        string label = requireTrace("xl_print", path)
+        println("Terminal ready", driver.name, scan, label)
+    else
+        println("Terminal ready", driver.name, "tracing off")
+    end
+end

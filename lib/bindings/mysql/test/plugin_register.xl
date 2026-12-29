@@ -1,0 +1,67 @@
+import mysql
+
+func invalidProvider(string name, int kind, string path)
+    bool rejected = false
+    try
+        mysql.registerClientPlugin(name, kind, path)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func testTable(string provider, string other, string ordinary)
+    int kind = mysql.MARIADB_CLIENT_TRACE_PLUGIN
+    auto noTable = mysql.registerClientPlugin("xl_scan", kind, ordinary)
+    assert noTable.plugin == null and noTable.errorCode == -2
+    auto wrong = mysql.registerClientPlugin("xl_scan", mysql.MARIADB_CLIENT_PVIO_PLUGIN, provider)
+    assert wrong.plugin == null and wrong.errorCode == -3
+    assert mysql.registerClientPlugin("xl_missing", kind, provider).errorCode == -3
+    assert mysql.registerClientPlugin("xl_repeated", kind, provider).errorCode == -2
+    auto failed = mysql.registerClientPlugin("xl_offline", kind, provider)
+    assert failed.plugin == null and failed.errorCode > 0 and failed.sqlState != ""
+    assert string.contains(failed.message, "Terminal trace is offline")
+    auto result = mysql.registerClientPlugin("xl_scan", kind, provider)
+    auto first = result.plugin
+    if first == null then throw RuntimeError "Cannot initialize scanner" end
+    assert first.name == "xl_scan" and first.major == 2 and first.minor == 1
+    assert result.errorCode == 0 and result.message == ""
+    first.major = 7
+    for i in range(16)
+        auto same = mysql.registerClientPlugin("xl_scan", kind, provider)
+        assert (same.plugin?.major ?? 0) == 2
+    end
+    auto alternate = mysql.registerClientPlugin("xl_scan", kind, other)
+    assert (alternate.plugin?.major ?? 0) == 2
+    auto second = mysql.registerClientPlugin("xl_print", kind, provider)
+    assert (second.plugin?.description ?? "") == "Label log"
+    auto lookup = mysql.findClientPlugin("xl_scan", kind)
+    assert (lookup.plugin?.major ?? 0) == 2 and first.major == 7
+    assert (mysql.findClientPlugin("xl_print", kind).plugin?.name ?? "") == "xl_print"
+    println("MySQL static plugin registration, retry and lifetime ok")
+end
+
+func main(...)
+    array args = os.args()
+    int count = args.length
+    if count >= 5 and string(args[count - 4]) == "plugin-tables" then
+        testTable(string(args[count - 3]), string(args[count - 2]), string(args[count - 1]))
+        return
+    end
+#if XL_OS_WINDOWS
+    string path = "C:\\xlang-missing-terminal-242\\provider.dll"
+#else
+    string path = "/xlang-missing-terminal-242/provider.so"
+#end
+    int kind = mysql.MARIADB_CLIENT_TRACE_PLUGIN
+    invalidProvider("xl_scan", kind, "")
+    invalidProvider("xl_scan", kind, "provider.dll")
+    invalidProvider("xl_scan", kind, path + "\0bad")
+    invalidProvider("xl_scan", 4294967398, path)
+    invalidProvider("a/b", kind, path)
+    auto result = mysql.registerClientPlugin("xl_scan", kind, path)
+    assert result.plugin == null and result.errorCode == -1
+    assert result.message != "" and result.sqlState == ""
+    assert mysql.findClientPlugin("pvio_socket", mysql.MARIADB_CLIENT_PVIO_PLUGIN).plugin != null
+    println("MySQL plugin provider paths and missing module ok")
+end

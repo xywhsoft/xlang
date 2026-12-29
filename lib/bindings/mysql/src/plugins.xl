@@ -1,4 +1,5 @@
 extern "xl_mysql_plugin_open" @header("mysql_binding_abi.h") @no_raise func _pluginOpen(string name, c_int kind, string directory, c_int mode, string text) as point
+extern "xl_mysql_plugin_register" @header("mysql_binding_abi.h") @no_raise func _pluginRegister(string name, c_int kind, string modulePath) as point
 extern "xl_mysql_plugin_close" @header("mysql_binding_abi.h") @no_raise func _pluginClose(point lookup)
 extern "xl_mysql_plugin_status" @header("mysql_binding_abi.h") @no_raise func _pluginStatus(point lookup) as c_int
 extern "xl_mysql_plugin_number" @header("mysql_binding_abi.h") @no_raise func _pluginNumber(point lookup, c_int field) as c_uint
@@ -37,13 +38,28 @@ func _clientPlugin(string name, int kind, string directory, int mode, string tex
     if kind != MYSQL_CLIENT_AUTHENTICATION_PLUGIN and (kind < 100 or kind > 104) then
         throw ValueError "Invalid MySQL client plugin type"
     end
-    point lookup = _pluginOpen(name, c_int(kind), directory, c_int(mode), text)
+    point lookup = null
+    if mode == 3 then
+        lookup = _pluginRegister(name, c_int(kind), directory)
+    else
+        lookup = _pluginOpen(name, c_int(kind), directory, c_int(mode), text)
+    end
     try
         c_int status = _pluginStatus(lookup)
-        if status == -1 then throw ValueError "Invalid MySQL plugin name or absolute directory" end
-        if status < 0 then throw RuntimeError "Cannot prepare MySQL plugin lookup" end
+        if status == -1 then throw ValueError "Invalid MySQL plugin name or absolute path" end
+        if status == -2 then throw RuntimeError "Cannot prepare MySQL plugin lookup" end
+        if status == -3 then throw RuntimeError "Reentrant MySQL plugin initialization" end
         auto result = PluginResult()
-        if status == 0 then
+        if status <= -4 then
+            result.errorCode = int(status) + 3
+            if status == -4 then
+                result.message = "Cannot open MySQL plugin module"
+            elseif status == -5 then
+                result.message = "Missing, invalid or ambiguous MySQL plugin table"
+            else
+                result.message = "No matching MySQL plugin in module"
+            end
+        elseif status == 0 then
             result.errorCode = int(_pluginNumber(lookup, 0))
             result.sqlState = _pluginText(lookup, 0) ?? ""
             result.message = _pluginText(lookup, 1) ?? ""
@@ -75,4 +91,9 @@ end
 export func loadClientPlugin(string name, int kind, string directory, string? option=null) as PluginResult
     if option == null then return _clientPlugin(name, kind, directory, 1, "") end
     return _clientPlugin(name, kind, directory, 2, option)
+end
+
+// Select one static descriptor from a trusted provider's table.
+export func registerClientPlugin(string name, int kind, string modulePath) as PluginResult
+    return _clientPlugin(name, kind, modulePath, 3, "")
 end

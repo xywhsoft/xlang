@@ -26,6 +26,7 @@ OFFLINE = {
     'webview': {'shipping_fee': 'Shipping fee 840 fen'},
     'glad': {'renderer_plan': 'Renderer SDK inventory ready'},
     'mysql': {'batch_tags': 'Receiving B-14\nPacking B-15',
+              'terminal_plugins': 'Terminal ready pvio_socket tracing off',
               'socket_driver': 'Shipping terminal socket driver pvio_socket 1.0.0',
               'archive_commits': 'XID records 1 resume at 157',
               'audit_orders': 'Verified order commits 1 resume at 157',

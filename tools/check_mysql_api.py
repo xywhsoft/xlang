@@ -89,7 +89,8 @@ def check(sdk, includes, compiler, target, catalog):
     bridge = '\n'.join((MYSQL / 'native' / file).read_text(encoding='utf-8')
                        for file in ('mysql_binding.c', 'mysql_statement.inc', 'mysql_bulk.inc', 'mysql_results.inc',
                                     'mysql_async.inc', 'mysql_async_statement.inc', 'mysql_charset.inc',
-                                    'mysql_local_input.inc', 'mysql_attributes.inc', 'mysql_plugins.inc'))
+                                    'mysql_local_input.inc', 'mysql_attributes.inc', 'mysql_plugins.inc',
+                                    'mysql_plugin_table.inc'))
     options = [value for path in includes for value in ('-I', str(path))]
     if target:
         options.append(f'--target={target}')
@@ -107,6 +108,7 @@ def check(sdk, includes, compiler, target, catalog):
                 'const char *, unsigned int, void *, const char *, const char *, const char *, '
                 'const char *, const char *)')
     bridge_signatures = {
+        'xl_mysql_plugin_register': 'void *(*)(const char *, int, const char *)',
         'xl_mysql_plugin_open': 'void *(*)(const char *, int, const char *, int, const char *)',
         'xl_mysql_plugin_close': 'void (*)(void *)',
         'xl_mysql_plugin_status': 'int (*)(void *)',
@@ -208,8 +210,9 @@ def check(sdk, includes, compiler, target, catalog):
     if 'mysql_library_init' in calls:
         calls.remove('mysql_library_init')
         calls.add('mysql_server_init')
-    if not {'mysql_client_find_plugin', 'mysql_load_plugin', 'mysql_load_plugin_v'} <= calls:
-        raise ValueError('Missing a client plugin lookup or loader')
+    if not {'mysql_client_find_plugin', 'mysql_load_plugin', 'mysql_load_plugin_v',
+            'mysql_client_register_plugin'} <= calls:
+        raise ValueError('Missing a client plugin lookup, loader or registration call')
     unknown = calls - functions.keys()
     if unknown:
         raise ValueError(f'Unrecognized native calls: {sorted(unknown)}')

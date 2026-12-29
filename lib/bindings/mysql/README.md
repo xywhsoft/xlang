@@ -2,6 +2,33 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 注册模块中的静态插件
+
+[发货终端自检](examples/terminal_plugins.xl)默认只检查网络传输。传入
+`--provider` 和提供模块的绝对路径后，程序会分别注册扫描枪和标签机使用的跟踪插件，
+再核对它们的主版本。示例模块仅演示注册和初始化，无需连接服务器或操作设备。
+
+```xlang
+auto result = mysql.registerClientPlugin("xl_scan", mysql.MARIADB_CLIENT_TRACE_PLUGIN, modulePath)
+auto scanner = result.plugin
+if scanner == null then throw RuntimeError result.message end
+println(scanner.name, scanner.major)
+```
+
+- 只传入可信的本机代码。Windows 使用带盘符的绝对 DLL 路径，Linux 使用绝对路径。
+  打开模块时系统会执行其初始化代码。名称和类型的限制与查询接口相同。
+- 用匹配的 Connector/C 头文件编译模块，包含 [mysql_client_plugins.h](include/mysql_client_plugins.h)。
+  将指向各插件完整描述结构的指针放入静态数组，使用 `XL_MYSQL_CLIENT_PLUGINS(arrayName)`
+  导出插件表。每个模块支持 1 到 4096 项，名称与类型的组合必须唯一。
+  插件的字符串、回调以及数据须随模块一起存活。参见[跟踪插件样例](test/plugin_provider.c)。
+- 注册函数按名称和类型选择一个描述结构，首次注册调用驱动的零参数初始化。
+  同名同类型已注册时返回原插件的快照，即便提供模块不同。需要特定版本时请核对返回值。
+  已采用的模块驻留至进程结束，没有单独卸载接口。正在执行初始化时，不要再次进入驱动。
+  同线程嵌套调用这三个插件接口会抛出 `RuntimeError`。
+- 路径格式不合法时抛出 `ValueError`。打开失败、插件表无效或重复匹配、未找到指定项
+  的 `errorCode` 分别为 -1、-2、-3，`sqlState` 为空。驱动拒绝初始化时返回驱动的错误码和诊断。
+  工具 `tools/check_mysql_plugins.py` 会在独立临时目录中编译测试模块并运行范例的插件分支。
+
 ## 客户端插件查询和加载
 
 [检查发货台的套接字驱动](examples/socket_driver.xl)使用连接器内置的 `pvio_socket`，不需要服务器。

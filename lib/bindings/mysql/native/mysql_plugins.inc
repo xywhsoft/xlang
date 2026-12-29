@@ -19,6 +19,10 @@ static int plugin_name_ok(const char *name, int type)
     return 1;
 }
 
+/* Connector/C holds a non-recursive mutex during plugin initialization. */
+static _Thread_local int plugin_busy;
+#include "mysql_plugin_table.inc"
+
 /* The pinned connector has a 512-byte filename buffer. On Windows it uses
  * the ANSI loader, so reject any path that cannot round-trip unchanged. */
 static int plugin_directory(const char *input, char *path, size_t size)
@@ -81,14 +85,20 @@ API void *xl_mysql_plugin_open(const char *name, int type, const char *directory
         (mode && !directory[0]) || (mode == 2 && !text) ||
         !plugin_directory(directory, path, sizeof(path)) ||
         strlen(path) + strlen(name) + 6 > sizeof(path)) return lookup;
+    if (plugin_busy) {
+        lookup->status = -3;
+        return lookup;
+    }
+    plugin_busy = 1;
     lookup->status = -2;
-    if (ensure_library()) return lookup;
-    MYSQL *client = lookup->client = mysql_init(NULL);
-    if (!client || mysql_options(client, MYSQL_PLUGIN_DIR, path)) return lookup;
-    if (mode == 0) lookup->plugin = mysql_client_find_plugin(client, name, type);
-    else if (mode == 1) lookup->plugin = mysql_load_plugin(client, name, type, 0);
-    else lookup->plugin = plugin_with_text(client, name, type, text);
-    lookup->status = lookup->plugin ? 1 : 0;
+    MYSQL *client = lookup->client = ensure_library() ? NULL : mysql_init(NULL);
+    if (client && !mysql_options(client, MYSQL_PLUGIN_DIR, path)) {
+        if (mode == 0) lookup->plugin = mysql_client_find_plugin(client, name, type);
+        else if (mode == 1) lookup->plugin = mysql_load_plugin(client, name, type, 0);
+        else lookup->plugin = plugin_with_text(client, name, type, text);
+        lookup->status = lookup->plugin ? 1 : 0;
+    }
+    plugin_busy = 0;
     return lookup;
 }
 
