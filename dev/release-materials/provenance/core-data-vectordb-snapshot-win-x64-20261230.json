@@ -1,0 +1,255 @@
+{
+  "name": "vectordb",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/catalog.xl": "0bad037c44f3c4809c5d755e9bd410474d9319def2bc6dd553387e1af4430f76",
+    "examples/documents.xl": "1f078976fda268804956da3cf1083bfd628abdfc58f365462385e4a9afe46207",
+    "examples/recommend.xl": "7287a64b0e820d8e5bef48b9273ee46e9b960ee118c7988cc50009547b2503cd",
+    "examples/search.xl": "07581b35a3ebe19a9871d89c691dd8c5e6efab0fc27aeb617e15eaefb8ca23a7",
+    "examples/snapshot.xl": "e796d80a18ea47d5fb4a0de08da9cc25bd09b8e24720b8daac4f505181953a97",
+    "README.md": "153f3e2d399eb59dd75c0a7df4869f6410bd77d3c881c06a87aa9a36fdda27e5",
+    "src/snapshot.xl": "3536144ad134bce55b29726280933224c4ca802a69aed0f0294e3923f6040dce",
+    "src/vectordb.xl": "4a065b6ca2320cfbad18f916655b5e682ad4ad24a4bdb65f7d6df91da794e512",
+    "test/groups.xl": "8f8372b20e34929ca60818b7e5699caad6d2257919d8c7d3e098c2fb04b30ce0",
+    "test/index.xl": "b4d81e74335db9a1758cf252ce5e817916f862bcf505a52e3f80e80c5a87c644",
+    "test/neighbors.xl": "dea78296229add2aaeab5c1d7b093abf65e5691c8b359d597578e83d85a9fe3d",
+    "test/persistence.xl": "5a7adfb60b64bd70d53d09952e9c0e37a2cd60e2bd39388d00acd3a2629321c7",
+    "test/precision.xl": "21ecb4073cd806ac461f2d8309fde3d9fc2e1cec137943a4820630c2e8844a76",
+    "test/records.xl": "e605b4a90c90868380983a77ddf556941a4592dde9111a4194a5a1d8671b6afe",
+    "test/snapshot_scan.xl": "4d44dce1359d34f4f260bdc183868d2c50395cf681c59a8f9d1dea1fee86503f",
+    "test/stream.xl": "fa928d084e533e562d221cba500d248c2352b20072336b616e0c7bdcdbff01f3",
+    "test/tag_index.xl": "018ca324a3b5c6fab0a1eb832a77c4e42411e001c5032c81c165e3d6215521ee",
+    "xlang.package.json": "08a3fec0bf85c39f182ecd5b6522fec3911e3773c398d42a0557336d6140f133"
+  },
+  "tests": [
+    {
+      "source": "extlib_vectordb.xl",
+      "sha256": "43dd84d490570849cc50aaecc5fdf2b056c99c19e2db31d024fac4b9d0740724"
+    },
+    {
+      "source": "catalog.xl",
+      "sha256": "0bad037c44f3c4809c5d755e9bd410474d9319def2bc6dd553387e1af4430f76"
+    },
+    {
+      "source": "documents.xl",
+      "sha256": "1f078976fda268804956da3cf1083bfd628abdfc58f365462385e4a9afe46207"
+    },
+    {
+      "source": "recommend.xl",
+      "sha256": "7287a64b0e820d8e5bef48b9273ee46e9b960ee118c7988cc50009547b2503cd"
+    },
+    {
+      "source": "search.xl",
+      "sha256": "07581b35a3ebe19a9871d89c691dd8c5e6efab0fc27aeb617e15eaefb8ca23a7"
+    },
+    {
+      "source": "snapshot.xl",
+      "sha256": "e796d80a18ea47d5fb4a0de08da9cc25bd09b8e24720b8daac4f505181953a97"
+    },
+    {
+      "source": "groups.xl",
+      "sha256": "8f8372b20e34929ca60818b7e5699caad6d2257919d8c7d3e098c2fb04b30ce0"
+    },
+    {
+      "source": "index.xl",
+      "sha256": "b4d81e74335db9a1758cf252ce5e817916f862bcf505a52e3f80e80c5a87c644"
+    },
+    {
+      "source": "neighbors.xl",
+      "sha256": "dea78296229add2aaeab5c1d7b093abf65e5691c8b359d597578e83d85a9fe3d"
+    },
+    {
+      "source": "persistence.xl",
+      "sha256": "5a7adfb60b64bd70d53d09952e9c0e37a2cd60e2bd39388d00acd3a2629321c7"
+    },
+    {
+      "source": "precision.xl",
+      "sha256": "21ecb4073cd806ac461f2d8309fde3d9fc2e1cec137943a4820630c2e8844a76"
+    },
+    {
+      "source": "records.xl",
+      "sha256": "e605b4a90c90868380983a77ddf556941a4592dde9111a4194a5a1d8671b6afe"
+    },
+    {
+      "source": "snapshot_scan.xl",
+      "sha256": "4d44dce1359d34f4f260bdc183868d2c50395cf681c59a8f9d1dea1fee86503f"
+    },
+    {
+      "source": "stream.xl",
+      "sha256": "fa928d084e533e562d221cba500d248c2352b20072336b616e0c7bdcdbff01f3"
+    },
+    {
+      "source": "tag_index.xl",
+      "sha256": "018ca324a3b5c6fab0a1eb832a77c4e42411e001c5032c81c165e3d6215521ee"
+    },
+    {
+      "source": "01_compare_search_budgets.xl",
+      "sha256": "c03555cc69137e739e2303e28ca59a5460ddfe6e2c43b2d008ee32cb189c0cfe"
+    },
+    {
+      "source": "reference.xl",
+      "sha256": "0b7b859a899584e2f36ce671d4c1638f9db73ea477c39b5ab14eff74a3714269"
+    },
+    {
+      "source": "vectordb_reference.xl",
+      "sha256": "3ae98aef423e616b85944742dcfb1eaa1a827f7e2ba473f64234c30156db75a4"
+    },
+    {
+      "source": "precision_reference.xl",
+      "sha256": "7d79642eecc19404696c0e92009130b6fadad6d62255b232c2c9705fb593a20c"
+    },
+    {
+      "source": "readme-0.xl",
+      "sha256": "a80c4ae2fa51df0dc202a748ce5ae215cca387bf238a8a5a459b2067dbc4bf71"
+    },
+    {
+      "source": "readme-1.xl",
+      "sha256": "27c56396e7f08e0d9f0fe405ecd0f74f58ca4c7311efd904804c67ceefa8c8b3"
+    },
+    {
+      "source": "readme-2.xl",
+      "sha256": "365502f484fbbff33e93b97b333ae61c6df07ed30cb27bc1e2185f4688128c85"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-vectordb-5o83pzxi/vectordb-win_x64-4gdfthy_/vectordb-win_x64.zip",
+  "archiveSha256": "ec660d446c40c528dbff6a1a840f25f05db636c3bf4a34caae6604eaa70a24d7",
+  "snapshotAot": {
+    "rows": 8193,
+    "dimensions": 256,
+    "queries": 3,
+    "hitsPerMethod": 60,
+    "snapshotBytes": 13444890,
+    "snapshotSha256": "9fed20a4e27dfca212b4d48f7df742a4f16c30756a9eaab92342110e6c9b36e5",
+    "modes": {
+      "write": {
+        "elapsedSeconds": 42.89,
+        "peakResidentBytes": 8077312
+      },
+      "scan": {
+        "elapsedSeconds": 36.125,
+        "peakResidentBytes": 7647232
+      },
+      "load": {
+        "elapsedSeconds": 38.0,
+        "peakResidentBytes": 49500160
+      }
+    }
+  },
+  "tagIndexAot": {
+    "rows": 4097,
+    "tagValues": 101,
+    "queries": 96,
+    "hitsPerMethod": 480,
+    "scanMs": 30056,
+    "buildMs": 520,
+    "indexedMs": 2610
+  },
+  "precision": {
+    "dotProducts": 72,
+    "cosines": 96,
+    "decimalDigits": 80,
+    "cosineAbsTolerance": 1.1102230246251565e-16
+  },
+  "reference": {
+    "jit": {
+      "rowsPerMetric": 4097,
+      "dimensions": 16,
+      "filteredRows": 195,
+      "queries": 24,
+      "hitsChecked": 480,
+      "streamedFilteredHitsChecked": 240,
+      "pageIdsChecked": 184,
+      "snapshotBytes": {
+        "cosine": 1558432,
+        "dot": 668156,
+        "euclidean": 668162,
+        "manhattan": 668162
+      },
+      "groupQueries": 12,
+      "groupsChecked": 60,
+      "groupHitsChecked": 240,
+      "exampleQueries": 12,
+      "exampleHitsChecked": 240
+    },
+    "aot": {
+      "rowsPerMetric": 4097,
+      "dimensions": 16,
+      "filteredRows": 195,
+      "queries": 24,
+      "hitsChecked": 480,
+      "streamedFilteredHitsChecked": 240,
+      "pageIdsChecked": 184,
+      "snapshotBytes": {
+        "cosine": 1558432,
+        "dot": 668156,
+        "euclidean": 668162,
+        "manhattan": 668162
+      },
+      "groupQueries": 12,
+      "groupsChecked": 60,
+      "groupHitsChecked": 240,
+      "exampleQueries": 12,
+      "exampleHitsChecked": 240
+    }
+  },
+  "largeIndexAot": {
+    "rowsPerMetric": 25000,
+    "dimensions": 16,
+    "filteredRows": 1190,
+    "queries": 24,
+    "hitsChecked": 480,
+    "streamedFilteredHitsChecked": 240,
+    "pageIdsChecked": 184,
+    "snapshotBytes": {
+      "cosine": 9530575,
+      "dot": 4097429,
+      "euclidean": 4097435,
+      "manhattan": 4097435
+    },
+    "groupQueries": 12,
+    "groupsChecked": 60,
+    "groupHitsChecked": 240,
+    "exampleQueries": 12,
+    "exampleHitsChecked": 240,
+    "elapsedSeconds": 475.36,
+    "peakResidentBytes": 74375168
+  },
+  "builders": {
+    "check_vectordb_extlib.py": "f54b9c9622908d53b64809a1021a76d76594bd5fa53b004fc471154d6edd1311",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0",
+    "fixtures/vectordb_reference.xl": "3ae98aef423e616b85944742dcfb1eaa1a827f7e2ba473f64234c30156db75a4",
+    "fixtures/vectordb_tags.xl": "faebd5b990876d526277df33d2422ac545dc134b0cd70d9daeacedbcce780e91",
+    "fixtures/vectordb_snapshot.xl": "9e883c17771b93483417377147cd0a46c597e0bf16afa411cec6811bbc8cd12d",
+    "check_embeddings_extlib.py": "75fd464e30f7a9784a9c7884f69fa3cdb7c17114461d8308f786ab13c960aeed"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "legacy JSON and row-oriented snapshots with tags",
+    "invalid batches, filters, limits, interrupted snapshots and invalid field types",
+    "compensated dot sums vs math.fsum and endpoint cosines vs 80-digit Decimal",
+    "Python snapshot validation and independent top-k scoring with and without filters",
+    "equality indexes, tag changes, query parity and AOT timings for 96 filtered queries",
+    "grouped search vs complete sorted lists for four metrics with indexed area filtering",
+    "lookup by ID, positive means and negative examples vs Python ranking for all metrics",
+    "one-pass filtered scans against in-memory hits and full Python sorting for four metrics",
+    "streaming write and exact batch scan vs load, independent process peaks and integer rankings",
+    "ID pagination, deterministic ties and inclusive thresholds",
+    "25000 vectors per metric, four build/save/load/query cycles in a separate AOT process",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-vectordb-5o83pzxi/vectordb-win_x64-repeat-zdksapy4/vectordb-win_x64.zip",
+    "archiveSha256": "ec660d446c40c528dbff6a1a840f25f05db636c3bf4a34caae6604eaa70a24d7"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/ec660d446c40c528dbff6a1a840f25f05db636c3bf4a34caae6604eaa70a24d7.zip"
+}

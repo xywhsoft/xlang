@@ -206,12 +206,9 @@ class TagIndex
     end
 end
 
-export class Index
-    private int width
-    private string measure
-    private dict<array<float>> rows = {}
-    private dict<dict<string>> metadata = {}
-    private dict<TagIndex> indexes = {}
+class VectorSpace
+    int width
+    string measure
 
     create(int dimensions, string measure = "cosine")
         if dimensions <= 0 then throw ValueError "Expected positive dimensions" end
@@ -222,8 +219,140 @@ export class Index
         self.measure = measure
     end
 
+    // Copy before publishing. Scaling first keeps the cosine norm finite.
+    func prepare(array<float> values) as array<float>
+        if values.length != self.width then throw ValueError "Vector dimension mismatch" end
+        array<float> result = []
+        float scale = 0.0
+        for x in values
+            if not math.isFinite(x) then throw ValueError "Non-finite vector component" end
+            result.push(x)
+            if math.abs(x) > scale then scale = math.abs(x) end
+        end
+        if self.measure == "cosine" then
+            if scale == 0.0 then throw ValueError "Zero vector has no cosine" end
+            float sum = 0.0
+            for value in result
+                float part = value / scale
+                sum += part * part
+            end
+            float length = math.sqrt(sum)
+            int i = 0
+            while i < self.width
+                result[i] = (result[i] / scale) / length
+                i += 1
+            end
+        end
+        return result
+    end
+
+    func score(array<float> q, array<float> row) as float
+        if self.measure == "euclidean" then return euclideanDistance(q, row) end
+        float total = 0.0
+        int i = 0
+        if self.measure == "manhattan"
+            while i < self.width
+                total += math.abs(q[i] - row[i])
+                i += 1
+            end
+            return total
+        end
+
+        // 先补偿乘积累加中舍去的低位，避免大项相消后改变命中次序。
+        float correction = 0.0
+        while i < self.width
+            float product = q[i] * row[i]
+            float next = total + product
+            if math.abs(total) >= math.abs(product)
+                correction += (total - next) + product
+            else
+                correction += (product - next) + total
+            end
+            total = next
+            i += 1
+        end
+        total += correction
+
+        // 单位向量接近平行或反向时，用与端点的平方距离重算，保留真实的小夹角。
+        if self.measure == "cosine" and math.abs(total) > 0.999999
+            float sign = 1.0
+            if total < 0.0 then sign = -1.0 end
+            float squares = 0.0
+            i = 0
+            while i < self.width
+                float delta = q[i] - sign * row[i]
+                squares += delta * delta
+                i += 1
+            end
+            return sign * (1.0 - 0.5 * squares)
+        end
+        return total
+    end
+end
+
+// 每次查询只保存查询向量和各自的前 k 个结果，内存索引和文件扫描共用相同的评分路径。
+class QueryBatch
+    private VectorSpace space
+    private int k
+    private float? threshold
+    private bool distance
+    private array<array<float>> prepared = []
+    private array<array<Hit>> results = []
+
+    create(VectorSpace space, array<array<float>> queries, int k, float? threshold)
+        if k <= 0 then throw ValueError "Expected positive k" end
+        if threshold != null and not math.isFinite(threshold) then throw ValueError "Expected a finite threshold" end
+        self.space = space
+        self.k = k
+        self.threshold = threshold
+        self.distance = space.measure == "euclidean" or space.measure == "manhattan"
+        for query in queries
+            self.prepared.push(space.prepare(query))
+            array<Hit> heap = []
+            self.results.push(heap)
+        end
+    end
+
+    func offer(string id, array<float> row)
+        auto threshold = self.threshold
+        int i = 0
+        while i < self.prepared.length
+            float value = self.space.score(self.prepared[i], row)
+            if not math.isFinite(value) then throw ValueError "Score out of range" end
+            if threshold == null or (self.distance and value <= threshold) or (not self.distance and value >= threshold)
+                retain(self.results[i], self.k, id, value, self.distance)
+            end
+            i += 1
+        end
+    end
+
+    func finish() as array<array<Hit>>
+        for heap in self.results
+            ranked(heap, self.distance)
+        end
+        return self.results
+    end
+end
+
+func matchesTags(dict<string> tags, dict<string> filters) as bool
+    for key, value in filters
+        if not tags.contains(key) or tags[key] != value then return false end
+    end
+    return true
+end
+
+export class Index
+    private VectorSpace space
+    private dict<array<float>> rows = {}
+    private dict<dict<string>> metadata = {}
+    private dict<TagIndex> indexes = {}
+
+    create(int dimensions, string measure = "cosine")
+        self.space = VectorSpace(dimensions, measure)
+    end
+
     func dimensions() as int
-        return self.width
+        return self.space.width
     end
 
     func count() as int
@@ -287,35 +416,8 @@ export class Index
         return selected
     end
 
-    // Copy before publishing. Scaling first keeps the cosine norm finite.
-    private func prepare(array<float> values) as array<float>
-        if values.length != self.width then throw ValueError "Vector dimension mismatch" end
-        array<float> result = []
-        float scale = 0.0
-        for x in values
-            if not math.isFinite(x) then throw ValueError "Non-finite vector component" end
-            result.push(x)
-            if math.abs(x) > scale then scale = math.abs(x) end
-        end
-        if self.measure == "cosine" then
-            if scale == 0.0 then throw ValueError "Zero vector has no cosine" end
-            float sum = 0.0
-            for value in result
-                float part = value / scale
-                sum += part * part
-            end
-            float length = math.sqrt(sum)
-            int i = 0
-            while i < self.width
-                result[i] = (result[i] / scale) / length
-                i += 1
-            end
-        end
-        return result
-    end
-
     func metricName() as string
-        return self.measure
+        return self.space.measure
     end
 
     func get(string id) as Record
@@ -345,7 +447,7 @@ export class Index
 
     func upsert(string id, array<float> values, dict<string>? tags=null)
         if id == "" then throw ValueError "Expected a non-empty vector ID" end
-        auto prepared = self.prepare(values)
+        auto prepared = self.space.prepare(values)
         self.store(id, prepared, copyTags(tags))
     end
 
@@ -356,7 +458,7 @@ export class Index
         for item in records
             if item.id == "" or seen.contains(item.id) then throw ValueError "Expected distinct non-empty vector IDs" end
             seen[item.id] = 1
-            prepared.push(Record(item.id, self.prepare(item.values), item.tags))
+            prepared.push(Record(item.id, self.space.prepare(item.values), item.tags))
         end
         for row in prepared
             self.store(row.id, row.values, row.tags)
@@ -391,11 +493,7 @@ export class Index
 
     private func matches(string id, dict<string> filters) as bool
         if not self.metadata.contains(id) then return false end
-        auto tags = self.metadata[id]
-        for key, value in filters
-            if not tags.contains(key) or tags[key] != value then return false end
-        end
-        return true
+        return matchesTags(self.metadata[id], filters)
     end
 
     func countWhere(dict<string> filters) as int
@@ -436,49 +534,6 @@ export class Index
         return result
     end
 
-    private func score(array<float> q, array<float> row) as float
-        if self.measure == "euclidean" then return euclideanDistance(q, row) end
-        float total = 0.0
-        int i = 0
-        if self.measure == "manhattan"
-            while i < self.width
-                total += math.abs(q[i] - row[i])
-                i += 1
-            end
-            return total
-        end
-
-        // 先补偿乘积累加中舍去的低位，避免大项相消后改变命中次序。
-        float correction = 0.0
-        while i < self.width
-            float product = q[i] * row[i]
-            float next = total + product
-            if math.abs(total) >= math.abs(product)
-                correction += (total - next) + product
-            else
-                correction += (product - next) + total
-            end
-            total = next
-            i += 1
-        end
-        total += correction
-
-        // 单位向量接近平行或反向时，用与端点的平方距离重算，保留真实的小夹角。
-        if self.measure == "cosine" and math.abs(total) > 0.999999
-            float sign = 1.0
-            if total < 0.0 then sign = -1.0 end
-            float squares = 0.0
-            i = 0
-            while i < self.width
-                float delta = q[i] - sign * row[i]
-                squares += delta * delta
-                i += 1
-            end
-            return sign * (1.0 - 0.5 * squares)
-        end
-        return total
-    end
-
     func search(array<float> query, int k, dict<string>? filters=null, float? threshold=null) as array<Hit>
         return self.searchMany([query], k, filters, threshold)[0]
     end
@@ -494,7 +549,7 @@ export class Index
         end
         if samples.length == 1 then return samples[0] end
         array<float> mean = []
-        for j in range(self.width)
+        for j in range(self.space.width)
             // 按列补偿求和。极大分量先按 2^64 缩放，避免有限均值的分子溢出。
             float scale = 1.0
             for row in samples
@@ -533,7 +588,7 @@ export class Index
         if negative != null and negative.length > 0
             auto avoid = self.centroid(negative, excluded)
             array<float> adjusted = []
-            for j in range(self.width)
+            for j in range(self.space.width)
                 adjusted.push(query[j] + (query[j] - avoid[j]))
             end
             query = adjusted
@@ -549,37 +604,17 @@ export class Index
 
     private func collectHits(array<array<float>> queries, int k, dict<string>? filters,
         float? threshold, dict<int> excluded) as array<array<Hit>>
-        if k <= 0 then throw ValueError "Expected positive k" end
-        if threshold != null and not math.isFinite(threshold) then throw ValueError "Expected a finite threshold" end
+        auto batch = QueryBatch(self.space, queries, k, threshold)
         auto fields = copyTags(filters)
-        array<array<float>> prepared = []
-        array<array<Hit>> results = []
-        for q in queries
-            prepared.push(self.prepare(q))
-            array<Hit> heap = []
-            results.push(heap)
-        end
-        if queries.length == 0 then return results end
-        bool distance = self.measure == "euclidean" or self.measure == "manhattan"
+        if queries.length == 0 then return batch.finish() end
         bool checkTags = self.needsCheck(fields)
         bool hasExamples = excluded.length > 0
         for id, row in self.candidates(fields)
             if hasExamples and excluded.contains(id) then continue end
             if checkTags and not self.matches(id, fields) then continue end
-            int i = 0
-            while i < prepared.length
-                float value = self.score(prepared[i], row)
-                if not math.isFinite(value) then throw ValueError "Score out of range" end
-                if threshold == null or (distance and value <= threshold) or (not distance and value >= threshold)
-                    retain(results[i], k, id, value, distance)
-                end
-                i += 1
-            end
+            batch.offer(id, row)
         end
-        for heap in results
-            ranked(heap, distance)
-        end
-        return results
+        return batch.finish()
     end
 
     // 先按标签保留组内前几条，再按最佳命中选择组。避免同一文档的片段挤掉其他文档。
@@ -589,8 +624,8 @@ export class Index
         if k < 1 or perGroup < 1 then throw ValueError "Expected positive group and hit limits" end
         if threshold != null and not math.isFinite(threshold) then throw ValueError "Expected a finite threshold" end
         auto fields = copyTags(filters)
-        auto q = self.prepare(query)
-        bool distance = self.measure == "euclidean" or self.measure == "manhattan"
+        auto q = self.space.prepare(query)
+        bool distance = self.space.measure == "euclidean" or self.space.measure == "manhattan"
         bool checkTags = self.needsCheck(fields)
         dict<array<Hit>> groups = {}
         for id, row in self.candidates(fields)
@@ -598,7 +633,7 @@ export class Index
             auto tags = self.metadata[id]
             if not tags.contains(groupBy) then continue end
             if checkTags and not self.matches(id, fields) then continue end
-            float value = self.score(q, row)
+            float value = self.space.score(q, row)
             if not math.isFinite(value) then throw ValueError "Score out of range" end
             if threshold != null and ((distance and value > threshold) or (not distance and value < threshold))
                 continue
@@ -633,8 +668,8 @@ export class Index
         if not stream and self.metadata.length == 0
             Snapshot data = Snapshot()
             data.version = 1
-            data.dimensions = self.width
-            data.measure = self.measure
+            data.dimensions = self.space.width
+            data.measure = self.space.measure
             data.rows = self.rows
             if not file.writeTextAtomic(filename, json.stringify(data)) then
                 throw RuntimeError "Cannot save vector index"
@@ -642,32 +677,18 @@ export class Index
             return
         end
 
-        string target = path.abs(filename)
-        auto output = file.temp(path.dir(target), "vectors-", ".tmp")
-        string staging = output.tempPath
-        bool published = false
+        auto output = StreamSink(filename, self.space.width, self.space.measure, self.count(), maxLineBytes)
         try
-            auto header = StreamHeader()
-            header.dimensions = self.width
-            header.count = self.count()
-            header.measure = self.measure
-            writeLine(output, "XLVDB2", maxLineBytes)
-            writeLine(output, json.stringify(header), maxLineBytes)
             for id, values in self.rows
-                auto row = StreamRow()
-                row.id = id
-                row.values = values
-                if self.metadata.contains(id) then row.tags = self.metadata[id] end
-                writeLine(output, json.stringify(row), maxLineBytes)
+                if self.metadata.contains(id)
+                    output.write(id, values, self.metadata[id])
+                else
+                    output.write(id, values, null)
+                end
             end
-            if not output.keep() or not output.close() then throw IOError "Cannot finish vector snapshot" end
-            if not file.replace(staging, target) then throw IOError "Cannot publish vector snapshot" end
-            published = true
+            output.finish()
         finally
-            if not published
-                output.close()
-                if file.exists(staging) then file.delete(staging) end
-            end
+            output.close()
         end
     end
 end
@@ -703,30 +724,49 @@ func vectorValues(var values) as array<float>
     return result
 end
 
-func readStream(IoLineReader input, int maxRows) as Index
+func readHeader(IoLineReader input, int maxRows) as StreamHeader
     if not input.advance() then throw ValueError "Missing vector snapshot header" end
     var header = readObject(input.lineBytes())
     var count = header["count"]
     if not (count is int) then throw ValueError "Missing snapshot count" end
     int expected = int(count)
     if expected < 0 or (maxRows > 0 and expected > maxRows) then throw ValueError "Invalid snapshot count" end
-    auto index = makeIndex(header)
-    while input.advance()
-        if index.count() >= expected then throw ValueError "Unexpected vector record" end
-        var row = readObject(input.lineBytes())
-        var key = row["id"]
-        var fields = row["tags"]
-        if not (key is string) or not (fields is dict) then throw ValueError "Invalid vector record" end
-        string id = string(key)
-        if index.contains(id) then throw ValueError "Duplicate vector ID" end
-        dict<string> tags = {}
-        for name, value in fields
-            if not (value is string) then throw ValueError "Expected a string tag value" end
-            tags[string(name)] = string(value)
-        end
-        index.upsert(id, vectorValues(row["values"]), tags)
+    var dimensions = header["dimensions"]
+    var measure = header["measure"]
+    if not (dimensions is int) or not (measure is string) then throw ValueError "Invalid vector snapshot header" end
+    auto result = StreamHeader()
+    result.count = expected
+    result.dimensions = int(dimensions)
+    result.measure = string(measure)
+    return result
+end
+
+func readRow(bytes data) as StreamRow
+    var row = readObject(data)
+    var key = row["id"]
+    var fields = row["tags"]
+    if not (key is string) or not (fields is dict) then throw ValueError "Invalid vector record" end
+    auto result = StreamRow()
+    result.id = string(key)
+    if result.id == "" then throw ValueError "Expected a non-empty vector ID" end
+    for name, value in fields
+        if not (value is string) or string(name) == "" then throw ValueError "Invalid vector tag" end
+        result.tags[string(name)] = string(value)
     end
-    if index.count() != expected then throw ValueError "Incomplete vector snapshot" end
+    result.values = vectorValues(row["values"])
+    return result
+end
+
+func readStream(IoLineReader input, int maxRows) as Index
+    auto header = readHeader(input, maxRows)
+    auto index = Index(header.dimensions, header.measure)
+    while input.advance()
+        if index.count() >= header.count then throw ValueError "Unexpected vector record" end
+        auto row = readRow(input.lineBytes())
+        if index.contains(row.id) then throw ValueError "Duplicate vector ID" end
+        index.upsert(row.id, row.values, row.tags)
+    end
+    if index.count() != header.count then throw ValueError "Incomplete vector snapshot" end
     return index
 end
 

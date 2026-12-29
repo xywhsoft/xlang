@@ -45,7 +45,13 @@ func query(string snapshot, string metric, int count, array<string> lines)
             lines.push(hit.id + " " + float.format(hit.score, ".17g"))
         end
     end
-    for hits in index.searchMany(queries, 20, fields)
+    auto direct = vectordb.searchSnapshotMany(snapshot, queries, 20, fields, maxRows=count)
+    assert direct.length == queries.length
+    for i, hits in index.searchMany(queries, 20, fields)
+        assert hits.length == direct[i].length
+        for j, hit in hits
+            assert hit.id == direct[i][j].id and hit.score == direct[i][j].score
+        end
         for hit in hits
             lines.push(hit.id + " " + float.format(hit.score, ".17g"))
         end

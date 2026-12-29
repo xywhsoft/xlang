@@ -1,0 +1,25 @@
+import vectordb
+
+// 在不保留全部向量的情况下生成快照。只有 finish 成功后才会替换目标文件。
+string work = dir.temp(prefix="vdb-catalog-")
+try
+    string filename = path.join(work,"catalog.vdb")
+    auto writer = vectordb.SnapshotWriter(filename,2,3,"dot")
+    try
+        writer.append("茶",[1.0,0.0],{"分类":"饮料"})
+        writer.append("苹果",[2.0,2.0],{"分类":"水果"})
+        writer.append("果汁",[0.0,1.0],{"分类":"饮料"})
+        writer.finish()
+    finally
+        writer.close()
+    end
+
+    // 两个查询共用一次文件扫描。
+    auto hits = vectordb.searchSnapshotMany(filename,[[2.0,1.0],[1.0,3.0]],1,{"分类":"饮料"})
+    assert hits.length == 2 and hits[0][0].id == "茶" and hits[1][0].id == "果汁"
+    assert hits[0][0].score == 2.0 and hits[1][0].score == 3.0
+    assert vectordb.searchSnapshot(filename,[1.0,1.0],1)[0].id == "苹果"
+    assert file.delete(filename)
+finally
+    assert dir.delete(work)
+end

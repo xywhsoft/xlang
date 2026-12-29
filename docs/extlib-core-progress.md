@@ -601,6 +601,8 @@ Linux x64 精度复验在离线 QEMU 客户机内运行 [embeddings 1.7.1 的 14
 
 [embeddings 1.5.0](../lib/bindings/embeddings/README.md) 搭配 vectordb 1.4.0 重新在 Linux x64 运行了 [11 个入口](../dev/release-materials/provenance/core-data-embeddings-vectordb14-linux-x64-20261229.json)。覆盖默认静态词表、流式和二进制读入、加权向量、向量检索及错误处理。Windows 上交叉编译，Tiny Core 虚拟机内逐个检查退出状态和输出。未覆盖 Linux JIT 或 ONNX 后端。
 
+[vectordb 1.6.0](../lib/bindings/vectordb/examples/snapshot.xl) 可逐行生成版本 2 快照，多个查询共用一次磁盘扫描。写入时检查重复 ID 和行数，成功后才替换原文件。读取会校验被筛除的行和文件末尾，仍需保存 ID 集合。[Windows x64 的 22 个入口](../dev/release-materials/provenance/core-data-vectordb-snapshot-win-x64-20261230.json)通过检查、JIT 与独立程序验证，另用 25,000 条记录复核四种度量。对同一份 8,193 行、256 维的快照，用独立进程分别写入、直接扫描和完整加载检索，峰值工作集依次为 7.7、7.3、47.2 MiB。Python 逐行核对数据，两种检索的 3 组前 20 名和分数均与整数计算一致。峰值只反映本机这次测量。
+
 [vectordb 1.5.1](../lib/bindings/vectordb/test/precision.xl) 为点积累加补偿舍入误差，接近同向或反向的单位向量用平方距离重算余弦。修复同向向量在阈值为 1 时漏检，以及大数抵消后内积排名错误。[Windows x64 验证](../dev/release-materials/provenance/core-data-vectordb-precision-win-x64-20261229.json)覆盖 19 个入口。JIT 和独立程序分别用 Python `math.fsum` 核对 72 组内积，用 80 位十进制计算核对 96 组余弦。另对四种度量各复测 25,000 条向量的快照和精确检索。两次归档字节一致，临时编译目录已回收。Linux 仍为上一版的记录。
 
 [vectordb 1.5.0 的 Linux x64 验证](../dev/release-materials/provenance/core-data-vectordb-recommend-linux-x64-20261229.json)在隔离的 QEMU 客户机内运行 14 个 ELF 程序，包含正负例推荐、按 ID 检索、非法输入和极端数值、标签索引、快照与已有的精确排序对照。逐一检查退出状态和标准输出。已回收编译目录及临时客户机文件。

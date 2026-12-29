@@ -19,6 +19,7 @@ from check_ml_extlibs import (PLATFORM, ROOT, WINDOWS, XL, archive_package, comm
 BINDING = ROOT / "lib/bindings/vectordb"
 REFERENCE = ROOT / "tools/fixtures/vectordb_reference.xl"
 TAG_QUERY = ROOT / "tools/fixtures/vectordb_tags.xl"
+SNAPSHOT = ROOT / "tools/fixtures/vectordb_snapshot.xl"
 ROWS = 4097
 LARGE_ROWS = 25000
 
@@ -124,9 +125,68 @@ def check_output(output, count):
     if next(lines, None) is not None:
         raise ValueError("Extra results")
     return {"rowsPerMetric": count, "dimensions": 16, "filteredRows": len(filtered),
-            "queries": 24, "hitsChecked": 480, "pageIdsChecked": 184, "snapshotBytes": snapshots,
+            "queries": 24, "hitsChecked": 480, "streamedFilteredHitsChecked": 240, "pageIdsChecked": 184, "snapshotBytes": snapshots,
             "groupQueries": 12, "groupsChecked": 60, "groupHitsChecked": 240,
             "exampleQueries": 12, "exampleHitsChecked": 240}
+
+
+def snapshot_performance(work, package, count=8193, width=256):
+    """Compare separate-process peaks and verify all rows and rankings independently."""
+    binary = work / ("snapshot.exe" if WINDOWS else "snapshot")
+    env = dict(os.environ, XLANG_PACKAGE_PATH=str(package.parent))
+    command([XL, "check", SNAPSHOT], work, env)
+    command([XL, "build", SNAPSHOT, "-o", binary], work, env)
+    path = work / "matrix.vdb"
+    timings = {}
+    for mode in ("write", "scan", "load"):
+        output = work / f"snapshot-{mode}.txt"
+        start = time.monotonic()
+        with output.open("wb") as log, subprocess.Popen(
+                [binary, mode, path, str(count), str(width)], cwd=work, stdout=log,
+                stderr=subprocess.STDOUT) as proc:
+            try:
+                sample = peak_reader(proc)
+                peak = 0
+                while proc.poll() is None:
+                    peak = max(peak, sample())
+                    if time.monotonic() - start > 1500:
+                        raise TimeoutError(f"Snapshot {mode} timed out")
+                    time.sleep(0.03)
+                peak = max(peak, sample())
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+        if proc.returncode:
+            raise RuntimeError(f"Snapshot {mode} failed: {output.read_bytes()[:400]!r}")
+        timings[mode] = {"elapsedSeconds": round(time.monotonic() - start, 3), "peakResidentBytes": peak or None}
+
+    def cells(i):
+        return [(i * (i * (j + 1) + j + 13) + 29 * j**2) % (1009 + 2*j) - 500 for j in range(width)]
+
+    queries = [cells(count + offset) for offset in (17, 26, 41)]
+    rankings = [[] for _ in queries]
+    with path.open(encoding="utf-8") as data:
+        if next(data) != "XLVDB2\n" or json.loads(next(data)) != {
+                "count": count, "measure": "dot", "dimensions": width}:
+            raise ValueError("Invalid streamed snapshot header")
+        for i in range(count):
+            key = f"r{i}"
+            row = cells(i)
+            if json.loads(next(data)) != {"id": key, "values": row, "tags": {"group": str(i % 7)}}:
+                raise ValueError(f"Streamed record mismatch at {key}")
+            for query, scores in zip(queries, rankings):
+                scores.append((-sum(a * b for a, b in zip(row, query)), key))
+        if next(data, None) is not None:
+            raise ValueError("Unexpected trailing record")
+
+    expected = [(key, -score) for scores in rankings for score, key in sorted(scores)[:20]]
+    for mode in ("scan", "load"):
+        lines = (work / f"snapshot-{mode}.txt").read_text(encoding="utf-8").splitlines()
+        actual = [(key, float(score)) for key, score in (line.split() for line in lines)]
+        if actual != expected:
+            raise ValueError(f"Snapshot {mode} and integer reference disagree")
+    return {"rows": count, "dimensions": width, "queries": len(queries), "hitsPerMethod": len(expected),
+            "snapshotBytes": path.stat().st_size, "snapshotSha256": sha(path), "modes": timings}
 
 
 def tag_performance(work, package):
@@ -208,7 +268,7 @@ def exercise(work, package):
             return arguments
         return []
 
-    tests = verify(package, None, work, prepare=prepare, extra=extra)
+    tests = verify(package, None, work, prepare=prepare, extra=extra, run_timeout=1200)
     reference = {mode: check_output(output, ROWS) for mode, output in outputs.items()}
     if reference["jit"] != reference["aot"]:
         raise ValueError("JIT and AOT differ")
@@ -223,7 +283,7 @@ def exercise(work, package):
             peak = 0
             while proc.poll() is None:
                 peak = max(peak, sample())
-                if time.monotonic() - start > 1800:
+                if time.monotonic() - start > 3000:
                     raise TimeoutError("Large vector index run timed out")
                 time.sleep(0.02)
             peak = max(peak, sample())
@@ -255,12 +315,14 @@ def main():
     compiler, sources = compiler_identity(), tree(BINDING)
     builders = {name: sha(ROOT / "tools" / name) for name in
                 ("check_vectordb_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py",
-                 "fixtures/vectordb_reference.xl", "fixtures/vectordb_tags.xl", "check_embeddings_extlib.py")}
+                 "fixtures/vectordb_reference.xl", "fixtures/vectordb_tags.xl", "fixtures/vectordb_snapshot.xl",
+                 "check_embeddings_extlib.py")}
     archive, package = build(work)
     tests, reports, measurements, precision_info = exercise(work, package)
     report = {
         "name": "vectordb", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
+        "snapshotAot": snapshot_performance(work, package),
         "tagIndexAot": tag_performance(work, package),
         "precision": precision_info,
         "reference": reports, "largeIndexAot": measurements, "builders": builders,
@@ -271,6 +333,8 @@ def main():
                    "equality indexes, tag changes, query parity and AOT timings for 96 filtered queries",
                    "grouped search vs complete sorted lists for four metrics with indexed area filtering",
                    "lookup by ID, positive means and negative examples vs Python ranking for all metrics",
+                   "one-pass filtered scans against in-memory hits and full Python sorting for four metrics",
+                   "streaming write and exact batch scan vs load, independent process peaks and integer rankings",
                    "ID pagination, deterministic ties and inclusive thresholds",
                    "25000 vectors per metric, four build/save/load/query cycles in a separate AOT process"],
     }

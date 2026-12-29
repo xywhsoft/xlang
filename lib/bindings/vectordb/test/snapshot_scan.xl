@@ -1,0 +1,153 @@
+import vectordb
+
+func same(array<vectordb.Hit> stored, array<vectordb.Hit> direct)
+    assert stored.length == direct.length
+    for i, hit in stored
+        assert direct[i].id == hit.id and direct[i].score == hit.score
+    end
+end
+
+func compare(string path, string metric)
+    auto writer = vectordb.SnapshotWriter(path,2,5,metric)
+    try
+        writer.append("b",[1.0,0.0],{"k":"茶","v":""})
+        writer.append("no-tag",[0.0,2.0])
+        writer.append("a",[1.0,0.0],{"k":"茶","v":""})
+        writer.append("c\n\0水",[-1.0,0.0],{"k":"茶","v":"\0"})
+        writer.append("d",[0.25,0.75],{"k":"茶"})
+        writer.finish()
+        try
+            writer.append("late",[2.0,0.0])
+            assert false
+        catch RuntimeError caught
+        end
+    finally
+        writer.close()
+    end
+    auto stored = vectordb.load(path)
+    assert stored.count() == 5 and stored.metricName() == metric
+    assert stored.get("c\n\0水").tags["v"] == "\0"
+    array<array<float>> queries = [[1.0,0.0],[-1.0,0.0],[1.0,1.0]]
+    auto all = vectordb.searchSnapshotMany(path,queries,10,maxRows=5)
+    auto selected = vectordb.searchSnapshotMany(path,queries,2,{"k":"茶","v":""})
+    assert all.length == 3 and selected.length == 3
+    for i, q in queries
+        same(stored.search(q,10),all[i])
+        same(stored.search(q,2,{"k":"茶","v":""}),selected[i])
+        assert selected[i].length == 2 and selected[i][0].id == "a" and selected[i][1].id == "b"
+        float cutoff = all[i][2].score
+        same(stored.search(q,4,threshold=cutoff),vectordb.searchSnapshot(path,q,4,threshold=cutoff))
+    end
+    assert vectordb.searchSnapshot(path,queries[0],1,{"v":"\0"})[0].id == "c\n\0水"
+    assert vectordb.searchSnapshot(path,queries[0],2,{"v":"absent"}).length == 0
+    assert vectordb.searchSnapshotMany(path,[],2).length == 0
+end
+
+func invalidWrite(string filename, int mode)
+    string original = file.readText(filename)
+    auto writer = vectordb.SnapshotWriter(filename,2,2,"cosine",128)
+    try
+        writer.append("one",[1.0,0.0])
+        try
+            if mode == 0 then writer.finish() end
+            if mode == 1 then writer.append("one",[0.0,1.0]) end
+            if mode == 2 then writer.append("",[0.0,1.0]) end
+            if mode == 3 then writer.append("x",[0.0,0.0]) end
+            if mode == 4 then writer.append("x",[1.0]) end
+            if mode == 5 then writer.append("x",[1.0,1.0],{"":"tag"}) end
+            if mode == 6 then writer.append("x",[1.0,1.0],{"tag":string.repeat("x",256)}) end
+            if mode == 7
+                writer.append("two",[0.0,1.0])
+                writer.append("extra",[1.0,1.0])
+            end
+            if mode == 8 then writer.append("x",[math.inf,1.0]) end
+            assert false
+        catch ValueError caught
+        end
+        try
+            writer.finish()
+            assert false
+        catch RuntimeError caught
+        end
+    finally
+        writer.close()
+    end
+    assert file.readText(filename) == original
+end
+
+func invalidRead(string filename, int mode)
+    try
+        if mode == 0 then vectordb.searchSnapshot(filename,[1.0],1) end
+        if mode == 1 then vectordb.searchSnapshot(filename,[1.0,1.0],0) end
+        if mode == 2 then vectordb.searchSnapshot(filename,[1.0,1.0],1,maxRows=4) end
+        if mode == 3 then vectordb.searchSnapshot(filename,[1.0,1.0],1,maxLineBytes=36) end
+        if mode == 4 then vectordb.searchSnapshot(filename,[1.0,1.0],1,{"":"x"}) end
+        if mode == 5 then vectordb.searchSnapshot(filename,[1.0,1.0],1,maxRows=-1) end
+        if mode == 6 then vectordb.searchSnapshotMany(filename,[[1.0,1.0],[1.0]],1) end
+        if mode == 7 then vectordb.searchSnapshot(filename,[1.0,1.0],1,maxLineBytes=0) end
+        if mode == 8 then vectordb.searchSnapshot(filename,[1.0,1.0],1,threshold=math.nan) end
+        assert false
+    catch ValueError caught
+    end
+end
+
+func rejected(string filename, string content)
+    assert file.writeTextAtomic(filename, content)
+    try
+        vectordb.searchSnapshot(filename,[1.0,0.0],1,{"good":"yes"})
+        assert false
+    catch ValueError caught
+    end
+    assert file.delete(filename)
+end
+
+string folder = dir.temp(prefix="vdb-scan-")
+try
+    string filename = path.join(folder,"data.vdb")
+    for metric in ["dot","cosine","manhattan","euclidean"]
+        compare(filename,metric)
+    end
+    for i in range(9)
+        invalidWrite(filename,i)
+        assert dir.list(folder).length == 1
+        invalidRead(filename,i)
+    end
+    string original = file.readText(filename)
+    auto canceled = vectordb.SnapshotWriter(filename,1,1)
+    canceled.append("a",[1.0])
+    canceled.close()
+    canceled.close()
+    try
+        auto small = vectordb.SnapshotWriter(filename,1,1,maxLineBytes=7)
+        assert false
+    catch ValueError caught
+    end
+    assert file.readText(filename) == original
+    assert dir.list(folder).length == 1
+    auto empty = vectordb.SnapshotWriter(filename,2,0)
+    empty.finish()
+    assert vectordb.searchSnapshot(filename,[1.0,0.0],1).length == 0
+
+    // 第一条已经命中，后面的错误不能被过滤条件、空查询或 k=1 掩盖。
+    string header = "XLVDB2\n{\"dimensions\":2,\"measure\":\"cosine\",\"count\":2}\n"
+    string first = "{\"id\":\"a\",\"values\":[1,0],\"tags\":{\"good\":\"yes\"}}\n"
+    string valid = "{\"id\":\"b\",\"values\":[0,1],\"tags\":{}}\n"
+    rejected(filename,header + first)
+    rejected(filename,header + first + valid + first)
+    rejected(filename,header + first + "{\"id\":\"a\",\"values\":[1,2],\"tags\":{}}\n")
+    rejected(filename,header + first + "{\"id\":\"b\",\"values\":[0,0],\"tags\":{}}\n")
+    rejected(filename,header + first + "{\"id\":\"b\",\"values\":[1],\"tags\":{}}\n")
+    rejected(filename,header + first + "{\"id\":\"b\",\"values\":[0,1],\"tags\":{\"k\":1}}\n")
+    rejected(filename,header + first + "{")
+    rejected(filename,"{\"version\":1,\"dimensions\":2,\"measure\":\"dot\",\"rows\":{}}")
+    assert file.writeTextAtomic(filename,header + first)
+    try
+        vectordb.searchSnapshotMany(filename,[],1)
+        assert false
+    catch ValueError caught
+    end
+    assert file.delete(filename)
+    assert dir.list(folder).length == 0
+finally
+    assert dir.delete(folder)
+end

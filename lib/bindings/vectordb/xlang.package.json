@@ -1,13 +1,14 @@
 {
   "format": "xlang-package-1",
   "name": "vectordb",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "abiVersion": "1",
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
     "xlSources": [
-      "src/vectordb.xl"
+      "src/vectordb.xl",
+      "src/snapshot.xl"
     ],
     "cSources": []
   },

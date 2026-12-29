@@ -1,0 +1,157 @@
+// 流式快照只在写满声明的记录数并成功关闭临时文件后替换目标。
+class StreamSink
+    private File? output
+    private string target
+    private string staging
+    private int limit
+    private int remaining
+
+    create(string filename, int dimensions, string measure, int count, int maxLineBytes)
+        validateLimit(maxLineBytes)
+        if count < 0 then throw ValueError "Invalid snapshot count" end
+        if filename == "" or filename.contains("\0") then throw ValueError "Invalid snapshot filename" end
+        self.target = path.abs(filename)
+        self.limit = maxLineBytes
+        self.remaining = count
+        auto output = file.temp(path.dir(self.target), "vectors-", ".tmp")
+        self.output = output
+        self.staging = output.tempPath
+        bool ready = false
+        try
+            auto header = StreamHeader()
+            header.dimensions = dimensions
+            header.measure = measure
+            header.count = count
+            writeLine(output, "XLVDB2", self.limit)
+            writeLine(output, json.stringify(header), self.limit)
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto output = self.output
+        self.output = null
+        if output != null then output.close() end
+    end
+
+    func write(string id, array<float> values, dict<string>? tags)
+        auto output = self.output
+        if output == null then throw RuntimeError "Closed snapshot writer" end
+        if self.remaining == 0 then throw ValueError "Too many snapshot records" end
+        auto row = StreamRow()
+        row.id = id
+        row.values = values
+        if tags != null then row.tags = tags end
+        writeLine(output, json.stringify(row), self.limit)
+        self.remaining -= 1
+    end
+
+    func finish()
+        auto output = self.output
+        if output == null then throw RuntimeError "Closed snapshot writer" end
+        self.output = null
+        bool published = false
+        try
+            if self.remaining != 0 then throw ValueError "Incomplete vector snapshot" end
+            if not output.keep() or not output.close() then throw IOError "Cannot finish vector snapshot" end
+            if not file.replace(self.staging, self.target) then throw IOError "Cannot publish vector snapshot" end
+            published = true
+        finally
+            if not published
+                output.close()
+                if file.exists(self.staging) then file.delete(self.staging) end
+            end
+        end
+    end
+end
+
+// 只保留 ID 用于检查重复。追加失败后关闭，调用者不能误发布部分结果。
+export class SnapshotWriter
+    private VectorSpace space
+    private StreamSink sink
+    private dict<int> seen = {}
+    private bool closed = false
+
+    create(string filename, int dimensions, int count, string measure="cosine", int maxLineBytes=67108864)
+        self.space = VectorSpace(dimensions, measure)
+        self.sink = StreamSink(filename, dimensions, measure, count, maxLineBytes)
+    end
+
+    func append(string id, array<float> values, dict<string>? tags=null)
+        if self.closed then throw RuntimeError "Closed snapshot writer" end
+        bool ok = false
+        try
+            if id == "" or self.seen.contains(id) then throw ValueError "Expected distinct non-empty vector IDs" end
+            self.sink.write(id, self.space.prepare(values), copyTags(tags))
+            self.seen[id] = 1
+            ok = true
+        finally
+            if not ok then self.close() end
+        end
+    end
+
+    func finish()
+        if self.closed then throw RuntimeError "Closed snapshot writer" end
+        try
+            self.sink.finish()
+        finally
+            self.close()
+        end
+    end
+
+    func close()
+        if self.closed then return end
+        self.closed = true
+        self.seen = {}
+        self.sink.close()
+    end
+end
+
+// 扫描完整的版本 2 快照，包含不满足筛选条件的行。损坏的尾行不能产生部分查询结果。
+func scanSnapshot(IoLineReader input, array<array<float>> queries, int k, dict<string>? filters,
+                  float? threshold, int maxRows) as array<array<Hit>>
+    auto header = readHeader(input, maxRows)
+    auto space = VectorSpace(header.dimensions, header.measure)
+    auto batch = QueryBatch(space, queries, k, threshold)
+    auto fields = copyTags(filters)
+    dict<int> seen = {}
+    while input.advance()
+        if seen.length >= header.count then throw ValueError "Unexpected vector record" end
+        auto row = readRow(input.lineBytes())
+        if seen.contains(row.id) then throw ValueError "Duplicate vector ID" end
+        seen[row.id] = 1
+        auto values = space.prepare(row.values)
+        if fields.length == 0 or matchesTags(row.tags, fields) then batch.offer(row.id, values) end
+    end
+    if seen.length != header.count then throw ValueError "Incomplete vector snapshot" end
+    return batch.finish()
+end
+
+export func searchSnapshotMany(string filename, array<array<float>> queries, int k, dict<string>? filters=null,
+                                float? threshold=null, int maxLineBytes=67108864, int maxRows=0) as array<array<Hit>>
+    validateLimit(maxLineBytes)
+    if maxRows < 0 then throw ValueError "Invalid row limit" end
+    auto reader = io.openReader(filename)
+    try
+        if reader.read(7) != b"XLVDB2\n" then throw ValueError "Streaming search requires an XLVDB2 snapshot" end
+        auto input = io.lines(reader, maxLineBytes)
+        try
+            return scanSnapshot(input, queries, k, filters, threshold, maxRows)
+        finally
+            input.close()
+        end
+    finally
+        reader.close()
+    end
+end
+
+export func searchSnapshot(string filename, array<float> query, int k, dict<string>? filters=null,
+                            float? threshold=null, int maxLineBytes=67108864, int maxRows=0) as array<Hit>
+    return searchSnapshotMany(filename, [query], k, filters, threshold, maxLineBytes, maxRows)[0]
+end

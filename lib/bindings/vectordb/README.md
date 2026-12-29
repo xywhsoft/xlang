@@ -1,6 +1,6 @@
-# vectordb 1.5.1
+# vectordb 1.6.0
 
-在本机内存里按字符串 ID 保存定长向量和字符串标签。适用于小型资料库的精确检索和近似索引的对照测试。仅依赖 xlang 标准库。
+按字符串 ID 存储定长向量和标签，支持内存检索和直接扫描逐行快照。适合精确检索和近似索引的对照测试。仅依赖 xlang 标准库。
 
 在仓库根目录用 PowerShell 运行[精确检索](examples/search.xl)和[带标签的商品目录](examples/catalog.xl)。包搜索路径只需对当前测试进程生效。
 
@@ -91,8 +91,43 @@ assert groups[1].key == "奶茶" and groups[1].hits[0].id == "b1"
 - 版本 2 以 `XLVDB2` 和 LF 开头，下一行是含维度、度量和总数的 JSON 对象，之后每行包含 `id`、`values`、`tags`。保留标签需要使用支持版本 2 的读取端。
 - `vectordb.load(filename, maxLineBytes=67108864, maxRows=0)` 自动识别格式并创建独立索引。版本 2 的读写可指定每行字节上限，默认 64 MiB，不含 LF。读取时 maxRows 为 0 表示无限制，正数限制总条数。版本 1 会先把整份 JSON 读入内存再检查条数。建议只打开可信的本地快照，按需要限制大小。两个版本都将恢复后的全部向量保存在内存中。
 
+## 逐条写入和直接查询快照
+
+如果向量矩阵装不进内存，可以用 [SnapshotWriter 范例](examples/snapshot.xl) 逐条写入。之后直接扫描文件即可，每组查询只保留最好的 k 条结果。下面的例子只查找饮料，两条查询共用一次文件扫描。
+
+```xlang
+import vectordb
+
+string work = dir.temp(prefix="catalog-")
+try
+    string filename = path.join(work,"products.vdb")
+    auto writer = vectordb.SnapshotWriter(filename,2,3,"dot")
+    try
+        writer.append("茶",[1.0,0.0],{"类型":"饮料"})
+        writer.append("梨",[1.0,2.0],{"类型":"水果"})
+        writer.append("牛奶",[0.0,1.0],{"类型":"饮料"})
+        writer.finish()
+    finally
+        writer.close()
+    end
+    auto hits = vectordb.searchSnapshotMany(filename,[[3.0,0.0],[0.0,2.0]],1,{"类型":"饮料"})
+    assert hits[0][0].id == "茶" and hits[1][0].id == "牛奶"
+    assert file.delete(filename)
+finally
+    assert dir.delete(work)
+end
+```
+
+- `SnapshotWriter(filename, dimensions, count, measure="cosine", maxLineBytes=67108864)` 创建同目录临时文件。需要预先给出记录总数，可为零。始终写版本 2，四种度量、维度和有限数检查与 `Index` 相同。
+- `append(id, values, tags=null)` 写入一条，ID 须非空且唯一。追加失败会放弃本次写入并关闭文件。只有 `finish()` 成功才会替换目标。条数不足、追加超量、标签或向量无效、单行过长时，原文件不变。用 `finally` 调用 `close()` 取消未完成的写入，可以重复关闭。
+- `searchSnapshot(filename, query, k, filters=null, threshold=null, maxLineBytes=67108864, maxRows=0)` 返回一组命中。`searchSnapshotMany` 的第二个参数是查询向量数组，按输入顺序返回多组命中。两者的筛选、阈值和同分排序与内存检索一致。
+- 文件扫描只接受版本 2。旧版文件可以用 `vectordb.load(oldFile).save(newFile, stream=true)` 转换，转换时需要一次完整加载。搜索会检查全部记录，包括被过滤掉的行，损坏、重复或缺失的行会使整次查询失败。
+- 写入和扫描都要保留 ID 集合以检测重复。峰值内存随 ID 总长度、最长单行以及批次中的查询向量和结果堆增长。每次查询都要读完整个文件并解析 JSON。对同一份数据进行大量重复查询时，可用 `load` 常驻内存并建立标签索引。
+
 ## 验证
 
 在仓库根目录运行 `python -B tools/check_core_extlibs.py --suite vectors`，覆盖兼容用例、[索引](test/index.xl)、[标签与批处理](test/records.xl)、[正负样本和极端数值](test/neighbors.xl)、[内积抵消与余弦端点](test/precision.xl)、[分组和同分顺序](test/groups.xl)、[标签索引与全表扫描对照](test/tag_index.xl)、[旧快照](test/persistence.xl)、[流式快照及错误恢复](test/stream.xl)、范例与独立排序对照。
 
 运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check vectordb` 可在仓库外解包复测并自动清理编译目录。单独用 Python `math.fsum` 核对 72 组内积，用 80 位十进制精度核对 96 组接近正负 1 的余弦。脚本使用 Python 逐条核对四种度量的快照、分页、命中 ID 和分数，分组检索用独立的全量排序核对 60 个组的 240 条命中，按 ID 和正负样本查询另核对 240 条命中。另记录单独 AOT 进程完成批量写入、保存、恢复和检索的耗时及峰值内存。报告的 tagIndexAot 项对同一组 4,097 条记录先扫描再建索引，记录 96 次筛选的耗时，逐一核对两种路径的 480 个命中。计时只反映本次环境，未作为通过条件。
+
+[直接扫描测试](test/snapshot_scan.xl)检查四种度量、复合标签、同分、精确阈值、空快照、损坏尾行和失败后保留原文件。单包验证还会分三个独立进程写入、扫描和加载同一份 8,193 行、256 维的快照。Python 逐行校验写出的值，并以完整排序核对两种查询的结果。报告中的 snapshotAot 给出各阶段峰值内存与耗时。

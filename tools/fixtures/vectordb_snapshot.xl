@@ -1,0 +1,46 @@
+// 每个阶段单独运行，避免建库或加载过程的内存峰值计入文件扫描。
+import vectordb
+
+func vector(int i, int width) as array<float>
+    array<float> cells = []
+    for j in range(width)
+        int value = (i * (j + 13) + i * i * (j + 1) + j * j * 29) % (1009 + 2 * j)
+        cells.push(float(value - 500))
+    end
+    return cells
+end
+
+func main(...) as int
+    string mode = string(arg[1])
+    string snapshot = string(arg[2])
+    int count = int(arg[3])
+    int width = int(arg[4])
+    if mode == "write"
+        auto writer = vectordb.SnapshotWriter(snapshot,width,count,"dot")
+        try
+            for i in range(count)
+                writer.append("r" + string(i), vector(i,width), {"group":string(i % 7)})
+            end
+            writer.finish()
+        finally
+            writer.close()
+        end
+        return 0
+    end
+    array<array<float>> queries = [vector(count+17,width),vector(count+26,width),vector(count+41,width)]
+    array<array<vectordb.Hit>> results = []
+    if mode == "scan"
+        results = vectordb.searchSnapshotMany(snapshot, queries, 20, maxRows=count)
+    else
+        assert mode == "load"
+        auto index = vectordb.load(snapshot,maxRows=count)
+        assert index.count() == count
+        results = index.searchMany(queries,20)
+    end
+    for hits in results
+        for hit in hits
+            println(hit.id + " " + float.format(hit.score, ".17g"))
+        end
+    end
+    return 0
+end
