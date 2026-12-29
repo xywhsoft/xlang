@@ -60,3 +60,7 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 当前支持单个本地 SQLite 连接。查询接受能用作子查询的一条 SELECT、WITH 或 VALUES。暂存接受一条 INSERT、UPDATE、DELETE 或 CREATE TABLE，不支持 RETURNING。数据处理在桌面线程同步执行，复杂查询和大文件传输会占用界面。仅打开自己信任的本地文件并执行已核对的 SQL。
 
 [数据层](desk.xl) 负责语句、事务、连接和文件，[工作区](workspace.xl) 管理控件、选中项和操作，[入口](main.xl) 管理字体、XGE 帧循环和离屏检查。
+
+## 只筛选一列
+
+在结果筛选框使用 `#2:货物-1` 可限定第二列。从 1 开始按显示顺序编号，同名列也能区分。列号越界或冒号后为空时会给出提示。翻页、CSV 和 JSON Lines 导出使用相同条件。需要把开头的 # 当作普通字符时输入两个，例如 `##2:货物` 会在所有列查找 `#2:货物`。

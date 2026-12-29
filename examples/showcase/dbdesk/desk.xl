@@ -55,7 +55,38 @@ func record(sqlite.Statement stmt) as array<string>
 end
 
 // Match the displayed text, including hex blobs. Search never rewrites user SQL.
-func matches(array<string> row, string needle) as bool
+// Resolve the column once for the query and each export. Numbering survives duplicate titles.
+class Filter
+    int column = -1
+    string needle
+
+    create(string keyword, int width)
+        self.needle = string.lower(keyword)
+        if string.startsWith(keyword,"##") then
+            self.needle = string.slice(self.needle,1)
+        elseif string.startsWith(keyword,"#") then
+            int pos = string.indexOf(keyword,":")
+            if pos < 2 then return end
+            int n = 0
+            for i in range(pos-1)
+                int digit = string.indexOf("0123456789",string.slice(keyword,i+1,1))
+                if digit < 0 then return end
+                if n <= width then n = n*10+digit end
+            end
+            if n < 1 or n > width then throw ValueError "筛选列号超出范围" end
+            self.column = n-1
+            self.needle = string.slice(self.needle,pos+1)
+            if self.needle == "" then throw ValueError "请填写列筛选关键词" end
+        end
+    end
+
+    func matches(array<string> row) as bool
+        if self.column >= 0 then return string.contains(string.lower(row[self.column]),self.needle) end
+        return anyColumn(row,self.needle)
+    end
+end
+
+func anyColumn(array<string> row, string needle) as bool
     if needle == "" then return true end
     for value in row
         if string.contains(string.lower(value),needle) then return true end
@@ -173,9 +204,10 @@ export class Desk
         auto stmt = prepare(self.db,statement)
         try
             page.titles = names(stmt)
+            auto filter = Filter(keyword,page.titles.length)
             while advance(stmt)
                 auto row = record(stmt)
-                if not matches(row,needle) then continue end
+                if not filter.matches(row) then continue end
                 if skip > 0 then
                     skip -= 1
                     continue
@@ -278,16 +310,16 @@ export class Desk
     func exportLines(string sql, string filename, string keyword="") as int
         if filename == "" or path.exists(filename) then throw ValueError "请指定一个尚不存在的文件" end
         string temp = filename + "." + crypto.randomHex(12) + ".tmp"
-        string needle = string.lower(keyword)
         auto stmt = prepare(self.db, queryText(sql))
         int count = 0
         try
             auto columns = names(stmt)
+            auto filter = Filter(keyword,columns.length)
             if not file.writeText(temp,json.stringify({"columns":columns})+"\n") then throw FileError "列头写入失败" end
             array<string> buffer = []
             while advance(stmt)
                 auto row = record(stmt)
-                if not matches(row,needle) then continue end
+                if not filter.matches(row) then continue end
                 buffer.push(json.stringify(row)+"\n")
                 count += 1
                 if buffer.length == 100 then
@@ -307,16 +339,17 @@ export class Desk
     func exportCsv(string sql, string filename, string keyword="") as int
         if filename == "" or file.exists(filename) then throw ValueError "请指定一个尚不存在的文件" end
         string temp = filename + "." + crypto.randomHex(12) + ".tmp"
-        string needle = string.lower(keyword)
         auto stmt = prepare(self.db, queryText(sql))
         int count = 0
         try
             auto writer = csv.createFile(temp, writeBOM=true)
             try
-                writer.write(names(stmt))
+                auto titles = names(stmt)
+                auto filter = Filter(keyword,titles.length)
+                writer.write(titles)
                 while advance(stmt)
                     auto row = record(stmt)
-                    if not matches(row,needle) then continue end
+                    if not filter.matches(row) then continue end
                     writer.write(row)
                     count += 1
                 end

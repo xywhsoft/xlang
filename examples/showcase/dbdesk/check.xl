@@ -81,6 +81,24 @@ func verify(string dirName)
         string empty = path.join(dirName,"empty.jsonl")
         assert work.exportLines(sql,empty,"无此项") == 0
         assert json.parse(file.readText(empty))["columns"].length > 0
+        assert work.query(sql,0,"#1:货物").rows.length == 0
+        assert work.query(sql,100,"#2:货物-1").rows.length == 11
+        assert work.query("SELECT '#1:x'",0,"##1:x").rows.length == 1
+        assert work.query("SELECT 'x' AS k, 'Y' AS k",0,"#2:y").rows.length == 1
+        assert work.exportLines(sql,path.join(dirName,"second.jsonl"),"#2:货物-1") == 111
+        assert work.exportCsv(sql,path.join(dirName,"first.csv"),"#1:货物") == 0
+        string badColumn = path.join(dirName,"bad-column.csv")
+        reject(func()
+            work.exportCsv(sql,badColumn,"#3:bad")
+        end)
+        assert not file.exists(badColumn)
+        reject(func()
+            work.query(sql,0,"#0:x")
+        end)
+        reject(func()
+            work.query(sql,0,"#2:")
+        end)
+        println("column filter OK")
         println("dbdesk JSONL OK")
         println("dbdesk filter OK")
         assert work.exportCsv(sql, data) == 203
