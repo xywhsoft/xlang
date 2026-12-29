@@ -1,0 +1,36 @@
+{
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "邮灯",
+		"files": [
+			{
+				"id": "maildrop-main",
+				"path": "main.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "maildrop-check",
+				"path": "check.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "maildrop-client",
+				"path": "client.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "maildrop-mailbox",
+				"path": "mailbox.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "maildrop-session",
+				"path": "session.xl",
+				"kind": "xlang"
+			}
+		]
+	}
+}

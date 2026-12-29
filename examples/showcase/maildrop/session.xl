@@ -1,0 +1,101 @@
+import "./mailbox.xl" as mail
+
+func address(string text) as string
+    text = string.trim(text)
+    if not string.startsWith(text,"<") or not string.endsWith(text,">") then return "" end
+    string result = string.slice(text,1,string.len(text)-2)
+    if not mail.validAddress(result) then return "" end
+    return result
+end
+
+export class Session
+    bool done = false
+    private bool greeting = false
+    private bool collecting = false
+    private bool overflow = false
+    private string sender = ""
+    private array<string> recipients = []
+    private Buffer body = Buffer()
+
+    private func reset()
+        self.collecting = false
+        self.overflow = false
+        self.sender = ""
+        self.recipients = []
+        self.body.clear()
+    end
+
+    private func finish(mail.Mailbox box) as string
+        string reply = "552 message too large"
+        if not self.overflow then
+            try
+                reply = box.store(self.sender,self.recipients,self.body.text())
+            catch ValueError invalid
+                reply = "554 invalid message"
+            catch problem
+                reply = "451 storage unavailable"
+            end
+        end
+        self.reset()
+        return reply
+    end
+
+    // DATA 期间只有单独的句点可以结束邮件，超限后丢弃到同一个结束符。
+    func line(mail.Mailbox box, string text) as string
+        if self.collecting then
+            if text=="." then return self.finish(box) end
+            if string.startsWith(text,".") then text = string.slice(text,1) end
+            if not self.overflow then
+                bytes content = encoding.encodeUtf8(text+"\n")
+                if self.body.length+content.length>8192 then
+                    self.overflow = true
+                else
+                    assert self.body.append(content)
+                end
+            end
+            return ""
+        end
+        string cmd = string.upper(text)
+        if cmd=="QUIT" then
+            self.done = true
+            return "221 closing"
+        end
+        if cmd=="NOOP" then return "250 OK" end
+        if cmd=="RSET" then
+            self.reset()
+            return "250 reset"
+        end
+        if string.startsWith(cmd,"EHLO ") or string.startsWith(cmd,"HELO ") then
+            if string.trim(string.slice(cmd,5))=="" then return "501 missing name" end
+            self.reset()
+            self.greeting = true
+            if string.startsWith(cmd,"EHLO ") then return "250-lab.test\r\n250 8BITMIME" end
+            return "250 lab.test"
+        end
+        if not self.greeting then return "503 send EHLO" end
+        if string.startsWith(cmd,"MAIL FROM:") then
+            if self.sender!="" then return "503 use RSET first" end
+            string pathName = string.slice(text,10)
+            if string.endsWith(cmd," BODY=8BITMIME") then pathName = string.slice(pathName,0,string.len(pathName)-14) end
+            self.sender = address(pathName)
+            if self.sender=="" then return "553 local sender required" end
+            return "250 sender OK"
+        end
+        if string.startsWith(cmd,"RCPT TO:") then
+            if self.sender=="" then return "503 send MAIL first" end
+            string target = address(string.slice(text,8))
+            if target=="" then return "550 local recipients only" end
+            if not (target in self.recipients) then
+                if self.recipients.length>=8 then return "452 too many recipients" end
+                self.recipients.push(target)
+            end
+            return "250 recipient OK"
+        end
+        if cmd=="DATA" then
+            if self.recipients.length<1 then return "503 send RCPT first" end
+            self.collecting = true
+            return "354 end with a single dot"
+        end
+        return "502 command not implemented"
+    end
+end

@@ -1,0 +1,81 @@
+// 仅保存本机演示域的邮件，程序没有向外投递的路径。
+export func validAddress(string address) as bool
+    if not string.endsWith(address,"@lab.test") then return false end
+    int n = string.len(address)-9
+    if n<1 or n>32 then return false end
+    for i in range(n)
+        if not string.contains("abcdefghijklmnopqrstuvwxyz0123456789_-",string.slice(address,i,1)) then return false end
+    end
+    return true
+end
+
+export func validKey(string key) as bool
+    if key=="" or string.len(key)>48 then return false end
+    for i in range(string.len(key))
+        if not string.contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-",string.slice(key,i,1)) then return false end
+    end
+    return true
+end
+
+// 自定义通知编号仅在邮件头中有效，正文里的同名文本不参与去重。
+func notice(string raw) as string
+    string key = ""
+    for line in string.split(raw,"\n")
+        if line=="" then break end
+        if string.startsWith(string.lower(line),"x-notice-id:") then
+            if key!="" then throw ValueError "duplicate header" end
+            key = string.trim(string.slice(line,12))
+            if not validKey(key) then throw ValueError "invalid notice id" end
+        end
+    end
+    return key
+end
+
+export class Mailbox
+    private string filename
+    private var messages = []
+
+    create(string filename)
+        self.filename = filename
+        if not file.exists(filename) then return end
+        if file.size(filename)>uint64(4194304) then throw ValueError "oversized mailbox" end
+        var data = json.parse(file.readText(filename))
+        if not (data is dict) or data["format"]!="mail-1" or not (data["messages"] is array) or data["messages"].length>64 then throw ValueError "bad mailbox" end
+        array<string> seen = []
+        for row in data["messages"]
+            if not (row is dict) or not (row["sender"] is string) or not validAddress(string(row["sender"])) then throw ValueError "invalid sender" end
+            if not (row["recipients"] is array) or row["recipients"].length<1 or row["recipients"].length>8 then throw ValueError "invalid recipients" end
+            for target in row["recipients"]
+                if not (target is string) or not validAddress(string(target)) then throw ValueError "invalid address" end
+            end
+            if not (row["raw"] is string) or encoding.encodeUtf8(string(row["raw"])).length>8192 then throw ValueError "invalid message" end
+            string key = notice(string(row["raw"]))
+            if key!=row["key"] or key in seen then throw ValueError "bad key" end
+            if key!="" then seen.push(key) end
+        end
+        self.messages = data["messages"]
+    end
+
+    func all() as var
+        return self.messages
+    end
+
+    func store(string sender, array<string> recipients, string raw) as string
+        string key = notice(raw)
+        var updated = []
+        for row in self.messages
+            if key!="" and row["key"]==key then
+                if row["raw"]==raw and row["sender"]==sender and json.stringify(row["recipients"])==json.stringify(recipients) then
+                    return "250 already stored"
+                end
+                return "554 notice id conflict"
+            end
+            updated.append(row)
+        end
+        if updated.length>=64 then return "452 mailbox full" end
+        updated.append({"sender":sender,"recipients":recipients,"raw":raw,"key":key})
+        if not file.writeTextAtomic(self.filename,json.stringify({"format":"mail-1","messages":updated})) then throw FileError "cannot write" end
+        self.messages = updated
+        return "250 stored"
+    end
+end

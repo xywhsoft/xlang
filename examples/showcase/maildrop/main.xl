@@ -1,0 +1,123 @@
+import "./session.xl" as smtp
+import "./mailbox.xl" as mail
+import "./client.xl" as client
+
+class Connection
+    TcpStream peer
+    private smtp.Session session = smtp.Session()
+    private Buffer data = Buffer()
+    private bool cr = false
+    private uint64 last = time.monotonic()
+
+    create(TcpStream peer)
+        self.peer = peer
+    end
+
+    func step(mail.Mailbox box) as bool
+        if self.peer.pendingSend>65536 or time.monotonic()>self.last+uint64(60000) then return false end
+        auto status = self.peer.wait(TcpWait.readable,1)
+        if status==NetStatus.timeout then return true end
+        if status!=NetStatus.ok then return false end
+        auto part = self.peer.recv(2048,1000)
+        if part.length==0 then return false end
+        self.last = time.monotonic()
+        for i in range(part.length)
+            int octet = int(part[i])
+            if self.cr then
+                if octet!=10 then return false end
+                self.cr = false
+                string line = encoding.decodeUtf8(self.data.toBytes())
+                self.data.clear()
+                string reply = self.session.line(box,line)
+                if reply!="" and self.peer.send(reply+"\r\n")!=NetStatus.ok then return false end
+                if self.session.done then
+                    self.peer.wait(TcpWait.drain,1500)
+                    return false
+                end
+            elseif octet==13 then
+                self.cr = true
+            elseif octet==10 or octet==0 or self.data.length>=998 then
+                return false
+            else
+                assert self.data.appendByte(octet)
+            end
+        end
+        return true
+    end
+end
+
+func closeClients(array<Connection> clients)
+    for item in clients
+        item.peer.close()
+    end
+end
+
+func serve(NetEngine engine, int port, string filename)
+    auto box = mail.Mailbox(filename)
+    auto server = TcpServer(engine,TcpServerOptions(TcpListenOptions(NetAddress.loopback(4,port))).withAcceptQueueLimit(16))
+    array<Connection> clients = []
+    try
+        println(f"smtp://127.0.0.1:{server.localAddress().port}")
+        while true
+            auto candidate = server.tryAccept()
+            if candidate!=null then
+                if clients.length>=16 then
+                    candidate.send("421 busy\r\n")
+                    candidate.close()
+                elseif candidate.send("220 lab.test ready\r\n")==NetStatus.ok then
+                    clients.push(Connection(candidate))
+                else
+                    candidate.close()
+                end
+            end
+            array<Connection> active = []
+            for entry in clients
+                bool keep = false
+                try
+                    keep = entry.step(box)
+                catch problem
+                    println("连接中止",problem.message)
+                end
+                if keep then
+                    active.push(entry)
+                else
+                    entry.peer.close()
+                end
+            end
+            clients = active
+            time.sleep(4)
+        end
+    finally
+        closeClients(clients)
+        server.close()
+    end
+end
+
+func main(...) as int
+    if arg.length==3 and arg[1]=="inbox" then
+        auto box = mail.Mailbox(path.abs(string(arg[2])))
+        println(json.stringify(box.all()))
+        return 0
+    end
+    if arg.length!=4 and arg.length!=6 then
+        println("maildrop serve PORT FILE | send PORT ADDRESS ID TEXT | inbox FILE")
+        return 2
+    end
+    int port = int.parse(string(arg[2]))
+    if port<0 or port>65535 then return 2 end
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        if arg[1]=="serve" and arg.length==4 then
+            serve(engine,port,path.abs(string(arg[3])))
+        elseif arg[1]=="send" and arg.length==6 then
+            println(client.deliver(engine,port,string(arg[3]),string(arg[4]),string(arg[5])))
+        else
+            return 2
+        end
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+    return 0
+end

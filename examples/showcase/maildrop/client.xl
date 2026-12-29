@@ -1,0 +1,49 @@
+import "./mailbox.xl" as mail
+
+// 发送端逐条等待完整的回复。EHLO 可以跨多个 TCP 片段、返回多行。
+func expect(TcpStream peer, string request, string code) as string
+    if request!="" and peer.send(request+"\r\n")!=NetStatus.ok then throw RuntimeError "发送失败" end
+    auto data = Buffer()
+    while data.length<4096
+        auto block = peer.recv(1024,4000)
+        if block.length==0 then break end
+        for i in range(block.length)
+            int octet = int(block[i])
+            if octet==10 then
+                string line = string.trim(data.text())
+                data.clear()
+                if string.startsWith(line,code+" ") then return line end
+                if not string.startsWith(line,code+"-") then throw RuntimeError line end
+            else
+                assert data.appendByte(octet)
+            end
+        end
+    end
+    throw RuntimeError "没有完整的 SMTP 回执"
+end
+
+export func deliver(NetEngine engine, int port, string recipient, string key, string body) as string
+    if not mail.validAddress(recipient) or not mail.validKey(key) then throw ValueError "请核对地址和通知号" end
+    string text = string.replace(body,"\r\n","\n")
+    if string.contains(text,"\r") or string.contains(text,"\0") or encoding.encodeUtf8(text).length>7800 then throw ValueError "正文无效" end
+    string wire = "Subject: Tool notification\r\nX-Notice-Id: "+key+"\r\n\r\n"
+    for line in string.split(text,"\n")
+        if encoding.encodeUtf8(line).length>996 then throw ValueError "正文行过长" end
+        if string.startsWith(line,".") then wire += "." end
+        wire += line+"\r\n"
+    end
+    auto peer = TcpStream(engine,NetAddress.loopback(4,port))
+    try
+        if peer.wait(TcpWait.open,4000)!=NetStatus.ok then throw RuntimeError "邮箱未连接" end
+        expect(peer,"","220")
+        expect(peer,"EHLO desk.lab.test","250")
+        expect(peer,"MAIL FROM:<store@lab.test> BODY=8BITMIME","250")
+        expect(peer,"RCPT TO:<"+recipient+">","250")
+        expect(peer,"DATA","354")
+        string receipt = expect(peer,wire+".","250")
+        peer.send("QUIT\r\n")
+        return receipt
+    finally
+        peer.close()
+    end
+end
