@@ -1,0 +1,83 @@
+// xl run lib/bindings/xhttp-server/examples/switch_virtual_host.xl
+// 同一个监听端口，连续三次请求同一主机，输出 blue green default。
+import "xhttp-server" as server
+
+// 先配置并冻结新路由，再一次发布。空主机名在本例中表示设置默认站点。
+func publish(server.HttpServerMux sites, string name, bytes page)
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        router.route("GET", "/version", func(server.HttpServerControl runtime,
+            server.HttpConnection conn, server.HttpRequestView request, server.HttpRouteParams params)
+            assert conn.reply(200, "text/plain", page) == server.XNET_RESULT_OK
+        end)
+        router.freeze()
+        if name == "" then
+            sites.setDefault(router)
+        else
+            sites.setHost(name, router)
+        end
+    finally
+        // 站点表持有路由，调用方可以释放自己的引用。
+        router.close()
+    end
+end
+
+func check(NetEngine engine, int port, string expected)
+    auto client = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        assert client.send(b"GET /version HTTP/1.1\r\nHost: APP.example\r\nConnection: close\r\n\r\n") == NetStatus.ok
+        auto wire = Buffer()
+        auto marker = Buffer("\r\n\r\n" + expected)
+        while wire.indexOf(marker) < 0
+            auto part = client.recv(256, 5000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert wire.indexOf(Buffer(b"HTTP/1.1 200 OK\r\n")) == 0
+    finally
+        client.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto sites = server.HttpServerMux.open(server.HttpServerMux.defaults())
+        try
+            publish(sites, "", b"default")
+            publish(sites, "app.example", b"blue")
+            auto service = sites.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults())
+            try
+                int port = int(service.localPort())
+                check(engine, port, "blue")
+
+                // 替换站点不增加登记数。删除专属站点后，下一次请求命中默认路由。
+                publish(sites, "app.example", b"green")
+                auto active = sites.stats()
+                assert active.Hosts == c_size(1) and active.HasDefault
+                check(engine, port, "green")
+                assert sites.remove("app.example") == server.XHTTP_SERVER_MUX_HOST
+                auto remaining = sites.stats()
+                assert remaining.Hosts == c_size(0) and remaining.HasDefault
+                check(engine, port, "default")
+                println("blue green default")
+            finally
+                assert service.drain()
+                auto stopped = service.waitAsync()
+                try
+                    assert stopped.waitFor(5000) == server.XWAIT_OK
+                    stopped.raiseCause()
+                finally
+                    stopped.close()
+                    service.close()
+                end
+            end
+        finally
+            sites.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

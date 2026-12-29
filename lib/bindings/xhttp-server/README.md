@@ -104,6 +104,7 @@ end
 ```sh
 ./xl run extlibs/xhttp-server/examples/serve_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/inspect_peer.xl
+./xl run extlibs/xhttp-server/examples/switch_virtual_host.xl
 ./xl run extlibs/xhttp-server/examples/read_multipart_file.xl
 ./xl run extlibs/xhttp-server/examples/route_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/check_units_in_middleware.xl
@@ -190,6 +191,8 @@ end
 4. 可用 `release` 回调回收路由共享的应用状态。注册成功后，路由表最后一次释放时调用一次。注册失败由调用方处理，不触发 `release`。同一路由可以同时处理多个请求，应用应将每次上传的状态分开。
 
 ## 按 Host 选择站点
+
+[在线切换站点](examples/switch_virtual_host.xl) 用一个回环监听端口连续访问同一主机。先发布蓝色版本，服务启动后用 `setHost` 换成绿色版本，再移除专属站点，第三次请求落到默认站点。`sites.stats().Hosts` 只统计登记的主机名，是否设置了默认站点可以查 `HasDefault`。
 
 [离线选择站点](examples/select_virtual_host.xl) 演示如何注册、替换和删除主机名。先冻结路由，再用 `sites.setHost(name, router)` 发布。站点表持有独立引用，`setDefault` 用于处理没有专属路由的主机名。调用 `remove` 后，已开始分发的请求仍使用原有路由，后续请求重新查表。
 

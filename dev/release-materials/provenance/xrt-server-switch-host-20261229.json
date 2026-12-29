@@ -1,0 +1,109 @@
+{
+  "format": "xlang-xrt25-xhttp-server-switch-host-1",
+  "target": "win_x64",
+  "package": "xhttp-server",
+  "program": {
+    "path": "lib/bindings/xhttp-server/examples/switch_virtual_host.xl",
+    "text": "blue green default",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "helpers": []
+  },
+  "standalone": {
+    "sourceSha256": "6bce15a068b3de6fcd8ee0831b65c554e2900d95244b111f39a25b6b90696319",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "archives": {
+      "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+    },
+    "binarySha256": "20f6b24dcbcf09cdb109aa8ed7d7669c1b4fb87a7f1f29d4c3e92a6892239766",
+    "inputsSha256": "5143a6e4b3e0cdfc95fbd7364028107875052e7f2b924e0ba8d3372a36f9e3e1",
+    "outputSha256": "708a048c58dba9c02d7be7bdf535e0bbaada21dc2e076095ce18d6b294b30a62",
+    "helpers": {},
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-server": {
+        "source": "6bce15a068b3de6fcd8ee0831b65c554e2900d95244b111f39a25b6b90696319",
+        "binding": "99f9f55deed883d434b17698cf08481dfbc6d495ee4cdb939fbc358951011855",
+        "guide": "96631eb973b0cc837c5442088b445977e23ddd0dbc463af4a057b9810e3d7a19",
+        "readme": "9c6a491bb330aacb460cf94a7f1885cb7cd27621a9aa876b25b50cd79d596e23",
+        "dependencies": [],
+        "counts": {
+          "programs": 58,
+          "support": 2
+        }
+      }
+    },
+    "files": 932,
+    "support": 12,
+    "examples": 920,
+    "tests": 86
+  },
+  "checks": [
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttpServerMuxStats": 2,
+    "xrtHttpServerMuxStart": 1
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Windows x64 IPv4 loopback, three successive requests over fresh connections. Concurrent in-flight replacement is tested separately. Linux and packaged runs are separate.",
+  "coverageBasis": "dev/release-materials/provenance/xrt-server-multipart-file-20261229.json",
+  "basisSha256": "6b18d4a0af176c3d3ec697676b2133a2166056e6e290af688c8a67f0e2397b7e",
+  "totalDistinct": 124,
+  "missingByStatus": {
+    "xrtHttpBodyFileFuture": "mapped",
+    "xrtHttpConnAbort": "mapped",
+    "xrtHttpConnFileRange": "mapped",
+    "xrtHttpConnRespond": "mapped",
+    "xrtHttpReplyFileRangeFuture": "mapped",
+    "xrtHttpServerAbort": "mapped",
+    "xrtHttpServerAny": "equivalent",
+    "xrtHttpServerDelete": "equivalent",
+    "xrtHttpServerGet": "equivalent",
+    "xrtHttpServerPatch": "equivalent",
+    "xrtHttpServerPost": "equivalent",
+    "xrtHttpServerPut": "equivalent",
+    "xrtHttpServerReplyCompress": "mapped",
+    "xrtHttpServerRoute": "equivalent",
+    "xrtHttpServerRouterDispatch": "limited",
+    "xrtHttpServerUse": "equivalent",
+    "xrtHttpUpgradeAbort": "limited"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "mux1169/validate3.py": "5d422bfa29aaa65dc4d2515ccb27626e450f5c3c13eafd8c63ebae47de00f388",
+    "mux1169/catalog.py": "e32e4f1195a8010b1ae6c0e0b16646610cc7c7be79a442b095ef90e10d8955ec",
+    "mux1169/meter3.py": "6e45d21d8ad21f9609c7ee126f498c97780b15e0d924266c952c390ccd798f23",
+    "mux1169/programs.json": "1923f8203d535f14fac32672ac39d064951075a563d17790348bdb3cff081aa3",
+    "mux1169/try1/xhttp-server.json": "d7e43146401d7bfa202776b0f399b22335eebb433e9843fcba61f5bc43a2224c",
+    "mux1169/coverage1/xhttp-server.json": "a3fd259b56e6890bdd8b4ce19419818c1e09e4d8149e94355f7ad2cc2ce66622",
+    "mux1169/links1/checked.json": "7081c467430dc247f8f83fca0d639e347d1a2feac7e6f899dfdf70d69231b7c8",
+    "mux1169/try1.log": "d6d518607f5d69fe740e8b0c9198dc1cbf4d09a1049af2634f852c913eb8e771",
+    "mux1169/links1.log": "2b170dbb6d95390477319c44689d9310fa2848921f0138e08fe5bd1bba32e753",
+    "mux1169/coverage1.log": "59f60f8bbe9bc974220a856c9050221984bb5aeaeebe3184fd65f4bc6b60fb88",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "trial1139/trial1/inputs.json": "4b7e8ce28a505cee9a81565774e4adf96fa3c601973d26a8ca978b0d1d53c82c"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/examples/switch_virtual_host.xl": "6bce15a068b3de6fcd8ee0831b65c554e2900d95244b111f39a25b6b90696319",
+    "lib/bindings/xhttp-server/README.md": "9f9fe5eeb10ca31fbf8cbaea188c596c8fc807baf24be890f1a54d01f9bb7df6",
+    "tools/check_xhttp_server.py": "36953c881aa57258d8d7ea22b09011eddac1bd3b385adb1d1fe8a658eec6f199",
+    "dev/extlibs/portable.lock.json": "a35c7899c4afe18dc2067ab2f9c372a4f8952592f05f904ae38cb2c7d57ee253"
+  }
+}
