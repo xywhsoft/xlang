@@ -148,9 +148,50 @@ def tag_performance(work, package):
             "scanMs": scan_ms, "buildMs": build_ms, "indexedMs": indexed_ms}
 
 
+def precision_reference(work):
+    """Use cancellation permutations and an independent high-precision cosine."""
+    from decimal import Decimal, localcontext
+    from itertools import permutations
+
+    source = work / "precision_reference.xl"
+    lines = ['import vectordb', '',
+             'func checkDot(array<float> values, float target)',
+             '    auto db = vectordb.Index(3,"dot")',
+             '    db.upsert("a",values)',
+             '    assert db.search([1.0,1.0,1.0],1)[0].score == target',
+             'end', '',
+             'func checkCosine(array<float> values, float target)',
+             '    auto db = vectordb.Index(3)',
+             '    db.upsert("a",values)',
+             '    float result = db.search([1.0,1.0,1.0],1)[0].score',
+             '    assert result >= -1.0 and result <= 1.0',
+             '    assert math.abs(result-target) <= 1.1102230246251565e-16',
+             'end', '']
+    dots = cosines = 0
+    for exponent in (55, 80, 150, 400, 800, 1000):
+        large = 2.0 ** exponent
+        for small in (0.25, -3.0):
+            for row in permutations((large, small, -large)):
+                lines.append(f"checkDot({json.dumps(row)}, {math.fsum(row)!r})")
+                dots += 1
+    with localcontext() as ctx:
+        ctx.prec = 80
+        for exponent in range(10, 34):
+            for side in (1, -1):
+                for sign in (1, -1):
+                    row = [float(sign), float(sign), sign * (1.0 + side * 2.0 ** -exponent)]
+                    values = [Decimal.from_float(x) for x in row]
+                    target = sum(values) / (3 * sum(x*x for x in values)).sqrt()
+                    lines.append(f"checkCosine({json.dumps(row)}, {float(target)!r})")
+                    cosines += 1
+    source.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    return source, {"dotProducts": dots, "cosines": cosines, "decimalDigits": 80, "cosineAbsTolerance": 2.0**-53}
+
+
 def exercise(work, package):
     outputs = {}
-    extra = [reference_case(work), (REFERENCE, "")]
+    precision, precision_info = precision_reference(work)
+    extra = [reference_case(work), (REFERENCE, ""), (precision, "")]
     samples = (package / "README.md").read_text(encoding="utf-8").split("```xlang\n")[1:]
     if not samples:
         raise ValueError("Missing vectordb README example")
@@ -195,7 +236,7 @@ def exercise(work, package):
     large = check_output(output, LARGE_ROWS)
     large.update(elapsedSeconds=round(duration, 3), peakResidentBytes=peak or None)
     print(large, flush=True)
-    return tests, reference, large
+    return tests, reference, large, precision_info
 
 
 def main():
@@ -216,14 +257,16 @@ def main():
                 ("check_vectordb_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py",
                  "fixtures/vectordb_reference.xl", "fixtures/vectordb_tags.xl", "check_embeddings_extlib.py")}
     archive, package = build(work)
-    tests, reports, measurements = exercise(work, package)
+    tests, reports, measurements, precision_info = exercise(work, package)
     report = {
         "name": "vectordb", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
         "tagIndexAot": tag_performance(work, package),
+        "precision": precision_info,
         "reference": reports, "largeIndexAot": measurements, "builders": builders,
         "checks": ["check", "JIT", "AOT", "legacy JSON and row-oriented snapshots with tags",
                    "invalid batches, filters, limits, interrupted snapshots and invalid field types",
+                   "compensated dot sums vs math.fsum and endpoint cosines vs 80-digit Decimal",
                    "Python snapshot validation and independent top-k scoring with and without filters",
                    "equality indexes, tag changes, query parity and AOT timings for 96 filtered queries",
                    "grouped search vs complete sorted lists for four metrics with indexed area filtering",

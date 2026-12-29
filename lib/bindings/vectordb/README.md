@@ -1,4 +1,4 @@
-# vectordb 1.5.0
+# vectordb 1.5.1
 
 在本机内存里按字符串 ID 保存定长向量和字符串标签。适用于小型资料库的精确检索和近似索引的对照测试。仅依赖 xlang 标准库。
 
@@ -42,6 +42,8 @@ assert best.length == 1 and best[0].id == "tea"
 - `searchMany(queries, k, filters, threshold)` 按查询输入顺序返回多组结果。整批只遍历索引一次，每条记录只检查一次标签。
 - `filters` 可省略。标签与筛选条件均为 `dict<string>`，键不能为空。多个条件须全部精确匹配。空字典匹配所有记录，空字符串值只匹配明确存有空值的标签。`countWhere(filters)` 返回匹配条数。
 - `scroll(limit, after, filters)` 按 ID 升序返回至多 limit 条记录副本。首批省略 after，下一批传入上一页最后一条记录的 ID，排除该 ID。空数组表示已到末尾。每页重新扫描当前索引，分页期间的增删会影响后续结果。
+
+内积和余弦使用补偿求和，减少大项抵消造成的排名误差。例如 `[1e16, 1, -1e16]` 与 `[1, 1, 1]` 的内积为 1。余弦接近正负 1 时用单位向量差或和的平方长度重算，避免相同向量在阈值 1 时漏检。浮点结果仍会舍入，极小夹角也可能得到 1。不要用相似度判断两条原始记录是否相同。单项乘积或中间和溢出时仍会报错。
 
 维度不符、非有限数、余弦零向量、无效度量、得分超出范围或 k 和页大小非正时会抛出错误。单次无过滤查询使用有界堆，n 条 d 维向量的检索时间为 O(n × d + n × log(k+1))，额外空间为 O(d + min(n, k))。批量查询为每个查询保留各自的堆。多线程访问需要调用方同步。没有后台持久化、事务或远程服务。旧的名称查询和 `recallEstimate` 保留兼容，后者仅为历史估算。
 
@@ -91,6 +93,6 @@ assert groups[1].key == "奶茶" and groups[1].hits[0].id == "b1"
 
 ## 验证
 
-在仓库根目录运行 `python -B tools/check_core_extlibs.py --suite vectors`，覆盖兼容用例、[索引](test/index.xl)、[标签与批处理](test/records.xl)、[正负样本和极端数值](test/neighbors.xl)、[分组和同分顺序](test/groups.xl)、[标签索引与全表扫描对照](test/tag_index.xl)、[旧快照](test/persistence.xl)、[流式快照及错误恢复](test/stream.xl)、范例与独立排序对照。
+在仓库根目录运行 `python -B tools/check_core_extlibs.py --suite vectors`，覆盖兼容用例、[索引](test/index.xl)、[标签与批处理](test/records.xl)、[正负样本和极端数值](test/neighbors.xl)、[内积抵消与余弦端点](test/precision.xl)、[分组和同分顺序](test/groups.xl)、[标签索引与全表扫描对照](test/tag_index.xl)、[旧快照](test/persistence.xl)、[流式快照及错误恢复](test/stream.xl)、范例与独立排序对照。
 
-运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check vectordb` 可在仓库外解包复测并自动清理编译目录。脚本使用 Python 逐条核对四种度量的快照、分页、命中 ID 和分数，分组检索用独立的全量排序核对 60 个组的 240 条命中，按 ID 和正负样本查询另核对 240 条命中。另记录单独 AOT 进程完成批量写入、保存、恢复和检索的耗时及峰值内存。报告的 tagIndexAot 项对同一组 4,097 条记录先扫描再建索引，记录 96 次筛选的耗时，逐一核对两种路径的 480 个命中。计时只反映本次环境，未作为通过条件。
+运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check vectordb` 可在仓库外解包复测并自动清理编译目录。单独用 Python `math.fsum` 核对 72 组内积，用 80 位十进制精度核对 96 组接近正负 1 的余弦。脚本使用 Python 逐条核对四种度量的快照、分页、命中 ID 和分数，分组检索用独立的全量排序核对 60 个组的 240 条命中，按 ID 和正负样本查询另核对 240 条命中。另记录单独 AOT 进程完成批量写入、保存、恢复和检索的耗时及峰值内存。报告的 tagIndexAot 项对同一组 4,097 条记录先扫描再建索引，记录 96 次筛选的耗时，逐一核对两种路径的 480 个命中。计时只反映本次环境，未作为通过条件。

@@ -445,11 +445,36 @@ export class Index
                 total += math.abs(q[i] - row[i])
                 i += 1
             end
-        else
+            return total
+        end
+
+        // 先补偿乘积累加中舍去的低位，避免大项相消后改变命中次序。
+        float correction = 0.0
+        while i < self.width
+            float product = q[i] * row[i]
+            float next = total + product
+            if math.abs(total) >= math.abs(product)
+                correction += (total - next) + product
+            else
+                correction += (product - next) + total
+            end
+            total = next
+            i += 1
+        end
+        total += correction
+
+        // 单位向量接近平行或反向时，用与端点的平方距离重算，保留真实的小夹角。
+        if self.measure == "cosine" and math.abs(total) > 0.999999
+            float sign = 1.0
+            if total < 0.0 then sign = -1.0 end
+            float squares = 0.0
+            i = 0
             while i < self.width
-                total += q[i] * row[i]
+                float delta = q[i] - sign * row[i]
+                squares += delta * delta
                 i += 1
             end
+            return sign * (1.0 - 0.5 * squares)
         end
         return total
     end

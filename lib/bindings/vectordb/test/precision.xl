@@ -1,0 +1,39 @@
+import vectordb
+
+// 大数抵消前的低位决定第一名，按索引标签过滤、分组和批量查询都应保留。
+auto db = vectordb.Index(3,"dot")
+db.upsert("large", [1e16,1.0,-1e16], {"source":"A"})
+db.upsert("half", [0.0,0.5,0.0], {"source":"B"})
+db.upsert("other", [1.0,-1e16,1e16], {"source":"A"})
+assert db.createTagIndex("source")
+auto ranked = db.search([1.0,1.0,1.0],3)
+assert ranked[0].id == "large" and ranked[0].score == 1.0
+assert ranked[1].id == "other" and ranked[1].score == 1.0
+assert ranked[2].id == "half" and ranked[2].score == 0.5
+auto batch = db.searchMany([[1.0,1.0,1.0],[-1.0,-1.0,-1.0]],3,{"source":"A"},1.0)
+assert batch[0].length == 2 and batch[1].length == 0
+auto groups = db.searchGroups([1.0,1.0,1.0],"source",2,2,threshold=1.0)
+assert groups.length == 1 and groups[0].key == "A" and groups[0].hits.length == 2
+
+// 同方向、微小偏差和反方向向量，不得将接近端点的所有值一律视作端点。
+auto unit = vectordb.Index(2)
+unit.upsert("original", [1.0,1.0], {"source":"a"})
+unit.upsert("copy", [1e300,1e300], {"source":"a"})
+unit.upsert("different", [1.0,1.0000001], {"source":"b"})
+unit.upsert("opposite", [-1.0,-1.0], {"source":"c"})
+unit.upsert("almost", [-1.0,-1.0000001], {"source":"d"})
+auto exact = unit.search([1.0,1.0],5,threshold=1.0)
+assert exact.length == 2 and exact[0].id == "copy" and exact[1].id == "original"
+assert unit.searchById("copy",5,threshold=1.0)[0].id == "original"
+assert unit.searchGroups([1.0,1.0],"source",5,threshold=1.0).length == 1
+auto all = unit.search([1.0,1.0],5)
+assert all[0].score == 1.0 and all[1].score == 1.0
+assert all[2].score < 1.0 and all[2].score > 0.99999999999999
+assert all[3].score > -1.0 and all[3].score < -0.99999999999999
+assert all[4].score == -1.0 and all[4].id == "opposite"
+
+auto three = vectordb.Index(3)
+three.upsert("equal",[1.0,1.0,1.0])
+assert three.search([1.0,1.0,1.0],1)[0].score == 1.0
+assert three.search([1.0,1.0,1.0],1,threshold=1.0000000000000002).length == 0
+assert three.search([-1.0,-1.0,-1.0],1,threshold=-1.0)[0].score == -1.0
