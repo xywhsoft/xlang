@@ -1,11 +1,13 @@
 """Regression tests for the source-package migration checks."""
 
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from check_xrt_migration import BYTES, TEXT, check_inputs, check_transfers, migrate_redis, sha256
+from check_xrt_migration import BYTES, TEXT, check_inputs, check_transfers, migrate_redis, sha256, verify
 
 
 def call(name):
@@ -16,6 +18,55 @@ def call(name):
         return status + "v4=xl6COutputBytesTakeV1(native_raw.e0,(uint64_t)native_raw.e1,!fs3.failed && !xrtGetError());\n"
     return status + ("if(!xl6COutputTextTakeTrustedUtf8V1(native_raw.e0,(uint64_t)native_raw.e1,!fs3.failed,&v4))"
                      "xl6ErrorScopeCaptureFailure(&fs3);\n")
+
+
+class MigrationScratch(unittest.TestCase):
+    def test_failed_generation_or_interrupted_redis_leaves_no_build(self):
+        for on_redis in (False, True):
+            with self.subTest(on_redis=on_redis), TemporaryDirectory() as td:
+                base = Path(td).resolve()
+                xl = base / "xl"
+                xl.write_bytes(b"compiler")
+                for package in ("xhttp", "xredis"):
+                    folder = base / "extlibs" / package
+                    folder.mkdir(parents=True)
+                    (folder / "xlang.package.json").write_bytes(b"{}")
+                old = base / "redis.xl"
+                old.write_bytes(b"keep")
+                out = base / "results"
+                seen = []
+                original = os.environ.get("TEMP")
+
+                def execute(command, cwd, env, expected, timeout):
+                    self.assertEqual(cwd.parent, out)
+                    self.assertEqual({env[k] for k in ("TEMP", "TMP", "TMPDIR")}, {str(cwd / "tmp")})
+                    (cwd / "tmp/partial.o").touch()
+                    if not seen or cwd != seen[-1]:
+                        if seen:
+                            self.assertFalse(seen[-1].exists())
+                        seen.append(cwd)
+                    if not on_redis:
+                        raise RuntimeError("cgen failed")
+                    if command[2:3] == [cwd / "redis.xl"]:
+                        self.assertTrue(command[2].read_text(encoding="utf8").startswith("import xredis as redis\n"))
+                        raise KeyboardInterrupt()
+                    if "--emit" in command:
+                        command[-1].write_bytes(b"")
+                    if "--input-report" in command:
+                        command[command.index("--input-report") + 1].write_bytes(b"{}")
+                        command[-1].touch()
+                    return expected
+
+                with patch("check_xrt_migration.run", side_effect=execute), \
+                        patch("check_xrt_migration.check_transfers", return_value={}), \
+                        patch("check_xrt_migration.check_inputs", return_value=2), \
+                        patch("check_xrt_migration.binary_imports", return_value=["system"]), \
+                        self.assertRaises(KeyboardInterrupt if on_redis else RuntimeError):
+                    verify(xl, out)
+                self.assertEqual(len(seen), 2 if on_redis else 1)
+                self.assertEqual(list(out.iterdir()), [])
+                self.assertEqual(old.read_bytes(), b"keep")
+                self.assertEqual(os.environ.get("TEMP"), original)
 
 
 class Transfers(unittest.TestCase):

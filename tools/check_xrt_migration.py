@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, binary_imports, run, sha256
 
@@ -104,17 +105,24 @@ def verify(xl, out, packages=None, timeout=240):
     root = packages or xl.parent / "extlibs"
     out.mkdir(parents=True, exist_ok=False)
     result = dict(compilerSha256=sha256(xl), redisSourceSha256=sha256(REDIS), cases={})
-    redis = out / "redis.xl"
-    redis.write_text(migrate_redis(REDIS.read_text(encoding="utf8")), encoding="utf8", newline="\n")
     http = ROOT / "test/xrt/http_output.xl"
 
     def execute(command, cwd, environment, expected=None):
         return run(command, cwd, environment, expected, timeout=timeout)
 
     def test(source, name, expected, peer=None):
+        with TemporaryDirectory(dir=out.resolve(), prefix=f"{source.stem}-") as scratch:
+            work = Path(scratch)
+            tmp = work / "tmp"
+            tmp.mkdir()
+            active = dict(env, TEMP=str(tmp), TMP=str(tmp), TMPDIR=str(tmp))
+            if source == REDIS:
+                source = work / "redis.xl"
+                source.write_text(migrate_redis(REDIS.read_text(encoding="utf8")), encoding="utf8", newline="\n")
+            exercise(work, active, source, name, expected, peer)
+
+    def exercise(work, env, source, name, expected, peer):
         package = root / name
-        work = out / source.stem
-        work.mkdir()
         image = work / ("check.exe" if os.name == "nt" else "check")
         inputs = work / "inputs.json"
         args = [source]
@@ -144,7 +152,7 @@ def verify(xl, out, packages=None, timeout=240):
         print(source.stem, "JIT + standalone passed", flush=True)
 
     test(http, "xhttp", "XHTTP owned output passed", http.with_name("http_output_peer.h"))
-    test(redis, "xredis", "Redis current TCP: fragments/NUL, logical error, connection reuse and deadline")
+    test(REDIS, "xredis", "Redis current TCP: fragments/NUL, logical error, connection reuse and deadline")
     test(FIXTURES / "body_text_owned.xl", "xhttp", "xhttp owned text released", FIXTURES / "body_text_peer.c")
     test(FIXTURES / "request_text_owned.xl", "xhttp", "xhttp request temporary text released",
          FIXTURES / "body_text_peer.c")
@@ -155,7 +163,8 @@ def verify(xl, out, packages=None, timeout=240):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True,
+                        help="new report directory, build files are removed after each case")
     parser.add_argument("--packages", type=Path, help="override xl's adjacent extlibs directory")
     parser.add_argument("--timeout", type=int, default=240)
     options = parser.parse_args()

@@ -10599,3 +10599,9 @@ Linux x64 在隔离虚拟机中按 XRT `ca51cb40` 重新编译 XLLM。78 个原�
 用 Linux x64 的 GCC 12.2 重跑 10 项解析器测试，并对 XRT `ea48ba0e` 基线的 25 包重新分析。135 个编译单元的清单和逐项路径与 Windows GCC 15.2 的同版记录一致。3,352 项中 3,296 项可直接追踪，4 项共用实现，9 项等价实现，43 项由常驻组件提供。
 
 与此前的 Linux 结果对照，同一安装树有 4 项选取了不同的可达路径，另补齐唯一未追踪的 `ToolOutput.setImage`。这是对旧版解析结果的复核，不代替 XRT `ca51cb40` 的 Linux 运行验证。虚拟机退出后已清理输入副本和启动镜像。见 [Linux 复核回执](../dev/release-materials/provenance/xrt-linux-alias-paths-20261230.json)。
+
+## 2026-12-30 HTTP 和 Redis 源码包迁移验证
+
+`tools/check_xrt_migration.py` 逐例创建临时目录。每例完成后立即删除生成的 C 代码、可执行文件、编译器输入清单和子进程的临时文件。Redis 测试只在该目录中生成迁移副本，原始测试不改动。指定的输出目录只保留 `report.json`。
+
+17 项工具测试通过，其中包含生成 C 代码失败和 Redis 被中断时的清理检查。Windows x64 分别使用 `--packages` 指定的源码包和编译器相邻的源码包，4 项测试各跑两轮，8 次 JIT 和 8 次独立运行通过。两轮检查的编译输入数量一致，核对了 HTTP 输出的 13 处所有权移交、临时文本释放和 Redis 本机回环。未替换本机安装的旧包。见[源码包迁移验证记录](../dev/release-materials/provenance/xrt-migration-scratch-20261230.json)。

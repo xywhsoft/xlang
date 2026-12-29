@@ -1,0 +1,42 @@
+{
+  "platform": "win_x64",
+  "sourcePackages": {
+    "xhttp": "c2a92fe512d8cd3a8cd70489d790811f3ac8d73801b3b40029eafa0d7d59a081",
+    "xredis": "916565b201b56587d1fd27a44154c81a02cbad8cdc9ac856e93d5c3193cb4444"
+  },
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "7124ccfccd1ce3f4ddeee90ed4cfed816590925dc07435ec516b8b766a955217",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b"
+  },
+  "unitTests": 17,
+  "checks": {
+    "modes": [
+      "explicit source search path",
+      "adjacent source packages"
+    ],
+    "inputsPerMode": {
+      "http_output": 100,
+      "redis": 58,
+      "body_text_owned": 101,
+      "request_text_owned": 101
+    },
+    "httpOwnershipSites": 13,
+    "jit": 8,
+    "standalone": 8
+  },
+  "scope": "Source package migration only. Compiler inputs checked per case. No in-place replacement.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "migrate1208/check1/source/report.json": "ba437e623d7cb6b9dc603431cc05b6a9be26f2e93998ff54e93f639d8e929aa5",
+    "migrate1208/check1/adjacent/report.json": "0c157acbdadfb44772c55fd84be6d93dd28fdb3d7436e68c205273f675f7e42c",
+    "migrate1208/check1/inputs.json": "106565e1116968e0a7179f67ffb67d278294f74479613c8455ae933a537e208c",
+    "migrate1208/migrate.py": "f0d9d2a8e0e77e270d8037d3518fe5427d6ee1eab6deb711abcd17962e25ba2d",
+    "migrate1208/check1.log": "830a97eb3cc27fcf5a6128b7bf607ff3af322b1fda0bbad38c9b3339faf9bed9"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_migration.py": "37db95bdab3449ff6adfefd371aa7991f1bba212bacedae55dde9a8034832062",
+    "tools/test_check_xrt_migration.py": "6de1ea1ece05f2fbb029516ced8971137b638386d51ff9ed85524889802acafc"
+  }
+}
