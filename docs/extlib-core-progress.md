@@ -85,6 +85,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 验证目录和成品归档
 
+[云原生与运维更新后的联测](../dev/release-materials/provenance/core-stored-packages-ops-win-x64-20261230.json)核对 59 个 Windows x64 候选、7 个 SDK 依赖和 581 个既有测试入口的记录。相较上一次更新了 Docker、Kubernetes、OpenTelemetry、Prometheus、Vault 五个归档。分组检查导入来源后，八个跨库范例的 JIT 和独立程序均已通过。[订单耗时范例](../tools/fixtures/core_observability.xl)将同一批数据分别写入 OTLP 和 OpenMetrics，逐桶比较累计数量，并将两条耗时超过半秒的预警关联回对应请求。使用 `--verify-only`，验证后已回收解包目录。
+
 [备份、多表写入和书签更新后的联测](../dev/release-materials/provenance/core-stored-packages-backups-win-x64-20261230.json)复核 59 个 Windows x64 候选归档、571 个既有测试入口的记录以及 7 个 SDK 依赖。与上次联测相比，更新了 `lmdb`、`tdengine` 和 `neo4j`。分 12 组导入并核对来源，再用 JIT 和独立程序运行七个跨库范例。传感器范例通过新版 LMDB 写入原始数据和汇总表，重新打开数据库后核对两张表。其他数据库的真实读写见各自的单包记录。本次使用 `--verify-only`，结束后删除解包目录。
 
 [存储包更新后的联测](../dev/release-materials/provenance/core-stored-packages-storage-win-x64-20261230.json)重新核对 59 个 Windows x64 候选及 7 个 SDK 依赖。与上次相比，变更的是 `etcd`、`minio`、`influxdb`、`clickhouse` 四个归档。分 12 组核对编译器导入来源，再运行七个跨库范例，JIT 和独立程序的输出均与上次一致。这些范例不连接上述四种服务，各服务的读写结果见下方单包记录。568 个既有测试入口按记录复核。本次使用 `--verify-only`，没有保留解包目录。
@@ -148,7 +150,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 2026-12-30 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。各包的适用环境、外部依赖与未验证功能仍需逐项核对。候选包未安装到正式运行目录。
 
-- Windows x64 已核对全部候选的归档和导入来源。饮品检索、传感器汇总、文章检索、音频处理、订单分流、采样偏差和文档交接七个跨库范例均通过 JIT 与独立程序验证。
+- Windows x64 已核对全部候选的归档和导入来源。饮品检索、传感器汇总、文章检索、音频处理、订单分流、采样偏差、文档交接和订单耗时八个跨库范例均通过 JIT 与独立程序验证。
 - Linux x64 的隔离虚拟机已验证 `dataframe`、`embeddings`、`nsq`、`pcap`、`pkg.math`、`pptx`、`prometheus` 和 `vectordb` 共 99 个入口。另有 51 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
 - [数据库与存储候选](#数据库与存储候选)的最新范例如下。访问服务的范例可能会读写数据，请按各包说明使用独立测试环境。
 
@@ -161,6 +163,16 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 | neo4j | [用事务书签跨客户端交接包裹](../lib/bindings/neo4j/examples/handoff.xl) |
 | tdengine | [在一个请求中为两张设备表分别选列](../lib/bindings/tdengine/examples/meters.xl) |
 | lmdb | [压缩备份后核对原始值](../lib/bindings/lmdb/examples/backup.xl) |
+
+云原生与运维的五个范例覆盖流式读取、遥测和条件更新。访问真实服务前请查看相应包的环境与权限要求。
+
+| 包 | 可运行范例 |
+| --- | --- |
+| kubernetes | [从资源版本开始监听变更](../lib/bindings/kubernetes/examples/watch.xl) |
+| docker | [逐段读取容器日志](../lib/bindings/docker/examples/stream.xl) |
+| opentelemetry | [通过 HTTPS 发送跨度、日志和指标](../lib/bindings/opentelemetry/examples/secure.xl) |
+| prometheus | [将计数器和直方图写入 OpenMetrics 文件](../lib/bindings/prometheus/examples/openmetrics.xl) |
+| vault | [按版本更新测试配置中的主题颜色](../lib/bindings/vault/examples/patch.xl) |
 
 <details>
 <summary>截至 2026-12-29 的各批次进展</summary>

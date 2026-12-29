@@ -1,0 +1,59 @@
+import opentelemetry
+import prometheus
+
+// 一份订单耗时同时用于 OTLP 和 OpenMetrics。边界值算在以它为上限的桶里。
+func main(...) as int
+    auto registry = prometheus.Registry(openMetrics=true)
+    auto telemetry = opentelemetry.Telemetry("shop", "checkout")
+    array<float> bounds = [0.125, 0.25, 0.5]
+    array<float> seconds = [0.0625, 0.125, 0.1875, 0.25, 0.5, 0.75, 1.0]
+    auto histogram = registry.histogram("checkout_seconds", "Checkout duration.", bounds, ["route"])
+    auto requests = histogram.labels(["/checkout"])
+    auto slow = registry.counter("slow_checkouts_total", "Requests over half a second.")
+    int start = 1700000000000000000
+    int stamp = start
+    for duration in seconds
+        auto span = telemetry.startSpan("POST /checkout", "server", startNs=stamp)
+        stamp += int(duration * 1000000000.0)
+        requests.observe(duration)
+        if duration > 0.5
+            slow.inc()
+            telemetry.log("结账耗时超过半秒", 13, span.context(), timestampNs=stamp)
+        end
+        span.finish(stamp)
+    end
+    auto tags = opentelemetry.Attributes().text("route", "/checkout")
+    telemetry.histogram("checkout.duration", bounds, seconds, start, "s", tags, stamp)
+
+    // OTLP 记录各区间数量，OpenMetrics 记录不超过每个上界的累计数量。
+    var data = json.parse(telemetry.payload("metrics"))
+    var scope = data["resourceMetrics"][0]["scopeMetrics"][0]
+    var point = scope["metrics"][0]["histogram"]["dataPoints"][0]
+    assert int(point["count"]) == requests.count() and float(point["sum"]) == requests.value()
+    string text = registry.render()
+    int cumulative = 0
+    for i, limit in ["0.125", "0.25", "0.5", "+Inf"]
+        cumulative += int(point["bucketCounts"][i])
+        string line = "checkout_seconds_bucket{route=\"/checkout\",le=\"" + limit + "\"} "
+        assert text.contains(line + string(cumulative) + "\n")
+    end
+    assert cumulative == telemetry.pending()
+    int warnings = telemetry.pending("logs")
+    assert text.contains("slow_checkouts_total " + string(warnings) + "\n")
+    var traces = json.parse(telemetry.payload())
+    var logs = json.parse(telemetry.payload("logs"))
+    var spans = traces["resourceSpans"][0]["scopeSpans"][0]["spans"]
+    var records = logs["resourceLogs"][0]["scopeLogs"][0]["logRecords"]
+    int index = 0
+    for span in spans
+        int elapsed = int(span["endTimeUnixNano"]) - int(span["startTimeUnixNano"])
+        if elapsed > 500000000
+            assert records[index]["traceId"] == span["traceId"]
+            assert records[index]["spanId"] == span["spanId"]
+            index += 1
+        end
+    end
+    assert index == warnings
+    println("订单 " + string(cumulative) + " 超过半秒 " + string(warnings))
+    return 0
+end
