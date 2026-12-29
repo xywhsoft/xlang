@@ -1,0 +1,192 @@
+diff --git a/extlibs/fix/fix_native.c b/extlibs/fix/fix_native.c
+--- a/extlibs/fix/fix_native.c
++++ b/extlibs/fix/fix_native.c
+@@ -121,7 +121,7 @@
+ void* xfix_build(cstr sBeginString, xvalue* pFields)
+ {
+     XL_ValueReadV1 Fields = {0}, Field = {0};
+-    xbuffer* pBody = NULL;
++    size_t iBodyStart;
+     xbuffer* pOutput = NULL;
+     size_t i;
+     char aHead[64];
+@@ -145,10 +145,11 @@
+     }
+     if (!xfix_text_size(sBeginString, false, &iBeginLength)) goto cleanup;
+     if (Fields.count > XFIX_MAX_FIELDS) { xfix_error(XERR_RANGE, "FIX has too many fields"); goto cleanup; }
+-    pBody = xrtBufferCreate();
+-    if (pBody == NULL) goto cleanup;
++    /* 在同一缓冲区写入 BeginString 和正文，最后在两者之间插入实际长度。 */
+     pOutput = xrtBufferCreate();
+-    if (pOutput == NULL) goto cleanup;
++    if (pOutput == NULL ||
++        !xfix_field_text(pOutput, 8, (xstrview){ sBeginString, iBeginLength })) goto cleanup;
++    iBodyStart = pOutput->Size;
+     for (i = 0u; i < Fields.count; ++i) {
+         XL_ValueBorrowV1 Item = xlValueReadAtV1(&Fields, i, NULL);
+         XL_ValueBorrowV1 Tag, Scalar;
+@@ -163,17 +164,19 @@
+         if (Tag.kind != XVALUE_INT) { xrtSetErrorKind(XERR_TYPE); goto cleanup; }
+         if (Tag.data.integer == 8 || Tag.data.integer == 9 || Tag.data.integer == 10) goto invalid_field;
+         if (!xfix_value_text(&Scalar, aValue, sizeof(aValue), &Value) ||
+-            !xfix_field_text(pBody, Tag.data.integer, Value) || !xlValueReadEndV1(&Field)) goto invalid_field;
++            !xfix_field_text(pOutput, Tag.data.integer, Value) || !xlValueReadEndV1(&Field)) goto invalid_field;
+     }
+     if (!xlValueReadEndV1(&Fields)) goto cleanup;
+     iHeadLength = snprintf(aHead, sizeof(aHead), "9=%llu" "\x01",
+-        (unsigned long long)pBody->Size);
+-    if (iHeadLength <= 0 || (size_t)iHeadLength >= sizeof(aHead) ||
+-        !xfix_field_text(pOutput, 8, (xstrview){ sBeginString, iBeginLength }) ||
+-        !xfix_append(pOutput, aHead, (size_t)iHeadLength) ||
+-        !xfix_append(pOutput, pBody->Data, pBody->Size)) {
++        (unsigned long long)(pOutput->Size - iBodyStart));
++    if (iHeadLength <= 0 || (size_t)iHeadLength >= sizeof(aHead)) goto cleanup;
++    /* CheckSum 固定占 7 字节；结尾的 C 字符串 NUL 不属于帧。 */
++    if (pOutput->Size > XFIX_MAX_BYTES - (size_t)iHeadLength - 7u) {
++        xfix_error(XERR_RANGE, "FIX message exceeds the 16 MiB safety limit");
+         goto cleanup;
+     }
++    if (!xrtBufferInsert(pOutput, iBodyStart,
++            (xbytesview){ (cbytes)aHead, (size_t)iHeadLength })) goto cleanup;
+     iChecksumLength = snprintf(aChecksum, sizeof(aChecksum), "10=%03u\x01", xfix_checksum_bytes(pOutput->Data, pOutput->Size));
+     if (iChecksumLength <= 0 || !xfix_append(pOutput, aChecksum, (size_t)iChecksumLength)) {
+         goto cleanup;
+@@ -195,7 +198,6 @@
+         xerror* failure = xrtTakeError();
+         bool ended = xlValueReadEndV1(&Field);
+         if (!xlValueReadEndV1(&Fields)) ended = false;
+-        xrtBufferDestroy(pBody);
+         xrtBufferDestroy(pOutput);
+         if (!ended) { xrtFree(pResult); pResult = NULL; }
+         if (failure) { xrtClearError(); xrtSetErrorTake(failure); }
+diff --git a/extlibs/fix/README.md b/extlibs/fix/README.md
+--- a/extlibs/fix/README.md
++++ b/extlibs/fix/README.md
+@@ -1,6 +1,10 @@
+ # fix
+ 
+ ## 构帧输入
++
++构帧时先写入 BeginString 和应用字段，再把 BodyLength 插入正文之前。
++按实际字节数计算 CheckSum。整帧最多 16 MiB，含校验字段和末尾 SOH，
++不含 C 字符串结束符。只创建一个输出缓冲区，插入长度时仍可能移动正文或扩容。
+ 
+ `build` 直接借用语言数组及其字段字典，也可混合使用 `field` 返回的
+ XRT 对象。不复制输入树或输入正文，输出仍独立持有并保持原顺序、
+diff --git a/extlibs/fix/test/test_fix.c b/extlibs/fix/test/test_fix.c
+--- a/extlibs/fix/test/test_fix.c
++++ b/extlibs/fix/test/test_fix.c
+@@ -115,6 +115,49 @@
+     return 1;
+ }
+ 
++/* 只改变一个正文的长度，独立核对十进制位数进位和最后一个可用字节。 */
++static int test_frame_sizes(void)
++{
++    const size_t limit = 16u * 1024u * 1024u;
++    const size_t lengths[] = {0u, 5u, 6u, 95u, 96u, 995u, 996u,
++        9995u, 9996u, limit - 33u, limit - 32u, limit - 31u};
++    for (size_t i = 0; i < sizeof(lengths) / sizeof(*lengths); ++i) {
++        size_t n = lengths[i];
++        xmemdebugsnapshot before, after;
++        xrtClearError();
++        xrtMemDebugSnapshot(&before);
++        char* text = malloc(n + 1u);
++        CHECK(text != NULL);
++        memset(text, 'A', n);
++        text[n] = '\0';
++        xvalue* fields = xrtValueArray();
++        xvalue* item = xfix_field(58, text);
++        free(text);
++        CHECK(fields && item && xrtValueArrayAppendTake(fields, &item));
++        char* message = (char*)xfix_build("FIX.4.4", fields);
++        xrtValueRelease(fields);
++        char header[64], tail[12];
++        int size = snprintf(header, sizeof(header), "8=FIX.4.4\0019=%llu\00158=", (unsigned long long)(n + 4u));
++        CHECK(size > 0 && (size_t)size < sizeof(header));
++        size_t end = (size_t)size + n;
++        if (end + 8u > limit) {
++            CHECK(message == NULL && xfix_range_error());
++        } else {
++            CHECK(message && strlen(message) == end + 8u && !memcmp(message, header, (size_t)size));
++            CHECK(message[end] == '\001' && xfix_validate(message));
++            unsigned sum = 1u + 65u * (unsigned)n;
++            for (int j = 0; j < size; ++j) sum += (unsigned char)header[j];
++            CHECK(snprintf(tail, sizeof(tail), "10=%03u\001", sum % 256u) == 7);
++            CHECK(!strcmp(message + end + 1u, tail));
++        }
++        xrtFree(message);
++        xrtClearError();
++        xrtMemDebugSnapshot(&after);
++        CHECK(before.LiveCount == after.LiveCount && before.LiveBytes == after.LiveBytes);
++    }
++    return 0;
++}
++
+ int main(void)
+ {
+     xvalue *fields = xrtValueArray();
+@@ -310,5 +353,6 @@
+     xrtFree(message);
+     xrtValueRelease(fields);
+     CHECK(test_numeric_locale());
++    CHECK(test_frame_sizes() == 0);
+     return 0;
+ }
+diff --git a/extlibs/fix/test/validate_cost_c.c b/extlibs/fix/test/validate_cost_c.c
+--- a/extlibs/fix/test/validate_cost_c.c
++++ b/extlibs/fix/test/validate_cost_c.c
+@@ -104,6 +104,35 @@
+     free(saved);
+ }
+ 
++#ifdef __TINYC__
++/* 仅统计 FIX 构帧时创建的缓冲；不计 XRT 内部实现和准备输入的开销。 */
++static unsigned build_buffers;
++static xbuffer* count_build_buffer(void)
++{
++    ++build_buffers;
++    return xrtBufferCreate();
++}
++
++static void check_build_buffer(void)
++{
++    xvalue* fields = xrtValueArray();
++    xvalue* item = xfix_field(35, "0");
++    if (!fields || !item || !xrtValueArrayAppendTake(fields, &item)) {
++        xrtValueRelease(item);
++        xrtValueRelease(fields);
++        require(false, "buffer test setup");
++        return;
++    }
++    build_buffers = 0;
++    char* message = (char*)xfix_build("FIX.4.4", fields);
++    require(message && !strcmp(message, "8=FIX.4.4\0019=5\00135=0\00110=163\001"), "heartbeat bytes");
++    if (build_buffers != 1u) fprintf(stderr, "FIX build buffers: %u\n", build_buffers);
++    require(build_buffers == 1u, "build must use one frame buffer");
++    xrtFree(message);
++    xrtValueRelease(fields);
++}
++#endif
++
+ int main(int argc, char** argv)
+ {
+     static const unsigned counts[] = {0, 1, 2, 8, 64, 512, 4096};
+@@ -122,6 +151,9 @@
+     }
+     measure = argc == 2 && strcmp(argv[1], "--measure") == 0;
+     if (argc != 1 && !measure) return 2;
++#ifdef __TINYC__
++    if (!measure) check_build_buffer();
++#endif
+     for (size_t c = 0; c < sizeof(counts)/sizeof(*counts); ++c)
+     for (size_t v = 0; v < sizeof(values)/sizeof(*values); ++v) {
+         char* input = frame(counts[c], values[v]);
+@@ -153,5 +185,7 @@
+ }
+ 
+ #ifdef __TINYC__
++#define xrtBufferCreate count_build_buffer
+ #include "../fix_wire.c"
++#undef xrtBufferCreate
+ #endif
