@@ -1,0 +1,52 @@
+import yaml
+
+func main(...)
+    c_uint flags = yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS
+    auto w = yaml.Writer(flags)
+    w.startDocument()
+    w.startMapping()
+    w.scalar("work")
+    w.startSequence()
+    w.scalar("first", anchor="main", topComment="started", rightComment="HOLD")
+    w.alias("main")
+    w.scalar("second #2", yaml.SCALAR_STYLE_DOUBLE_QUOTED, topComment="note", rightComment="OK")
+    w.startMapping()
+    w.scalar("child")
+    w.startSequence()
+    w.scalar("unit", topComment="sequence", rightComment="check")
+    w.scalar("x")
+    w.endSequence()
+    w.endMapping()
+    w.scalar("last", rightComment="over")
+    w.endSequence()
+    w.scalar("verified")
+    w.scalar("true")
+    w.endMapping()
+    w.endDocument()
+    auto text = w.finish()
+    w.close()
+    assert text == "work:\n# started\n- &main first # HOLD\n- *main\n# note\n- \"second #2\" # OK\n- child:\n  # sequence\n  - unit # check\n  - x\n- last # over\nverified: true\n"
+    auto doc = yaml.parse(text, yaml.PARSE_COMMENTS)
+    assert doc.aliasPath("/work/1") != null
+    assert (doc.scalar("/work/2") ?? "") == "second #2"
+    assert (doc.scalar("/work/3/child/1") ?? "") == "x"
+    assert (doc.scalar("/work/4") ?? "") == "last"
+    assert (doc.scalar("/verified") ?? "") == "true"
+    assert (doc.requireNode("/work/0").comment(yaml.COMMENT_RIGHT) ?? "") == "HOLD"
+    assert (doc.requireNode("/work/2").comment(yaml.COMMENT_TOP) ?? "") == "note"
+    assert (doc.requireNode("/work/3/child/0").comment(yaml.COMMENT_RIGHT) ?? "") == "check"
+    assert (doc.requireNode("/work/4").comment(yaml.COMMENT_RIGHT) ?? "") == "over"
+    doc.close()
+    auto reader = yaml.Reader(text, yaml.PARSE_COMMENTS)
+    int heads = 0
+    while true
+        auto token = reader.nextToken()
+        if token == null then break end
+        if token.kind != yaml.TOKEN_SCALAR then continue end
+        if (token.text ?? "") == "first" and (token.topComment ?? "") == "started" then heads += 1 end
+        if (token.text ?? "") == "unit" and (token.topComment ?? "") == "sequence" then heads += 1 end
+    end
+    reader.close()
+    assert heads == 2
+    println("YAML sequence comments across nesting and aliases ok")
+end

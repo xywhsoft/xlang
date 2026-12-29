@@ -309,6 +309,7 @@ OFFLINE = {
         'shift_routes': 'Morning trips 9 west next shift 4',
         'packing_note': 'A17 2 packages 9 units',
         'route_limits': 'Line 2 column 13 capacity must be positive',
+        'picking_steps': 'bins:\n- A-03 # 先取纸箱\n# 冷藏区\n- C-07 # 装入保温袋\n- D-12 # 易碎品放在最上层\nstation: P2\n\npicking route P2 last bin D-12',
         'shift_gap': 'sorting shift 3 gap 15 minutes',
         'route_exceptions': 'hospital 08:30 call desk',
         'route_notes': 'North 15 min, South 5 min',

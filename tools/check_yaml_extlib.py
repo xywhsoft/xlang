@@ -221,6 +221,9 @@ def main():
                 'test/preview_limits.xl': 'YAML builder modes ok',
                 'test/builder_reset.xl': 'YAML builder recovery ok',
                 'test/diagnostics.xl': 'YAML diagnostic snapshots ok', 'test/report.xl': 'YAML diagnostic output ok',
+                'test/write_sequence_comments.xl': 'YAML block sequence comment output ok',
+                'test/write_sequence_errors.xl': 'YAML sequence comment rejection and retry ok',
+                'test/write_sequence_levels.xl': 'YAML sequence comments across nesting and aliases ok',
                 'test/pointer_location.xl': 'YAML pointer member and position snapshots ok',
                 'test/pointer_offset.xl': 'YAML relative pointer neighbor lookup ok',
                 'test/pointer_invalid.xl': 'YAML relative pointer syntax and array bounds ok',
@@ -343,6 +346,7 @@ def main():
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
              ('examples/first_scan.xl', 'Accepted A17 12 and B21 7, skipped 1'),
+             ('examples/picking_steps.xl', 'bins:\n- A-03 # 先取纸箱\n# 冷藏区\n- C-07 # 装入保温袋\n- D-12 # 易碎品放在最上层\nstation: P2\n\npicking route P2 last bin D-12'),
              ('examples/shift_gap.xl', 'sorting shift 3 gap 15 minutes'),
              ('examples/route_exceptions.xl', 'hospital 08:30 call desk'),
              ('examples/route_notes.xl', 'North 15 min, South 5 min'),
@@ -438,6 +442,11 @@ def main():
             if sha256(scanner) != '47429b418b05f47850e6579be7c5c8f7ba9ef4b7c7170d23a6a39d3112c453d9':
                 raise ValueError('Unexpected alias scanner in the native build')
             inputs += [headers.parent / 'src/lib/fy-parse.c', scanner, upstream / 'xlang-alias-comments.cmake']
+        if 'test/write_sequence_comments.xl' in manifest['coverage']['tests']:
+            emitter = upstream / 'fy-emit-xlang.c'
+            if sha256(emitter) != '228dd4364aefd88c6d8eb50e7766da4e33173bebe04442812f2d01b2903c6ef4':
+                raise ValueError('Unexpected sequence emitter in the native build')
+            inputs += [headers.parent / 'src/lib/fy-emit.c', emitter]
         inputs.append(headers.parent / 'src/util/fy-win32.h')
         inputs += [headers.parent / 'src/lib/fy-docbuilder.h', headers.parent / 'src/lib/fy-doc.h',
                    headers.parent / 'src/thread/fy-thread.h', headers.parent / 'src/lib/fy-parse.h',

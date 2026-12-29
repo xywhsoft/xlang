@@ -1,0 +1,30 @@
+import yaml
+
+// 拣货员看行尾提示，复核程序只读取货位编号。
+func main(...)
+    c_uint flags = yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS
+    auto writer = yaml.Writer(flags)
+    writer.startDocument()
+    writer.startMapping()
+    writer.scalar("bins")
+    writer.startSequence()
+    writer.scalar("A-03", rightComment="先取纸箱")
+    writer.scalar("C-07", topComment="冷藏区", rightComment="装入保温袋")
+    writer.scalar("D-12", rightComment="易碎品放在最上层")
+    writer.endSequence()
+    writer.scalar("station")
+    writer.scalar("P2")
+    writer.endMapping()
+    writer.endDocument()
+    auto route = writer.finish()
+    writer.close()
+
+    auto ticket = yaml.parse(route, yaml.PARSE_COMMENTS)
+    auto chilled = ticket.requireNode("/bins/1")
+    assert (chilled.comment(yaml.COMMENT_RIGHT) ?? "") == "装入保温袋"
+    assert (ticket.scalar("/station") ?? "") == "P2"
+    string last = ticket.scalar("/bins/2") ?? ""
+    ticket.close()
+    println(route)
+    println("picking route P2 last bin", last)
+end

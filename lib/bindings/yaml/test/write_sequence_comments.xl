@@ -1,0 +1,41 @@
+import yaml
+
+func emitList(yaml.Writer writer)
+    writer.startDocument()
+    writer.startSequence()
+    writer.scalar("first", topComment="head", rightComment="first")
+    writer.scalar("next", topComment="keep\ndouble", rightComment="last")
+    writer.scalar("final")
+    writer.endSequence()
+    writer.endDocument()
+end
+
+func main(...)
+    c_uint flags = yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS
+    auto writer = yaml.Writer(flags)
+    emitList(writer)
+    auto text = writer.finish()
+    writer.close()
+    assert text == "# head\n- first # first\n# keep\n# double\n- next # last\n- final\n"
+    bytes chunks = b""
+    int comments = 0
+    auto stream = yaml.Writer(flags, output=func(c_int kind, yaml.OutputChunk chunk) as c_int
+        if kind == yaml.WRITE_COMMENT then comments += 1 end
+        chunks = chunks + chunk.copy
+        return c_int(chunk.length)
+    end)
+    emitList(stream)
+    stream.finishOutput()
+    stream.close()
+    assert comments > 0 and chunks == string.bytes(text)
+    auto doc = yaml.parse(text, yaml.PARSE_COMMENTS)
+    assert (doc.requireNode("").comment(yaml.COMMENT_TOP) ?? "") == "head"
+    assert (doc.requireNode("/0").comment(yaml.COMMENT_RIGHT) ?? "") == "first"
+    auto second = doc.requireNode("/1")
+    assert (second.comment(yaml.COMMENT_TOP) ?? "") == "keep\ndouble"
+    assert (second.comment(yaml.COMMENT_RIGHT) ?? "") == "last"
+    assert doc.requireNode("/2").comments() == null
+    assert (doc.scalar("/2") ?? "") == "final"
+    doc.close()
+    println("YAML block sequence comment output ok")
+end

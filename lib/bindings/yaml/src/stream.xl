@@ -1165,11 +1165,8 @@ export class Writer
         else
             int place = 0
             if self.parents.length > 0 then place = self.parents[self.parents.length - 1] end
-            // A commented sequence item can leave the following item at the
-            // wrong indentation in the 0.9.6 streaming emitter.
-            if place == _sequenceItem then throw ValueError "Annotate the sequence's mapping key instead" end
             if topComment != "" and place == _mapValue then
-                throw ValueError "Put the top comment on the mapping key or root scalar"
+                throw ValueError "Put the top comment on a mapping key, sequence item or root scalar"
             end
             if rightComment != "" and (place == _mapKey or style == SCALAR_STYLE_LITERAL or style == SCALAR_STYLE_FOLDED) then
                 throw ValueError "Put the right comment on a single-line scalar value"

@@ -87,20 +87,43 @@ def alias_parser(source, work):
     return output
 
 
+def sequence_emitter(source, work):
+    """Keep a block sequence scalar on its dash line after a comment."""
+    original = (source / 'src/lib/fy-emit.c').read_bytes()
+    if hashlib.sha256(original).hexdigest() != '1c5b28ea447786bead177d20a60595c802db56df55506764ed3e2b57e934c20e':
+        raise ValueError('Unexpected libfyaml streaming emitter')
+    prolog = b'\tfy_emit_sequence_item_prolog(emit, sc, fyt_item);\n'
+    if original.count(prolog) != 1:
+        raise ValueError('Unexpected streaming sequence prolog')
+    # In 0.9.6 either a preceding right comment or the current top comment
+    # can leave HANGING_INDENT set. The block prolog already emitted the
+    # line break, indentation and dash. A second indent detaches the value.
+    patched = original.replace(prolog, prolog +
+                               b'\tif (!sc->flow && fy_emit_is_block_mode(emit) && fy_emit_output_comments(emit))\n'
+                               b'\t\tsc->flags &= ~DDNF_HANGING_INDENT;\n')
+    output = work / 'fy-emit-xlang.c'
+    if not output.exists() or output.read_bytes() != patched:
+        output.write_bytes(patched)
+    return output
+
+
 def parser_overlay(source, work):
     alias_parser(source, work)
+    sequence_emitter(source, work)
     overlay = work / 'xlang-alias-comments.cmake'
     # Only the static target used by the binding gets the replacement.
     overlay.write_text('''\
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
   function(xlang_alias_comments)
     get_target_property(inputs fyaml_static SOURCES)
-    list(FIND inputs "src/lib/fy-parse.c" at)
-    if(at LESS 0)
-      message(FATAL_ERROR "Unexpected libfyaml parser source list")
-    endif()
-    list(REMOVE_AT inputs ${at})
-    list(INSERT inputs ${at} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/fy-parse-xlang.c")
+    foreach(unit parse emit)
+      list(FIND inputs "src/lib/fy-${unit}.c" at)
+      if(at LESS 0)
+        message(FATAL_ERROR "Unexpected libfyaml ${unit} source list")
+      endif()
+      list(REMOVE_AT inputs ${at})
+      list(INSERT inputs ${at} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/fy-${unit}-xlang.c")
+    endforeach()
     set_property(TARGET fyaml_static PROPERTY SOURCES "${inputs}")
   endfunction()
   cmake_language(DEFER CALL xlang_alias_comments)
@@ -115,7 +138,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.73.0')
+    parser.add_argument('--package-version', default='2.74.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -210,6 +233,7 @@ def main():
              'test/compose.xl', 'test/compose_lifetime.xl', 'test/compose_alias.xl',
              'test/subtree.xl', 'test/subtree_errors.xl', 'test/lookahead.xl', 'test/lookahead_errors.xl',
              'test/stream_report.xl', 'test/token_classes.xl',
+             'test/write_sequence_comments.xl', 'test/write_sequence_errors.xl', 'test/write_sequence_levels.xl',
              'test/pointer_location.xl', 'test/pointer_offset.xl', 'test/pointer_invalid.xl',
              'test/alias_trailing.xl', 'test/alias_trailing_edges.xl',
              'test/alias_comments.xl',
