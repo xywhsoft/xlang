@@ -60,6 +60,31 @@ class Driver
         println("project OK")
     end
 
+    func inventory()
+        string initial = file.readText(self.spec)
+        var report = json.parse(self.call(["inventory",self.spec]))
+        assert report["ok"]==true and report["sources"]==4
+        string moduleDir = path.join(self.root,"分组")
+        assert dir.create(moduleDir)
+        string unit = path.join(moduleDir,"bridge.c")
+        assert file.writeText(unit,"int example;")
+        string scratch = path.join(self.root,"build")
+        assert dir.create(scratch)
+        assert file.writeText(path.join(scratch,"generated.xl"),"")
+        var data = json.parse(initial)
+        data["ide"]["files"].append({"path":"absent.xl","id":"other","kind":"xlang"})
+        data["ide"]["files"].append({"path":"main.xl","id":"dup","kind":"xlang"})
+        string changed = json.stringify(data)
+        assert file.writeText(self.spec,changed)
+        var mismatch = json.parse(self.call(["inventory",self.spec],1))
+        assert mismatch["unlisted"].length==1 and mismatch["unlisted"][0]=="分组/bridge.c"
+        assert mismatch["missing"][0]=="absent.xl" and mismatch["duplicates"][0]=="main.xl"
+        assert file.readText(self.spec)==changed and file.readText(unit)=="int example;"
+        assert file.writeText(self.spec,initial)
+        assert file.delete(unit)
+        println("inventory OK")
+    end
+
     func batch()
         string other = path.join(path.dir(self.root),"第二个工程")
         string entry = path.join(other,"project.xlp")
@@ -171,6 +196,7 @@ func main(...) as int
     try
         auto driver = Driver(path.abs(string(arg[1])),path.abs(string(arg[2])),path.join(folder,"中文 工程 #2"))
         driver.project()
+        driver.inventory()
         driver.batch()
         driver.checks()
         driver.execute()

@@ -98,6 +98,45 @@ export class Project
         end
     end
 
+    // List candidate source files independently of the compiler's import graph.
+    func inventory() as var
+        string folder = self.root
+        bool fold = path.sep()=="\\"
+        array<string> registered = []
+        array<string> missing = []
+        array<string> duplicates = []
+        array<string> unlisted = []
+        array<string> found = []
+        for name in self.listed
+            string fileName = child(folder,name)
+            string relative = string.replace(path.rel(folder,fileName),"\\","/")
+            string key = relative
+            if fold then key = string.lower(key) end
+            if key in registered then
+                duplicates.push(relative)
+            else
+                registered.push(key)
+                if not file.exists(fileName) then missing.push(relative) end
+            end
+        end
+        file.walk(folder,func(WalkEntry item) as int
+            if item.isDir and item.enter and item.depth>uint64(0) then
+                if item.name in [".git",".xlang","build","out","node_modules"] then return file.walkSkip end
+            end
+            if item.isFile and string.lower(path.ext(item.name)) in [".xl",".c"] then
+                string relative = string.replace(path.rel(folder,item.path),"\\","/")
+                string key = relative
+                if fold then key = string.lower(key) end
+                found.push(relative)
+                if not (key in registered) then unlisted.push(relative) end
+            end
+            return file.walkContinue
+        end)
+        bool ok = file.exists(self.entry) and unlisted.length==0 and duplicates.length==0 and missing.length==0
+        return {"ok":ok,"project":self.name,"entryExists":file.exists(self.entry),"sources":found.length,
+                "registered":registered.length,"unlisted":unlisted,"missing":missing,"duplicates":duplicates}
+    end
+
     // 登记已有源码或创建新模块。保留额外的配置键，原清单会单独备份。
     func add(string unit) as string
         validateId(unit)

@@ -78,6 +78,12 @@ SDK 0.8.0 将直接传给 xlcAddSourceFile 的 .xlp 解析成表达式，因此�
 - 标准输出写一个 JSON 对象，protocol 为 1，issues 为数组。每项包含 file、line、column、severity、message。路径相对工程目录，行列从 1 起算，级别为 info、warning 或 error。错误或未通过工程检查时返回 1，无效响应返回 2。
 - 一次最多 500 条诊断。输入上限 4 MiB，标准输出上限 1 MiB，错误输出上限 16 KiB，等待上限 60 秒。每次调用的信任不延续到下一次启动。
 
+## 发布前盘点 IDE 登记
+
+使用 xlens inventory PROJECT.xlp 输出 JSON。命令只读工程，将目录内的 .xl、.c 与 IDE 登记路径逐一核对。unlisted 列出磁盘上未登记的源文件，missing 是登记后缺失的文件，duplicates 是重复登记路径。显示相对路径，Windows 按不区分大小写比较。跳过 .git、.xlang、build、out 和 node_modules 子目录。工程范围外的共享库不参与源文件计数。
+
+退出码 0 表示入口存在且三张清单都为空，1 表示存在差异，2 表示工程读取错误。盘点不编译代码，也不自动改写清单。可先在持续集成中运行 inventory，再用 batch 检查编译诊断。
+
 ## 一次检查多个工程
 
 ~~~powershell
