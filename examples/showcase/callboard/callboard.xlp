@@ -1,0 +1,31 @@
+{
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "候铃",
+		"files": [
+			{
+				"id": "callboard-main",
+				"path": "main.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "callboard-counter",
+				"path": "counter.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "callboard-web",
+				"path": "web.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "callboard-check",
+				"path": "check.xl",
+				"kind": "xlang"
+			}
+		]
+	}
+}

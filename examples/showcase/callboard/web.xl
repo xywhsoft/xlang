@@ -1,0 +1,51 @@
+export func page() as string
+    return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>候铃 · 服务大厅</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f1eb;color:#163d3a;font:16px/1.6 system-ui,'Microsoft YaHei',sans-serif}
+main{max-width:920px;margin:auto;padding:5vh 5vw}header,footer,.actions{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header{border-bottom:1px solid #c5c8bc;padding-bottom:20px}strong{font-size:24px;letter-spacing:4px}
+#link{color:#236451;font-size:14px}section{background:#124742;color:#fdfaf1;border-radius:24px;margin:30px 0 22px;padding:40px 6%}
+h1{font-size:20px;font-weight:500;margin:0}#called{display:block;font:bold clamp(54px,12vw,124px)/1.4 ui-monospace,monospace;color:#ffd184;overflow-wrap:anywhere}
+footer{border-top:1px solid #507974;padding-top:18px}button{font:inherit;font-weight:600;font-size:18px;background:#fff;border:1px solid #124742;border-radius:12px;color:#124742;padding:18px;cursor:pointer;flex:1 1 135px}
+#issue{background:#124742;color:white}button:disabled{opacity:.48;cursor:default}small{color:#55685f}#note{min-height:2em;color:#875024}
+</style><main>
+<header><strong>候铃</strong><span id="link">正在连接…</span></header>
+<section><h1>请以下号码到服务台</h1><b id="called">—</b>
+<footer><span>等候人数　<b id="waiting">—</b></span><span>已发到　<b id="issued">—</b></span></footer></section>
+<div class="actions"><button id="issue" disabled>取一张号</button><button id="next" disabled>叫下一位</button></div>
+<p id="note" role="status">可以在另一个窗口打开大厅显示屏。</p>
+<small>本机演示 · 所有窗口共享一个队列。取号后请记住下方回执，按顺序等候。</small></main>
+<script>
+const $=id=>document.getElementById(id), events=new EventSource('/events')
+let state=null,busy=false,open=false
+function buttons(){
+ $('issue').disabled=busy||!open||!state||state.waiting>=100||state.issued>=999999
+ $('next').disabled=busy||!open||!state||!state.waiting
+}
+function render(s){
+ if(state&&state.id>s.id)return
+ state=s
+ $('called').textContent=s.called?String(s.called).padStart(3,'0'):'—'
+ $('waiting').textContent=s.waiting
+ $('issued').textContent=s.issued
+ buttons()
+}
+events.onmessage=e=>render(JSON.parse(e.data))
+events.onopen=()=>{open=true;$('link').textContent='● 实时连接';buttons()}
+events.onerror=()=>{open=false;$('link').textContent='正在重连…';buttons()}
+async function act(op){
+ if(busy||!state)return
+ busy=true;buttons()
+ try{
+  const res=await fetch('/'+op,{method:'POST',headers:{'X-Revision':String(state.id)}})
+  const s=await res.json()
+  if(!res.ok&&res.status!==409)throw Error()
+  render(s)
+  $('note').textContent=res.ok?(op==='issue'?'您的号码为 '+s.issued:'已呼叫 '+s.called):'队列已更新，请核对后再操作。'
+ }catch(e){$('note').textContent='回执未到，请核对最新号码，勿重复提交。'}
+ finally{busy=false;buttons()}
+}
+$('issue').onclick=()=>act('issue');$('next').onclick=()=>act('next')
+</script></html>`
+end

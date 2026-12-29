@@ -1,0 +1,93 @@
+// Shared by the two loopback HTTP/1 examples. One request per connection.
+export func decimal(string text, int limit) as int
+    if text=="" or string.len(text)>12 then throw ValueError "missing or long number" end
+    int value = 0
+    for i in range(string.len(text))
+        int digit = string.indexOf("0123456789",string.slice(text,i,1))
+        if digit<0 then throw ValueError "expected decimal digits" end
+        value = value*10+digit
+        if value>limit then throw ValueError "number out of range" end
+    end
+    return value
+end
+
+export class Request
+    string method
+    string route
+    string cursor
+    string revision
+    string offset
+    string total
+    string interval
+    bytes body = b""
+
+    create(TcpStream peer, string host, int maximum)
+        auto reader = Http1TcpTransport(peer)
+        auto head = reader.readRequestHead(1800)
+        if head == null then throw ValueError "missing request" end
+        self.method = head.method
+        self.route = head.target
+        if (head.getText("Host") ?? "") != host then throw ValueError "wrong host" end
+        string origin = head.getText("Origin") ?? ""
+        if origin!="" and origin!="http://"+host then throw ValueError "wrong origin" end
+        if head.getText("Transfer-Encoding")!=null then throw ValueError "send Content-Length" end
+        self.cursor = head.getText("Last-Event-ID") ?? ""
+        self.revision = head.getText("X-Revision") ?? ""
+        self.offset = head.getText("Upload-Offset") ?? ""
+        self.total = head.getText("Upload-Length") ?? ""
+        self.interval = head.getText("Range") ?? ""
+        int count = decimal(head.getText("Content-Length") ?? "0",maximum)
+        if count > 0 then
+            auto content = Buffer()
+            reader.readBodyAllInto(content,4000)
+            if content.length!=count then throw ValueError "incomplete request" end
+            self.body = content.toBytes()
+        end
+    end
+end
+
+func reason(int status) as string
+    if status==200 then return "OK" end
+    if status==201 then return "Created" end
+    if status==206 then return "Partial Content" end
+    if status==404 then return "Not Found" end
+    if status==409 then return "Conflict" end
+    if status==416 then return "Range Not Satisfiable" end
+    if status==422 then return "Unprocessable Content" end
+    if status==500 then return "Internal Server Error" end
+    if status==503 then return "Service Unavailable" end
+    return "Bad Request"
+end
+
+export func headers(string mime) as HttpHeaders
+    auto result = HttpHeaders()
+    result.add("Content-Type",mime)
+    result.add("Cache-Control","no-store")
+    result.add("Connection","close")
+    result.add("X-Content-Type-Options","nosniff")
+    result.add("X-Frame-Options","DENY")
+    return result
+end
+
+export func send(TcpStream peer, int code, HttpHeaders fields, bytes body, bool head=false)
+    fields.add("Content-Length",string(body.length))
+    if peer.send(Http1.responseHead(code,reason(code),fields))!=NetStatus.ok then return end
+    if peer.wait(TcpWait.drain,5000)!=NetStatus.ok or head or body.length==0 then return end
+    auto content = NetBytes(body)
+    int offset = 0
+    while offset<body.length
+        int count = body.length-offset
+        if count>65536 then count = 65536 end
+        if peer.sendRef(content,count,offset)!=NetStatus.ok then return end
+        if peer.wait(TcpWait.drain,5000)!=NetStatus.ok then return end
+        offset += count
+    end
+end
+
+export func reply(TcpStream peer, int code, var data)
+    send(peer,code,headers("application/json; charset=utf-8"),encoding.encodeUtf8(json.stringify(data)))
+end
+
+export func page(TcpStream peer, string html)
+    send(peer,200,headers("text/html; charset=utf-8"),encoding.encodeUtf8(html))
+end

@@ -1,0 +1,127 @@
+import "../local_http.xl" as http
+import "./counter.xl" as tickets
+import "./web.xl" as web
+
+func frame(var status) as string
+    return "id: "+string(status["id"])+"\ndata: "+json.stringify(status)+"\n\n"
+end
+
+class Hall
+    tickets.Counter queue
+    array<TcpStream> displays = []
+
+    create(string fileName)
+        self.queue = tickets.Counter(fileName)
+    end
+
+    func close()
+        for display in self.displays
+            display.close()
+        end
+    end
+
+    // Never wait for one slow display to drain while other windows are issuing tickets.
+    func broadcast(string text)
+        array<TcpStream> live = []
+        for peer in self.displays
+            bool sent = false
+            try
+                sent = peer.pendingSend<65536 and peer.send(text)==NetStatus.ok
+            catch e
+                sent = false
+            end
+            if sent then live.push(peer) else peer.close() end
+        end
+        self.displays = live
+    end
+
+    private func subscribe(TcpStream peer, string last) as bool
+        if self.displays.length>=24 then
+            http.reply(peer,503,{"error":"display limit"})
+            return false
+        end
+        int cursor = -1
+        if last!="" then cursor = http.decimal(last,1999998) end
+        auto headers = http.headers("text/event-stream; charset=utf-8")
+        if peer.send(Http1.responseHead(200,"OK",headers))!=NetStatus.ok then return false end
+        if peer.send("retry: 1500\n\n")!=NetStatus.ok then return false end
+        for item in self.queue.after(cursor)
+            if peer.send(frame(item))!=NetStatus.ok then return false end
+        end
+        self.displays.push(peer)
+        return true
+    end
+
+    func accept(TcpStream peer, string host) as bool
+        auto request = http.Request(peer,host,0)
+        if request.method=="GET" and request.route=="/events" then
+            return self.subscribe(peer,request.cursor)
+        elseif request.method=="GET" and request.route=="/" then
+            http.page(peer,web.page())
+        elseif request.method=="GET" and request.route=="/status" then
+            http.reply(peer,200,self.queue.current())
+        elseif request.method=="POST" and request.route in ["/issue","/next"] then
+            if self.queue.advance(request.route=="/issue",http.decimal(request.revision,1999998)) then
+                var state = self.queue.current()
+                self.broadcast(frame(state))
+                http.reply(peer,200,state)
+            else
+                http.reply(peer,409,self.queue.current())
+            end
+        else
+            http.reply(peer,404,{"error":"unknown operation"})
+        end
+        return false
+    end
+end
+
+func serve(NetEngine engine, int port, string filename)
+    auto hall = Hall(filename)
+    auto server = TcpServer(engine,TcpServerOptions(TcpListenOptions(NetAddress.loopback(4,port))).withAcceptQueueLimit(32))
+    try
+        string host = "127.0.0.1:"+string(server.localAddress().port)
+        println("http://"+host)
+        uint64 heartbeat = time.monotonic()+uint64(5000)
+        while true
+            if time.monotonic()>=heartbeat then
+                hall.broadcast(": heartbeat\n\n")
+                heartbeat = time.monotonic()+uint64(5000)
+            end
+            auto peer = server.tryAccept()
+            if peer==null then
+                time.sleep(8)
+                continue
+            end
+            bool keep = false
+            try
+                keep = hall.accept(peer,host)
+            catch FileError problem
+                http.reply(peer,500,{"error":"storage"})
+            catch e
+                http.reply(peer,400,{"error":"bad request"})
+            finally
+                if not keep then peer.close() end
+            end
+        end
+    finally
+        hall.close()
+        server.close()
+    end
+end
+
+func main(...) as int
+    if arg.length!=4 or string(arg[1])!="serve" then
+        println("callboard serve PORT FILE")
+        return 2
+    end
+    int port = http.decimal(string(arg[2]),65535)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        serve(engine,port,path.abs(string(arg[3])))
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+    return 0
+end

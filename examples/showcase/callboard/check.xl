@@ -1,0 +1,41 @@
+import "./counter.xl" as tickets
+
+func main(...) as int
+    string folder = dir.temp(prefix="tickets-test-")
+    try
+        string fileName = path.join(folder,"log.json")
+        auto q = tickets.Counter(fileName)
+        assert not q.advance(false,0)
+        assert q.advance(true,0) and not q.advance(true,0)
+        assert q.advance(false,1)
+        assert q.after(0).length==2 and q.after(2).length==0
+        for i in range(100)
+            assert q.advance(true,i+2)
+        end
+        assert not q.advance(true,102)
+        auto restored = tickets.Counter(fileName)
+        assert restored.after(70).length==32 and restored.after(69).length==1
+        assert restored.after(200)[0]["id"]==102 and restored.current()["waiting"]==100
+        auto missing = tickets.Counter(path.join(folder,"missing","log.json"))
+        bool refused = false
+        try
+            missing.advance(true,0)
+        catch e
+            refused = true
+        end
+        assert refused and missing.current()["id"]==0
+        assert file.writeText(fileName,"{}")
+        refused = false
+        try
+            auto bad = tickets.Counter(fileName)
+            println(bad.current())
+        catch e
+            refused = true
+        end
+        assert refused and file.readText(fileName)=="{}"
+        println("callboard model OK")
+    finally
+        assert dir.delete(folder)
+    end
+    return 0
+end
