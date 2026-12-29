@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/constructor/logs",
+  "installed": {
+    "seconds": 16.187,
+    "exit": 1,
+    "log": "29af8caf8042282948514b42435b6d0838c4ccbef816626101cb21d3d3666e46"
+  },
+  "inputs": {
+    "dev/extlibs/qualification/check_constructor_access.py": "69599fd97f0f7c34de595e09e2898b9b8b411953e49fd114d81899d4ca4cb3ae",
+    "release/win_x64/xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "release/win_x64/xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "release/win_x64/xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+    "test/cases/extlib_blake2.xl": "b2cb5c4cbee84a16cfc44696aac590dc181f8960c8a943643c622375782862e8",
+    "test/cases/extlib_blake3.xl": "815f36873136355b2879c564ad1e5f852c198fe41f7d3609edaa480a6282f68c",
+    "test/cases/extlib_csv.xl": "c7634009324c22b6eccb3939aa81becbf437a3a53b70a97f2cfebc32d5680dea",
+    "test/cases/extlib_sha3.xl": "3dd8e4cf9c461aa124133baa3e7fab195b50f896a49837df1039f725709646f4",
+    "test/cases/extlib_sharedmem.xl": "f0190b2f92c6f275c85e5d3af933d0f1d4f6fa547f3a38c22da9124374c7dc35",
+    "test/cases/extlib_stb_image.xl": "ffbf66b6a8a4305d76257c6c4c24439ddcd775cbd48bf5b7ae31ce3b4eba6515",
+    "test/cases/extlib_stb_truetype.xl": "3bb96e0ed60e128e4dc8bc7b7553a89fe421ac041364ccf0b7e39d75d1323871",
+    "test/cases/extlib_zip.xl": "d0c95c6fd486cc3d086d3a7a6658eb5ae309a976ddfb61679b8f97d84a812de2",
+    "release/win_x64/extlibs/blake2/test/private_adopt_constructor_negative.xl": "95378ea1c7b3217964291441bbd0cd0aeb49d0a5cfc4b4926abb9627979775c4",
+    "release/win_x64/extlibs/blake3/test/private_adopt_constructor_negative.xl": "84e026c1f20a28a110bc0f03caa792921a7f783e5a716adb5763ecc51b5f5390",
+    "release/win_x64/extlibs/csv/test/private_constructor.xl": "3d66056dd1ef7cf207d50294a8bd1029318122bfa720f436e53209a111a92b7f",
+    "release/win_x64/extlibs/sha3/test/private_adopt_constructor_negative.xl": "1d6ce45f69d8d52729f8e8f0e759f8068d1ec1d60ca2363d50752429d47cebb0",
+    "release/win_x64/extlibs/sharedmem/test/private_constructor_negative.xl": "fe95b0a8ec0c51e8ff08623fbaf39efec7aceee32ba2a88d557533ddb0758791",
+    "release/win_x64/extlibs/stb_image/test/private_adopt_constructor_negative.xl": "8cf20a71a42087c36e30e7a52a126adc2e61244fc316fe622301418fe5188a48",
+    "release/win_x64/extlibs/stb_truetype/test/private_bitmap_constructor_negative.xl": "f1ef6a94e2ba2a452d4136a7c960394a988ae44cb4408afb642d284a943d6cde",
+    "release/win_x64/extlibs/stb_truetype/test/private_font_constructor_negative.xl": "a6300a0f1da8f60e288bce5c8d249ccc16266dca9a4500e466912b2651ed55c3",
+    "release/win_x64/extlibs/zip/test/private_memory_constructor_negative.xl": "800734c1df23964f0f2aa90734afa63bb6516db3618c589e1b04ddb6a5b839eb"
+  },
+  "packages": {
+    "blake2": {
+      "private_adopt_constructor_negative": 4
+    },
+    "blake3": {
+      "private_adopt_constructor_negative": 2
+    },
+    "csv": {
+      "private_constructor": 1
+    },
+    "sha3": {
+      "private_adopt_constructor_negative": 2
+    },
+    "sharedmem": {
+      "private_constructor_negative": 1
+    },
+    "stb_image": {
+      "private_adopt_constructor_negative": 1
+    },
+    "stb_truetype": {
+      "private_bitmap_constructor_negative": 1,
+      "private_font_constructor_negative": 1
+    },
+    "zip": {
+      "private_memory_constructor_negative": 1
+    }
+  },
+  "scripts": {
+    "dev/extlibs/qualification/check_constructor_access.py": "69599fd97f0f7c34de595e09e2898b9b8b411953e49fd114d81899d4ca4cb3ae",
+    "dev/extlibs/qualification/test_constructor_access.py": "ecb1ac887b2d8d87e38d2797de62728bd233b36692dcb81d402cc7eac270f536"
+  },
+  "localPrivateCases": [
+    "private_overload",
+    "generic",
+    "explicit_base",
+    "implicit_base",
+    "implicit_base_in_create"
+  ],
+  "positiveChecks": 10,
+  "negativeChecks": 14,
+  "expectedPackageDiagnostics": 14,
+  "installedResult": "All 14 negative sources were incorrectly accepted by the installed compiler. No executable was produced or run. The 10 positive checks matched expectations.",
+  "cleanup": {
+    "seconds": 1.609,
+    "exit": 0,
+    "log": "e8d452049c8a6feb268ac60dcf702138dd759070515744d4b8eefcd08a30920a"
+  },
+  "limits": "Three workspace unit tests use a simulated frontend and typed IR driver. The installed compiler checks used the real xl.exe check only. The source compiler was not installed."
+}

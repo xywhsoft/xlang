@@ -598,6 +598,12 @@ Windows 安装版通过 585 项，重建版通过 587 项。两次运行中，C 
 
 桌面 JVM 运行实际 Activity 和 JNI 桥，模拟系统调用，覆盖权限、文档选择、取消、事件溢出和重建。IDE 检查通过 14 项。旧 Linux SDK 即时执行仍无法识别 app，Android 真机行为待验。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-mobile-resources-20261229.json)
 
+### 私有构造器检查的临时目录
+
+Windows 安装版检查 8 个库和本地夹具共 24 项。10 个正常用例通过。9 个包内负例应报告 14 处私有调用，另有 5 个本地负例，安装版仍错误接受全部负例。未执行任何负例。
+
+脚本使用系统临时目录，每个用例结束即删除编译中间文件和可选的类型化 IR。3 个模拟检查覆盖逐项清理、缺少诊断以及写入中断。安装版实测后工作目录为空。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-constructor-workspaces-20261229.json)
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。

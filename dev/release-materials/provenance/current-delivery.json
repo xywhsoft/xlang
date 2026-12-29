@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localConstructorWorkspaces": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-constructor-workspaces-20261229.json",
+    "provenanceSha256": "9d356e6fd6cdb8f66428bf68cedf2323d126138ca2b48820984574143ac8d94f",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localMobileResources": {
     "date": "2026-12-29",
     "platform": "win_x64, linux_x64",

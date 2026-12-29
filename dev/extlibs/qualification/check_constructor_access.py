@@ -72,26 +72,28 @@ def verify(command, packages, directory, source_driver=None):
         for stem, expected in tests.items():
             cases.append((packages / name / "test" / (stem + ".xl"), expected))
     failures = []
-    for index, (path, expected) in enumerate(cases):
-        # The negative sources can contain invalid native handles. Never run them.
-        result = subprocess.run([*command, path], cwd=ROOT, env=env, timeout=90, capture_output=True)
-        text = (result.stderr + result.stdout).decode("utf-8", "replace")
-        if (result.returncode != int(expected != 0)
-                or text.count("private class member is not accessible") != expected):
-            failures.append(f"{path}: expected {expected} access errors, exit {result.returncode}\n{text[:900]}")
-        if source_driver:
-            # The public API reports only its first diagnostic. Keep the exact
-            # per-call counts above and independently exercise typed IR emission.
-            target = directory / f"typed-{index}.json"
-            probe = subprocess.run([source_driver, path, "ir-typed", target], cwd=ROOT,
-                                   env=env, timeout=90, capture_output=True)
-            output = (probe.stderr + probe.stdout).decode("utf-8", "replace")
-            if expected:
-                valid = probe.returncode == 1 and "[sem] private class member is not accessible" in output
-            else:
-                valid = probe.returncode == 0 and target.is_file() and target.stat().st_size > 0
-            if not valid:
-                failures.append(f"{path}: unexpected source-driver result {probe.returncode}\n{output[:900]}")
+    for path, expected in cases:
+        with tempfile.TemporaryDirectory(dir=directory, prefix="case-") as temp:
+            env.update(TMPDIR=temp, TEMP=temp, TMP=temp)
+            # The negative sources can contain invalid native handles. Never run them.
+            result = subprocess.run([*command, path], cwd=ROOT, env=env, timeout=90, capture_output=True)
+            text = (result.stderr + result.stdout).decode("utf-8", "replace")
+            if (result.returncode != int(expected != 0)
+                    or text.count("private class member is not accessible") != expected):
+                failures.append(f"{path}: expected {expected} access errors, exit {result.returncode}\n{text[:900]}")
+            if source_driver:
+                # The public API reports only its first diagnostic. Keep the exact
+                # per-call counts above and independently exercise typed IR emission.
+                target = Path(temp) / "typed.json"
+                probe = subprocess.run([source_driver, path, "ir-typed", target], cwd=ROOT,
+                                       env=env, timeout=90, capture_output=True)
+                output = (probe.stderr + probe.stdout).decode("utf-8", "replace")
+                if expected:
+                    valid = probe.returncode == 1 and "[sem] private class member is not accessible" in output
+                else:
+                    valid = probe.returncode == 0 and target.is_file() and target.stat().st_size > 0
+                if not valid:
+                    failures.append(f"{path}: unexpected source-driver result {probe.returncode}\n{output[:900]}")
     if failures:
         raise SystemExit("\n".join(failures))
     print(f"PASS {len(cases)} compile-only checks across {len(NEGATIVES)} installed packages and local fixtures")
@@ -99,7 +101,7 @@ def verify(command, packages, directory, source_driver=None):
         print(f"PASS {len(cases)} additional public source-driver checks")
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     runtime = ROOT / ("release/win_x64" if os.name == "nt" else "release/linux_x64")
     parser.add_argument("--packages", type=Path, default=runtime / "extlibs")
@@ -109,8 +111,10 @@ if __name__ == "__main__":
     parser.add_argument("--source-driver", type=Path, help="Also check typed IR via the public source driver")
     args = parser.parse_args()
     command = [args.frontend.resolve()] if args.frontend else [args.xl.resolve(), "check"]
-    work = ROOT / "build/test"
-    work.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=work, prefix="constructor-access-") as temp:
+    with tempfile.TemporaryDirectory(prefix="constructor-access-") as temp:
         verify(command, args.packages.resolve(), Path(temp),
                args.source_driver.resolve() if args.source_driver else None)
+
+
+if __name__ == "__main__":
+    main()
