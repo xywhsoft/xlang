@@ -305,6 +305,8 @@ def main():
         report["checks"].extend(["MiniLM CPU vs Python: masked mean, CLS and maximum, normalized and raw",
                                  "batched and single encoding, padding, empty text, truncation and model errors",
                                  "paired inputs, matching counts, split batches and order preservation",
+                                 "ordered overlapping windows vs Python, character spans converted to UTF-8 byte offsets",
+                                 "retrieval of the final window in a short article and an overlapping local file",
                                  "semantic top-1 retrieval with vectordb"])
     if args.verify_rebuild:
         other = Path(tempfile.mkdtemp(prefix=f"embeddings-{PLATFORM}-repeat-", dir=base))

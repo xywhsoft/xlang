@@ -1,0 +1,33 @@
+// 运行时传入 MiniLM 模型和分词器。也可再传入一个 UTF-8 文件及查询文本。
+import embeddings
+import vectordb
+
+func main(...) as int
+    if arg.length != 3 and arg.length != 5 then throw ValueError "Expected model.onnx tokenizer.json [file.txt query]" end
+    string document = "A baker makes warm bread in the kitchen Fresh snow covers the trees by the lake A dog is playing outside in the park"
+    string query = "A puppy plays in the park."
+    int limit = 10
+    int overlap = 0
+    if arg.length == 5
+        document = file.readText(string(arg[3]))
+        query = string(arg[4])
+        limit = 128
+        overlap = 24
+    end
+
+    auto encoder = embeddings.SentenceEncoder(string(arg[1]),string(arg[2]),limit)
+    try
+        auto windows = encoder.encodeWindows(document,overlap,batchSize=2)
+        if windows.length == 0 then throw ValueError "Document contains no tokens" end
+        auto db = vectordb.Index(encoder.dimensions())
+        for i, window in windows
+            db.upsert(string(i),window.vector)
+        end
+        auto best = db.search(encoder.encode(query),1)[0]
+        auto passage = windows[int(best.id)]
+        println(passage.text)
+    finally
+        encoder.close()
+    end
+    return 0
+end

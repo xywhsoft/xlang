@@ -26,13 +26,17 @@ SENTENCES = ["A dog is playing outside.", "Dogs run.", "", "Hello, 世界!",
 
 def reference(rt, tk, graph, vocabulary):
     """Use the upstream Python wheels for tokenization and CPU inference."""
-    session = rt.InferenceSession(str(graph), providers=["CPUExecutionProvider"])
+    settings = rt.SessionOptions()
+    settings.intra_op_num_threads = settings.inter_op_num_threads = 1
+    session = rt.InferenceSession(str(graph), sess_options=settings, providers=["CPUExecutionProvider"])
     tokenizer = tk.Tokenizer.from_file(str(vocabulary))
     tokenizer.enable_padding(pad_id=tokenizer.token_to_id("[PAD]"), pad_token="[PAD]")
 
     def infer(texts, limit):
         tokenizer.enable_truncation(max_length=limit)
-        items = tokenizer.encode_batch(texts)
+        return forward(tokenizer.encode_batch(texts))
+
+    def forward(items):
         feed = {port: np.array([getattr(row, field) for row in items], dtype=np.int64)
                 for port, field in [("input_ids", "ids"), ("attention_mask", "attention_mask"),
                                     ("token_type_ids", "type_ids")]}
@@ -64,18 +68,61 @@ def reference(rt, tk, graph, vocabulary):
         if mode == "mean":
             rows.extend(pool(mode, infer(SENTENCES[i:i + 3], 32)) for i in range(0, len(SENTENCES), 3))
     rows.append(pool("mean", infer(["dog cat " * 256], 256)))
-    return np.vstack(rows)
+    # Python exposes character indices. Convert the covered span to UTF-8
+    # offsets independently of the Rust binding and keep original spellings.
+    tokenizer.no_padding()
+    pieces, vectors = [], []
+    document = "  Café 北京 🌊! The red train stops near a café. 组合词 and unbreakable happiness, then snow.  "
+
+    def windows(text, mode, overlap, normalize, batch_size):
+        tokenizer.enable_truncation(max_length=10, stride=overlap)
+        first = tokenizer.encode(text)
+        items = [first, *first.overflowing]
+        for item in items:
+            offsets = [span for span, special in zip(item.offsets, item.special_tokens_mask) if not special]
+            start = min(a for a, _ in offsets)
+            stop = max(b for _, b in offsets)
+            pieces.append({"start": len(text[:start].encode()), "stop": len(text[:stop].encode()),
+                           "text": text[start:stop], "tokenCount": len(offsets)})
+        for i in range(0, len(items), batch_size):
+            batch = items[i:i + batch_size]
+            longest = max(len(item.ids) for item in batch)
+            for item in batch:
+                item.pad(longest, pad_id=tokenizer.token_to_id("[PAD]"), pad_token="[PAD]")
+            vectors.append(pool(mode, forward(batch), normalize))
+
+    for mode in ("mean", "cls", "max"):
+        windows(document, mode, 2, True, 3)
+        windows(document, mode, 0, False, 2)
+        if mode == "mean":
+            windows("A baker makes warm bread in the kitchen today", mode, 7, True, 1)
+            windows("  你好  ", mode, 0, True, 8)
+    return np.vstack(rows), pieces, np.vstack(vectors)
 
 
-def compare_vectors(output, expected):
-    got = np.array([json.loads(line) for line in output.splitlines()], dtype=np.float64)
+def component_errors(rows, expected):
+    got = np.array(rows, dtype=np.float64)
     if got.shape != expected.shape or not np.isfinite(got).all():
         raise ValueError(f"Expected {expected.shape} finite values, got {got.shape}")
     error = np.max(np.abs(got - expected))
     if error > 1e-5:
         raise ValueError(f"Transformer embeddings differ from the CPU reference: {error}")
-    return {"sentences": len(got), "dimensions": got.shape[1], "components": got.size,
+    return {"dimensions": got.shape[1], "components": got.size,
             "maxAbsoluteError": float(error)}
+
+
+def compare_vectors(output, expected):
+    rows = [json.loads(line) for line in output.splitlines()]
+    return {"sentences": len(rows), **component_errors(rows, expected)}
+
+
+def compare_windows(output, pieces, vectors):
+    records = [json.loads(line) for line in output.splitlines()]
+    actual = [item.pop("vector") for item in records]
+    if not pieces or pieces != records:
+        raise ValueError("Window order, UTF-8 offsets, token counts or source text differ")
+    return {"windows": len(pieces), **component_errors(actual, vectors), "overlap": [0, 2, 7], "maxTokens": 10,
+            "textAndByteRangesVerified": True}
 
 
 def verify_transformer(work, package, args):
@@ -92,7 +139,7 @@ def verify_transformer(work, package, args):
     import tokenizers as tk
     if not all(Path(module.__file__).resolve().is_relative_to(folder) for module in (rt, tk)):
         raise RuntimeError("Expected the pinned external wheels")
-    expected = reference(rt, tk, graph, vocabulary)
+    expected, pieces, vectors = reference(rt, tk, graph, vocabulary)
     tokenizer, digest = dependency(work, args)
     runtime = XL.parent / "extlibs/onnxruntime"
     driver = runtime / "bin/onnxruntime_xlang.dll"
@@ -107,8 +154,8 @@ def verify_transformer(work, package, args):
         "08083a5a0a190a0773616d706c657312046563686f22084964656e74697479120a786c616e675f6563686f"
         "5a190a0773616d706c6573120e0a0c080112080a0208010a020802"
         "62160a046563686f120e0a0c080112080a0208010a0208024202100d"))
-    tests, results = [], {}
-    for name in ("sentences", "transformer"):
+    tests, results, window_results = [], {}, {}
+    for name in ("sentences", "transformer", "documents", "windows"):
         script = package / "integration" / (name + ".xl")
         case = work / name
         case.mkdir()
@@ -118,17 +165,31 @@ def verify_transformer(work, package, args):
         report = metadata["sourceReport"]
         paths = {Path(f["path"]).resolve() for f in report["files"]}
         required = [package, package.parent / "tokenizers", runtime]
-        if name == "sentences":
+        if name in ("sentences", "documents"):
             required.append(package.parent / "vectordb")
         if not report["complete"] or any((p / "xlang.package.json") not in paths for p in required):
             raise ValueError(f"Unexpected model dependencies for {name}")
         jit = command([XL, "run", script, FLAG, "--", *params], case, env)
         command([XL, "build", script, FLAG, "-o", binary], case, env)
         shutil.copy2(tokenizer, case)
-        aot = command([binary, *params], case, dict(env, XLANG_PACKAGE_PATH=""))
+        deploy = dict(env, XLANG_PACKAGE_PATH="")
+        aot = command([binary, *params], case, deploy)
         if name == "sentences":
             if jit != "dog\n" or jit != aot:
                 raise ValueError("Expected the puppy query to retrieve the dog sentence")
+        elif name == "documents":
+            if jit != "A dog is playing outside in the park\n" or jit != aot:
+                raise ValueError("Failed to retrieve the final piece of the short article")
+            path = case / "article.txt"
+            ending = "A dog is playing outside in the park " * 8
+            path.write_text("bread " * 102 + ending, encoding="utf-8")
+            query = "A puppy plays in the park."
+            actual = command([XL, "run", script, FLAG, "--", *params, path, query], case, env)
+            if actual != ending.strip() + "\n" or command([binary, *params, path, query], case, deploy) != actual:
+                raise ValueError("Unexpected document result across overlapping windows")
+        elif name == "windows":
+            window_results = {mode: compare_windows(output, pieces, vectors)
+                              for mode, output in [("JIT", jit), ("AOT", aot)]}
         else:
             results = {mode: compare_vectors(output, expected) for mode, output in [("JIT", jit), ("AOT", aot)]}
         tests.append({"source": script.name, "sha256": sha(script), "define": FLAG})
@@ -140,4 +201,5 @@ def verify_transformer(work, package, args):
                    "runtimeTreeSha256": hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest(),
                    "runtimeDllSha256": {p.name: sha(p) for p in driver.parent.glob("*.dll")},
                    "pooling": ["mean", "cls", "max"], "maxTokens": [32, 256], "atol": 1e-5,
-                   "retrieved": "dog", "pairVectors": 18, "batchSizes": [2, 3, 4096], "vectors": results}
+                   "documentRetrieval": {"lastWindow": True, "fileTokens": 166, "overlap": 24},
+                   "windows": window_results, "retrieved": "dog", "pairVectors": 18, "batchSizes": [2, 3, 4096], "vectors": results}

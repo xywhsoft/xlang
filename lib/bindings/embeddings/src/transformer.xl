@@ -7,6 +7,17 @@ func tensorIds(int count, int width, array<int> values) as string
     return "{\"dtype\":\"int64\",\"shape\":["+string(count)+","+string(width)+"],\"data\":"+json.stringify(values)+"}"
 end
 
+// 每个窗口保留词元覆盖的原文和半开 UTF-8 字节区间。
+export class TextWindow
+    derive json
+
+    int start
+    int stop
+    int tokenCount
+    string text
+    array<float> vector = []
+end
+
 export class SentenceEncoder
     // The runtime exports the session factory, not its concrete result type.
     private var session
@@ -14,6 +25,7 @@ export class SentenceEncoder
     private bool closed = true
     private bool segmentIds = false
     private int width
+    private int limit
     private int padId
     private string mode
 
@@ -23,6 +35,7 @@ export class SentenceEncoder
         if graph == "" or string.contains(graph,"\0") then throw ValueError "Invalid model path" end
         if not file.exists(graph) then throw IOError "Sentence encoder model not found" end
         self.mode = pooling
+        self.limit = maxTokens
         self.tokenizer = tokenizers.Tokenizer(vocabulary)
         self.padId = self.tokenizer.tokenToId("[PAD]")
         if self.padId < 0 then throw ValueError "Expected a BERT tokenizer with [PAD]" end
@@ -182,6 +195,58 @@ export class SentenceEncoder
             end
         end
         return vectors
+    end
+
+    // 仅在本次单文本分词时设置重叠，推理前即恢复原有的截断规则。
+    private func windowTokens(string text, int overlap) as tokenizers.Encoding
+        if overlap == 0 then return self.tokenizer.encode(text) end
+        self.tokenizer.setTruncation(self.limit, overlap)
+        try
+            return self.tokenizer.encode(text)
+        finally
+            self.tokenizer.setTruncation(self.limit)
+        end
+    end
+
+    // 直接使用分词器给出的窗口及其特殊词元，避免再次编码时改变子词边界。
+    func encodeWindows(string text, int overlap=0, bool normalizeResult=true, int batchSize=8) as array<TextWindow>
+        int width = self.dimensions()
+        if batchSize < 1 or batchSize > 4096 then throw ValueError "Expected 1 to 4096 windows per batch" end
+        auto first = self.windowTokens(text, overlap)
+        array<TextWindow> windows = []
+        auto source = NetBytes(string.bytes(text))
+        int length = string.byteLen(text)
+        int index = 0
+        while index <= first.overflowing.length
+            array<tokenizers.Encoding> batch = []
+            int base = windows.length
+            while batch.length < batchSize and index <= first.overflowing.length
+                auto row = first
+                if index > 0 then row = first.overflowing[index-1] end
+                index += 1
+                auto window = TextWindow()
+                window.start = length
+                for i in range(row.ids.length)
+                    if row.specialTokensMask[i] != 0 then continue end
+                    if row.beginBytes[i] < window.start then window.start = row.beginBytes[i] end
+                    if row.endBytes[i] > window.stop then window.stop = row.endBytes[i] end
+                    window.tokenCount += 1
+                end
+                if window.tokenCount == 0 then continue end
+                if window.start < 0 or window.stop > length or window.stop <= window.start
+                    throw ValueError "Invalid document token offsets"
+                end
+                window.text = Buffer(source.toBytes(window.stop-window.start,window.start)).text()
+                windows.push(window)
+                batch.push(row)
+            end
+            if batch.length == 0 then continue end
+            auto vectors = self.infer(batch, width, normalizeResult)
+            for i, vector in vectors
+                windows[base+i].vector = vector
+            end
+        end
+        return windows
     end
 
     func encodeBatch(array<string> texts, bool normalizeResult = true, int batchSize = 4096) as array<array<float>>

@@ -1,4 +1,4 @@
-# embeddings 1.6.0
+# embeddings 1.7.0
 
 从本机文本或 word2vec 二进制词表逐条读取静态向量，支持查词、均值和加权均值池化、L2 归一化、近邻检索和词类比。语料已经分词时，直接传词数组。没有分词的中文需要调用方先切词。可选启用本地 Transformer 句向量推理。程序运行时不下载权重。旧接口 `model`、`dim`、`maxTokens` 和 `pooling` 仅提供原有元数据。
 
@@ -129,10 +129,25 @@ func documents(embeddings.SentenceEncoder encoder) as array<array<float>>
 end
 ```
 
+## 检索长文中的片段
+
+单句 `encode` 会截断超出上下文的词元。需要检索全文时，使用 `encoder.encodeWindows(text, overlap=0, normalizeResult=true, batchSize=8)`。它按文中出现次序返回 `array<embeddings.TextWindow>`，可将每段的向量写入 vectordb，把命中 ID 对应的原文展示给读者。
+
+[长文检索范例](integration/documents.xl)用小窗口演示如何检索到文末一句话。沿用上面的模型目录和依赖配置。可选的最后两个参数为本地 UTF-8 文件路径和查询文本，传入后使用 128 个词元的窗口，相邻窗口重叠 24 个正文词元。
+
+```powershell
+.\release\win_x64\xl.exe run lib/bindings/embeddings/integration/documents.xl -DXL_EMBEDDINGS_ONNX -- "$d/all-MiniLM-L6-v2-model.onnx" "$d/all-MiniLM-L6-v2-tokenizer.json"
+```
+
+- `start`、`stop` 是从零起算的 UTF-8 字节位置，包含起点、不含终点。每段的 `text` 为正文词元覆盖的原文，保留其中的标点、大小写和空白。两端可能省略分词器跳过的空白，也可能位于一个词的子词边界。不要直接拼接窗口来还原全文。
+- `tokenCount` 是本段的正文词元数。窗口长度取自构造时的 maxTokens，包括分词器添加的特殊词元。overlap 为非负的重叠词元数，必须小于窗口能容纳的正文词元数。例如 MiniLM 用 10 个位置编码一段时有 8 个正文位置，overlap 最大为 7。没有正文词元时返回空数组。
+- `vector` 使用实例指定的池化方式，包含模型所需的特殊词元，跳过补齐位置。默认逐段做 L2 归一化。分段从原有词元直接推理，单独编码一段切出的文本时可能得到不同分词结果。
+- batchSize 为每次推理的窗口数上限，取值 1 到 4096。输入文本、分词后的全部窗口和输出向量仍驻留内存。重叠越大，额外的计算量和内存占用也越大。同一实例请串行调用，返回结果在关闭后仍可读。
+
 ## 回归
 
 运行 `python -B tools/check_core_extlibs.py --suite vectors`。覆盖[数值及副本](test/vectors.xl)、[流式读取](test/stream.xl)、[流式异常](test/stream_errors.xl)、[二进制边界与错误](test/binary.xl)、[权重与精度](test/weighted.xl)、[相似词、排除词和边界输入](test/neighbors.xl)、旧版用例、教学课程和跨包检索。
 
 运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check embeddings --fetch`，在仓库外解包复验，完成后自动清理编译目录。脚本校验 [Gensim 4.3.3 的三份词向量样本](https://github.com/piskvorky/gensim/tree/4.3.3/gensim/test/test_data)的摘要，逐项对比向量、均值方向、近邻 ID 和余弦得分。其中 euclidean_vectors.bin 由独立 Python struct 读取，逐项核对 2,747 个向量的全部分量与三个词的加权池化结果。三份词表各自做直查，JIT 和独立程序各与 Python 核对 15 次查询的 120 项结果。另生成 10 万行 16 维词表，在独立进程分别测量完整加载并查前八名、仅保留三个词的内存。模型数据不随包发布。
 
-Windows 上在上面的验证命令后增加 `--transformer` 会额外运行[句向量对照](integration/transformer.xl)和跨包检索。需 CPython 3.12、NumPy、Pillow 和已验收的 tokenizers 2.1.0 归档。可用 `--tokenizers` 指向相同摘要的归档。验证工具会检查模型、分词器及两个 Python 参考包的 SHA-256，用 Python ONNX Runtime 和 NumPy 独立执行分词后的前向计算与池化，逐项对照 56 条向量，包括 18 条句对结果和额外的 7 条分批结果。模型和外部依赖不打进词向量源码包。
+Windows 上在上面的验证命令后增加 `--transformer` 会额外运行[句向量对照](integration/transformer.xl)和跨包检索。需 CPython 3.12、NumPy、Pillow 和已验收的 tokenizers 2.1.0 归档。可用 `--tokenizers` 指向相同摘要的归档。验证工具会检查模型、分词器及两个 Python 参考包的 SHA-256，用 Python ONNX Runtime 和 NumPy 独立执行分词后的前向计算与池化，逐项对照 56 条向量，包括 18 条句对结果和额外的 7 条分批结果。另用[窗口测试](integration/windows.xl)对照三种池化下 27 条分段向量、原文、词元数和 UTF-8 字节范围，检查空白、非法重叠、最大重叠、参数恢复和关闭后的行为。模型和外部依赖不打进词向量源码包。

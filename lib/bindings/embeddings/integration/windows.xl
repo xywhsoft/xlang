@@ -1,0 +1,59 @@
+import embeddings
+
+func main(...) as int
+    if arg.length != 3 then throw ValueError "Expected model.onnx and tokenizer.json" end
+    string document = "  Café 北京 🌊! The red train stops near a café. 组合词 and unbreakable happiness, then snow.  "
+    for mode in ["mean","cls","max"]
+        auto encoder = embeddings.SentenceEncoder(string(arg[1]),string(arg[2]),10,mode)
+        try
+            auto pieces = encoder.encodeWindows(document,2,batchSize=3)
+            assert pieces.length == 4 and pieces[0].start == 2 and pieces[3].stop == 102
+            assert pieces[1].start < pieces[0].stop and pieces[3].tokenCount == 7
+            for piece in pieces
+                println(json.stringify(piece))
+            end
+            for piece in encoder.encodeWindows(document,0,false,2)
+                println(json.stringify(piece))
+            end
+            if mode == "mean"
+                assert encoder.encodeWindows("").length == 0
+                assert encoder.encodeWindows("   \n\t ").length == 0
+                for overlap in [-1,8,9,10,4294967297]
+                    try
+                        encoder.encodeWindows(document,overlap)
+                        assert false, "invalid overlap"
+                    catch ValueError problem
+                    end
+                end
+                for batch in [-1,0,4097,4294967297]
+                    try
+                        encoder.encodeWindows(document,2,batchSize=batch)
+                        assert false, "invalid batch size"
+                    catch ValueError problem
+                    end
+                end
+                // 最大重叠量下每次只前进一个词元，后续普通分词和句对必须恢复原设置。
+                auto sliding = encoder.encodeWindows("A baker makes warm bread in the kitchen today",7,batchSize=1)
+                assert sliding.length == 2
+                for item in sliding
+                    println(json.stringify(item))
+                end
+                assert encoder.encodePair("hello","there").length == encoder.dimensions()
+                auto single = encoder.encodeWindows("  你好  ")
+                assert single.length == 1 and single[0].text == "你好"
+                println(json.stringify(single[0]))
+                assert encoder.encodeWindows(document).length == 4
+                encoder.close()
+                assert sliding[0].vector.length == 384 and pieces[0].text == "Café 北京 🌊! The red train"
+                try
+                    encoder.encodeWindows("closed")
+                    assert false, "closed session"
+                catch RuntimeError problem
+                end
+            end
+        finally
+            encoder.close()
+        end
+    end
+    return 0
+end
