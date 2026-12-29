@@ -173,6 +173,69 @@ class ProgressTests(unittest.TestCase):
     def rows(self):
         return progress.table_rows(self.inv, self.trial, self.bench, self.workloads)
 
+    def set_pairs(self):
+        self.bench.update(workloadVersion=12, pairs=7, warm=128)
+        record = {"pair": 2, "c": [0, 0], "xlang": [0, 128]}
+        diff = {"p/dynamic/f": {"warm": [record]}}
+        self.bench["allocationPairs"] = dict(scenarios=2, pairs=7, warm=128, allColdMatch=2,
+                                             allWarmMatch=1, allMatch=1, differences=diff)
+        return self.bench["allocationPairs"]
+
+    def test_refresh_summary_counts_distinct_workloads_not_pairs(self):
+        proof = self.set_pairs()
+        proof["differences"]["p/static/f"] = {"cold": [{"pair": 7, "c": [0, 0], "xlang": [1, 0]}]}
+        proof.update(allColdMatch=1, allMatch=0)
+        self.rows()
+        doc = "按热调用中位数统计为 2/3，要求每对首次和热调用均一致时为 1/3。\r\n历史结果 2/3"
+        self.assertEqual(progress.refresh_summary(doc, self.bench),
+                         "按热调用中位数统计为 1/2，要求每对首次和热调用均一致时为 0/2。\r\n历史结果 2/3")
+        for bad in ("", doc * 2, doc.replace("2/3", "?")):
+            with self.assertRaisesRegex(ValueError, "summary"):
+                progress.refresh_summary(bad, self.bench)
+
+    def test_pair_details_are_required_on_current_receipts(self):
+        for field, value in (("pairs", 6), ("warm", 127), ("allMatch", True), ("allWarmMatch", 2),
+                             ("differences", {}), ("differences", {"wrong": {}})):
+            proof = self.set_pairs()
+            proof[field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "pair"):
+                self.rows()
+        proof = self.set_pairs()
+        del proof["differences"]
+        with self.assertRaisesRegex(ValueError, "missing pair"):
+            self.rows()
+        del self.bench["allocationPairs"]
+        with self.assertRaisesRegex(ValueError, "missing pair"):
+            self.rows()
+        self.bench["allocationPairs"] = proof
+        self.bench["workloadVersion"] = 9
+        self.rows()
+
+    def test_pair_records_check_both_counters_and_phase(self):
+        for patch in ({"pair": 0}, {"pair": 8}, {"pair": True}, {"c": [0, 128]},
+                      {"xlang": [0, -1]}, {"xlang": [0, False]}, {"c": [0]}):
+            proof = self.set_pairs()
+            proof["differences"]["p/dynamic/f"]["warm"][0].update(patch)
+            with self.subTest(patch=patch), self.assertRaisesRegex(ValueError, "pair"):
+                self.rows()
+        proof = self.set_pairs()
+        phases = proof["differences"]["p/dynamic/f"]
+        phases["warm"] *= 2
+        with self.assertRaisesRegex(ValueError, "index"):
+            self.rows()
+        phases["cold"] = phases.pop("warm")[:1]
+        proof.update(allColdMatch=1, allWarmMatch=2)
+        with self.assertRaisesRegex(ValueError, "warm difference"):
+            self.rows()
+
+    def test_same_stage_with_different_compiler(self):
+        self.trial["toolchain"] = {"xl.exe": "a", "xl.dll": "c"}
+        self.bench["toolchain"] = {"xl.exe": "a"}
+        self.rows()
+        self.bench["toolchain"]["xl.exe"] = "b"
+        with self.assertRaisesRegex(ValueError, "toolchain"):
+            self.rows()
+
     def test_only_replaces_numbers_and_preserves_line_endings(self):
         rows = self.rows()
         self.assertEqual(rows, {"p": (3, 2, "1/2")})

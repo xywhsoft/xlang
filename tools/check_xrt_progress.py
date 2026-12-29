@@ -27,9 +27,62 @@ def stage_hash(report):
     return values[0]
 
 
+def check_pairs(bench):
+    proof = bench["allocationPairs"]
+    total = bench["scenarios"]
+    require(all(type(bench[k]) is int and bench[k] > 0 and type(proof[k]) is int
+                and proof[k] == bench[k] for k in ("scenarios", "pairs", "warm")), "pair metadata mismatch")
+    cold, warm, both = (proof[k] for k in ("allColdMatch", "allWarmMatch", "allMatch"))
+    require(all(type(n) is int and 0 <= n <= total for n in (cold, warm, both))
+            and cold + warm - total <= both <= min(cold, warm), "invalid pair totals")
+    if "differences" not in proof:  # Early receipts stored only aggregate counts.
+        require(bench.get("workloadVersion", 1) < 12, "missing pair differences")
+        return
+    differences = proof["differences"]
+    require(isinstance(differences, dict) and differences.keys() <= bench["warmResults"].keys(),
+            "unknown pair workload")
+    blocks = Counter()
+    for key, phases in differences.items():
+        require(isinstance(phases, dict) and phases and phases.keys() <= {"cold", "warm"},
+                f"invalid pair phases for {key}")
+        for phase, records in phases.items():
+            blocks[phase] += 1
+            require(isinstance(records, list) and records, f"missing pair records for {key}")
+            seen = set()
+            for record in records:
+                index = record["pair"]
+                require(type(index) is int and 1 <= index <= proof["pairs"] and index not in seen,
+                        f"invalid pair index for {key}")
+                seen.add(index)
+                c, xl = record["c"], record["xlang"]
+                require(c != xl and all(isinstance(v, list) and len(v) == 2
+                                        and all(type(n) is int and n >= 0 for n in v) for v in (c, xl)),
+                        f"invalid pair difference for {key}")
+    require((cold, warm, both) == (total - blocks["cold"], total - blocks["warm"], total - len(differences)),
+            "pair totals differ")
+    for key, (c, xl) in bench["warmResults"].items():
+        require(c[1:] == xl[1:] or "warm" in differences.get(key, {}), f"missing warm difference for {key}")
+
+
+def refresh_summary(text, bench):
+    prefix = "按热调用中位数统计为 "
+    middle = "，要求每对首次和热调用均一致时为 "
+    pattern = re.escape(prefix) + r"[0-9]+/[0-9]+" + re.escape(middle) + r"[0-9]+/[0-9]+。"
+    total = bench["scenarios"]
+    summary = (f"{prefix}{bench['allocationMedians'].get('same', 0)}/{total}"
+               f"{middle}{bench['allocationPairs']['allMatch']}/{total}。")
+    updated, count = re.subn(pattern, summary, text)
+    require(text.count(prefix) == count == 1, "expected one allocation summary")
+    return updated
+
+
 def table_rows(inventory, trial, bench, workloads):
     require(inventory["revision"] == trial["revision"] == bench["revision"]
             and stage_hash(trial) == stage_hash(bench), "mixed XRT revisions or installations")
+    if "toolchain" in bench and "toolchain" in trial:
+        require(isinstance(bench["toolchain"], dict) and isinstance(trial["toolchain"], dict)
+                and bench["toolchain"] and bench["toolchain"].items() <= trial["toolchain"].items(),
+                "mixed toolchain inputs")
     packages = inventory["products"]
     examples = trial["installedExamples"]
     require(packages.keys() == examples.keys() == bench["perPackage"].keys()
@@ -52,6 +105,10 @@ def table_rows(inventory, trial, bench, workloads):
         tally["same" if not any(deltas) else "extra" if min(deltas) >= 0 else "other"] += 1
     require(all(dict(counts) == bench["perPackage"][k] for k, counts in summary.items())
             and dict(sum(summary.values(), Counter())) == bench["allocationMedians"], "allocation totals differ")
+    if bench.get("workloadVersion", 1) >= 12:
+        require("allocationPairs" in bench, "missing pair proof")
+    if "allocationPairs" in bench:
+        check_pairs(bench)
     return {name: (packages[name]["uniqueNames"]["functions"], examples[name]["programs"],
                    f"{counts['same']}/{counts['all']}") for name, counts in summary.items()}
 
@@ -126,7 +183,10 @@ def check(benchmark, document, write):
     inventory = read(INVENTORY)
     rows = table_rows(inventory, read(benchmark.parent / trial), bench, workloads)
     programs = catalog_size(BINDINGS, inventory["products"], catalog(hosted_mqtt=True))
-    updated = refresh_catalog(refresh(text, rows), programs).encode("utf8")
+    updated = refresh_catalog(refresh(text, rows), programs)
+    if "allocationPairs" in bench:
+        updated = refresh_summary(updated, bench)
+    updated = updated.encode("utf8")
     if original != updated:
         require(write, f"stale package progress in {document}")
         require(document.read_bytes() == original, "document changed while checking")
@@ -139,7 +199,7 @@ if __name__ == "__main__":
     parser.add_argument("--benchmark", type=Path,
                         help="override the paired benchmark receipt linked from the progress table")
     parser.add_argument("--document", type=Path, default=DOCUMENT)
-    parser.add_argument("--write", action="store_true", help="update the source count and three measured columns in place")
+    parser.add_argument("--write", action="store_true", help="refresh source count, allocation summary and table")
     args = parser.parse_args()
     try:
         count, programs, scenarios = check(args.benchmark, args.document, args.write)
