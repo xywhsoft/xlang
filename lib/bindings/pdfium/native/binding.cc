@@ -1,5 +1,8 @@
 #include <fpdfview.h>
 #include <fpdf_text.h>
+#include <fpdf_edit.h>
+#include <fpdf_ppo.h>
+#include <fpdf_save.h>
 #include <cmath>
 #include <cstdint>
 #include <memory>
@@ -53,6 +56,7 @@ struct xl_pdf_doc {
 
 struct xl_pdf_data {
     int width = 0, height = 0;
+    bool overflow = false;
     std::vector<unsigned char> bytes;
 
     void unit(unsigned int c) {
@@ -60,6 +64,158 @@ struct xl_pdf_data {
         bytes.push_back(static_cast<unsigned char>(c >> 8));
     }
 };
+
+namespace {
+constexpr int max_batch = 10000;
+constexpr int max_pages = 100000;
+
+// Copying pages to a new document does not carry over the source's protection.
+bool editable(xl_pdf_doc *doc) {
+    return doc && FPDF_GetSecurityHandlerRevision(doc->value) == -1;
+}
+
+bool insertion(xl_pdf_doc *doc, int at, int length) {
+    return editable(doc) && at >= 0 && at <= doc->count && length >= 1 &&
+           length <= max_batch && doc->count <= max_pages - length;
+}
+
+// A failed import can have added some pages. Delete only those inserted
+// in this call, then refresh the cached page count from PDFium.
+bool inserted(xl_pdf_doc *doc, int at, int length, bool success) {
+    const int before = doc->count;
+    doc->count = FPDF_GetPageCount(doc->value);
+    if (success && doc->count == before + length) return true;
+    while (doc->count > before) {
+        FPDFPage_Delete(doc->value, at);
+        const int now = FPDF_GetPageCount(doc->value);
+        if (now >= doc->count) break;
+        doc->count = now;
+    }
+    return false;
+}
+
+// Never let a C++ allocation failure cross the C callback boundary.
+// Keep the error even if a writer calls us again or reports success.
+struct Writer : FPDF_FILEWRITE {
+    xl_pdf_data &result;
+    const size_t limit;
+    bool failed = false;
+
+    Writer(xl_pdf_data &data, size_t max_bytes) : result(data), limit(max_bytes) {
+        version = 1;
+        WriteBlock = write;
+    }
+
+    static int write(FPDF_FILEWRITE *file, const void *block, unsigned long size) noexcept {
+        auto &writer = *static_cast<Writer *>(file);
+        auto &out = writer.result;
+        if (writer.failed || out.overflow) return 0;
+        if (!size) return 1;
+        if (size > writer.limit - out.bytes.size()) {
+            out.overflow = true;
+            return 0;
+        }
+        try {
+            const auto *p = static_cast<const unsigned char *>(block);
+            out.bytes.insert(out.bytes.end(), p, p + size);
+            return 1;
+        } catch (...) {
+            writer.failed = true;
+            return 0;
+        }
+    }
+};
+} // namespace
+
+xl_pdf_doc *xl_pdf_new() {
+    try {
+        std::lock_guard<std::mutex> guard(api);
+        auto doc = std::make_unique<xl_pdf_doc>();
+        doc->value = FPDF_CreateNewDocument();
+        if (!doc->value) return nullptr;
+        return doc.release();
+    } catch (...) { return nullptr; }
+}
+
+int xl_pdf_editable(xl_pdf_doc *doc) {
+    std::lock_guard<std::mutex> guard(api);
+    return editable(doc);
+}
+
+int xl_pdf_import(xl_pdf_doc *doc, xl_pdf_doc *source, const int *pages, int count, int at) {
+    std::lock_guard<std::mutex> guard(api);
+    if (!insertion(doc, at, count) || !editable(source) || doc == source || !pages) return 0;
+    for (int i = 0; i < count; ++i) {
+        if (!source->valid(pages[i])) return 0;
+    }
+    const bool ok = FPDF_ImportPagesByIndex(doc->value, source->value, pages, count, at);
+    return inserted(doc, at, count, ok);
+}
+
+int xl_pdf_blank(xl_pdf_doc *doc, int at, double width, double height) {
+    std::lock_guard<std::mutex> guard(api);
+    if (!insertion(doc, at, 1) || !(width >= 0.01 && width <= 1000000 && height >= 0.01 && height <= 1000000)) return 0;
+    FPDF_PAGE page = FPDFPage_New(doc->value, at, width, height);
+    const bool created = page != nullptr;
+    if (created) FPDF_ClosePage(page);
+    return inserted(doc, at, 1, created);
+}
+
+int xl_pdf_move(xl_pdf_doc *doc, const int *pages, int count, int at) {
+    std::lock_guard<std::mutex> guard(api);
+    if (!editable(doc) || !pages || count < 1 || count > max_batch ||
+        at < 0 || at > doc->count - count) return 0;
+    const bool moved = FPDF_MovePages(doc->value, pages, count, at);
+    const int old = doc->count;
+    doc->count = FPDF_GetPageCount(doc->value);
+    return moved && doc->count == old;
+}
+
+int xl_pdf_delete(xl_pdf_doc *doc, int page) {
+    std::lock_guard<std::mutex> guard(api);
+    if (!editable(doc) || !doc->valid(page)) return 0;
+    FPDFPage_Delete(doc->value, page);
+    const int old = doc->count;
+    doc->count = FPDF_GetPageCount(doc->value);
+    return doc->count == old - 1;
+}
+
+int xl_pdf_rotation(xl_pdf_doc *doc, int page) {
+    std::lock_guard<std::mutex> guard(api);
+    if (!doc || !doc->valid(page)) return -1;
+    Page current{FPDF_LoadPage(doc->value, page)};
+    return current.value ? FPDFPage_GetRotation(current.value) : -1;
+}
+
+int xl_pdf_rotate(xl_pdf_doc *doc, int page, int turns) {
+    std::lock_guard<std::mutex> guard(api);
+    if (!editable(doc) || !doc->valid(page) || turns < 0 || turns > 3) return 0;
+    Page current{FPDF_LoadPage(doc->value, page)};
+    if (!current.value) return 0;
+    const int old = FPDFPage_GetRotation(current.value);
+    if (old < 0) return 0;
+    const int next = (old + turns) % 4;
+    FPDFPage_SetRotation(current.value, next);
+    return FPDFPage_GetRotation(current.value) == next;
+}
+
+xl_pdf_data *xl_pdf_save(xl_pdf_doc *doc, int limit) {
+    try {
+        std::lock_guard<std::mutex> guard(api);
+        if (!editable(doc) || !doc->count || limit < 1 || limit > 256 * 1024 * 1024) return nullptr;
+        auto data = std::make_unique<xl_pdf_data>();
+        Writer writer(*data, limit);
+        const bool ok = FPDF_SaveAsCopy(doc->value, &writer, FPDF_NO_INCREMENTAL);
+        if (data->overflow) {
+            data->bytes.clear();
+            return data.release();
+        }
+        if (!ok || writer.failed || data->bytes.empty()) return nullptr;
+        return data.release();
+    } catch (...) { return nullptr; }
+}
+
+int xl_pdf_overflow(xl_pdf_data *data) { return data && data->overflow; }
 
 xl_pdf_doc *xl_pdf_open(const char *data, size_t size, const char *password) {
     if (!size || size > 256u * 1024 * 1024) return nullptr;

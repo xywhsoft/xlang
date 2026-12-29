@@ -298,6 +298,8 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 ### 文档与网页候选
 
+[pdfium 2.2.0](../lib/bindings/pdfium/examples/pages.xl) 支持新建文档、抽页、跨文件合并、移动、插入空白页、旋转、删除和限长保存。已导入的页面不依赖源文档继续打开。受口令保护的文档只读。[Windows x64 验证](../dev/release-materials/provenance/core-documents-pdfium-page-edit-win-x64-20261229.json)通过 10 个入口。JIT 和独立程序各对照 4 份输出共 14 页，用 pypdf 核对文字、尺寸和角度，用 Poppler 逐像素对照独立生成的预期文件。另复测原有搜索与渲染、错误保存保留已有文件，以及两次独立归档字节一致。临时目录已回收。尚未支持段落内改字与交互表单。
+
 [pdfium 2.1.0](../lib/bindings/pdfium/README.md) 增加页内搜索、原文、字符范围和页面矩形。支持大小写及全词选项、结果数量限制，关闭文档后仍可使用已返回的结果。[Windows x64 记录](../dev/release-materials/provenance/core-documents-pdfium-search-win-x64-20261228.json)在 JIT 和 AOT 各核对 13 个匹配的文字、原文位置和 pdfplumber 矩形。另核对跨行匹配、空白页、超限、旧版文本提取和 Poppler 渲染对照。两个独立目录构建的归档一致。
 
 [html5 2.1.0](../lib/bindings/html5/README.md) 支持创建、移动和移除元素，替换或追加文本。原引用可在脱离父节点后读取和挂回，关闭文档后统一失效。跨文档移动或形成环时保留原树。[Windows x64 检查、JIT 和 AOT 记录](../dev/release-materials/provenance/core-document-html5-editing-win-x64-20261228.json)包含 20 份输入的 123 个元素对照。另创建 257 项、移除 52 项并跨列表移动 103 项，html5lib 复查了两个列表中每项的顺序、属性、文本及嵌套。两个执行模式输出一致，两次独立构建的归档也一致。

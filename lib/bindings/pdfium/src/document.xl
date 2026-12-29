@@ -7,6 +7,16 @@ extern "xl_pdf_data*" class _Data @header("xl_pdfium.h") @lifetime("caller")
 end
 
 extern "xl_pdf_open" @header("xl_pdfium.h") @no_raise @c_span(0,"const char*","size_t") func _open(bytes data, string password) as _Doc?
+extern "xl_pdf_new" @header("xl_pdfium.h") @no_raise func _newDocument() as _Doc?
+extern "xl_pdf_editable" @header("xl_pdfium.h") @no_raise func _editable(_Doc doc) as c_int
+extern "xl_pdf_import" @header("xl_pdfium.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const int*","value") func _importPages(_Doc doc, _Doc source, array<c_int> pages, int count, c_int at) as c_int
+extern "xl_pdf_blank" @header("xl_pdfium.h") @no_raise func _blank(_Doc doc, c_int at, float width, float height) as c_int
+extern "xl_pdf_move" @header("xl_pdfium.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const int*","value") func _movePages(_Doc doc, array<c_int> pages, int count, c_int at) as c_int
+extern "xl_pdf_delete" @header("xl_pdfium.h") @no_raise func _deletePage(_Doc doc, c_int page) as c_int
+extern "xl_pdf_rotation" @header("xl_pdfium.h") @no_raise func _rotation(_Doc doc, c_int page) as c_int
+extern "xl_pdf_rotate" @header("xl_pdfium.h") @no_raise func _rotate(_Doc doc, c_int page, c_int turns) as c_int
+extern "xl_pdf_save" @header("xl_pdfium.h") @no_raise func _save(_Doc doc, c_int limit) as _Data?
+extern "xl_pdf_overflow" @header("xl_pdfium.h") @no_raise func _overflow(_Data data) as c_int
 extern "xl_pdf_close" @header("xl_pdfium.h") @no_raise func _close(_Doc? doc)
 extern "xl_pdf_count" @header("xl_pdfium.h") @no_raise func _count(_Doc doc) as c_int
 extern "xl_pdf_extent" @header("xl_pdfium.h") @no_raise func _extent(_Doc doc, c_int page, c_int height) as float
@@ -120,6 +130,12 @@ end
 export class Document
     private _Doc? handle
 
+    create()
+        auto doc = _newDocument()
+        if doc == null then throw RuntimeError "Cannot create PDF document" end
+        self.handle = doc
+    end
+
     create(bytes data, string password="")
         if password.contains("\0") then throw ValueError "Invalid PDF password" end
         auto doc = _open(data, password)
@@ -151,6 +167,114 @@ export class Document
         int count = self.pageCount()
         if page < 0 or page >= count then throw ValueError "Invalid PDF page number" end
         return c_int(page)
+    end
+
+    func canEdit() as bool
+        return int(_editable(self.checked())) != 0
+    end
+
+    private func writable() as _Doc
+        if not self.canEdit() then throw ValueError "Protected PDF is read-only" end
+        return self.checked()
+    end
+
+    private func insertion(int at, int amount) as c_int
+        int total = self.pageCount()
+        if at < -1 or at > total then throw ValueError "Invalid PDF insertion position" end
+        if total + amount > 100000 then throw RangeError "Too many PDF pages" end
+        if at == -1 then return c_int(total) end
+        return c_int(at)
+    end
+
+    private func selection(array<int>? pages, bool unique) as array<c_int>
+        int total = self.pageCount()
+        int amount = total
+        if pages != null then amount = pages.length end
+        if amount == 0 then throw ValueError "Empty PDF page selection" end
+        if amount > 10000 then throw RangeError "Too many selected PDF pages" end
+        array<c_int> result = []
+        dict<int> seen = {}
+        for i in range(amount)
+            int index = i
+            if pages != null then index = pages[i] end
+            if index < 0 or index >= total then throw ValueError "Invalid PDF page number" end
+            if unique
+                string key = string(index)
+                if seen.contains(key) then throw ValueError "Duplicate PDF move index" end
+                seen[key] = 1
+            end
+            result.push(c_int(index))
+        end
+        return result
+    end
+
+    // 从另一个文档复制页面，允许按指定顺序重复导入同一页。
+    func importPages(Document source, array<int>? pages=null, int at=-1)
+        auto doc = self.writable()
+        auto other = source.writable()
+        if self == source then throw ValueError "Import from a separate PDF document" end
+        auto selected = source.selection(pages, false)
+        auto position = self.insertion(at, selected.length)
+        if int(_importPages(doc, other, selected, selected.length, position)) == 0
+            throw RuntimeError "Cannot import PDF pages"
+        end
+    end
+
+    func extract(array<int> pages) as Document
+        auto result = Document()
+        result.importPages(self, pages)
+        return result
+    end
+
+    func insertBlank(float width, float height, int at=-1)
+        auto doc = self.writable()
+        if not math.isFinite(width) or not math.isFinite(height) or width < 0.01 or height < 0.01 or width > 1000000.0 or height > 1000000.0
+            throw ValueError "Invalid blank PDF page size"
+        end
+        if int(_blank(doc, self.insertion(at, 1), width, height)) == 0 then throw RuntimeError "Cannot add a blank PDF page" end
+    end
+
+    // 位置按取出所选页后的页序计算。
+    func movePages(array<int> pages, int at)
+        auto doc = self.writable()
+        auto selected = self.selection(pages, true)
+        if at < 0 or at > self.pageCount() - selected.length then throw ValueError "Invalid PDF move position" end
+        if int(_movePages(doc, selected, selected.length, c_int(at))) == 0 then throw RuntimeError "Cannot move PDF pages" end
+    end
+
+    func deletePage(int page)
+        if int(_deletePage(self.writable(), self.index(page))) == 0 then throw RuntimeError "Cannot delete PDF page" end
+    end
+
+    func rotation(int page) as int
+        int turns = int(_rotation(self.checked(), self.index(page)))
+        if turns < 0 then throw RuntimeError "Cannot read PDF rotation" end
+        return turns * 90
+    end
+
+    func rotate(int page, int degrees)
+        if degrees % 90 != 0 then throw ValueError "Expected a multiple of 90 degrees" end
+        int turns = ((degrees % 360) + 360) % 360
+        if int(_rotate(self.writable(), self.index(page), c_int(turns / 90))) == 0 then throw RuntimeError "Cannot rotate PDF page" end
+    end
+
+    func toBytes(int maxBytes=268435456) as bytes
+        auto doc = self.writable()
+        if self.pageCount() == 0 then throw ValueError "Cannot save an empty PDF" end
+        if maxBytes < 1 or maxBytes > 268435456 then throw ValueError "Invalid PDF output limit" end
+        auto data = _save(doc, c_int(maxBytes))
+        if data == null then throw RuntimeError "Cannot serialize PDF" end
+        try
+            if int(_overflow(data)) != 0 then throw RangeError "PDF output exceeds limit" end
+            return _bytes(data, c_int(0))
+        finally
+            _release(data)
+        end
+    end
+
+    func save(string filename, int maxBytes=268435456)
+        bytes output = self.toBytes(maxBytes)
+        if not file.writeBytesAtomic(filename, output) then throw IOError "Cannot write PDF" end
     end
 
     private func extent(int page, int vertical) as float

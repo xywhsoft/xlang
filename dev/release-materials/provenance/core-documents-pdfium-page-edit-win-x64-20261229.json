@@ -1,0 +1,401 @@
+{
+  "name": "pdfium",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/pages.xl": "38da0cdfe2c296134097079bbfb80efc3a2c672128ce05b7a1d7bb4ca5f969e5",
+    "examples/preview.xl": "fb257c39840e8159d8f5d72c411aba918e250a460e005d3fa62f266d11a72dea",
+    "examples/search.xl": "b764f0759cbbbb1490ebed0deddc6fbc4dfafd193108a787c52d3cf06ba10ac5",
+    "include/xl_pdfium.h": "0b707a659d45540b3b4ae0633dfb2f32bedc0b83dffa61f11e279af1ad968852",
+    "native/binding.cc": "b1e10575688f5676c0490ec55aeeaeb06bcb12023065ddf8e1014cb5f496a0a9",
+    "README.md": "8fb4fd292d96874a38b8c2c475c143fa20eb68375cc4b3d425a4f8542598c31b",
+    "src/document.xl": "e469d2a20370ce10ced60fc9c2e368211c5745240ecb2f0eb362405480285a13",
+    "src/legacy.xl": "9390f2bee5d749b4e6c42853e3cface9f3123c6f339a5ee4d8f0a89267bb7b14",
+    "test/edit.xl": "3937cd6049c0755c555f868dd54757539626693dd5db9b233a93dff3ec65495d",
+    "test/edit_errors.xl": "0dade53784f195b235fd7d692c0f958087ec47852c86acb20f874288d4d12c03",
+    "test/errors.xl": "8bf20dd36fff0864371e6c86b07cb2d874ba16aa8126a488b54524a411e8da89",
+    "test/matches.xl": "cc0fb29b9a808dc7c9abd572d7b6794e0c555fccc8dc3584b270a2e0578ee58b",
+    "test/render.xl": "849ed616537cee7a0593dd4528b0ff2cf879d8de2b7843ca86bd5b550fcb5c41"
+  },
+  "tests": [
+    {
+      "source": "extlib_pdfium.xl",
+      "sha256": "9e647d05a72d091e4423b35f5ad9b4b5f796dc82efad63a886fe3e1014257f34"
+    },
+    {
+      "source": "pages.xl",
+      "sha256": "38da0cdfe2c296134097079bbfb80efc3a2c672128ce05b7a1d7bb4ca5f969e5"
+    },
+    {
+      "source": "preview.xl",
+      "sha256": "fb257c39840e8159d8f5d72c411aba918e250a460e005d3fa62f266d11a72dea"
+    },
+    {
+      "source": "search.xl",
+      "sha256": "b764f0759cbbbb1490ebed0deddc6fbc4dfafd193108a787c52d3cf06ba10ac5"
+    },
+    {
+      "source": "edit.xl",
+      "sha256": "3937cd6049c0755c555f868dd54757539626693dd5db9b233a93dff3ec65495d"
+    },
+    {
+      "source": "edit_errors.xl",
+      "sha256": "0dade53784f195b235fd7d692c0f958087ec47852c86acb20f874288d4d12c03"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "8bf20dd36fff0864371e6c86b07cb2d874ba16aa8126a488b54524a411e8da89"
+    },
+    {
+      "source": "matches.xl",
+      "sha256": "cc0fb29b9a808dc7c9abd572d7b6794e0c555fccc8dc3584b270a2e0578ee58b"
+    },
+    {
+      "source": "render.xl",
+      "sha256": "849ed616537cee7a0593dd4528b0ff2cf879d8de2b7843ca86bd5b550fcb5c41"
+    },
+    {
+      "source": "01_estimate_page_pixel_width.xl",
+      "sha256": "08cf398ff11353ef79222c3dd310a9002e5e7fe05fd1580e8926306e825a8430"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-pdfium-k_bxnz9p/pdfium-win_x64-hx0fkrt1/pdfium-win_x64.zip",
+  "archiveSha256": "b96c15bac20c1bf1b6f1efd9b5a6d76280fa4ed436b80820f29b7dc83f25795d",
+  "upstream": {
+    "version": "162.0.8230.0",
+    "url": "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8230/pdfium-win-x64.tgz",
+    "sha256": "87e9e231c61305fb571cd18e2fa19f9d95a2f3604bd2214a82153da9bfaebdfa"
+  },
+  "cxx": "g++ (GCC) 15.2.0",
+  "native": {
+    "pdfium.dll": "1e87882fd4e480fc1ced12d6fb5c1b39f0d920f00a228832422cc8bbc128cb8f",
+    "xlang_pdfium.dll": "687dec4397f7a7a52868023898566955944811280fc122620d4b6fb4bdff3297"
+  },
+  "builders": {
+    "check_pdfium_extlib.py": "ea946c6367fa9b21a7c2779023de1adc16873b7420eb344c9a9dd312f44695e8",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "reference": {
+    "sample": "2058ac1abd977a47720e80c4338934d4dbf8e5a64c167111eb40f3e4633ed685",
+    "font": "e051009b42b454352a90ae0c9b8adb58bbdbcd168768750b35bc3357510de141",
+    "reportlab": "4.4.10",
+    "pypdf": "6.21.4",
+    "pillow": "13.0.0",
+    "poppler": "pdftoppm version 26.11.0",
+    "edited": {
+      "jit": {
+        "updated": {
+          "pages": 2,
+          "sha256": "dd9b7256605d67ed646617aec0f0942510bbcc92e736df8b0ce31dd98136c0c0"
+        },
+        "part": {
+          "pages": 4,
+          "sha256": "b73887271591d8bdec545a50b556a294935c38f6fc38b12044a9285564a83305"
+        },
+        "book": {
+          "pages": 4,
+          "sha256": "8274c15cb94d50190abd641f36cca133e3be4a47aefea6a694ee9555b1f92d6a"
+        },
+        "combined": {
+          "pages": 4,
+          "sha256": "18b2d408b39b9f0aeeb62454048f71a96a1b95e437af801af0cb974cbf916977"
+        }
+      },
+      "aot": {
+        "updated": {
+          "pages": 2,
+          "sha256": "b5d4b1bea0f3b6242f9d61048a05be1a6d5a3edb40d018a40214ba236f0d7f66"
+        },
+        "part": {
+          "pages": 4,
+          "sha256": "6ea44c827f9885c78bd60fa140f78ce9fc055a2645673758e67729ee08750066"
+        },
+        "book": {
+          "pages": 4,
+          "sha256": "c340acc2d39ac47ff605a2f3c3282eb2162176793574922d3e076812401eadef"
+        },
+        "combined": {
+          "pages": 4,
+          "sha256": "b56b6cb71afb368d8357eec3f77e7e04cb3d37d392fc9466484ffa154544f58d"
+        }
+      }
+    },
+    "expectedBooks": {
+      "updated": [
+        {
+          "size": [
+            288.0,
+            180.0
+          ],
+          "degrees": 90,
+          "text": "FIELDNOTES/01茶园色谱松绿新叶琥珀",
+          "pixels": [
+            180,
+            288
+          ],
+          "rgb": "83a7a6b3599e84338a7ce08251fa066d5ae4ef4ffff5471a48e4b9af5e560281"
+        },
+        {
+          "size": [
+            210.0,
+            260.0
+          ],
+          "degrees": 0,
+          "text": "FIELDNOTES/02春茶记录三月48四月96五月72",
+          "pixels": [
+            210,
+            260
+          ],
+          "rgb": "bcdfc8cef110521e49f894f209deec4796c8e998c377da987b82ad3b625fe8aa"
+        }
+      ],
+      "part": [
+        {
+          "size": [
+            60.0,
+            70.0
+          ],
+          "degrees": 0,
+          "text": "",
+          "pixels": [
+            60,
+            70
+          ],
+          "rgb": "d6776dcea58e4ec543feaaa5d8b5f15cd5c641c4d3d61d5fdf20b1ed4126b61b"
+        },
+        {
+          "size": [
+            288.0,
+            180.0
+          ],
+          "degrees": 0,
+          "text": "FIELDNOTES/01茶园色谱松绿新叶琥珀",
+          "pixels": [
+            288,
+            180
+          ],
+          "rgb": "4d81f03aeccae15f452e1729ee4987e4858a7270d338410cdda14a43dd31a881"
+        },
+        {
+          "size": [
+            210.0,
+            260.0
+          ],
+          "degrees": 0,
+          "text": "FIELDNOTES/02春茶记录三月48四月96五月72",
+          "pixels": [
+            210,
+            260
+          ],
+          "rgb": "bcdfc8cef110521e49f894f209deec4796c8e998c377da987b82ad3b625fe8aa"
+        },
+        {
+          "size": [
+            288.0,
+            180.0
+          ],
+          "degrees": 0,
+          "text": "FIELDNOTES/01茶园色谱松绿新叶琥珀",
+          "pixels": [
+            288,
+            180
+          ],
+          "rgb": "4d81f03aeccae15f452e1729ee4987e4858a7270d338410cdda14a43dd31a881"
+        }
+      ],
+      "book": [
+        {
+          "size": [
+            210.0,
+            260.0
+          ],
+          "degrees": 270,
+          "text": "FIELDNOTES/02春茶记录三月48四月96五月72",
+          "pixels": [
+            260,
+            210
+          ],
+          "rgb": "04e0c2e6e86b10415a32e7618af62661bc9870005a572c72a3c9cc8ea780683e"
+        },
+        {
+          "size": [
+            288.0,
+            180.0
+          ],
+          "degrees": 180,
+          "text": "FIELDNOTES/01茶园色谱松绿新叶琥珀",
+          "pixels": [
+            288,
+            180
+          ],
+          "rgb": "0c7eedd623280b635cef8b060c605cfa8933d73a2a522f613d80fe33d40d4506"
+        },
+        {
+          "size": [
+            84.0,
+            96.0
+          ],
+          "degrees": 0,
+          "text": "",
+          "pixels": [
+            84,
+            96
+          ],
+          "rgb": "2ac7be2f4fbc66041e2bcaafcd1987237637f76ed6c61a85bed553a54336b4f0"
+        },
+        {
+          "size": [
+            192.0,
+            120.0
+          ],
+          "degrees": 180,
+          "text": "附页/03",
+          "pixels": [
+            192,
+            120
+          ],
+          "rgb": "fb891fbb39dc64d39962ee60bf634bce6e63b9c13bd728b7ca9432144b2f70c3"
+        }
+      ],
+      "combined": [
+        {
+          "size": [
+            192.0,
+            120.0
+          ],
+          "degrees": 90,
+          "text": "附页/03",
+          "pixels": [
+            120,
+            192
+          ],
+          "rgb": "c98deb3206e22223af19abea98a40bb96850809209eda8e746bd91112b05d960"
+        },
+        {
+          "size": [
+            288.0,
+            180.0
+          ],
+          "degrees": 0,
+          "text": "FIELDNOTES/01茶园色谱松绿新叶琥珀",
+          "pixels": [
+            288,
+            180
+          ],
+          "rgb": "4d81f03aeccae15f452e1729ee4987e4858a7270d338410cdda14a43dd31a881"
+        },
+        {
+          "size": [
+            210.0,
+            260.0
+          ],
+          "degrees": 0,
+          "text": "FIELDNOTES/02春茶记录三月48四月96五月72",
+          "pixels": [
+            210,
+            260
+          ],
+          "rgb": "bcdfc8cef110521e49f894f209deec4796c8e998c377da987b82ad3b625fe8aa"
+        },
+        {
+          "size": [
+            60.0,
+            70.0
+          ],
+          "degrees": 0,
+          "text": "",
+          "pixels": [
+            60,
+            70
+          ],
+          "rgb": "d6776dcea58e4ec543feaaa5d8b5f15cd5c641c4d3d61d5fdf20b1ed4126b61b"
+        }
+      ]
+    },
+    "insert": "e4f112a80bef719fc092e34b2e9eea822ba3899d4bee1baf391aec3108541aa5",
+    "pages": {
+      "jit": [
+        {
+          "pixels": [
+            576,
+            360
+          ],
+          "meanAbsoluteChannelError": 0.19329346707818928,
+          "bmp": "91769b20a916eaba5d6cf3a928f95d578cfaf45ebb2413200ba98e3e954492f9",
+          "text": "f8298b4ac3fae2d370f07ec9d3c445b68875d7d96d2bc2d5220bccd325361a48",
+          "poppler": "4c9201452304d70a2ddfba52c217be5a0e9ba5c4f9e6874ab6e21402a2599595"
+        },
+        {
+          "pixels": [
+            315,
+            390
+          ],
+          "meanAbsoluteChannelError": 1.84004884004884,
+          "bmp": "e71cf193faca1ddb1da926bb403b71a3eb7691422e7f463190193d3688a4cdb1",
+          "text": "e7e855aec745bbab08e375baf7dbe81819ea58f79570a4e2eb49df92dbcca311",
+          "poppler": "ac48066fc18384389e702472f96c241efa31df6dd6141c3619ae5883641ed505"
+        }
+      ],
+      "aot": [
+        {
+          "pixels": [
+            576,
+            360
+          ],
+          "meanAbsoluteChannelError": 0.19329346707818928,
+          "bmp": "91769b20a916eaba5d6cf3a928f95d578cfaf45ebb2413200ba98e3e954492f9",
+          "text": "f8298b4ac3fae2d370f07ec9d3c445b68875d7d96d2bc2d5220bccd325361a48",
+          "poppler": "4c9201452304d70a2ddfba52c217be5a0e9ba5c4f9e6874ab6e21402a2599595"
+        },
+        {
+          "pixels": [
+            315,
+            390
+          ],
+          "meanAbsoluteChannelError": 1.84004884004884,
+          "bmp": "e71cf193faca1ddb1da926bb403b71a3eb7691422e7f463190193d3688a4cdb1",
+          "text": "e7e855aec745bbab08e375baf7dbe81819ea58f79570a4e2eb49df92dbcca311",
+          "poppler": "ac48066fc18384389e702472f96c241efa31df6dd6141c3619ae5883641ed505"
+        }
+      ]
+    },
+    "pdfplumber": "0.11.9",
+    "search": {
+      "jit": {
+        "sha256": "61f3ec9df0aa7455d1cd8c52f6617d5fccef3672c22989a94cd66fd39c98047c",
+        "matches": 13,
+        "minimumIoU": 0.639909
+      },
+      "aot": {
+        "sha256": "61f3ec9df0aa7455d1cd8c52f6617d5fccef3672c22989a94cd66fd39c98047c",
+        "matches": 13,
+        "minimumIoU": 0.639909
+      }
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "Unicode text vs pypdf ignoring whitespace and blank page",
+    "144 DPI color, 108 DPI grayscale vs Poppler, top-down BGRA vs decoded BMP",
+    "search text, indices, 13 rectangles vs pdfplumber, multi-line, flags, limits and closed document",
+    "updated, extracted, reordered and combined PDFs vs pypdf: size, rotation and original text",
+    "14 pages per mode vs independent 72 DPI Poppler RGB pixels, including rotated form XObjects",
+    "failed saves preserve output, bounded serialization, duplicate pages and read-only protected input",
+    "invalid PDF and indices, supplied password, empty page, oversized images, handle lifetime",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-pdfium-k_bxnz9p/pdfium-win_x64-repeat-j5vflwj6/pdfium-win_x64.zip",
+    "archiveSha256": "b96c15bac20c1bf1b6f1efd9b5a6d76280fa4ed436b80820f29b7dc83f25795d"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/b96c15bac20c1bf1b6f1efd9b5a6d76280fa4ed436b80820f29b7dc83f25795d.zip"
+}

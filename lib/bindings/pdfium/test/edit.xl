@@ -1,0 +1,57 @@
+import pdfium
+
+func main(...) as int
+    string prefix = string(arg[1])
+    bytes original = file.readBytes("样张.pdf")
+    auto src = pdfium.Document(original)
+    auto extra = pdfium.load("附页.pdf")
+    assert src.canEdit() and extra.rotation(0) == 90
+    auto part = src.extract([2,0,1,0])
+    auto book = pdfium.Document()
+    assert book.canEdit() and book.pageCount() == 0
+    book.importPages(src, [1,0,1])
+    book.insertBlank(84,96,at=1)
+    book.importPages(extra, at=3)
+    extra.close()
+
+    // 在已有文档中编辑并序列化，不应改变先前导出的副本或输入文件。
+    src.deletePage(2)
+    src.rotate(0, 450)
+    bytes changed = src.toBytes()
+    src.close()
+    assert file.writeBytesAtomic(prefix + "-updated.pdf", changed)
+    assert file.readBytes("样张.pdf") == original
+    assert part.pageCount() == 4 and part.rotation(1) == 0 and part.text(0) == ""
+    assert part.width(3) == 288.0 and part.text(2).contains("春茶记录")
+    part.save(prefix + "-part.pdf")
+    part.close()
+
+    assert book.pageCount() == 5 and book.width(1) == 84.0
+    assert book.rotation(3) == 90 and book.text(3).contains("附页")
+    // 春茶、空白、色谱、附页、春茶 → 春茶、春茶、色谱、空白、附页
+    book.movePages([4,2], 1)
+    book.rotate(1,-90)
+    book.rotate(2,180)
+    book.rotate(4,90)
+    assert book.rotation(0) == 0 and book.rotation(1) == 270
+    assert book.width(0) == 210.0 and book.width(1) == 260.0
+    assert book.height(1) == 210.0 and book.text(3) == ""
+    book.deletePage(0)
+    assert book.pageCount() == 4 and book.rotation(3) == 180
+    book.save(prefix + "-book.pdf")
+    bytes data = book.toBytes()
+    book.close()
+    book.close()
+
+    auto back = pdfium.Document(data)
+    assert back.pageCount() == 4 and back.rotation(0) == 270
+    assert back.text(0).contains("春茶记录") and back.rotation(1) == 180
+    assert back.search(1,"色谱").length == 1 and back.text(2) == ""
+    assert back.width(2) == 84.0 and back.height(2) == 96.0
+    assert back.text(3).contains("附页") and back.rotation(3) == 180
+    auto page = back.render(0,72)
+    back.close()
+    assert page.width() == 260 and page.height() == 210
+    page.close()
+    return 0
+end

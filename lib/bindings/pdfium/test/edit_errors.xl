@@ -1,0 +1,106 @@
+import pdfium
+
+func reject(pdfium.Document dst, pdfium.Document src, int scenario)
+    try
+        if scenario == 0 then dst.importPages(src, []) end
+        if scenario == 1 then dst.importPages(src, [0,3,1]) end
+        if scenario == 2 then dst.importPages(src, [-1]) end
+        if scenario == 3 then dst.importPages(src, [4294967296]) end
+        if scenario == 4 then dst.importPages(src, at=-2) end
+        if scenario == 5 then dst.importPages(src, at=2) end
+        if scenario == 6 then dst.importPages(dst) end
+        if scenario == 7 then dst.insertBlank(40,0) end
+        if scenario == 8 then dst.insertBlank(math.nan,50) end
+        if scenario == 9 then dst.insertBlank(10,20,4294967296) end
+        if scenario == 10 then dst.deletePage(1) end
+        if scenario == 11 then dst.rotate(0,91) end
+        if scenario == 12 then dst.movePages([0,0],0) end
+        if scenario == 13 then dst.movePages([0],1) end
+        if scenario == 14 then dst.movePages([0],-1) end
+        if scenario == 15 then dst.movePages([1],0) end
+        if scenario == 16 then dst.toBytes(0) end
+        if scenario == 17 then dst.toBytes(268435457) end
+        if scenario == 18 then src.extract([]) end
+        if scenario == 19 then dst.rotation(-1) end
+        if scenario == 20 then dst.movePages([],0) end
+        assert false, "invalid PDF page edit"
+    catch ValueError problem
+    end
+end
+
+func main(...) as int
+    auto src = pdfium.load("样张.pdf")
+    auto dst = pdfium.Document()
+    dst.insertBlank(100,120)
+    for scenario in range(21)
+        reject(dst,src,scenario)
+        assert dst.pageCount() == 1 and dst.width(0) == 100.0 and dst.rotation(0) == 0
+    end
+    array<int> many = []
+    for i in range(10001)
+        many.push(0)
+    end
+    try
+        dst.importPages(src,many)
+        assert false
+    catch RangeError error
+    end
+    assert dst.pageCount() == 1
+    dst.deletePage(0)
+    try
+        dst.toBytes()
+        assert false
+    catch ValueError error
+    end
+    auto locked = pdfium.load("protected.pdf","preview")
+    assert not locked.canEdit() and locked.text(0).contains("茶园色谱")
+    try
+        locked.toBytes()
+        assert false
+    catch ValueError error
+    end
+    try
+        dst.importPages(locked)
+        assert false
+    catch ValueError error
+    end
+    try
+        locked.rotate(0,90)
+        assert false
+    catch ValueError error
+    end
+    assert dst.pageCount() == 0 and locked.rotation(0) == 0
+    locked.close()
+    dst.importPages(src)
+    src.close()
+    try
+        dst.importPages(src)
+        assert false
+    catch RuntimeError error
+    end
+    string target = string(arg[1]) + "-保留.pdf"
+    assert file.writeBytesAtomic(target,b"unchanged")
+    try
+        dst.save(target,100)
+        assert false, "oversize output"
+    catch RangeError error
+    end
+    assert file.readBytes(target) == b"unchanged"
+    try
+        dst.save(path.join(target,"invalid.pdf"))
+        assert false
+    catch IOError error
+    end
+    assert file.readBytes(target) == b"unchanged"
+    dst.save(target)
+    auto valid = pdfium.load(target)
+    assert valid.pageCount() == 3 and valid.text(0).contains("茶园色谱")
+    valid.close()
+    dst.close()
+    try
+        dst.toBytes()
+        assert false
+    catch RuntimeError error
+    end
+    return 0
+end

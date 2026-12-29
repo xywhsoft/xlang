@@ -1,0 +1,22 @@
+import pdfium
+
+// 按命令行顺序合并 PDF。每次导入后即可关闭该源文件。
+func main(...) as int
+    if arg.length < 4 then throw ValueError "Expected an output path and at least two input PDFs" end
+    string output = string(arg[1])
+    auto book = pdfium.Document()
+    try
+        for i in range(2,arg.length)
+            auto source = pdfium.load(string(arg[i]))
+            try
+                book.importPages(source)
+            finally
+                source.close()
+            end
+        end
+        book.save(output)
+    finally
+        book.close()
+    end
+    return 0
+end

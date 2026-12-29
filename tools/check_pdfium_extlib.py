@@ -1,5 +1,6 @@
 """Build the Windows PDFium extension and check its text and raster output independently."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import platform
@@ -58,7 +59,7 @@ def build(work, args):
              "binding.def", "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "pdfium", "version": "2.1.0", "format": "xlang-package-1",
+        "name": "pdfium", "version": "2.2.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/legacy.xl", "src/document.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": ["native/pdfium.dll", spec], "dependencies": [],
@@ -170,6 +171,79 @@ def compare_search(path, text_dir, mode, source):
     return {"sha256": sha(path), "matches": len(overlaps), "minimumIoU": round(min(overlaps), 6)}
 
 
+def insert_sample(work, font):
+    """An independently rotated page with a reusable form XObject and embedded font."""
+    base = work / "insert.pdf"
+    pdfmetrics.registerFont(TTFont("SampleSC", str(font)))
+    c = Canvas(str(base), pagesize=(192, 120), invariant=1)
+    c.beginForm("mark", 0, 0, 21, 32)
+    c.setFillColor(HexColor("#195340"))
+    c.circle(11, 19, 8, fill=1, stroke=0)
+    c.endForm()
+    c.setFont("SampleSC", 17)
+    c.drawString(20, 68, "附页 / 03")
+    for _ in range(4):
+        c.translate(25, 0)
+        c.doForm("mark")
+    c.showPage()
+    c.save()
+    path = work / "rotated.pdf"
+    writer = pypdf.PdfWriter()
+    writer.add_page(PdfReader(base).pages[0]).rotate(90)
+    writer.write(path)
+    return path
+
+
+def reference_books(work, sample_pdf, insert_pdf):
+    # Build independent expected PDFs from the original inputs with pypdf.
+    # None denotes the blank 84 x 96 page. Indices 0..2 select the sample, 3 the insert.
+    recipes = {
+        "updated": [(0, 90), (1, 0)],
+        "part": [(2, 0), (0, 0), (1, 0), (0, 0)],
+        "book": [(1, 270), (0, 180), (None, 0), (3, 90)],
+        "combined": [(3, 0), (0, 0), (1, 0), (2, 0)],
+    }
+    books = {}
+    for key, items in recipes.items():
+        pages = [*PdfReader(sample_pdf).pages, *PdfReader(insert_pdf).pages]
+        writer = pypdf.PdfWriter()
+        for index, angle in items:
+            if index is None:
+                writer.add_blank_page(width=84, height=96)
+            else:
+                writer.add_page(pages[index]).rotate(angle)
+        path = work / f"reference-{key}.pdf"
+        writer.write(path)
+        books[key] = book_profile(path)
+    return books
+
+
+def book_profile(path):
+    """Use the same independent renderer for reference and actual pages, without rasterizing the PDF itself."""
+    reader = PdfReader(path, strict=True)
+    info = []
+    command(["pdftoppm", "-png", "-r", "72", path.name, path.stem], path.parent)
+    for number, page in enumerate(reader.pages, 1):
+        with Image.open(path.with_name(f"{path.stem}-{number}.png")) as image:
+            info.append({"size": [float(page.mediabox.width), float(page.mediabox.height)],
+                         "degrees": page.rotation % 360, "text": "".join(page.extract_text().split()),
+                         "pixels": list(image.size),
+                         "rgb": hashlib.sha256(image.convert("RGB").tobytes()).hexdigest()})
+    return info
+
+
+def compare_books(runs, mode, reference):
+    results = {}
+    for key, pages in reference.items():
+        case = runs["pages.xl" if key == "combined" else "edit.xl"]
+        path = case / f"{mode}-{key}.pdf"
+        actual = book_profile(path)
+        if actual != pages:
+            raise ValueError(f"Edited PDF mismatch in {mode} {key}: {actual!r} vs {pages!r}")
+        results[key] = {"pages": len(pages), "sha256": sha(path)}
+    return results
+
+
 def exercise(work, package, font):
     source = work / "sample.pdf"
     sample(source, font)
@@ -177,14 +251,21 @@ def exercise(work, package, font):
     texts = [page.extract_text() for page in reader.pages]
     if len(texts) != 3 or "茶园色谱" not in texts[0] or "春茶记录" not in texts[1] or texts[2]:
         raise ValueError("Unexpected reference PDF")
+    rotated = insert_sample(work, font)
+    books = reference_books(work, source, rotated)
     runs = {}
     EXPECTED["pdfium"]["examples/search.xl"] = "1 18 茶 1\n2 19 茶 1\n"
 
     def prepare(case, script):
-        if script.name in ("preview.xl", "render.xl", "errors.xl", "search.xl", "matches.xl"):
+        if script.name in ("preview.xl", "render.xl", "errors.xl", "search.xl", "matches.xl",
+                            "pages.xl", "edit.xl", "edit_errors.xl"):
             shutil.copy2(source, case / "样张.pdf")
             runs[script.name] = case
-        if script.name == "errors.xl":
+        if script.name in ("pages.xl", "edit.xl"):
+            shutil.copy2(rotated, case / "附页.pdf")
+        if script.name == "pages.xl":
+            return lambda mode: [mode + "-combined.pdf", "附页.pdf", "样张.pdf"]
+        if script.name in ("errors.xl", "edit_errors.xl"):
             writer = pypdf.PdfWriter()
             writer.add_page(reader.pages[0])
             writer.encrypt("preview", algorithm="AES-256")
@@ -193,7 +274,7 @@ def exercise(work, package, font):
             return lambda mode: ["样张.pdf", mode + ".bmp"]
         if script.name == "search.xl":
             return ["样张.pdf", "茶"]
-        if script.name in ("render.xl", "matches.xl"):
+        if script.name in ("render.xl", "matches.xl", "edit.xl", "edit_errors.xl"):
             return lambda mode: [mode]
         return []
 
@@ -203,7 +284,9 @@ def exercise(work, package, font):
     refs = [raster(work, i, dpi) for i, dpi in enumerate((144, 108))]
     pages = {}
     searches = {}
+    edited = {}
     for mode in ("jit", "aot"):
+        edited[mode] = compare_books(runs, mode, books)
         searches[mode] = compare_search(runs["matches.xl"] / f"{mode}.tsv", case, mode, source)
         pages[mode] = [compare(case, mode, i, ref, texts[i]) for i, ref in enumerate(refs)]
         if sha(runs["preview.xl"] / f"{mode}.bmp") != pages[mode][0]["bmp"]:
@@ -213,6 +296,7 @@ def exercise(work, package, font):
     version = subprocess.run(["pdftoppm", "-v"], capture_output=True, text=True, check=True, timeout=30)
     return tests, {"sample": sha(source), "font": sha(font), "reportlab": reportlab.Version,
                    "pypdf": pypdf.__version__, "pillow": PIL.__version__, "poppler": version.stderr.splitlines()[0],
+                   "edited": edited, "expectedBooks": books, "insert": sha(rotated),
                    "pages": pages, "pdfplumber": pdfplumber.__version__, "search": searches}
 
 
@@ -247,6 +331,9 @@ def main():
         "checks": ["check", "JIT", "AOT", "Unicode text vs pypdf ignoring whitespace and blank page",
                    "144 DPI color, 108 DPI grayscale vs Poppler, top-down BGRA vs decoded BMP",
                    "search text, indices, 13 rectangles vs pdfplumber, multi-line, flags, limits and closed document",
+                   "updated, extracted, reordered and combined PDFs vs pypdf: size, rotation and original text",
+                   "14 pages per mode vs independent 72 DPI Poppler RGB pixels, including rotated form XObjects",
+                   "failed saves preserve output, bounded serialization, duplicate pages and read-only protected input",
                    "invalid PDF and indices, supplied password, empty page, oversized images, handle lifetime"],
     }
     if args.verify_rebuild:
