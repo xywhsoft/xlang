@@ -1,0 +1,397 @@
+{
+  "platform": "Windows x64",
+  "verifiedProjects": 20,
+  "verifiedSteps": 101,
+  "networkProjects": 13,
+  "networkSteps": 27,
+  "reports": [
+    {
+      "file": "xlang-showcase-ea1ebf1d4e4b49ba9d3036700bd0ce58.json",
+      "sha256": "07814c494437d2e394c00108ea5c7a225d50865beb1fda0f730524a22c6f2e8c",
+      "projects": [
+        "journal",
+        "board",
+        "photodesk",
+        "press",
+        "seat",
+        "dispatch",
+        "weatherhub",
+        "callboard",
+        "parcel",
+        "greenhouse",
+        "stockroom",
+        "finishline",
+        "outbox"
+      ]
+    },
+    {
+      "file": "xlang-showcase-74b8bc52840644e8b44ce3878495f23f.json",
+      "sha256": "2d51d9e1d8268559610a29c6d9d6ffe6dc337cd33323e61fb5d1b08ca1689784",
+      "projects": [
+        "dbdesk",
+        "assistant"
+      ]
+    },
+    {
+      "file": "xlang-showcase-988b6aae941a45b7a634a961575d1ef0.json",
+      "sha256": "4bd3231825e939d8c20ad3e6ee41c118b34eff4c647873f4a4a243516dd2bd91",
+      "projects": [
+        "office"
+      ]
+    },
+    {
+      "file": "xlang-showcase-4c0b19a67e4845a5bfcd8c1a1b6d726d.json",
+      "sha256": "3a9f8542e8d8af9cdc8aa1ec19eb7c2fe435ffd6c14566e78a13c22f9048107b",
+      "projects": [
+        "ledger",
+        "circuit",
+        "tidepost"
+      ]
+    },
+    {
+      "file": "xlang-showcase-35c82a530ec647af8721b0cf7e782e1d.json",
+      "sha256": "1d8d57dbf2ab3b5e5ffff6d47b644504c52065b991e5203c6afa86dbf864cc09",
+      "projects": [
+        "xlens"
+      ]
+    }
+  ],
+  "runnerSha256": "d2c08926cf4e837819feefe641b6356e246b2529b0d8896f9319e6e0c5cbd96d",
+  "sdkSha256": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+    "xlangs.exe": "60662dfcdf64094693e4a46f0fa19000788e1229cbfad8fc2cd8a2aaf1e718e1"
+  },
+  "inputHash": "SHA-256 of UTF-8 verify.snapshot(name) as JSON with sorted keys, ensure_ascii=False, separators=(',',':')",
+  "projects": {
+    "dbdesk": {
+      "inputHash": "0f45c5e310591c3850de94074f52dccfe6fdf60866ff7dd8d0a25da735d4b352",
+      "stepSeconds": {
+        "SQLite and CSV": 12.07,
+        "XUI transaction preview": 37.72
+      }
+    },
+    "journal": {
+      "inputHash": "b2cfc8621a75fa19e5f0ace8c42fe983abd250c83a2d852b56d834f8d708c2ec",
+      "stepSeconds": {
+        "Article editions": 31.13,
+        "Four HTTP sessions": 77.88,
+        "Chrome publication workflow": 86.21
+      }
+    },
+    "assistant": {
+      "inputHash": "7491c067ffc74f784a5ae685f6029a30fa87c7b0af4c5cbd5dfab66134031288",
+      "stepSeconds": {
+        "Knowledge, MCP, streaming and XUI": 124.22
+      }
+    },
+    "office": {
+      "inputHash": "44673866332637c5ca3a96003df0eb3904b34d8a38b891416276a96a03d68a0c",
+      "stepSeconds": {
+        "Excel, PDF, OCR, Chrome and offline fallback": 660.14
+      }
+    },
+    "ledger": {
+      "inputHash": "642a4368613abd470632360c5971ae0d1a1c9acf7bdc2c2587a7bc7b984012ae",
+      "stepSeconds": {
+        "SQLite sync and responsive UI": 60.15,
+        "Isolated clipboard": 34.98,
+        "Build ARM64 APK": 446.41,
+        "Android v2 and v3": 2.13,
+        "Android 16 KiB alignment": 0.85,
+        "Native activity": 0.77
+      }
+    },
+    "circuit": {
+      "inputHash": "b200a27f13b88ee5b2dba0dfaac8bb6eeaf9acfb4f5c5cf06b4705b23cc6a1fc",
+      "stepSeconds": {
+        "Board, cross-process restore and five views": 508.35
+      }
+    },
+    "tidepost": {
+      "inputHash": "2e744217ad1d30798eaaab2e19f2175e1fbdce3d0ee336ccf7cf1cadf59e22f0",
+      "stepSeconds": {
+        "Eight routes, mod, rollback and nine views": 300.92
+      }
+    },
+    "xlens": {
+      "inputHash": "a5f180aad42a3574564f65ba3e73043d0b20c71e0edef93f30e768fa3fe53425",
+      "stepSeconds": {
+        "Compile CLI": 26.08,
+        "Read dbdesk manifest": 0.98,
+        "Inventory dbdesk sources": 1.25,
+        "Count dbdesk source lines": 1.13,
+        "Read journal manifest": 1.14,
+        "Inventory journal sources": 0.8,
+        "Count journal source lines": 0.86,
+        "Read assistant manifest": 1.08,
+        "Inventory assistant sources": 0.81,
+        "Count assistant source lines": 0.9,
+        "Read office manifest": 0.99,
+        "Inventory office sources": 0.98,
+        "Count office source lines": 1.1,
+        "Read ledger manifest": 1.08,
+        "Inventory ledger sources": 1.1,
+        "Count ledger source lines": 0.88,
+        "Read circuit manifest": 1.03,
+        "Inventory circuit sources": 0.73,
+        "Count circuit source lines": 0.84,
+        "Read tidepost manifest": 0.73,
+        "Inventory tidepost sources": 0.83,
+        "Count tidepost source lines": 0.86,
+        "Read xlens manifest": 0.78,
+        "Inventory xlens sources": 0.94,
+        "Count xlens source lines": 0.9,
+        "Read board manifest": 1.09,
+        "Inventory board sources": 1.04,
+        "Count board source lines": 1.02,
+        "Read photodesk manifest": 0.91,
+        "Inventory photodesk sources": 1.05,
+        "Count photodesk source lines": 1.05,
+        "Read press manifest": 1.07,
+        "Inventory press sources": 0.87,
+        "Count press source lines": 1.03,
+        "Read seat manifest": 1.06,
+        "Inventory seat sources": 0.96,
+        "Count seat source lines": 1.16,
+        "Read dispatch manifest": 1.05,
+        "Inventory dispatch sources": 0.97,
+        "Count dispatch source lines": 1.2,
+        "Read weatherhub manifest": 1.15,
+        "Inventory weatherhub sources": 0.92,
+        "Count weatherhub source lines": 0.89,
+        "Read callboard manifest": 0.85,
+        "Inventory callboard sources": 0.99,
+        "Count callboard source lines": 1.29,
+        "Read parcel manifest": 1.08,
+        "Inventory parcel sources": 1.07,
+        "Count parcel source lines": 0.75,
+        "Read greenhouse manifest": 1.14,
+        "Inventory greenhouse sources": 0.9,
+        "Count greenhouse source lines": 1.18,
+        "Read stockroom manifest": 1.31,
+        "Inventory stockroom sources": 1.6,
+        "Count stockroom source lines": 1.46,
+        "Read finishline manifest": 0.9,
+        "Inventory finishline sources": 1.0,
+        "Count finishline source lines": 1.21,
+        "Read outbox manifest": 1.05,
+        "Inventory outbox sources": 1.19,
+        "Count outbox source lines": 1.14,
+        "Project, compiler, LSP and plugin": 90.64
+      }
+    },
+    "board": {
+      "inputHash": "ac23c0306ded57dd6f0abea07cd0804ed9fa7abb63312015e1c601f78797a033",
+      "stepSeconds": {
+        "Board revisions and storage": 2.1,
+        "Two WebSocket clients and stale edits": 34.0
+      }
+    },
+    "photodesk": {
+      "inputHash": "d21d07eef6e13b7a0781db2e36aee1aad17a8bbf4e3891de81b8f2a641916167",
+      "stepSeconds": {
+        "Thumbnails, copies and visual matches": 4.92,
+        "Offline photo selection and original export": 135.79
+      }
+    },
+    "press": {
+      "inputHash": "fe7c1dae81d489c4192172b7fe14d26a5f9776f0a07697cc566267adb00c95da",
+      "stepSeconds": {
+        "Markdown references and diagnostics": 5.13,
+        "Portable manual, offline search and print": 62.42
+      }
+    },
+    "seat": {
+      "inputHash": "512f64710c2799f0761cda8e6ac5392205c072517949cc10daf63ce2ca8833ee",
+      "stepSeconds": {
+        "Seat transactions and restart": 20.33,
+        "Two HTTP clients competing for one desk": 60.71
+      }
+    },
+    "dispatch": {
+      "inputHash": "2c19d29b497d9a16ba53860475c144b0958e371e76aac09348a23888c09bbc4f",
+      "stepSeconds": {
+        "Lease expiry and durable receipts": 5.96,
+        "TCP framing, disconnect and restart": 21.53
+      }
+    },
+    "weatherhub": {
+      "inputHash": "08eb184f1b15b0c4cb8888265c273831da09c2cc27c6ceee2ccaba662f0bc8bf",
+      "stepSeconds": {
+        "Rain windows, duplicate and late readings": 5.24,
+        "UDP replies to two senders and restart": 16.29
+      }
+    },
+    "callboard": {
+      "inputHash": "7028ca5ecaf06d70578cceb447c06c218d0582361c68763be01568971642e10b",
+      "stepSeconds": {
+        "Ticket queue and event history": 1.92,
+        "SSE subscribers and reconnect": 36.61
+      }
+    },
+    "parcel": {
+      "inputHash": "ac80cb393da5e9dd290f615e168ef26e0329162f249b5ebf92e4eae5267234e3",
+      "stepSeconds": {
+        "Resumable file segments": 4.01,
+        "HTTP upload offsets, ranges and restart": 44.75
+      }
+    },
+    "greenhouse": {
+      "inputHash": "70b49b2578d2b4c2fb121d7d9e63457f360145b80a5a4b6f98639c8bb59e585f",
+      "stepSeconds": {
+        "Topic filters and retained readings": 1.72,
+        "MQTT 3.1.1 devices and subscriptions": 13.3
+      }
+    },
+    "stockroom": {
+      "inputHash": "b91c2189fc610f7fe9c14b45c4c2c808cd08a0f87972e49208b0183f807050c8",
+      "stepSeconds": {
+        "Inventory and atomic transfers": 1.58,
+        "RESP2 pipelines and concurrent stock checks": 8.41
+      }
+    },
+    "finishline": {
+      "inputHash": "48743e14b274850b623482703e5fd4ba92a4ca9fdd2c8a132e2a181e9b3bff94",
+      "stepSeconds": {
+        "Race timing and ranking": 1.67,
+        "Binary UDP timing and live HTTP standings": 34.85
+      }
+    },
+    "outbox": {
+      "inputHash": "98b038ba4b3490eb7ef0a06c0010c14c61ac35fa83dd01d0fbfdf873cfc3a9f8",
+      "stepSeconds": {
+        "Persistent delivery and deduplication": 0.99,
+        "HTTP webhook retries and lost acknowledgements": 11.08
+      }
+    }
+  },
+  "android": {
+    "apkSha256": "c4cf8bc2aef1c8d117af3566fd45a0e95feed3cbf4a3e7b730de599c7b9acac9",
+    "rebuilt": true,
+    "deviceTested": false
+  },
+  "demo2Files": 14,
+  "sourceCounts": {
+    "dbdesk": {
+      "xlang": 4,
+      "c": 0,
+      "lines": 1121,
+      "nonblank": 1066
+    },
+    "journal": {
+      "xlang": 6,
+      "c": 0,
+      "lines": 897,
+      "nonblank": 861
+    },
+    "assistant": {
+      "xlang": 10,
+      "c": 0,
+      "lines": 1421,
+      "nonblank": 1347
+    },
+    "office": {
+      "xlang": 11,
+      "c": 0,
+      "lines": 706,
+      "nonblank": 675
+    },
+    "ledger": {
+      "xlang": 9,
+      "c": 0,
+      "lines": 1729,
+      "nonblank": 1642
+    },
+    "circuit": {
+      "xlang": 9,
+      "c": 1,
+      "lines": 1679,
+      "nonblank": 1335
+    },
+    "tidepost": {
+      "xlang": 10,
+      "c": 0,
+      "lines": 1635,
+      "nonblank": 1533
+    },
+    "xlens": {
+      "xlang": 8,
+      "c": 1,
+      "lines": 1198,
+      "nonblank": 1138
+    },
+    "board": {
+      "xlang": 4,
+      "c": 0,
+      "lines": 451,
+      "nonblank": 432
+    },
+    "photodesk": {
+      "xlang": 5,
+      "c": 0,
+      "lines": 378,
+      "nonblank": 365
+    },
+    "press": {
+      "xlang": 5,
+      "c": 0,
+      "lines": 316,
+      "nonblank": 304
+    },
+    "seat": {
+      "xlang": 4,
+      "c": 0,
+      "lines": 365,
+      "nonblank": 352
+    },
+    "dispatch": {
+      "xlang": 5,
+      "c": 0,
+      "lines": 433,
+      "nonblank": 414
+    },
+    "weatherhub": {
+      "xlang": 3,
+      "c": 0,
+      "lines": 307,
+      "nonblank": 296
+    },
+    "callboard": {
+      "xlang": 4,
+      "c": 0,
+      "lines": 331,
+      "nonblank": 315
+    },
+    "parcel": {
+      "xlang": 4,
+      "c": 0,
+      "lines": 281,
+      "nonblank": 269
+    },
+    "greenhouse": {
+      "xlang": 5,
+      "c": 0,
+      "lines": 429,
+      "nonblank": 405
+    },
+    "stockroom": {
+      "xlang": 4,
+      "c": 0,
+      "lines": 376,
+      "nonblank": 358
+    },
+    "finishline": {
+      "xlang": 4,
+      "c": 0,
+      "lines": 324,
+      "nonblank": 311
+    },
+    "outbox": {
+      "xlang": 4,
+      "c": 0,
+      "lines": 290,
+      "nonblank": 277
+    }
+  }
+}
