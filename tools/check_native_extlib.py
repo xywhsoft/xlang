@@ -813,6 +813,11 @@ def main():
                  'test/resolver.xl': 'GLAD resolver ok',
                  'test/memory.xl': 'GLAD client memory ok',
                  'test/lifetime.xl': 'GLAD dispatch lifetime ok'}
+        if 'test/render_texture.xl' in metadata['coverage']['tests']:
+            cases.update({'test/render_texture.xl': 'GLAD render texture pixels and bindings ok',
+                          'test/render_texture_nesting.xl': 'GLAD nested mip passes and context recovery ok',
+                          'test/render_texture_errors.xl': 'GLAD texture pass validation and retry ok',
+                          'examples/aisle_preview.xl': '2 aisles open, 1 reserved, window unchanged'})
         if 'test/mapped_bytes.xl' in metadata['coverage']['tests']:
             cases.update({'test/mapped_bytes.xl': 'GLAD mapped bytes and copy bindings ok',
                           'test/mapped_errors.xl': 'GLAD mapped range guards and recovery ok',

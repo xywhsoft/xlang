@@ -578,6 +578,122 @@ static void check_mapped_bytes(void)
     assert(range.bound == 49 && !error);
 }
 
+/* Exercise framebuffer setup and cleanup without asking the real driver to
+ * fail resource allocation. Keep distinct caller read and draw bindings. */
+static GLint target_read, target_draw, target_box[4];
+static int target_mode, target_deletes, target_attaches;
+
+static void GLAD_API_PTR target_integer(GLenum key, GLint *out)
+{
+    if (key == GL_MAX_VIEWPORT_DIMS) out[0] = out[1] = 1024;
+    else if (key == GL_DRAW_FRAMEBUFFER_BINDING) *out = target_draw;
+    else if (key == GL_READ_FRAMEBUFFER_BINDING) *out = target_read;
+    else if (key == GL_TEXTURE_BINDING_2D) *out = texture;
+    else {
+        assert(key == GL_VIEWPORT);
+        if (target_mode == 2) error = GL_INVALID_OPERATION;
+        memcpy(out, target_box, sizeof(target_box));
+    }
+}
+
+static void GLAD_API_PTR target_generate(GLsizei count, GLuint *out)
+{
+    assert(count == 1);
+    if (target_mode == 3) error = GL_OUT_OF_MEMORY;
+    else *out = 55;
+}
+
+static void GLAD_API_PTR target_bind(GLenum key, GLuint name)
+{
+    if (key == GL_FRAMEBUFFER) {
+        assert(name == 55);
+        if (target_mode == 4) error = GL_INVALID_OPERATION;
+        else target_read = target_draw = 55;
+    } else if (key == GL_READ_FRAMEBUFFER) target_read = (GLint)name;
+    else {
+        assert(key == GL_DRAW_FRAMEBUFFER);
+        target_draw = (GLint)name;
+    }
+}
+
+static void GLAD_API_PTR target_attach(GLenum key, GLenum where, GLenum kind, GLuint tex, GLint level)
+{
+    assert(target_read == 55 && target_draw == 55 && texture == 9);
+    assert(key == GL_FRAMEBUFFER && where == GL_COLOR_ATTACHMENT0);
+    assert(kind == GL_TEXTURE_2D && tex == 77 && level == 1);
+    ++target_attaches;
+    if (target_mode == 5) error = GL_INVALID_OPERATION;
+}
+
+static GLenum GLAD_API_PTR target_status(GLenum key)
+{
+    assert(key == GL_FRAMEBUFFER && target_draw == 55);
+    return target_mode == 6 ? GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT : GL_FRAMEBUFFER_COMPLETE;
+}
+
+static void GLAD_API_PTR target_viewport(GLint x, GLint y, GLsizei w, GLsizei h)
+{
+    if (target_mode == 7 && !x) error = GL_INVALID_VALUE;
+    target_box[0] = x;
+    target_box[1] = y;
+    target_box[2] = w;
+    target_box[3] = h;
+}
+
+static void GLAD_API_PTR target_delete(GLsizei count, const GLuint *names)
+{
+    assert(count == 1 && *names == 55 && target_draw == 17 && target_read == 29);
+    ++target_deletes;
+    if (target_mode == 8) error = GL_INVALID_OPERATION;
+}
+
+static void check_targets(xl_gl_context *owner)
+{
+    xl_gl_context local = {.window = owner->window};
+    GladGLContext *gl = &local.gl;
+    gl->GetError = take_error;
+    gl->GetIntegerv = target_integer;
+    gl->IsTexture = is_texture;
+    gl->BindTexture = bind_texture;
+    gl->GetTexLevelParameteriv = texture_size;
+    gl->GenFramebuffers = target_generate;
+    gl->BindFramebuffer = target_bind;
+    gl->FramebufferTexture2D = target_attach;
+    gl->CheckFramebufferStatus = target_status;
+    gl->Viewport = target_viewport;
+    gl->DeleteFramebuffers = target_delete;
+    const GLint original[] = {3, 4, 5, 6};
+    memcpy(target_box, original, sizeof(original));
+    texture = 9;
+    target_draw = 17;
+    target_read = 29;
+    for (target_mode = 0; target_mode <= 11; ++target_mode) {
+        void *pass = NULL;
+        int width = -1, height = -1;
+        target_deletes = target_attaches = 0;
+        fail_after = target_mode == 1;
+        read_mode = target_mode == 11 ? 2 : 0;
+        if (target_mode == 0) error = GL_INVALID_ENUM;
+        int code = xl_gl_target_begin(&local, 77, 1, &pass, &width, &height);
+        if (target_mode >= 8 && target_mode <= 10) {
+            assert(code == 1 && pass && width == 1 && height == 2);
+            assert(target_draw == 55 && target_read == 55 && !target_box[0] && !target_box[1]);
+            assert(target_box[2] == 1 && target_box[3] == 2);
+            current = NULL;
+            if (target_mode == 9) error = GL_INVALID_OPERATION;
+            assert(xl_gl_target_end(pass) == (target_mode == 10));
+            assert(current == owner->window);
+        } else {
+            assert(!pass && !width && !height);
+            assert(code == (!target_mode ? -2 : target_mode == 1 ? 0 : target_mode == 11 ? -1 : -3));
+        }
+        assert(target_deletes == (target_mode >= 4 && target_mode <= 10));
+        assert(target_attaches == (target_mode >= 5 && target_mode <= 10));
+        assert(!fail_after && !error && texture == 9 && target_read == 29 && target_draw == 17);
+        assert(!memcmp(target_box, original, sizeof(original)));
+    }
+}
+
 int main(void)
 {
     GLFWwindow window = {1}, other = {2};
@@ -589,6 +705,7 @@ int main(void)
     check_capture(&c);
     check_upload(&c);
     check_update(&c);
+    check_targets(&c);
     check_texture_read(&c);
     c.gl.DebugMessageCallback = install;
     c.gl.GetPointerv = get_pointer;

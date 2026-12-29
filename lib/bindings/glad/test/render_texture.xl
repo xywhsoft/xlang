@@ -1,0 +1,58 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(64, 48, "Texture target", false)
+    auto gl = window.api()
+    auto names = glad.Memory(16)
+    auto values = glad.Memory(16)
+    bytes blank = b"\0\0\0\0\0\0\0\0"
+    c_uint image = window.uploadRgba8(2, 2, blank + blank)
+    names.writeUInt(0, image)
+    gl.glGenFramebuffers(2, names.pointer(4))
+    gl.glGenTextures(1, names.pointer(12))
+    gl.glBindTexture(glad.GL_TEXTURE_2D, names.readUInt(12))
+    gl.glBindFramebuffer(glad.GL_DRAW_FRAMEBUFFER, names.readUInt(4))
+    gl.glBindFramebuffer(glad.GL_READ_FRAMEBUFFER, names.readUInt(8))
+    gl.glViewport(3, 5, 12, 13)
+    c_uint pass = 0
+    try
+        window.renderToRgba8(image, func(glad.GL draw, int width, int height)
+            assert width == 2 and height == 2
+            draw.glGetIntegerv(glad.GL_FRAMEBUFFER_BINDING, values.pointer())
+            pass = values.readUInt()
+            assert pass != 0 and pass != names.readUInt(4) and pass != names.readUInt(8)
+            draw.glGetIntegerv(glad.GL_TEXTURE_BINDING_2D, values.pointer())
+            assert values.readUInt() == names.readUInt(12)
+            draw.glGetIntegerv(glad.GL_VIEWPORT, values.pointer())
+            assert values.readInt() == 0 and values.readInt(4) == 0
+            assert values.readInt(8) == width and values.readInt(12) == height
+            draw.glClearColor(0, 1, 0, 1)
+            draw.glClear(glad.GL_COLOR_BUFFER_BIT)
+            draw.glEnable(glad.GL_SCISSOR_TEST)
+            draw.glScissor(0, 1, 2, 1)
+            draw.glClearColor(1, 0, 0, 1)
+            draw.glClear(glad.GL_COLOR_BUFFER_BIT)
+            draw.glDisable(glad.GL_SCISSOR_TEST)
+        end)
+        assert gl.glIsFramebuffer(pass) == glad.GL_FALSE
+        gl.glGetIntegerv(glad.GL_DRAW_FRAMEBUFFER_BINDING, values.pointer())
+        assert values.readUInt() == names.readUInt(4)
+        gl.glGetIntegerv(glad.GL_READ_FRAMEBUFFER_BINDING, values.pointer())
+        assert values.readUInt() == names.readUInt(8)
+        gl.glGetIntegerv(glad.GL_VIEWPORT, values.pointer())
+        assert values.readInt() == 3 and values.readInt(4) == 5
+        assert values.readInt(8) == 12 and values.readInt(12) == 13
+        auto w, h, pixels = window.readTextureRgba8(image, 16)
+        assert w == 2 and h == 2
+        assert pixels == b"\xff\0\0\xff\xff\0\0\xff\0\xff\0\xff\0\xff\0\xff"
+        assert gl.glGetError() == glad.GL_NO_ERROR
+    finally
+        gl.glDeleteFramebuffers(2, names.pointer(4))
+        gl.glDeleteTextures(1, names.pointer(12))
+        gl.glDeleteTextures(1, names.pointer())
+        values.close()
+        names.close()
+        window.close()
+    end
+    println("GLAD render texture pixels and bindings ok")
+end

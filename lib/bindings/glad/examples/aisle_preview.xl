@@ -1,0 +1,38 @@
+import glad
+
+// Render a three-aisle status strip without changing the window contents.
+// The last column is reserved for a forklift.
+func main(...)
+    auto window = glad.Context(48, 32, "Aisle preview", false)
+    auto gl = window.api()
+    auto owner = glad.Memory(4)
+    bytes empty = b"\0\0\0\0"
+    auto strip = window.uploadRgba8(3, 1, empty + empty + empty)
+    owner.writeUInt(0, strip)
+    try
+        window.clear(0, 0, 1)
+        window.renderToRgba8(strip, func(glad.GL draw, int width, int height)
+            draw.glClearColor(0, 1, 0, 1)
+            draw.glClear(glad.GL_COLOR_BUFFER_BIT)
+            draw.glEnable(glad.GL_SCISSOR_TEST)
+            try
+                draw.glScissor(c_int(width - 1), 0, 1, c_int(height))
+                draw.glClearColor(1, 0, 0, 1)
+                draw.glClear(glad.GL_COLOR_BUFFER_BIT)
+            finally
+                draw.glDisable(glad.GL_SCISSOR_TEST)
+            end
+        end)
+        auto width, height, pixels = window.readTextureRgba8(strip, 12)
+        assert width == 3 and height == 1
+        bytes open = b"\0\xff\0\xff"
+        bytes reserved = b"\xff\0\0\xff"
+        assert pixels == open + open + reserved
+        assert window.pixel(2, 2) == 255
+        println("2 aisles open, 1 reserved, window unchanged")
+    finally
+        gl.glDeleteTextures(1, owner.pointer())
+        owner.close()
+        window.close()
+    end
+end

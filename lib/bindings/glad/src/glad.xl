@@ -7,6 +7,8 @@ extern "xl_gl_renderer" @no_raise func _renderer(point context) as string
 extern "xl_gl_clear" @no_raise func _clear(point context, c_float red, c_float green, c_float blue, c_float alpha)
 extern "xl_gl_map_read" @header("glad_binding_abi.h") @no_raise @c_outputs(-1,4) func _mapRead(point table, c_uint buffer, int64 offset, c_size count) as (c_int,point)
 extern "xl_gl_map_write" @header("glad_binding_abi.h") @no_raise @c_span(3,"const uint8_t*","size_t") func _mapWrite(point table, c_uint buffer, int64 offset, bytes data) as c_int
+extern "xl_gl_target_begin" @header("glad_binding_abi.h") @no_raise @c_outputs(-1,3,4,5) func _targetBegin(point context, c_uint texture, c_int level) as (c_int,point,c_int,c_int)
+extern "xl_gl_target_end" @header("glad_binding_abi.h") @no_raise func _targetEnd(point target) as c_int
 extern "xl_gl_framebuffer_size" @header("glad_binding_abi.h") @no_raise @c_outputs(1,2) func _framebufferSize(point context) as (c_int,c_int)
 extern "xl_gl_texture_rgba" @header("glad_binding_abi.h") @no_raise @c_span(5,"const uint8_t*","size_t") @c_outputs(-1,7) func _textureRgba(point context, c_int width, c_int height, c_int stride, c_int topDown, bytes data) as (c_int,c_uint)
 extern "xl_gl_update_texture_rgba" @header("glad_binding_abi.h") @no_raise @c_span(9,"const uint8_t*","size_t") func _updateTextureRgba(point context, c_uint texture, c_int level, c_int x, c_int y, c_int width, c_int height, c_int stride, c_int topDown, bytes data) as c_int
@@ -106,12 +108,14 @@ end
 class _State
     point handle
     bool managed
+    int targetDepth
 
     destroy()
         if self.handle != null then _destroy(self.handle) end
     end
 
     func close()
+        if self.targetDepth != 0 then throw RuntimeError "Cannot close an OpenGL context during a texture pass" end
         if self.managed then requireWindowThread() end
         point old = self.handle
         self.handle = null
@@ -144,6 +148,7 @@ export class DebugMessage
     end
 end
 
+export typedef TexturePass = func(GL, int, int)
 export typedef DebugHandler = func(DebugMessage)
 
 export class Context
@@ -292,6 +297,28 @@ export class Context
         if code == -3 then throw RuntimeError "OpenGL back buffer read failed" end
         if code != 1 then throw RuntimeError "Unable to allocate OpenGL capture" end
         return cbytes.take(data, width * height * 4, _free)
+    end
+
+    // Attach a borrowed RGBA8 level to a temporary framebuffer. Preserve
+    // independent read/draw bindings and the viewport, including on exceptions.
+    func renderToRgba8(c_uint texture, TexturePass draw, int level=0)
+        point context = self.checked()
+        if texture == 0 or level < 0 or level > 30 then throw ValueError "Invalid texture name or level" end
+        auto gl = self.api()
+        auto status, target, width, height = _targetBegin(context, texture, c_int(level))
+        if status == -1 then throw ValueError "Expected an RGBA8 texture level within viewport limits" end
+        if status == -2 then throw RuntimeError "Resolve the pending OpenGL error before rendering" end
+        if status == -3 then throw RuntimeError "Cannot bind the OpenGL texture framebuffer" end
+        if status != 1 then throw RuntimeError "Unable to allocate OpenGL texture target" end
+        self.state.targetDepth += 1
+        c_int result = 0
+        try
+            draw(gl, int(width), int(height))
+        finally
+            result = _targetEnd(target)
+            self.state.targetDepth -= 1
+        end
+        if result != 1 then throw RuntimeError "OpenGL texture rendering or state restoration failed" end
     end
 
     // Borrow a 2D texture for this call. Its level dimensions come from the driver.

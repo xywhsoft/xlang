@@ -1,0 +1,65 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(48, 48, "Pass guards", false)
+    auto names = glad.Memory(4)
+    auto image = window.uploadRgba8(1, 1, b"\0\0\0\0")
+    names.writeUInt(0, image)
+    auto gl = window.api()
+    int blocked = 0
+    int calls = 0
+    glad.TexturePass count = func(glad.GL draw, int width, int height)
+        calls += 1
+    end
+    try
+        try
+            window.renderToRgba8(0, count)
+        catch ValueError
+            blocked += 1
+        end
+        try
+            window.renderToRgba8(image, count, -1)
+        catch ValueError
+            blocked += 1
+        end
+        try
+            window.renderToRgba8(image, count, 1)
+        catch ValueError
+            blocked += 1
+        end
+        gl.glEnable(0)
+        try
+            window.renderToRgba8(image, count)
+        catch RuntimeError
+            blocked += 1
+        end
+        assert calls == 0 and blocked == 4
+        try
+            window.renderToRgba8(image, func(glad.GL draw, int width, int height)
+                draw.glEnable(0)
+            end)
+        catch RuntimeError
+            blocked += 1
+        end
+        assert gl.glGetError() == glad.GL_NO_ERROR
+        window.renderToRgba8(image, count)
+        assert calls == 1 and blocked == 5
+        gl.glDeleteTextures(1, names.pointer())
+        try
+            window.renderToRgba8(image, count)
+        catch ValueError
+            blocked += 1
+        end
+        assert calls == 1 and blocked == 6
+    finally
+        names.close()
+        window.close()
+    end
+    try
+        window.renderToRgba8(image, count)
+    catch RuntimeError
+        blocked += 1
+    end
+    assert blocked == 7
+    println("GLAD texture pass validation and retry ok")
+end

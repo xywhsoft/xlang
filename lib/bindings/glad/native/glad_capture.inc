@@ -189,6 +189,90 @@ static int bind_rgba_level(GladGLContext *gl, GLuint texture, int level, GLint *
     return *width > 0 && *height > 0 && format == GL_RGBA8 ? 1 : -1;
 }
 
+/* This scope owns just the framebuffer. The caller keeps the texture and
+ * the context alive. A nested pass can leave another window current. */
+typedef struct {
+    xl_gl_context *owner;
+    GLuint name;
+    GLint draw, read, viewport[4];
+} xl_gl_target;
+
+static int restore_target(GladGLContext *gl, xl_gl_target *target)
+{
+    gl->BindFramebuffer(GL_DRAW_FRAMEBUFFER, (GLuint)target->draw);
+    gl->BindFramebuffer(GL_READ_FRAMEBUFFER, (GLuint)target->read);
+    gl->Viewport(target->viewport[0], target->viewport[1], target->viewport[2], target->viewport[3]);
+    if (target->name) gl->DeleteFramebuffers(1, &target->name);
+    free(target);
+    return gl->GetError() == GL_NO_ERROR;
+}
+
+XL_EXPORT int xl_gl_target_begin(void *handle, unsigned int texture, int level,
+                                 void **out, int *width, int *height)
+{
+    if (!out || !width || !height) return -1;
+    *out = NULL;
+    *width = *height = 0;
+    if (!handle || !texture || level < 0 || level > 30) return -1;
+    GladGLContext *gl = xl_gl_table(handle);
+    if (!gl) return -3;
+    if (gl->GetError() != GL_NO_ERROR) return -2;
+
+    GLint bound = 0, w = 0, h = 0, limit[2] = {0};
+    gl->GetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
+    gl->GetIntegerv(GL_MAX_VIEWPORT_DIMS, limit);
+    if (gl->GetError() != GL_NO_ERROR) return -3;
+    int status = bind_rgba_level(gl, texture, level, &w, &h);
+    gl->BindTexture(GL_TEXTURE_2D, (GLuint)bound);
+    if (gl->GetError() != GL_NO_ERROR) return -3;
+    if (status != 1) return status;
+    if (w > limit[0] || h > limit[1]) return -1;
+
+    xl_gl_target *target = calloc(1, sizeof(*target));
+    if (!target) return 0;
+    target->owner = handle;
+    gl->GetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &target->draw);
+    gl->GetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &target->read);
+    gl->GetIntegerv(GL_VIEWPORT, target->viewport);
+    if (gl->GetError() != GL_NO_ERROR) {
+        free(target);
+        return -3;
+    }
+    gl->GenFramebuffers(1, &target->name);
+    if (gl->GetError() != GL_NO_ERROR || !target->name) goto failed;
+    gl->BindFramebuffer(GL_FRAMEBUFFER, target->name);
+    /* Never attach to the prior framebuffer after a failed bind. */
+    if (gl->GetError() != GL_NO_ERROR) goto failed;
+    gl->FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, level);
+    if (gl->GetError() != GL_NO_ERROR) goto failed;
+    GLenum state = gl->CheckFramebufferStatus(GL_FRAMEBUFFER);
+    if (gl->GetError() != GL_NO_ERROR || state != GL_FRAMEBUFFER_COMPLETE) goto failed;
+    gl->Viewport(0, 0, w, h);
+    if (gl->GetError() != GL_NO_ERROR) goto failed;
+    *width = w;
+    *height = h;
+    *out = target;
+    return 1;
+
+failed:
+    restore_target(gl, target);
+    return -3;
+}
+
+XL_EXPORT int xl_gl_target_end(void *handle)
+{
+    xl_gl_target *target = handle;
+    if (!target) return 0;
+    GladGLContext *gl = xl_gl_table(target->owner);
+    if (!gl) {
+        /* A lost context must release its own GL objects on destruction. */
+        free(target);
+        return 0;
+    }
+    GLenum pending = gl->GetError();
+    return restore_target(gl, target) && pending == GL_NO_ERROR;
+}
+
 XL_EXPORT int xl_gl_read_texture_rgba(void *handle, unsigned int texture, int level, int budget, int top_down,
                                        int *width, int *height, void **pixels)
 {

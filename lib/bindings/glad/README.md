@@ -248,6 +248,34 @@ Keep that window alive and current while using the address.
 - 读取不依赖当前帧缓冲。方法保持纹理单元不变，恢复二维纹理绑定、打包缓冲、
   对齐、行长度、图像高度、行列和图像偏移，以及驱动支持的 MESA 行反转设置。
 
+## 绘制到已有 RGBA8 纹理
+
+[货架通道预览](examples/aisle_preview.xl)把三条通道的状态画进一张小纹理。
+程序读回绿色、绿色、红色三个像素，并检查原窗口仍然为蓝色。
+运行 `xl run examples/aisle_preview.xl` 会输出
+`2 aisles open, 1 reserved, window unchanged`。
+
+```xlang
+window.renderToRgba8(texture, func(glad.GL draw, int width, int height)
+    draw.glClearColor(0, 1, 0, 1)
+    draw.glClear(glad.GL_COLOR_BUFFER_BIT)
+end)
+```
+
+- `renderToRgba8(texture, draw, level=0)` 需要窗口所属的 GUI 线程。
+  传入同一共享组中已经分配的 `GL_TEXTURE_2D` 和有效的 RGBA8 层级。
+  纹理仍归调用者所有，回调接收绘制接口、该层的实际像素宽高。
+  使用 `readTextureRgba8` 可在绘制结束后取回独立的像素副本。
+- 方法创建临时帧缓冲，把这一级作为唯一颜色附件，将视口设为整个层级。
+  不额外分配深度或模板附件。调用者负责裁剪、混合、颜色写掩码、着色器等其他 GL 状态。
+  回调不要删除或重建目标纹理、临时帧缓冲或进入前绑定的帧缓冲，也不要用着色器同时采样目标层。
+- 回调可以嵌套绘制其他纹理。退出时重新选择所属上下文，恢复进入前各自的读、写帧缓冲绑定和视口，
+  再删除临时帧缓冲。回调内关闭该窗口会抛出异常。回调抛错时仍执行清理，已经绘制的内容保留。
+  进入时检测到此前的 GL 错误，会消费一个错误并拒绝绘制。返回时发现驱动错误或恢复失败也会抛出异常。
+- [读写绑定测试](test/render_texture.xl)分别绑定不同的读、写帧缓冲，验证像素顺序和临时对象释放。
+  [嵌套测试](test/render_texture_nesting.xl)验证切换上下文和异常后的 mip 层级。
+  [错误测试](test/render_texture_errors.xl)检查无效名称、未定义层级以及出错后的重试。
+
 ## 读取窗口图像
 
 [标签预览](examples/label_preview.xl)先画出十段黑白条纹，再截取一行，逐像素核对扫描结果。窗口可以隐藏，仍需要可用的 OpenGL 显示环境。

@@ -1,0 +1,59 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(40, 40, "Outer pass", false)
+    auto other = glad.Context(32, 32, "Other pass", false)
+    auto gl = window.api()
+    auto values = glad.Memory(16)
+    auto names = glad.Memory(8)
+    bytes row = b"\0\0\0\0\0\0\0\0"
+    auto outer = window.uploadRgba8(2, 2, row + row)
+    auto inner = window.uploadRgba8(1, 1, b"\0\0\0\0")
+    names.writeUInt(0, outer)
+    names.writeUInt(4, inner)
+    gl.glBindTexture(glad.GL_TEXTURE_2D, outer)
+    gl.glGenerateMipmap(glad.GL_TEXTURE_2D)
+    int events = 0
+    try
+        window.renderToRgba8(outer, func(glad.GL first, int w, int h)
+            assert w == 1 and h == 1
+            first.glGetIntegerv(glad.GL_DRAW_FRAMEBUFFER_BINDING, values.pointer())
+            auto previous = values.readUInt()
+            try
+                window.renderToRgba8(inner, func(glad.GL second, int x, int y)
+                    assert x == 1 and y == 1
+                    second.glClearColor(0, 0, 1, 1)
+                    second.glClear(glad.GL_COLOR_BUFFER_BIT)
+                    try
+                        window.close()
+                    catch RuntimeError
+                        events += 1
+                    end
+                    other.makeCurrent()
+                    throw ValueError "Reject one draft"
+                end)
+            catch ValueError
+                events += 1
+            end
+            first.glGetIntegerv(glad.GL_DRAW_FRAMEBUFFER_BINDING, values.pointer())
+            assert values.readUInt() == previous
+            first.glClearColor(1, 1, 0, 1)
+            first.glClear(glad.GL_COLOR_BUFFER_BIT)
+        end, 1)
+        assert events == 2
+        auto w0, h0, base = window.readTextureRgba8(outer, 16)
+        auto w1, h1, mip = window.readTextureRgba8(outer, 4, 1)
+        auto wi, hi, nested = window.readTextureRgba8(inner, 4)
+        assert w0 == 2 and h0 == 2 and base == row + row
+        assert w1 == 1 and h1 == 1 and mip == b"\xff\xff\0\xff"
+        assert wi == 1 and hi == 1 and nested == b"\0\0\xff\xff"
+        assert gl.glGetError() == glad.GL_NO_ERROR
+    finally
+        gl.glDeleteTextures(2, names.pointer())
+        values.close()
+        names.close()
+        other.close()
+        window.close()
+    end
+    println("GLAD nested mip passes and context recovery ok")
+end

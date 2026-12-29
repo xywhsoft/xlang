@@ -13,6 +13,8 @@ void xl_gl_write(void *destination, const char *bytes, size_t length);
 int xl_gl_map_read(void *table, unsigned int buffer, int64_t offset, size_t count, void **out);
 int xl_gl_map_write(void *table, unsigned int buffer, int64_t offset, const uint8_t *data, size_t count);
 
+int xl_gl_target_begin(void *context, unsigned int texture, int level, void **target, int *width, int *height);
+int xl_gl_target_end(void *target);
 void xl_gl_framebuffer_size(void *handle, int *width, int *height);
 int xl_gl_texture_rgba(void *handle, int width, int height, int stride, int top_down,
                        const uint8_t *data, size_t length, unsigned int *texture);
