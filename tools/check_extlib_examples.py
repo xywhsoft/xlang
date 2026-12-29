@@ -83,6 +83,7 @@ OFFLINE = {
         'aisle_sign': 'A and C use the sign face',
         'zone_font': 'Zone font covers A B C, missing D',
         'shipping_labels': '3 orders, 6 labels',
+        'light_panel': 'Lamp RGB 160 255 80 drive 495 over limit 480',
         'weight_window': 'Accepted 3 of 5 cartons between 480 and 530 g',
         'station_colors': 'Station B03 ready RGB 0 255 0 opacity 75%',
         'dock_history': 'Last 20 min 108 accepted, 4 damaged',

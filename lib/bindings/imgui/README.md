@@ -12,6 +12,37 @@ Both examples work without a display. Widgets return the new value. Save it
 for the next frame. Use `imgui.ImGui_IsItemEdited()` immediately after the
 widget to query edits.
 
+## Adjust a light with horizontal sliders
+
+[Set the inspection light](examples/light_panel.xl) raises the green channel
+of an RGB preset, checks the total drive against a limit and keeps the preset
+available for the next job. It runs without a display.
+
+```xlang
+array<imgui.ImU8> rgb = [160, 120, 80]
+c_float yaw = 0
+// Inside the window, on each frame
+rgb = ui.sliderUInt8N("RGB", rgb, 0, 255, imgui.ImGuiSliderFlags_AlwaysClamp)
+yaw = ui.sliderAngle("Yaw", yaw, -90, 90)
+```
+
+- Choose `sliderInt8`, `sliderUInt8`, `sliderInt16`, `sliderUInt16`, `sliderInt32`,
+  `sliderUInt32`, `sliderInt64`, `sliderUInt64`, `sliderFloat` or `sliderDouble`.
+  Pass a label, the current value, the lower and upper bounds, and optional
+  flags. `sliderInt` still takes a C integer. Save the return value every frame.
+- Append `N` to the typed name to edit a nonempty array with the same bounds
+  for each component. The result has the same element type and length.
+  The source is unchanged. Native scratch storage is freed even on failure.
+- `sliderAngle` reads and returns radians. Its bounds and displayed values
+  are in degrees, with a default range of −360 to 360. An untouched slider
+  preserves the original radians without a round trip through degrees.
+- Set `ImGuiSliderFlags_ClampOnInput` to constrain manual entry or
+  `ImGuiSliderFlags_NoInput` to disable it. Logarithmic scaling, rounding
+  control and keyboard speed options use the SDK flags. The slider rejects
+  `WrapAround`, reversed bounds, nonfinite numbers and unsafe conversions.
+  For types of 32 bits or more, endpoints must stay within half the native
+  range. For example, a signed 32-bit slider accepts −1073741824 to 1073741823.
+
 ## Drag quantities and limits
 
 [Check carton weights](examples/weight_window.xl) moves the lower threshold

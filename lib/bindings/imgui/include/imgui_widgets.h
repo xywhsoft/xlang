@@ -404,6 +404,18 @@ static inline type *xl_imgui_copy_##kind(const type *input, int count) { \
     if (values) memcpy(values, input, size); \
     return values; \
 } \
+static inline type xl_imgui_slider_##kind(const char *label, type value, \
+                                          type low, type high, int flags) { \
+    ImGui_SliderScalarEx(label, ImGuiDataType_##kind, &value, &low, &high, NULL, flags); \
+    return value; \
+} \
+static inline void *xl_imgui_slider_group_##kind(const char *label, const type *input, int count, \
+                                                  type low, type high, int flags) { \
+    type *values = xl_imgui_copy_##kind(input, count); \
+    if (!values) return NULL; \
+    ImGui_SliderScalarNEx(label, ImGuiDataType_##kind, values, count, &low, &high, NULL, flags); \
+    return values; \
+} \
 static inline void *xl_imgui_drag_group_##kind(const char *label, const type *input, int count, \
                                              float speed, type low, type high, int flags) { \
     type *values = xl_imgui_copy_##kind(input, count); \
@@ -453,6 +465,12 @@ static inline int xl_imgui_drag_float_range(const char *label, float first, floa
     *left = first;
     *right = last;
     return ImGui_DragFloatRange2Ex(label, left, right, speed, low, high, "%.3f", NULL, flags);
+}
+
+static inline float xl_imgui_slider_angle(const char *label, float radians,
+                                          float low_degrees, float high_degrees, int flags) {
+    ImGui_SliderAngleEx(label, &radians, low_degrees, high_degrees, NULL, flags);
+    return radians;
 }
 
 static inline int xl_imgui_slider_int(const char *label, int value, int low, int high) {

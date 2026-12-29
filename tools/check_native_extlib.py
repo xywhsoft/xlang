@@ -592,6 +592,14 @@ def main():
                           'examples/station_colors.xl': 'Station B03 ready RGB 0 255 0 opacity 75%'})
         if 'test/desktop_colors.xl' in metadata['coverage']['tests']:
             cases['test/desktop_colors.xl'] = 'ImGui desktop color swatches ok'
+        if 'test/slider_types.xl' in metadata['coverage']['tests']:
+            cases.update({'test/slider_types.xl': 'ImGui ten scalar sliders ok',
+                          'test/slider_arrays.xl': 'ImGui middle component sliders ok',
+                          'test/slider_angles.xl': 'ImGui degree bounds and radian edits ok',
+                          'test/slider_errors.xl': 'ImGui invalid slider settings and recovery ok',
+                          'examples/light_panel.xl': 'Lamp RGB 160 255 80 drive 495 over limit 480'})
+        if 'test/desktop_sliders.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_sliders.xl'] = 'ImGui desktop slider grab colors ok'
         if 'test/drag_types.xl' in metadata['coverage']['tests']:
             cases.update({'test/drag_types.xl': 'ImGui ten scalar drags ok',
                           'test/drag_arrays.xl': 'ImGui middle component drags ok',

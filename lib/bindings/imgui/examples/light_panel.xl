@@ -1,0 +1,40 @@
+import imgui
+
+// Aim an inspection light and keep the unmodified RGB preset for the next job.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        array<imgui.ImU8> preset = [160, 120, 80]
+        auto channels = preset
+        c_float yaw = 0
+        c_float x = 0
+        c_float y = 0
+        int total = 0
+        for frame in range(7)
+            // Raise the green channel to its upper limit.
+            if frame == 2 then ui.mousePosition(x, y) end
+            if frame == 3 then ui.mouseButton(0, true) end
+            if frame == 4 then ui.mouseButton(0, false) end
+            ui.newFrame(600, 350)
+            if ui.beginWindow("Inspection lamp", 490, 270) then
+                imgui.ImGui_SetNextItemWidth(360)
+                channels = ui.sliderUInt8N("RGB", channels, 0, 255, imgui.ImGuiSliderFlags_AlwaysClamp)
+                auto origin = imgui.ImGui_GetItemRectMin()
+                x = origin.x + 235
+                y = origin.y + 9
+                yaw = ui.sliderAngle("Yaw", yaw, -90, 90)
+                total = int(channels[0]) + int(channels[1]) + int(channels[2])
+                ui.text("Combined drive " + string(total) + " / 765")
+                if total > 480 then ui.text("Reduce drive before inspection") end
+            end
+            ui.endWindow()
+            ui.render()
+        end
+        assert preset[1] == 120 and yaw == 0
+        assert channels[0] == 160 and channels[1] == 255 and channels[2] == 80 and total == 495
+        println("Lamp RGB", int(channels[0]), int(channels[1]), int(channels[2]), "drive", total, "over limit 480")
+    finally
+        ui.close()
+    end
+end

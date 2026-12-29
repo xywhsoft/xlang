@@ -1,0 +1,38 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        c_float x = 0
+        c_float y = 0
+        c_float angle = 0.123456
+        c_float original = angle
+        for frame in range(8)
+            if frame == 2 then ui.mousePosition(x + 316, y) end
+            if frame == 3 then ui.mouseButton(0, true) end
+            if frame == 4 then ui.mousePosition(x + 4, y) end
+            if frame == 5 then ui.mouseButton(0, false) end
+            ui.newFrame(600, 350)
+            ui.beginWindow("Arm", 470, 260)
+            imgui.ImGui_SetNextItemWidth(320)
+            angle = ui.sliderAngle("Pitch", angle, -45, 90, imgui.ImGuiSliderFlags_AlwaysClamp)
+            auto origin = imgui.ImGui_GetItemRectMin()
+            x = origin.x
+            y = origin.y + 9
+            if frame < 3 then
+                assert angle == original
+            elseif frame == 3 then
+                assert angle > 1.57079 and angle < 1.57080
+            else
+                assert angle > -0.78540 and angle < -0.78539
+            end
+            assert ui.sliderAngle("Heading", original) == original
+            ui.endWindow()
+            ui.render()
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui degree bounds and radian edits ok")
+end

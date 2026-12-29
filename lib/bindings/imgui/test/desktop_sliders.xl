@@ -1,0 +1,43 @@
+import imgui
+
+// Read back the active slider grab and the cleared starting position.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(590, 360, "Light level", false)
+        ui.focus(true)
+        c_float x = 0
+        c_float y = 0
+        c_int brightness = 0
+        for frame in range(8)
+            if frame == 2 then ui.mousePosition(x + 296, y) end
+            if frame == 3 then ui.mouseButton(0, true) end
+            if frame == 6 then ui.mouseButton(0, false) end
+            assert ui.desktopFrame()
+            ui.beginWindow("Brightness", 420, 220)
+            imgui.ImGui_SetNextItemWidth(300)
+            auto blue = imgui.vec4(0, 0, 1, 1)
+            auto green = imgui.vec4(0, 1, 0, 1)
+            imgui.ImGui_PushStyleColorImVec4(imgui.ImGuiCol_FrameBgActive, blue)
+            imgui.ImGui_PushStyleColorImVec4(imgui.ImGuiCol_SliderGrabActive, green)
+            brightness = ui.sliderInt32("Level", brightness, 0, 255, imgui.ImGuiSliderFlags_NoInput)
+            imgui.ImGui_PopStyleColorEx(2)
+            auto start = imgui.ImGui_GetItemRectMin()
+            x = start.x
+            y = start.y + 9
+            ui.endWindow()
+            ui.drawDesktop()
+            auto snap = ui.drawSnapshot()
+            if frame == 4 then
+                int left = ui.desktopPixel(int((x + 8) * snap.scaleX), int(y * snap.scaleY))
+                int right = ui.desktopPixel(int((x + 292) * snap.scaleX), int(y * snap.scaleY))
+                assert left == 0x0000ff and right == 0x00ff00
+                assert brightness == 255
+            end
+            ui.presentDesktop()
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui desktop slider grab colors ok")
+end

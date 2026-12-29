@@ -1,0 +1,110 @@
+import imgui
+
+// Click the right edge and read the exact native endpoint, even beyond 2^53.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        c_float x = 0
+        c_float y = 0
+        for index in range(10)
+            for frame in range(6)
+                if frame == 2 then ui.mousePosition(x, y) end
+                if frame == 3 then ui.mouseButton(0, true) end
+                if frame == 4 then ui.mouseButton(0, false) end
+                ui.newFrame(620, 390)
+                ui.beginWindow("Quantities", 460, 280)
+                imgui.ImGui_SetNextItemWidth(360)
+                c_int flags = imgui.ImGuiSliderFlags_NoSpeedTweaks | imgui.ImGuiSliderFlags_NoInput
+                if index == 0 then
+                    auto next = ui.sliderInt8("##qtyS8", 10, 8, 31, flags)
+                    if frame == 3 then
+                        assert next == 31 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 10
+                    end
+                end
+                if index == 1 then
+                    auto next = ui.sliderUInt8("##qtyU8", 10, 8, 31, flags)
+                    if frame == 3 then
+                        assert next == 31 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 10
+                    end
+                end
+                if index == 2 then
+                    auto next = ui.sliderInt16("##qtyS16", 10, 8, 31, flags)
+                    if frame == 3 then
+                        assert next == 31 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 10
+                    end
+                end
+                if index == 3 then
+                    auto next = ui.sliderUInt16("##qtyU16", 10, 8, 31, flags)
+                    if frame == 3 then
+                        assert next == 31 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 10
+                    end
+                end
+                if index == 4 then
+                    auto next = ui.sliderInt32("##qtyS32", 10, 8, 31, flags)
+                    if frame == 3 then
+                        assert next == 31 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 10
+                    end
+                end
+                if index == 5 then
+                    auto next = ui.sliderUInt32("##qtyU32", 10, 8, 31, flags)
+                    if frame == 3 then
+                        assert next == 31 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 10
+                    end
+                end
+                if index == 6 then
+                    auto next = ui.sliderInt64("##qtyS64", -9007199254741021, -9007199254741023, -9007199254741000, flags)
+                    if frame == 3 then
+                        assert next == -9007199254741000 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == -9007199254741021
+                    end
+                end
+                if index == 7 then
+                    auto next = ui.sliderUInt64("##qtyU64", 9007199254740993, 9007199254740991, 9007199254741014, flags)
+                    if frame == 3 then
+                        assert next == 9007199254741014 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 9007199254740993
+                    end
+                end
+                if index == 8 then
+                    auto next = ui.sliderFloat("##qtyFloat", 0.125, 0, 0.875, flags)
+                    if frame == 3 then
+                        assert next == 0.875 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 0.125
+                    end
+                end
+                if index == 9 then
+                    auto next = ui.sliderDouble("##qtyDouble", 0.125, 0, 0.875, flags)
+                    if frame == 3 then
+                        assert next == 0.875 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 0.125
+                    end
+                end
+                auto start = imgui.ImGui_GetItemRectMin()
+                x = start.x + 356
+                y = start.y + 8
+                ui.endWindow()
+                ui.render()
+            end
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui ten scalar sliders ok")
+end

@@ -1,0 +1,105 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    int rejected = 0
+    try
+        ui.sliderFloat("Outside", 1, 0, 2)
+    catch RuntimeError
+        rejected += 1
+    end
+    ui.newFrame(620, 390)
+    ui.beginWindow("Validation", 460, 270)
+    try
+        ui.sliderInt("Reverse", 7, 9, 1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.sliderInt8("Bad\0label", 7, 0, 10)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.sliderInt32("Low", 1, -1073741825, 2)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.sliderUInt32("High", 1, 0, 2147483648)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.sliderInt64("Wide", 1, -4611686018427387905, 10)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.sliderUInt64("Unsigned", 1, 0, uint64(0x8000000000000000))
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.sliderDouble("Span", 2, -9.0e307, 9.0e307)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.sliderFloat("Span", 2, c_float(-1.8e38), 2)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        array<imgui.ImU16> empty = []
+        ui.sliderUInt16N("Empty", empty, 0, 10)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        array<c_float> values = [1, c_float(1.0e60)]
+        ui.sliderFloatN("Overflow", values, 0, 10)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.sliderAngle("Radians", c_float(1.0e36))
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.sliderAngle("Degrees", 0, c_float(-6.0e37), 0)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.sliderAngle("Invalid", 0, 90, -90)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.sliderFloat("Flag", 2, 1, 3, 4)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        array<imgui.ImS16> pair = [-1, 2]
+        ui.sliderInt16N("Wrap", pair, -2, 2, imgui.ImGuiSliderFlags_WrapAround)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 16
+    assert ui.sliderInt("Legacy", 6, -1073741824, 1073741823) == 6
+    assert ui.sliderFloat("Fixed", 2, 2, 2) == 2
+    assert ui.sliderUInt64("Exact", 9007199254740993, 0, 9223372036854775807) == 9007199254740993
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    try
+        ui.sliderAngle("Closed", 0)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 17
+    println("ImGui invalid slider settings and recovery ok")
+end

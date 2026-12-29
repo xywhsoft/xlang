@@ -80,8 +80,27 @@ extern "xl_imgui_vertical_S64" @header("imgui_widgets.h") @no_raise func _vertic
 extern "xl_imgui_vertical_U64" @header("imgui_widgets.h") @no_raise func _verticalUInt64(string label, ImVec2 size, ImU64 value, ImU64 low, ImU64 high, c_int flags) as ImU64
 extern "xl_imgui_vertical_Float" @header("imgui_widgets.h") @no_raise func _verticalFloat(string label, ImVec2 size, c_float value, c_float low, c_float high, c_int flags) as c_float
 extern "xl_imgui_vertical_Double" @header("imgui_widgets.h") @no_raise func _verticalDouble(string label, ImVec2 size, c_double value, c_double low, c_double high, c_int flags) as c_double
-extern "xl_imgui_slider_int" @header("imgui_widgets.h") @no_raise func _sliderInt(string label, c_int value, c_int low, c_int high) as c_int
-extern "xl_imgui_slider_float" @header("imgui_widgets.h") @no_raise func _sliderFloat(string label, c_float value, c_float low, c_float high) as c_float
+extern "xl_imgui_slider_angle" @header("imgui_widgets.h") @no_raise func _sliderAngle(string label, c_float radians, c_float lowDegrees, c_float highDegrees, c_int flags) as c_float
+extern "xl_imgui_slider_S8" @header("imgui_widgets.h") @no_raise func _sliderInt8(string label, ImS8 value, ImS8 low, ImS8 high, c_int flags) as ImS8
+extern "xl_imgui_slider_group_S8" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImS8*","value") func _sliderInt8N(string label, array<ImS8> source, int count, ImS8 low, ImS8 high, c_int flags) as point
+extern "xl_imgui_slider_U8" @header("imgui_widgets.h") @no_raise func _sliderUInt8(string label, ImU8 value, ImU8 low, ImU8 high, c_int flags) as ImU8
+extern "xl_imgui_slider_group_U8" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImU8*","value") func _sliderUInt8N(string label, array<ImU8> source, int count, ImU8 low, ImU8 high, c_int flags) as point
+extern "xl_imgui_slider_S16" @header("imgui_widgets.h") @no_raise func _sliderInt16(string label, ImS16 value, ImS16 low, ImS16 high, c_int flags) as ImS16
+extern "xl_imgui_slider_group_S16" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImS16*","value") func _sliderInt16N(string label, array<ImS16> source, int count, ImS16 low, ImS16 high, c_int flags) as point
+extern "xl_imgui_slider_U16" @header("imgui_widgets.h") @no_raise func _sliderUInt16(string label, ImU16 value, ImU16 low, ImU16 high, c_int flags) as ImU16
+extern "xl_imgui_slider_group_U16" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImU16*","value") func _sliderUInt16N(string label, array<ImU16> source, int count, ImU16 low, ImU16 high, c_int flags) as point
+extern "xl_imgui_slider_S32" @header("imgui_widgets.h") @no_raise func _sliderInt32(string label, ImS32 value, ImS32 low, ImS32 high, c_int flags) as ImS32
+extern "xl_imgui_slider_group_S32" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImS32*","value") func _sliderInt32N(string label, array<ImS32> source, int count, ImS32 low, ImS32 high, c_int flags) as point
+extern "xl_imgui_slider_U32" @header("imgui_widgets.h") @no_raise func _sliderUInt32(string label, ImU32 value, ImU32 low, ImU32 high, c_int flags) as ImU32
+extern "xl_imgui_slider_group_U32" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImU32*","value") func _sliderUInt32N(string label, array<ImU32> source, int count, ImU32 low, ImU32 high, c_int flags) as point
+extern "xl_imgui_slider_S64" @header("imgui_widgets.h") @no_raise func _sliderInt64(string label, ImS64 value, ImS64 low, ImS64 high, c_int flags) as ImS64
+extern "xl_imgui_slider_group_S64" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImS64*","value") func _sliderInt64N(string label, array<ImS64> source, int count, ImS64 low, ImS64 high, c_int flags) as point
+extern "xl_imgui_slider_U64" @header("imgui_widgets.h") @no_raise func _sliderUInt64(string label, ImU64 value, ImU64 low, ImU64 high, c_int flags) as ImU64
+extern "xl_imgui_slider_group_U64" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImU64*","value") func _sliderUInt64N(string label, array<ImU64> source, int count, ImU64 low, ImU64 high, c_int flags) as point
+extern "xl_imgui_slider_Float" @header("imgui_widgets.h") @no_raise func _sliderFloat(string label, c_float value, c_float low, c_float high, c_int flags) as c_float
+extern "xl_imgui_slider_group_Float" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const float*","value") func _sliderFloatN(string label, array<c_float> source, int count, c_float low, c_float high, c_int flags) as point
+extern "xl_imgui_slider_Double" @header("imgui_widgets.h") @no_raise func _sliderDouble(string label, c_double value, c_double low, c_double high, c_int flags) as c_double
+extern "xl_imgui_slider_group_Double" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const double*","value") func _sliderDoubleN(string label, array<c_double> source, int count, c_double low, c_double high, c_int flags) as point
 extern "xl_imgui_edit_color" @header("imgui_widgets.h") @no_raise func _editColor(string label, ImVec4 value, c_int flags) as ImVec4
 extern "xl_imgui_pick_color" @header("imgui_widgets.h") @no_raise func _pickColor(string label, ImVec4 value, c_int flags, ImVec4 original, bool hasOriginal) as ImVec4
 export typedef PopupAction = func()
@@ -2558,17 +2577,173 @@ export class Context
         return edited
     end
 
-    func sliderInt(string label, c_int value, c_int low, c_int high) as c_int
+    // SliderBehavior asserts on WrapAround and on ranges wider than the
+    // native half-range for 32-bit and 64-bit types.
+    private func sliderOptions(c_int flags, bool invalidBounds)
         self.selectWindow()
-        if low < -1073741824 or high > 1073741823 or low > high then throw ValueError "Invalid ImGui integer slider bounds" end
-        return _sliderInt(cstring(label), value, low, high)
+        c_int allowed = ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoRoundToFormat | ImGuiSliderFlags_NoInput | ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_NoSpeedTweaks
+        if (flags & allowed) != flags then throw ValueError "Unsupported ImGui slider flags" end
+        if invalidBounds then throw ValueError "Invalid ImGui slider bounds" end
     end
 
-    func sliderFloat(string label, c_float value, c_float low, c_float high) as c_float
-        self.selectWindow()
-        finite(value)
-        if not (low >= -1.70141173e38 and high <= 1.70141173e38 and low <= high) then throw ValueError "Invalid ImGui float slider bounds" end
-        return _sliderFloat(cstring(label), value, low, high)
+    func sliderInt(string label, c_int value, c_int low, c_int high, c_int flags=0) as c_int
+        return self.sliderInt32(label, value, low, high, flags)
+    end
+
+    func sliderAngle(string label, c_float radians, c_float lowDegrees=-360, c_float highDegrees=360, c_int flags=0) as c_float
+        self.sliderOptions(flags, lowDegrees > highDegrees)
+        finite(radians)
+        finite(lowDegrees)
+        finite(highDegrees)
+        // SliderAngle multiplies before dividing in both conversions.
+        float maxRadians = 3.4028234663852886e38 / 360.0
+        float maxDegrees = 3.4028234663852886e38 / 6.2831854820251465
+        if radians < -maxRadians or radians > maxRadians or lowDegrees < -maxDegrees or highDegrees > maxDegrees then
+            throw ValueError "ImGui angle conversion would overflow"
+        end
+        auto edited = _sliderAngle(cstring(label), radians, lowDegrees, highDegrees, flags)
+        finite(edited)
+        return edited
+    end
+
+    func sliderInt8(string label, ImS8 value, ImS8 low, ImS8 high, c_int flags=0) as ImS8
+        self.sliderOptions(flags, low > high)
+        return _sliderInt8(cstring(label), value, low, high, flags)
+    end
+
+    func sliderInt8N(string label, array<ImS8> source, ImS8 low, ImS8 high, c_int flags=0) as array<ImS8>
+        self.sliderOptions(flags, low > high)
+        self.componentCount(source.length)
+        point data = _sliderInt8N(cstring(label), source, source.length, low, high, flags)
+        return self.takeInt8Components(data, source.length)
+    end
+
+    func sliderUInt8(string label, ImU8 value, ImU8 low, ImU8 high, c_int flags=0) as ImU8
+        self.sliderOptions(flags, low > high)
+        return _sliderUInt8(cstring(label), value, low, high, flags)
+    end
+
+    func sliderUInt8N(string label, array<ImU8> source, ImU8 low, ImU8 high, c_int flags=0) as array<ImU8>
+        self.sliderOptions(flags, low > high)
+        self.componentCount(source.length)
+        point data = _sliderUInt8N(cstring(label), source, source.length, low, high, flags)
+        return self.takeUInt8Components(data, source.length)
+    end
+
+    func sliderInt16(string label, ImS16 value, ImS16 low, ImS16 high, c_int flags=0) as ImS16
+        self.sliderOptions(flags, low > high)
+        return _sliderInt16(cstring(label), value, low, high, flags)
+    end
+
+    func sliderInt16N(string label, array<ImS16> source, ImS16 low, ImS16 high, c_int flags=0) as array<ImS16>
+        self.sliderOptions(flags, low > high)
+        self.componentCount(source.length)
+        point data = _sliderInt16N(cstring(label), source, source.length, low, high, flags)
+        return self.takeInt16Components(data, source.length)
+    end
+
+    func sliderUInt16(string label, ImU16 value, ImU16 low, ImU16 high, c_int flags=0) as ImU16
+        self.sliderOptions(flags, low > high)
+        return _sliderUInt16(cstring(label), value, low, high, flags)
+    end
+
+    func sliderUInt16N(string label, array<ImU16> source, ImU16 low, ImU16 high, c_int flags=0) as array<ImU16>
+        self.sliderOptions(flags, low > high)
+        self.componentCount(source.length)
+        point data = _sliderUInt16N(cstring(label), source, source.length, low, high, flags)
+        return self.takeUInt16Components(data, source.length)
+    end
+
+    func sliderInt32(string label, ImS32 value, ImS32 low, ImS32 high, c_int flags=0) as ImS32
+        self.sliderOptions(flags, low > high or low < -1073741824 or high > 1073741823)
+        return _sliderInt32(cstring(label), value, low, high, flags)
+    end
+
+    func sliderInt32N(string label, array<ImS32> source, ImS32 low, ImS32 high, c_int flags=0) as array<ImS32>
+        self.sliderOptions(flags, low > high or low < -1073741824 or high > 1073741823)
+        self.componentCount(source.length)
+        point data = _sliderInt32N(cstring(label), source, source.length, low, high, flags)
+        return self.takeInt32Components(data, source.length)
+    end
+
+    func sliderUInt32(string label, ImU32 value, ImU32 low, ImU32 high, c_int flags=0) as ImU32
+        self.sliderOptions(flags, low > high or high > 2147483647)
+        return _sliderUInt32(cstring(label), value, low, high, flags)
+    end
+
+    func sliderUInt32N(string label, array<ImU32> source, ImU32 low, ImU32 high, c_int flags=0) as array<ImU32>
+        self.sliderOptions(flags, low > high or high > 2147483647)
+        self.componentCount(source.length)
+        point data = _sliderUInt32N(cstring(label), source, source.length, low, high, flags)
+        return self.takeUInt32Components(data, source.length)
+    end
+
+    func sliderInt64(string label, ImS64 value, ImS64 low, ImS64 high, c_int flags=0) as ImS64
+        self.sliderOptions(flags, low > high or low < -4611686018427387904 or high > 4611686018427387903)
+        return _sliderInt64(cstring(label), value, low, high, flags)
+    end
+
+    func sliderInt64N(string label, array<ImS64> source, ImS64 low, ImS64 high, c_int flags=0) as array<ImS64>
+        self.sliderOptions(flags, low > high or low < -4611686018427387904 or high > 4611686018427387903)
+        self.componentCount(source.length)
+        point data = _sliderInt64N(cstring(label), source, source.length, low, high, flags)
+        return self.takeInt64Components(data, source.length)
+    end
+
+    func sliderUInt64(string label, ImU64 value, ImU64 low, ImU64 high, c_int flags=0) as ImU64
+        self.sliderOptions(flags, low > high or high > uint64(9223372036854775807))
+        return _sliderUInt64(cstring(label), value, low, high, flags)
+    end
+
+    func sliderUInt64N(string label, array<ImU64> source, ImU64 low, ImU64 high, c_int flags=0) as array<ImU64>
+        self.sliderOptions(flags, low > high or high > uint64(9223372036854775807))
+        self.componentCount(source.length)
+        point data = _sliderUInt64N(cstring(label), source, source.length, low, high, flags)
+        return self.takeUInt64Components(data, source.length)
+    end
+
+    func sliderFloat(string label, c_float value, c_float low, c_float high, c_int flags=0) as c_float
+        self.sliderOptions(flags, low > high or low < -1.70141173e38 or high > 1.70141173e38)
+        finiteScalar(low)
+        finiteScalar(high)
+        finiteScalar(value)
+        auto edited = _sliderFloat(cstring(label), value, low, high, flags)
+        finiteScalar(edited)
+        return edited
+    end
+
+    func sliderFloatN(string label, array<c_float> source, c_float low, c_float high, c_int flags=0) as array<c_float>
+        self.sliderOptions(flags, low > high or low < -1.70141173e38 or high > 1.70141173e38)
+        finiteScalar(low)
+        finiteScalar(high)
+        self.componentCount(source.length)
+        for i in range(source.length)
+            finiteScalar(source[i])
+        end
+        point data = _sliderFloatN(cstring(label), source, source.length, low, high, flags)
+        return self.takeFloatComponents(data, source.length)
+    end
+
+    func sliderDouble(string label, c_double value, c_double low, c_double high, c_int flags=0) as c_double
+        self.sliderOptions(flags, low > high or low < -8.9884656743115785e307 or high > 8.9884656743115785e307)
+        finiteScalar(low)
+        finiteScalar(high)
+        finiteScalar(value)
+        auto edited = _sliderDouble(cstring(label), value, low, high, flags)
+        finiteScalar(edited)
+        return edited
+    end
+
+    func sliderDoubleN(string label, array<c_double> source, c_double low, c_double high, c_int flags=0) as array<c_double>
+        self.sliderOptions(flags, low > high or low < -8.9884656743115785e307 or high > 8.9884656743115785e307)
+        finiteScalar(low)
+        finiteScalar(high)
+        self.componentCount(source.length)
+        for i in range(source.length)
+            finiteScalar(source[i])
+        end
+        point data = _sliderDoubleN(cstring(label), source, source.length, low, high, flags)
+        return self.takeDoubleComponents(data, source.length)
     end
 
     func setColorEditOptions(c_int flags=0)

@@ -1,0 +1,130 @@
+import imgui
+
+// Click the right edge and read the exact native endpoint, even beyond 2^53.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        c_float x = 0
+        c_float y = 0
+        for index in range(10)
+            for frame in range(6)
+                if frame == 2 then ui.mousePosition(x, y) end
+                if frame == 3 then ui.mouseButton(0, true) end
+                if frame == 4 then ui.mouseButton(0, false) end
+                ui.newFrame(620, 390)
+                ui.beginWindow("Quantities", 460, 280)
+                imgui.ImGui_SetNextItemWidth(360)
+                c_int flags = imgui.ImGuiSliderFlags_NoSpeedTweaks | imgui.ImGuiSliderFlags_NoInput
+                if index == 0 then
+                    array<imgui.ImS8> original = [10, 10, 10]
+                    auto next = ui.sliderInt8N("##rowS8", original, 8, 31, flags)
+                    assert original[1] == 10 and next.length == 3 and next[0] == 10 and next[2] == 10
+                    if frame == 3 then
+                        assert next[1] == 31 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 10
+                    end
+                end
+                if index == 1 then
+                    array<imgui.ImU8> original = [10, 10, 10]
+                    auto next = ui.sliderUInt8N("##rowU8", original, 8, 31, flags)
+                    assert original[1] == 10 and next.length == 3 and next[0] == 10 and next[2] == 10
+                    if frame == 3 then
+                        assert next[1] == 31 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 10
+                    end
+                end
+                if index == 2 then
+                    array<imgui.ImS16> original = [10, 10, 10]
+                    auto next = ui.sliderInt16N("##rowS16", original, 8, 31, flags)
+                    assert original[1] == 10 and next.length == 3 and next[0] == 10 and next[2] == 10
+                    if frame == 3 then
+                        assert next[1] == 31 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 10
+                    end
+                end
+                if index == 3 then
+                    array<imgui.ImU16> original = [10, 10, 10]
+                    auto next = ui.sliderUInt16N("##rowU16", original, 8, 31, flags)
+                    assert original[1] == 10 and next.length == 3 and next[0] == 10 and next[2] == 10
+                    if frame == 3 then
+                        assert next[1] == 31 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 10
+                    end
+                end
+                if index == 4 then
+                    array<imgui.ImS32> original = [10, 10, 10]
+                    auto next = ui.sliderInt32N("##rowS32", original, 8, 31, flags)
+                    assert original[1] == 10 and next.length == 3 and next[0] == 10 and next[2] == 10
+                    if frame == 3 then
+                        assert next[1] == 31 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 10
+                    end
+                end
+                if index == 5 then
+                    array<imgui.ImU32> original = [10, 10, 10]
+                    auto next = ui.sliderUInt32N("##rowU32", original, 8, 31, flags)
+                    assert original[1] == 10 and next.length == 3 and next[0] == 10 and next[2] == 10
+                    if frame == 3 then
+                        assert next[1] == 31 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 10
+                    end
+                end
+                if index == 6 then
+                    array<imgui.ImS64> original = [-9007199254741021, -9007199254741021, -9007199254741021]
+                    auto next = ui.sliderInt64N("##rowS64", original, -9007199254741023, -9007199254741000, flags)
+                    assert original[1] == -9007199254741021 and next.length == 3 and next[0] == -9007199254741021 and next[2] == -9007199254741021
+                    if frame == 3 then
+                        assert next[1] == -9007199254741000 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == -9007199254741021
+                    end
+                end
+                if index == 7 then
+                    array<imgui.ImU64> original = [9007199254740993, 9007199254740993, 9007199254740993]
+                    auto next = ui.sliderUInt64N("##rowU64", original, 9007199254740991, 9007199254741014, flags)
+                    assert original[1] == 9007199254740993 and next.length == 3 and next[0] == 9007199254740993 and next[2] == 9007199254740993
+                    if frame == 3 then
+                        assert next[1] == 9007199254741014 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 9007199254740993
+                    end
+                end
+                if index == 8 then
+                    array<c_float> original = [0.125, 0.125, 0.125]
+                    auto next = ui.sliderFloatN("##rowFloat", original, 0, 0.875, flags)
+                    assert original[1] == 0.125 and next.length == 3 and next[0] == 0.125 and next[2] == 0.125
+                    if frame == 3 then
+                        assert next[1] == 0.875 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 0.125
+                    end
+                end
+                if index == 9 then
+                    array<c_double> original = [0.125, 0.125, 0.125]
+                    auto next = ui.sliderDoubleN("##rowDouble", original, 0, 0.875, flags)
+                    assert original[1] == 0.125 and next.length == 3 and next[0] == 0.125 and next[2] == 0.125
+                    if frame == 3 then
+                        assert next[1] == 0.875 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 0.125
+                    end
+                end
+                auto start = imgui.ImGui_GetItemRectMin()
+                x = start.x + 235
+                y = start.y + 8
+                ui.endWindow()
+                ui.render()
+            end
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui middle component sliders ok")
+end
