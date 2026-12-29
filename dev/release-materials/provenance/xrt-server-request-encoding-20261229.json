@@ -1,0 +1,130 @@
+{
+  "format": "xlang-xrt25-xhttp-server-request-encoding-1",
+  "target": "win_x64",
+  "package": "xhttp-server",
+  "program": {
+    "path": "lib/bindings/xhttp-server/examples/negotiate_reply.xl",
+    "text": "gzip identity 406",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "helpers": []
+  },
+  "standalone": {
+    "sourceSha256": "d2cb2ef86fea528007e383a08452b6da5bc237b485d54aff8eef7a2c3a76cee1",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "archives": {
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5"
+    },
+    "binarySha256": "3dc95223805ef13022bb7e27a7597553b65db7d31ab2873736d14eaa79e67323",
+    "inputsSha256": "146cb899c874a04288054e58084043b719a8d3762126c4e933d8620528b0d867",
+    "outputSha256": "77fef7511358dff307e317d6ce533106ab2d27dea330f2079eee06c6dcda16b9",
+    "helpers": {},
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-server": {
+        "source": "d2cb2ef86fea528007e383a08452b6da5bc237b485d54aff8eef7a2c3a76cee1",
+        "binding": "fee16452106afdb9e0176385e766123a5754af08f0648beb447671d007f5a95a",
+        "guide": "209dd798232ee8e2b7aa387bb9bd6bcbbab4618461141dc47c40b46740f9e8fb",
+        "readme": "cd49db4435bcf676b920ecb64beeeaaf5a42e71e92a119186f8ea2e8f968a532",
+        "dependencies": [],
+        "counts": {
+          "programs": 59,
+          "support": 2
+        }
+      }
+    },
+    "files": 933,
+    "support": 12,
+    "examples": 921,
+    "tests": 86
+  },
+  "checks": [
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttpServerReplyCompress": 3
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Windows x64 IPv4 loopback, three successive requests over fresh connections. Gzip branch checks format and method prefix, not a full decode. Linux and packaged runs are separate.",
+  "oneByteReads": {
+    "sourceSha256": "284f97143047ddc162900db7fd4ce9a7824e736e3ebb78c108f48d6550a6e14a",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "archives": {
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5"
+    },
+    "binarySha256": "b9a7134d0db3417719f3a1b6f1e455aea0e5c75f20e006fce3d063c759af94ea",
+    "inputsSha256": "6a8ecbd7ac264e79382e2d925373726f911fbfb3f83546762a07dba532affad4",
+    "outputSha256": "77fef7511358dff307e317d6ce533106ab2d27dea330f2079eee06c6dcda16b9",
+    "original": "d2cb2ef86fea528007e383a08452b6da5bc237b485d54aff8eef7a2c3a76cee1",
+    "helpers": {},
+    "additionalRuns": 4
+  },
+  "newForServerExamples": {
+    "xrtHttpConnRespond": 2,
+    "xrtHttpServerReplyCompress": 3
+  },
+  "coverageBasis": "dev/release-materials/provenance/xrt-server-switch-host-20261229.json",
+  "basisSha256": "45a42b72b8cef0d274d561235173857cb2b47fbb6796f33c492e7cc18e07d3c7",
+  "totalDistinct": 126,
+  "missingByStatus": {
+    "xrtHttpBodyFileFuture": "mapped",
+    "xrtHttpConnAbort": "mapped",
+    "xrtHttpConnFileRange": "mapped",
+    "xrtHttpReplyFileRangeFuture": "mapped",
+    "xrtHttpServerAbort": "mapped",
+    "xrtHttpServerAny": "equivalent",
+    "xrtHttpServerDelete": "equivalent",
+    "xrtHttpServerGet": "equivalent",
+    "xrtHttpServerPatch": "equivalent",
+    "xrtHttpServerPost": "equivalent",
+    "xrtHttpServerPut": "equivalent",
+    "xrtHttpServerRoute": "equivalent",
+    "xrtHttpServerRouterDispatch": "limited",
+    "xrtHttpServerUse": "equivalent",
+    "xrtHttpUpgradeAbort": "limited"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "coding1176/validate3.py": "5d422bfa29aaa65dc4d2515ccb27626e450f5c3c13eafd8c63ebae47de00f388",
+    "coding1176/catalog.py": "2a5f3b472be6e56fc9d0e0fa5d7357edfb055b4f5030ef169245db299eded405",
+    "coding1176/meter3.py": "6e45d21d8ad21f9609c7ee126f498c97780b15e0d924266c952c390ccd798f23",
+    "coding1176/programs.json": "1d1c5482cad5dd411d0a7e6750237a751055ca015365b986d2c695fa97df695b",
+    "coding1176/try2/xhttp-server.json": "2277e981b746601ed2e058154f02eb3810ddb9d0160cf42ea87873930c7766ee",
+    "coding1176/coverage2/xhttp-server.json": "eeb358e32c1db6b45b0b1b0514e6402749065cb05ce08c7dfca9836fa45aae6e",
+    "coding1176/links2/checked.json": "cc040a622ad61865787ffd95f8dba8af2f016ef531a7ebfd13cbd191d29ec2ff",
+    "coding1176/try2.log": "d6d518607f5d69fe740e8b0c9198dc1cbf4d09a1049af2634f852c913eb8e771",
+    "coding1176/links2.log": "2a2fa950afdf2fb78785fab3e4f67acb28e671b33035a4c6de750cc4c3784cfd",
+    "coding1176/coverage2.log": "124680d65ddb79988c6a32ddb5fdb1b497f6c56c833772a494a6000f9ea805aa",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "trial1139/trial1/inputs.json": "4b7e8ce28a505cee9a81565774e4adf96fa3c601973d26a8ca978b0d1d53c82c",
+    "coding1176/fragment.py": "eb34ec94acdc2f3533da2cf8b78e5930566c32a27b29b55569347b1b90538a98",
+    "coding1176/split1/xhttp-server.json": "c63c38987ccd056160bf5a3acfe87013e539c0757229cb252ebb4708aa8584b0",
+    "coding1176/split1.log": "d6d518607f5d69fe740e8b0c9198dc1cbf4d09a1049af2634f852c913eb8e771"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/examples/negotiate_reply.xl": "d2cb2ef86fea528007e383a08452b6da5bc237b485d54aff8eef7a2c3a76cee1",
+    "lib/bindings/xhttp-server/README.md": "3ef143167d4f989e4c6a93114bd6d6797dda0bde447b70f51f0800057caf6b7d",
+    "tools/check_xhttp_server.py": "f5654be9756f7258029de835516386f8465d614be9c22cca8111dda08c37d1d0",
+    "dev/extlibs/portable.lock.json": "30fe7f1c49d0f49b68b31cb5258c288faca99a1dcf2eaa22d13a6eab8c02782b"
+  }
+}

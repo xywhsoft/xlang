@@ -104,6 +104,7 @@ end
 ```sh
 ./xl run extlibs/xhttp-server/examples/serve_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/inspect_peer.xl
+./xl run extlibs/xhttp-server/examples/negotiate_reply.xl
 ./xl run extlibs/xhttp-server/examples/switch_virtual_host.xl
 ./xl run extlibs/xhttp-server/examples/read_multipart_file.xl
 ./xl run extlibs/xhttp-server/examples/route_over_loopback.xl
@@ -275,6 +276,8 @@ end
 [范围响应范例](examples/build_range_reply.xl) 把十个字节中的第 2 至第 4 字节作为 206 响应返回。在 `HttpStaticResponse.build` 的访问函数内调用 `response.reply(body)`。需要发送正文时，传入正文的已知长度必须精确匹配 `response.bodyLength`。对于 HEAD 等无需发送正文的请求，调用 `response.reply()`。成功后可释放原正文，离开访问函数后仍能使用新响应。在创建线程用 `finally` 关闭它。
 
 ## 协商响应压缩
+
+[根据请求压缩响应](examples/negotiate_reply.xl) 直接把回调中的请求传给 `HttpReplyCompression.compress`。同一服务依次返回 gzip、原文和 406。允许发送时用 `conn.respond` 提交协商后的响应，再分别关闭它和原始响应。客户端检查 `Vary`、压缩标记和原文。
 
 [压缩范例](examples/compress_reply.xl) 在本地解析客户端的编码偏好并生成 gzip 响应。使用 `HttpReplyCompression.defaults()` 可取得默认配置，默认下限为 1024 字节，优先使用 gzip。将 `EagerLimit` 设为 0 可使用流式变换。输入响应始终由调用方管理。
 

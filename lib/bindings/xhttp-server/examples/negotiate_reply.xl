@@ -1,0 +1,91 @@
+// xl run lib/bindings/xhttp-server/examples/negotiate_reply.xl
+// 让同一服务根据请求选择编码，依次验证 gzip、原文和没有可接受编码的情况。
+import xhttp
+import "xhttp-server" as server
+
+func content() as bytes
+    return b"green green green green green green green green green green green green"
+end
+
+func respond(server.HttpServerControl runtime, server.HttpConnection conn, server.HttpRequestView request)
+    auto reply = xhttp.HttpReply.open(200)
+    try
+        assert reply.setBytes(content(), b"text/plain")
+        auto config = server.HttpReplyCompression.defaults()
+        // 为便于展示，把默认的 1024 字节阈值调低。
+        config.MinimumSize = 1
+        auto status, encoded = server.HttpReplyCompression.compress(request, reply, config)
+        if encoded == null then
+            assert status == server.XHTTP_REPLY_COMPRESS_NOT_ACCEPTABLE
+            assert conn.reply(406, "text/plain", b"") == server.XNET_RESULT_OK
+            return
+        end
+        try
+            assert status == server.XHTTP_REPLY_COMPRESS_APPLIED or status == server.XHTTP_REPLY_COMPRESS_IDENTITY
+            assert conn.respond(encoded) == server.XNET_RESULT_OK
+        finally
+            encoded.close()
+        end
+    finally
+        reply.close()
+    end
+end
+
+// 接收块可能恰好跨过头部和正文的边界，因此始终按字节查找。
+func check(NetEngine engine, int port, string accept, string expected)
+    auto client = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        string request = "GET / HTTP/1.1\r\nHost: localhost\r\nAccept-Encoding: " + accept + "\r\nConnection: close\r\n\r\n"
+        assert client.send(encoding.encodeUtf8(request)) == NetStatus.ok
+        bool compressed = expected == "gzip"
+        // gzip 检查格式标记和压缩方法，原文分支检查完整正文。
+        bytes prefix = compressed ? b"\x1f\x8b\x08" : content()
+        auto wire = Buffer()
+        auto boundary = Buffer(b"\r\n\r\n")
+        auto marker = Buffer(expected == "406" ? b"\r\n\r\n" : b"\r\n\r\n" + prefix)
+        while wire.indexOf(marker) < 0
+            auto part = client.recv(256, 5000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert wire.indexOf(marker) == wire.indexOf(boundary)
+        if expected == "406" then
+            assert wire.indexOf(Buffer(b"HTTP/1.1 406 ")) == 0
+            return
+        end
+        assert wire.indexOf(Buffer(b"HTTP/1.1 200 ")) == 0
+        assert wire.indexOf(Buffer(b"\r\nVary: Accept-Encoding\r\n")) > 0
+        bool hasGzip = wire.indexOf(Buffer(b"\r\nContent-Encoding: gzip\r\n")) > 0
+        assert hasGzip == compressed
+    finally
+        client.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), respond)
+        try
+            int port = int(service.localPort())
+            check(engine, port, "gzip, identity;q=0", "gzip")
+            check(engine, port, "identity", "identity")
+            check(engine, port, "gzip;q=0, deflate;q=0, identity;q=0", "406")
+            println("gzip identity 406")
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end
