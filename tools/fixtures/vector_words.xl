@@ -1,0 +1,82 @@
+import embeddings
+import faiss
+import hnswlib
+
+// 每 43 条抽一条作为查询。三个索引都排除查询集，并额外删除第 799 号词。
+func main(...) as int
+    string path = string(arg[1])
+    auto words = embeddings.loadBinary(path)
+    auto reader = embeddings.BinaryVectorReader(path)
+    array<array<float>> rows = []
+    array<array<float>> queries = []
+    array<int> ids = []
+    dict<int> labels = {}
+    array<string> excluded = []
+    try
+        while true
+            auto item = reader.next()
+            if item == null then break end
+            int id = reader.rowsRead() - 1
+            labels[item.token] = id
+            if id % 43 == 0
+                queries.push(embeddings.unit(item.values))
+                excluded.push(item.token)
+            else
+                ids.push(id)
+                rows.push(embeddings.unit(item.values))
+                if id == 799 then excluded.push(item.token) end
+            end
+        end
+    finally
+        reader.close()
+    end
+    assert rows.length == 2683 and queries.length == 64 and labels.length == 2747
+    for query in queries
+        string line = "words"
+        for hit in words.nearest(query, 10, excluded)
+            line += " " + string(labels[hit.token]) + " " + float.format(hit.score, ".17g")
+        end
+        println(line)
+    end
+
+    // 单位向量的内积就是余弦相似度。扫描全部倒排表时与穷举比较。
+    auto index = faiss.Index(10, "ip", 32)
+    try
+        index.train(rows)
+        index.addBatch(ids, rows)
+        assert index.remove(799) and index.count() == 2682
+        for probes in [4,32]
+            index.setProbes(probes)
+            for hits in index.searchBatch(queries, 10)
+                string line = "ivf" + string(probes)
+                for hit in hits
+                    line += " " + string(hit.id) + " " + float.format(hit.score, ".17g")
+                end
+                println(line)
+            end
+        end
+    finally
+        index.close()
+    end
+
+    auto graph = hnswlib.Index(10, rows.length, "cosine", m=12, construction=100)
+    try
+        for i, row in rows
+            graph.upsert(ids[i], row)
+        end
+        assert graph.remove(799) and graph.count() == 2682
+        for ef in [10,100]
+            graph.setEf(ef)
+            for query in queries
+                string line = "ef" + string(ef)
+                for hit in graph.search(query, 10)
+                    line += " " + string(hit.id) + " " + float.format(1.0 - hit.distance, ".17g")
+                end
+                println(line)
+            end
+        end
+    finally
+        graph.close()
+    end
+    return 0
+end

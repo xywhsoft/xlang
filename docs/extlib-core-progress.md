@@ -157,6 +157,10 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 [sentencepiece 2.1.0](../lib/bindings/sentencepiece/README.md) 新增内存语料训练、模型类型、Unigram 候选切分和随机采样、BPE 丢弃采样。[10 个 Windows x64 入口](../dev/release-materials/provenance/core-ml-sentencepiece-training-win-x64-20261228.json)通过静态检查、JIT、AOT 和重复构建。上游 `spm_encode`、`spm_decode` 读取两种模式分别训练的 Unigram 和 BPE 模型，对照 4 句中英文输入。两份上游模型还核对前 4 个切分的 ID 和词片。完整语料载入内存，未核实大语料性能和 Linux。
 
+[真实词向量召回评测](../dev/release-materials/provenance/core-ml-vector-recall-words-win-x64-20261229.json)使用 Gensim 4.3.3 的 `euclidean_vectors.bin`。从 2,747 个词中每隔 43 个取一条，得到 64 次查询，再排除第 799 号词，搜索其余 2,682 个向量。Python 独立解码并穷举余弦分数。前十名共 640 个参考位置，embeddings 直查命中 640 个。Faiss IVFFlat 在 32 个分区中扫描 4 个时命中 577 个，全扫命中 640 个。hnswlib 在 ef 为 10 和 100 时分别命中 606 和 640 个。JIT 和独立程序各核对 3,200 个标签及分数，返回次序一致。这只衡量对该词表穷举结果的召回，不评价词义或其他语料。
+
+[联测程序](../tools/fixtures/vector_words.xl)将所有向量单位化，Faiss 使用内积，hnswlib 将余弦距离转为相似度。运行下方评测命令时增加 `--words E:/xlang-dev-materials/core-extlibs/downloads/gensim-4.3.3/euclidean_vectors.bin` 即可切换到此输入，脚本先核对文件摘要。
+
 [向量索引的固定数据评测](../dev/release-materials/provenance/core-ml-vector-recall-win-x64-20261228.json)使用 8,192 行 16 维整数向量、64 位标签，删除一条后保存并重新加载。对 128 次查询的前 10 名，用独立 Python 穷举结果核对召回，逐个检查有效标签和平方距离。JIT 和 AOT 各核对 10,240 个返回项，顺序一致。
 
 | 索引 | 参数 | 找回的目标近邻数（每档共 1,280 个） |
@@ -164,7 +168,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 | Faiss IVFFlat，64 个分区 | probes 为 1、4、16、64 | 346、799、1,205、1,280 |
 | hnswlib，M 为 12，构建 ef 为 100 | 搜索 ef 为 10、32、100、256 | 1,053、1,250、1,278、1,280 |
 
-运行 `python -B tools/check_vector_recall.py --work C:/xlang-dev-materials/core-extlibs` 复查，需保留当前两包验收记录所指的本地归档。记录保留预热后五轮时间及中位数。Faiss 使用批量接口，hnswlib 按条调用，计时包含结果构造和主机负载影响。其他数据集需按实际输入复测。
+[固定数据复验](../dev/release-materials/provenance/core-ml-vector-recall-stored-win-x64-20261229.json)改从成品目录读取两个候选 ZIP。运行 `python -B tools/check_vector_recall.py --work D:/xlang-dev-materials/core-extlibs --store D:/xlang-dev-materials/core-extlibs/packages` 复查。两种模式在成功或失败后都清理临时目录，成功时仅保存小型 JSON。记录保留预热后五轮时间及中位数。Faiss 使用批量接口，hnswlib 按条调用，计时包含结果构造和主机负载影响。其他数据集需按实际输入复测。
 
 [libsvm 2.1.0](../lib/bindings/libsvm/README.md) 新增 `libsvm.load`，保存改用同目录临时文件和完整双精度特征。[10 个 Windows x64 入口](../dev/release-materials/provenance/core-ml-libsvm-load-win-x64-20261228.json)通过静态检查、JIT、AOT 和两次独立归档比对。上游 `svm-train` 在 128 条样本上训练 4 个启用概率参数的模型。每种运行方式各对照 128 条预测，三分类标签一致，回归绝对误差小于 1e-10。重存后 `svm-predict` 输出逐字节一致。仅覆盖 C-SVC、ε-SVR 的线性核和 RBF，需另记特征数。
 

@@ -1,16 +1,17 @@
-"""Check persisted CPU vector indexes against exact Python L2 results for a fixed corpus."""
+"""Check persisted CPU vector indexes against exhaustive integer L2 or word cosine results."""
 import argparse
 from collections import defaultdict
 import heapq
 import json
+import math
 import os
 from pathlib import Path
 import shutil
 import statistics
+import struct
 import tempfile
-import zipfile
 
-from check_core_progress import check_zip, reports
+from check_core_progress import check_contents, check_zip, reports, retained_zip
 from check_ml_extlibs import ROOT, WINDOWS, XL, command, compiler_identity, sha, tree
 
 
@@ -87,52 +88,146 @@ def compare(output, data, expected):
     return summary, hits
 
 
-def stage(work):
+def stage(work, store=None, words=False):
+    from stage_core_extlibs import unpack
     index = reports(ROOT, (ROOT / "docs/extlib-core-progress.md").read_text(encoding="utf-8"))
     inputs = {}
-    for name in ("faiss", "hnswlib"):
+    for name in (("faiss", "hnswlib", "embeddings") if words else ("faiss", "hnswlib")):
         sources = tree(ROOT / "lib/bindings" / name)
         matches = [(link, data) for link, report, data in index[name]
                    if data["sources"] == sources and not report["installed"]]
         if len(matches) != 1:
             raise ValueError(f"Expected a single matching Windows candidate for {name}")
         link, data = matches[0]
-        check_zip(name, data, True)
-        with zipfile.ZipFile(data["archive"]) as archive:
-            for member in archive.namelist():
-                if not member.startswith(f"extlibs/{name}/") or ".." in Path(member).parts:
-                    raise ValueError(member)
-                archive.extract(member, work)
-        dll = work / f"extlibs/{name}/native/xlang_{name}.dll"
-        if sha(dll) != data["nativeSha256"]:
-            raise ValueError(f"Wrong DLL for {name}")
+        native = name != "embeddings"
+        if store is None:
+            check_zip(name, data, native)
+            archive = Path(data["archive"])
+        else:
+            archive = retained_zip(store, data)
+        package = unpack(archive, data["archiveSha256"], name, work)
+        check_contents(name, data, native, archive)
         inputs[name] = {"provenance": link, "archiveSha256": data["archiveSha256"],
-                        "nativeSha256": data["nativeSha256"],
-                        "version": json.loads((dll.parents[1] / "xlang.package.json").read_text())["version"]}
+                        "version": json.loads((package / "xlang.package.json").read_text())["version"]}
+        if native:
+            dll = package / f"native/xlang_{name}.dll"
+            if sha(dll) != data["nativeSha256"]:
+                raise ValueError(f"Wrong DLL for {name}")
+            inputs[name]["nativeSha256"] = data["nativeSha256"]
     return inputs
+
+
+def word_reference(path):
+    """Decode the pinned binary independently and rank the non-query vocabulary by cosine."""
+    from check_embeddings_extlib import BINARY_SHA
+    if sha(path) != BINARY_SHA:
+        raise ValueError("Expected Gensim 4.3.3 euclidean_vectors.bin")
+    payload = path.read_bytes()
+    header, body = payload.split(b"\n", 1)
+    count, width = map(int, header.split())
+    decoder = struct.Struct(f"<{width}f")
+    rows = []
+    pos = 0
+    for _ in range(count):
+        start = body.index(b" ", pos) + 1
+        vector = decoder.unpack_from(body, start)
+        norm = math.hypot(*vector)
+        rows.append([x / norm for x in vector])
+        pos = start + decoder.size
+    if pos != len(body) or (count, width) != (2747, 10):
+        raise ValueError("Unexpected binary vector table")
+    data = {i: row for i, row in enumerate(rows) if i % 43 and i != 799}
+    references = []
+    for query in rows[::43]:
+        scores = {key: math.fsum(a*b for a, b in zip(query, row)) for key, row in data.items()}
+        best = heapq.nlargest(11, scores, key=scores.get)
+        if scores[best[9]] - scores[best[10]] <= 4e-6:
+            raise ValueError("Ambiguous cosine cutoff")
+        references.append((scores, set(best[:10])))
+    return references
+
+
+def compare_words(output, references):
+    profiles = ("words", "ivf4", "ivf32", "ef10", "ef100")
+    hits = {name: [] for name in profiles}
+    for line in output.splitlines():
+        name, *parts = line.split()
+        if name not in hits or len(parts) != 20 or len(hits[name]) >= len(references):
+            raise ValueError(f"Invalid word recall output: {line}")
+        expected, _ = references[len(hits[name])]
+        ids = list(map(int, parts[::2]))
+        scores = list(map(float, parts[1::2]))
+        if len(set(ids)) != 10 or scores != sorted(scores, reverse=True):
+            raise ValueError(f"Wrong order or duplicate labels: {line}")
+        tolerance = 1e-12 if name == "words" else 2e-6
+        if any(i not in expected or not math.isclose(score, expected[i], rel_tol=0, abs_tol=tolerance)
+               for i, score in zip(ids, scores)):
+            raise ValueError(f"Invalid label or cosine score: {line}")
+        hits[name].append(ids)
+    summary = {}
+    total = len(references) * 10
+    for name, rows in hits.items():
+        if not total or len(rows) != len(references):
+            raise ValueError(f"Incomplete results for {name}")
+        matched = sum(len(truth.intersection(row)) for (_, truth), row in zip(references, rows))
+        if name in ("words", "ivf32") and matched != total:
+            raise ValueError(f"Exhaustive search changed for {name}")
+        summary[name] = {"matched": matched, "total": total, "recallAt10": matched / total}
+    return summary, hits
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--work", type=Path, required=True, help="External directory for runs and logs")
+    parser.add_argument("--work", type=Path, required=True, help="External directory for receipts and scratch")
+    parser.add_argument("--store", type=Path, help="Use verified retained candidate ZIPs")
+    parser.add_argument("--words", type=Path, help="Evaluate cosine search on Gensim euclidean_vectors.bin")
     args = parser.parse_args()
     base = args.work.resolve()
     if not WINDOWS or base.is_relative_to(ROOT):
         parser.error("Run on Windows with a work directory outside the repository")
     base.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="vector-recall-", dir=base))
-    print(work, flush=True)
-    source = ROOT / "tools/fixtures/vector_recall.xl"
+    print(verify_in_temp(base, args.store, args.words), flush=True)
+
+
+def verify_in_temp(base, store, words):
+    with tempfile.TemporaryDirectory(prefix=".vector-recall-", dir=base) as directory:
+        work = Path(directory).resolve()
+        if work.parent != base:
+            raise ValueError("Unexpected vector recall directory")
+        print(work, flush=True)
+        report = exercise(work, store, words)
+        receipt = base / (work.name[1:] + ".json")
+    if work.exists():
+        raise RuntimeError("Vector recall temporary directory remains")
+    report["scratchRemoved"] = True
+    with receipt.open("x", encoding="utf-8", newline="\n") as stream:
+        json.dump(report, stream, indent=2)
+        stream.write("\n")
+    return receipt
+
+
+def exercise(work, store, words):
+    source = ROOT / ("tools/fixtures/vector_words.xl" if words else "tools/fixtures/vector_recall.xl")
     builders = [Path(__file__).resolve(), source, ROOT / "tools/check_core_progress.py",
-                ROOT / "tools/check_ml_extlibs.py"]
+                ROOT / "tools/check_ml_extlibs.py", ROOT / "tools/stage_core_extlibs.py"]
+    arguments = []
+    if words:
+        builders.append(ROOT / "tools/check_embeddings_extlib.py")
+        sample = work / "vectors.bin"
+        shutil.copyfile(words, sample)
+        arguments.append(sample)
     compiler = compiler_identity()
     tool_hashes = {p.relative_to(ROOT).as_posix(): sha(p) for p in builders}
-    candidates = stage(work)
+    candidates = stage(work, store, words is not None)
     # Separate runtime processes, each with its own saved files and local thread settings.
-    local = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+    local = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
+                 TMP=str(work), TEMP=str(work), TMPDIR=str(work))
     env = dict(local, XLANG_PACKAGE_PATH=str(work / "extlibs"))
     command([XL, "check", source], work, env)
-    data, expected = exact()
+    if words:
+        expected = word_reference(sample)
+    else:
+        data, expected = exact()
     results = {}
     reference = None
     for mode in ("AOT", "JIT"):
@@ -141,23 +236,36 @@ def main():
         if mode == "AOT":
             binary = case / "recall.exe"
             command([XL, "build", source, "-o", binary], case, env)
-            for name in candidates:
+            for name in ("faiss", "hnswlib"):
                 shutil.copy2(work / f"extlibs/{name}/native/xlang_{name}.dll", case)
-            output = command([binary], case, local)
+            output = command([binary, *arguments], case, local)
         else:
-            output = command([XL, "run", source], case, env)
+            output = command([XL, "run", source, *(["--", *arguments] if arguments else [])], case, env)
         log = case / "output.txt"
         log.write_text(output, encoding="utf-8", newline="\n")
-        summary, hits = compare(output, data, expected)
+        summary, hits = compare_words(output, expected) if words else compare(output, data, expected)
         if reference is not None and hits != reference:
             raise ValueError("JIT and AOT returned different ordered IDs")
         reference = hits
         results[mode] = {"search": summary, "logSha256": sha(log),
                          "savedBytes": {path.name: path.stat().st_size for path in case.glob("vectors.*")}}
+        if words:
+            print(mode, summary, flush=True)
+            continue
         for name, row in summary.items():
             print(mode, name, [(v["parameter"], v["matched"], v["medianMs"]) for v in row["curve"]], flush=True)
     if compiler != compiler_identity() or any(sha(ROOT / key) != digest for key, digest in tool_hashes.items()):
         raise ValueError("Tools changed during verification")
+    if words:
+        return {"platform": "win_x64", "installed": False, "packages": candidates, "compiler": compiler,
+                "builders": tool_hashes, "results": results,
+                "data": {"source": "Gensim 4.3.3 euclidean_vectors.bin", "sha256": sha(sample),
+                         "rows": 2747, "dimensions": 10, "queries": 64, "queryStride": 43, "removed": 799,
+                         "indexed": 2682, "k": 10, "metric": "cosine", "oracle": "Python exhaustive math.fsum"},
+                "method": {"words": "exclude queries and deleted word", "faiss": "IP IVFFlat 32 lists, probes 4/32",
+                           "hnswlib": "cosine M=12 efConstruction=100 efSearch=10/100"},
+                "checks": ["check", "AOT", "JIT", "same ordered results in JIT and AOT",
+                           "3200 labels and scores per mode, compare top-10 sets against exhaustive cosine"]}
     report = {"platform": "win_x64", "installed": False, "packages": candidates, "compiler": compiler,
               "builders": tool_hashes, "work": work.as_posix(), "results": results,
               "data": {"seed": 20261228, "rows": 8192, "dimensions": 16, "removed": 5000000799,
@@ -168,8 +276,7 @@ def main():
                          "environment": {"OMP_NUM_THREADS": 1, "OPENBLAS_NUM_THREADS": 1}},
               "checks": ["check", "AOT", "JIT", "delete, save and reload", "unique labels and exact scores",
                          "same ordered results in JIT and AOT", "top-10 recall on a fixed corpus"]}
-    (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print("Verified 10240 returned hits per mode", flush=True)
+    return report
 
 
 if __name__ == "__main__":

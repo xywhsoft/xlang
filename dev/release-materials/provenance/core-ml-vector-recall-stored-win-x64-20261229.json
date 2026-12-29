@@ -1,0 +1,308 @@
+{
+  "platform": "win_x64",
+  "installed": false,
+  "packages": {
+    "faiss": {
+      "provenance": "core-ml-faiss-typed-win-x64-20261227.json",
+      "archiveSha256": "837703edfba8695fd9dc92edb3bba3c8b6d7ca7be0ae51af2261c8602695219b",
+      "version": "2.0.0",
+      "nativeSha256": "a0f1b86e3c5e7b4c835d23cd003a78ad74314fb4099e7e54e2c5887f24637d54"
+    },
+    "hnswlib": {
+      "provenance": "core-ml-hnswlib-persistence-win-x64-20261228.json",
+      "archiveSha256": "cec4cd52549aa2d4aa486438207f4a9ca335b9131a6ebaae44d4302be8578cae",
+      "version": "2.1.0",
+      "nativeSha256": "6b150a9d537b106594ace44c713ad48ad26c8b5d3e5262e9022db9871ff8668b"
+    }
+  },
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "builders": {
+    "tools/check_vector_recall.py": "c43de9bb0146e2e8f3e74e2506659d4ab0a2552a49062934baa555fb11fabd3a",
+    "tools/fixtures/vector_recall.xl": "036b7acf081ef9e9daafdd442d60eeeebf8b8b8724955bce2ecac6829bcafe5c",
+    "tools/check_core_progress.py": "a14554188b35c5ef11a8e9af2b9b97f291d5f4167bc22924da012333f7842a8c",
+    "tools/check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "tools/stage_core_extlibs.py": "e944fefd98bc7d01170484f25d908aa5f04f9451cae5ed48f203ef98901036cc"
+  },
+  "work": "D:/xlang-dev-materials/core-extlibs/.vector-recall-hvrcyrrm",
+  "results": {
+    "AOT": {
+      "search": {
+        "faiss": {
+          "buildMs": 18295,
+          "curve": [
+            {
+              "parameter": 1,
+              "matched": 346,
+              "recallAt10": 0.2703125,
+              "medianMs": 162,
+              "runsMs": [
+                1167,
+                180,
+                162,
+                160,
+                145
+              ]
+            },
+            {
+              "parameter": 4,
+              "matched": 799,
+              "recallAt10": 0.62421875,
+              "medianMs": 3258,
+              "runsMs": [
+                3031,
+                3258,
+                3294,
+                2992,
+                3347
+              ]
+            },
+            {
+              "parameter": 16,
+              "matched": 1205,
+              "recallAt10": 0.94140625,
+              "medianMs": 47,
+              "runsMs": [
+                167,
+                129,
+                42,
+                47,
+                40
+              ]
+            },
+            {
+              "parameter": 64,
+              "matched": 1280,
+              "recallAt10": 1.0,
+              "medianMs": 220,
+              "runsMs": [
+                220,
+                204,
+                225,
+                207,
+                235
+              ]
+            }
+          ]
+        },
+        "hnswlib": {
+          "buildMs": 6642,
+          "curve": [
+            {
+              "parameter": 10,
+              "matched": 1053,
+              "recallAt10": 0.82265625,
+              "medianMs": 76,
+              "runsMs": [
+                213,
+                250,
+                46,
+                47,
+                76
+              ]
+            },
+            {
+              "parameter": 32,
+              "matched": 1250,
+              "recallAt10": 0.9765625,
+              "medianMs": 62,
+              "runsMs": [
+                62,
+                62,
+                56,
+                65,
+                57
+              ]
+            },
+            {
+              "parameter": 100,
+              "matched": 1278,
+              "recallAt10": 0.9984375,
+              "medianMs": 76,
+              "runsMs": [
+                79,
+                80,
+                76,
+                67,
+                65
+              ]
+            },
+            {
+              "parameter": 256,
+              "matched": 1280,
+              "recallAt10": 1.0,
+              "medianMs": 63,
+              "runsMs": [
+                79,
+                86,
+                62,
+                60,
+                63
+              ]
+            }
+          ]
+        }
+      },
+      "logSha256": "772c76673f6f0c51f34c8ae1568d5c6ceb3807950257ed098e4ecd492de32eda",
+      "savedBytes": {
+        "vectors.faiss": 594499,
+        "vectors.hnsw": 1481200
+      }
+    },
+    "JIT": {
+      "search": {
+        "faiss": {
+          "buildMs": 34178,
+          "curve": [
+            {
+              "parameter": 1,
+              "matched": 346,
+              "recallAt10": 0.2703125,
+              "medianMs": 2171,
+              "runsMs": [
+                2494,
+                2363,
+                2171,
+                1661,
+                140
+              ]
+            },
+            {
+              "parameter": 4,
+              "matched": 799,
+              "recallAt10": 0.62421875,
+              "medianMs": 20,
+              "runsMs": [
+                113,
+                19,
+                20,
+                19,
+                190
+              ]
+            },
+            {
+              "parameter": 16,
+              "matched": 1205,
+              "recallAt10": 0.94140625,
+              "medianMs": 148,
+              "runsMs": [
+                183,
+                148,
+                177,
+                76,
+                24
+              ]
+            },
+            {
+              "parameter": 64,
+              "matched": 1280,
+              "recallAt10": 1.0,
+              "medianMs": 211,
+              "runsMs": [
+                28,
+                27,
+                211,
+                294,
+                219
+              ]
+            }
+          ]
+        },
+        "hnswlib": {
+          "buildMs": 1318,
+          "curve": [
+            {
+              "parameter": 10,
+              "matched": 1053,
+              "recallAt10": 0.82265625,
+              "medianMs": 22,
+              "runsMs": [
+                20,
+                27,
+                22,
+                24,
+                21
+              ]
+            },
+            {
+              "parameter": 32,
+              "matched": 1250,
+              "recallAt10": 0.9765625,
+              "medianMs": 25,
+              "runsMs": [
+                22,
+                37,
+                25,
+                22,
+                33
+              ]
+            },
+            {
+              "parameter": 100,
+              "matched": 1278,
+              "recallAt10": 0.9984375,
+              "medianMs": 28,
+              "runsMs": [
+                36,
+                27,
+                28,
+                28,
+                26
+              ]
+            },
+            {
+              "parameter": 256,
+              "matched": 1280,
+              "recallAt10": 1.0,
+              "medianMs": 34,
+              "runsMs": [
+                33,
+                32,
+                36,
+                38,
+                34
+              ]
+            }
+          ]
+        }
+      },
+      "logSha256": "ff0515d729a6bf6e62fb3a8d067ae72365ce7b78ba6baedac617e29dea733382",
+      "savedBytes": {
+        "vectors.faiss": 594499,
+        "vectors.hnsw": 1481200
+      }
+    }
+  },
+  "data": {
+    "seed": 20261228,
+    "rows": 8192,
+    "dimensions": 16,
+    "removed": 5000000799,
+    "queries": 128,
+    "k": 10,
+    "metric": "squared L2",
+    "oracle": "Python exhaustive integers"
+  },
+  "method": {
+    "faiss": "IVFFlat 64 lists, probes, searchBatch",
+    "hnswlib": "M=12 efConstruction=100, efSearch, repeated search",
+    "timing": "ms per 128 queries after warmup, five runs, includes xlang result materialization",
+    "environment": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1
+    }
+  },
+  "checks": [
+    "check",
+    "AOT",
+    "JIT",
+    "delete, save and reload",
+    "unique labels and exact scores",
+    "same ordered results in JIT and AOT",
+    "top-10 recall on a fixed corpus"
+  ],
+  "scratchRemoved": true
+}

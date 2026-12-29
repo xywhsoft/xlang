@@ -1,0 +1,126 @@
+{
+  "platform": "win_x64",
+  "installed": false,
+  "packages": {
+    "faiss": {
+      "provenance": "core-ml-faiss-typed-win-x64-20261227.json",
+      "archiveSha256": "837703edfba8695fd9dc92edb3bba3c8b6d7ca7be0ae51af2261c8602695219b",
+      "version": "2.0.0",
+      "nativeSha256": "a0f1b86e3c5e7b4c835d23cd003a78ad74314fb4099e7e54e2c5887f24637d54"
+    },
+    "hnswlib": {
+      "provenance": "core-ml-hnswlib-persistence-win-x64-20261228.json",
+      "archiveSha256": "cec4cd52549aa2d4aa486438207f4a9ca335b9131a6ebaae44d4302be8578cae",
+      "version": "2.1.0",
+      "nativeSha256": "6b150a9d537b106594ace44c713ad48ad26c8b5d3e5262e9022db9871ff8668b"
+    },
+    "embeddings": {
+      "provenance": "core-data-embeddings-neighbors-win-x64-20261229.json",
+      "archiveSha256": "dcc89697b1bd172751f4207c88ce2f7a82396caafc4fc62fa5fd24253e75f08f",
+      "version": "1.6.0"
+    }
+  },
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "builders": {
+    "tools/check_vector_recall.py": "c43de9bb0146e2e8f3e74e2506659d4ab0a2552a49062934baa555fb11fabd3a",
+    "tools/fixtures/vector_words.xl": "b4f55e8d0793315aa13d2188eef9f7dac6873f5138fdaf14354bfe9162e4a033",
+    "tools/check_core_progress.py": "a14554188b35c5ef11a8e9af2b9b97f291d5f4167bc22924da012333f7842a8c",
+    "tools/check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "tools/stage_core_extlibs.py": "e944fefd98bc7d01170484f25d908aa5f04f9451cae5ed48f203ef98901036cc",
+    "tools/check_embeddings_extlib.py": "5b8854621afd165ef6e46d55f43fbec0866c24b5a070868d8a2233f2860275bb"
+  },
+  "results": {
+    "AOT": {
+      "search": {
+        "words": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0
+        },
+        "ivf4": {
+          "matched": 577,
+          "total": 640,
+          "recallAt10": 0.9015625
+        },
+        "ivf32": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0
+        },
+        "ef10": {
+          "matched": 606,
+          "total": 640,
+          "recallAt10": 0.946875
+        },
+        "ef100": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0
+        }
+      },
+      "logSha256": "9fdc46422ba9843f9244ac33b6825db00974d40243e480bcd5f0afabddcf56c5",
+      "savedBytes": {}
+    },
+    "JIT": {
+      "search": {
+        "words": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0
+        },
+        "ivf4": {
+          "matched": 577,
+          "total": 640,
+          "recallAt10": 0.9015625
+        },
+        "ivf32": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0
+        },
+        "ef10": {
+          "matched": 606,
+          "total": 640,
+          "recallAt10": 0.946875
+        },
+        "ef100": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0
+        }
+      },
+      "logSha256": "9fdc46422ba9843f9244ac33b6825db00974d40243e480bcd5f0afabddcf56c5",
+      "savedBytes": {}
+    }
+  },
+  "data": {
+    "source": "Gensim 4.3.3 euclidean_vectors.bin",
+    "sha256": "28f58ce1d429dd3274f112d78ebc23375c6d65e4b8f1dc6a849ba2b42e79c8ea",
+    "rows": 2747,
+    "dimensions": 10,
+    "queries": 64,
+    "queryStride": 43,
+    "removed": 799,
+    "indexed": 2682,
+    "k": 10,
+    "metric": "cosine",
+    "oracle": "Python exhaustive math.fsum"
+  },
+  "method": {
+    "words": "exclude queries and deleted word",
+    "faiss": "IP IVFFlat 32 lists, probes 4/32",
+    "hnswlib": "cosine M=12 efConstruction=100 efSearch=10/100"
+  },
+  "checks": [
+    "check",
+    "AOT",
+    "JIT",
+    "same ordered results in JIT and AOT",
+    "3200 labels and scores per mode, compare top-10 sets against exhaustive cosine"
+  ],
+  "scratchRemoved": true
+}
