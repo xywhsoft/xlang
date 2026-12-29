@@ -2,7 +2,7 @@
 
 ## 当前候选进度
 
-[每个包先跑一个范例](xrt-quick-start.md) · [离线手册的“每包一例”](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/update781/xrt25-901.html)
+[每个包先跑一个范例](xrt-quick-start.md) · [离线手册的“每包一例”](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1204/trial1/xrt25-926.html)
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
@@ -12,7 +12,7 @@
 
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
-| 在 Windows 上试用模型错误分类 | [925 版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1197/trial1/xlang-xrt25-windows-x64-925.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1197/trial1/xrt25-925.html) | 25 个包全部通过联合导入，完成 26 个包内程序和 4 个下载副本的运行验证 |
+| 在 Windows 上读取查询快照或判断流式错误 | [926 版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1204/trial1/xlang-xrt25-windows-x64-926.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1204/trial1/xrt25-926.html) | 25 个包全部通过联合导入，完成 27 个包内程序和 6 个下载副本的运行验证 |
 | 在两个平台对照同一份源码 | [924 版试用包](#2026-12-30-windows-和-linux-的-924-版试用包) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1193/trial1/xrt25-924.html) | [专项运行](#2026-12-30-两个平台的-924-版运行验证)覆盖 25 个包。Windows 运行 52 个包内程序和 27 个下载副本，Linux 运行 31 个包内程序 |
 | 查看 Windows 完整运行记录 | [924 版](#2026-12-30-windows-924-版完整运行) | 924 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 917](#2026-12-29-windows-917-的-246-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/bench1145/bench2/measure.html) | 246 组中 171 组冷、热逐对一致。新增 4 组查询读取均为零分配 |
@@ -10605,3 +10605,19 @@ Linux x64 在隔离虚拟机中按 XRT `ca51cb40` 重新编译 XLLM。78 个原�
 `tools/check_xrt_migration.py` 逐例创建临时目录。每例完成后立即删除生成的 C 代码、可执行文件、编译器输入清单和子进程的临时文件。Redis 测试只在该目录中生成迁移副本，原始测试不改动。指定的输出目录只保留 `report.json`。
 
 17 项工具测试通过，其中包含生成 C 代码失败和 Redis 被中断时的清理检查。Windows x64 分别使用 `--packages` 指定的源码包和编译器相邻的源码包，4 项测试各跑两轮，8 次 JIT 和 8 次独立运行通过。两轮检查的编译输入数量一致，核对了 HTTP 输出的 13 处所有权移交、临时文本释放和 Redis 本机回环。未替换本机安装的旧包。见[源码包迁移验证记录](../dev/release-materials/provenance/xrt-migration-scratch-20261230.json)。
+
+## 2026-12-30 Windows 926 试用包
+
+[下载 Windows x64 命令行试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1204/trial1/xlang-xrt25-windows-x64-926.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1204/trial1/xrt25-926.html) · [版本和验证记录](../dev/release-materials/provenance/xrt-trial926-windows-20261230.json)
+
+解压到新的可写目录，从解压目录运行 `.\xl.exe run extlibs/xhttp/examples/read_snapshot_at.xl`。程序先检查同一查询里两个字段的值标记，再读取末尾的二进制字段，最后回到顺序读取的首项。
+
+```text
+alarm false note true
+raw 0 255
+id 17
+```
+
+压缩包 SHA-256 为 `da5ac695cb7dd4f47db274e08dc21d81a0c927ab731e62052190825948de9539`。25 包联合导入通过，926 个程序和 12 个辅助文件均已通过编译检查。IDE 前端新增 `hasValueAt` 和 `atInto` 两个方法，共核对 16,328 条扩展声明。[原生接口和常量核对](#2026-12-30-windows-926-版的接口与常量)使用了同一套安装清单。
+
+本次运行验证覆盖 25 个入门程序、流式错误分类和查询快照按位置读取，另运行 6 个下载副本。共完成 33 次 JIT 和 33 次独立运行。下载副本与包内对应版本的源码、依赖、静态库和输出摘要一致。
