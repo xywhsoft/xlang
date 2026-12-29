@@ -1,0 +1,84 @@
+{
+  "format": "xlang-xrt25-imap-shutdown-linux-1",
+  "platform": "linux_x64",
+  "environment": "QEMU, loopback",
+  "lesson": "lib/bindings/ximap/examples/exchange_local_parts.xl",
+  "windowsRecord": "dev/release-materials/provenance/xrt-imap-completion-20261229.json",
+  "windowsRecordSha256": "fecc666bc6a19860a2c56216d37236142192a524351247ce74a471fe24f2ec93",
+  "source": "6d6ad6e454557e58cab65ad2fbb0145f99b82c4aaa1a59ccdc316e91e6382428",
+  "diagnosticDelayMs": 400,
+  "diagnosticSha256": "037da9e21591000943f7398bf026913d9c331454b0623896c594f921ab9a107d",
+  "earlierRun": "pass25e-486/vm.log",
+  "toolchain": {
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+    "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+    "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+  },
+  "base": {
+    "sha256": "c105688a7074232b78b7bd7ade653e75d8aa9c473c91f9c311dea022858eb35b",
+    "bytes": 9147297,
+    "runtimeSha256": "79423bf3a53e38524745452dd02134ebb7be00646a0e79be2a702b19a4b33c99",
+    "prior": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/pass25e-480"
+  },
+  "runtimeSymbols": 69,
+  "nativePackages": 24,
+  "distribution": "6e71255664448fe45ec7bbe4fc2bd3e946c5382f674e8f6443c5b0cda6cc6ae5",
+  "variants": {
+    "delayed/dynamic": {
+      "image": "17e195201587cb0d5fa0de2fc7daabd0088b0ee50ee47d2deedd0400c752f0d8",
+      "inputs": "ebbb2fd978d37714d0d7a6ada7e97c3696efa2ff3877baab041d43afe208417c",
+      "provider": "6433e4e92f34aaee3612bd4b4c7077ae8a29cbb9abf3ad6c40d4116ca85ea7f8",
+      "runs": 5,
+      "source": "037da9e21591000943f7398bf026913d9c331454b0623896c594f921ab9a107d"
+    },
+    "delayed/static": {
+      "image": "a22e3c111a0f5f2d90378148b426e6f8330767d0b43bd67db7455d883b190f86",
+      "inputs": "08c2c86e5a636bbe26a3f33037049c3f68997e5c346863c9656ef893faba77f1",
+      "provider": "2c52e98b6ac3cd2153acc6b0647e46bca55bfce8baa488675729ba6ab3b14846",
+      "runs": 5,
+      "source": "037da9e21591000943f7398bf026913d9c331454b0623896c594f921ab9a107d"
+    },
+    "natural/dynamic": {
+      "image": "a0a4150bd3b6618d886bd0f8d7c276d9db0b4f91728b67213d29738d10cb60f7",
+      "inputs": "4dea3bcc4c27eb148234e2d7b64743422dd89af546143502d402c4b7da2c15e3",
+      "provider": "6433e4e92f34aaee3612bd4b4c7077ae8a29cbb9abf3ad6c40d4116ca85ea7f8",
+      "runs": 10,
+      "source": "6d6ad6e454557e58cab65ad2fbb0145f99b82c4aaa1a59ccdc316e91e6382428"
+    },
+    "natural/static": {
+      "image": "775e503fbd5a10a328f33bfd6ec26722b0372d317914c117ebd87aa7bd95217b",
+      "inputs": "82f45b6a14c0bdbdb00c812059f52a7c87fe2e55e0405741d689d83c6d468224",
+      "provider": "2c52e98b6ac3cd2153acc6b0647e46bca55bfce8baa488675729ba6ab3b14846",
+      "runs": 10,
+      "source": "6d6ad6e454557e58cab65ad2fbb0145f99b82c4aaa1a59ccdc316e91e6382428"
+    }
+  },
+  "checks": 4,
+  "jitDynamic": 2,
+  "standaloneStatic": 15,
+  "standaloneDynamic": 15,
+  "files": 44,
+  "stdout": "2 3",
+  "scope": "New lesson and delayed fixture on the existing Linux kit. The historical 899 result is unchanged.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-517/boot-single.py": "a52041c34af54f7e47542c4b392894eeb82c7632bd57a3983e3a9ff57665f679",
+    "pass25e-517/guest.py": "402abab03463b713a2eb41bb28d391cb1586b985d263bc4849d4cbed13e7215e",
+    "pass25e-517/retry.py": "9cc420b0919f63e1025453fff78d439cf6b72261f7192b17565e451560e8de10",
+    "pass25e-517/image-single.py": "fccc2477ce06129347fd9ce9c86f0a0f5a84df712dce9936c801bc7f1531ba0e",
+    "pass25e-517/qualify-single.py": "8fc93ccd30f592111eafaae3606833756eed9b5dc6609f83357b55a8abd05c67",
+    "pass25e-517/prior.json": "8cad7ad1af5575220ddb9211769e5fb1cc42f42fc9b597bb21a9e61538cefa24",
+    "pass25e-517/inputs.json": "1284bd16cfba48cc51a0da4d08d375aa73a97e4b69a2ecbd71f700fb578065bc",
+    "pass25e-517/lock.json": "8ec1443e8846845bed4e6cf9fa6e70a49fa8b99bdd422e0a51a36349c58e2d77",
+    "pass25e-517/mapping.json": "011543f2a73eea8c2903845ea94e903e07f5cd8382e23af5b2f0e9650d57e623",
+    "pass25e-517/exchange_local_parts.xl": "6d6ad6e454557e58cab65ad2fbb0145f99b82c4aaa1a59ccdc316e91e6382428",
+    "pass25e-517/diagnostic.xl": "037da9e21591000943f7398bf026913d9c331454b0623896c594f921ab9a107d",
+    "pass25e-517/vm.log": "f57d44d2bfde8fe3a5a2f4f5a06d114e9f8fbff3d73a8180e204596a412c08e2",
+    "pass25e-517/check2.log": "e787de50015bde29fee854e2a2c335f1b157514f5b20028d1d3979de223665ee",
+    "pass25e-517/result.json": "e96317fa2f68f59220aa94fb60e7d5ed04cde3561ed0b1f2473ffa4c9c6b1106"
+  },
+  "sourceSha256": {}
+}
