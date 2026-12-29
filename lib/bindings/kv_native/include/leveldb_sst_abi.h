@@ -288,6 +288,9 @@ XL_LEVELDB_SST_API void xl_leveldb_sst_builder(void *file, XlLevelTableOptions o
 XL_LEVELDB_SST_API void xl_leveldb_sst_builder_with(void *file, XlLevelTableOptions options, void *owner,
                                                     void **builder, void **status);
 XL_LEVELDB_SST_API void xl_leveldb_sst_builder_drop(void *builder);
+XL_LEVELDB_SST_API void *xl_leveldb_sst_builder_add_views(void *builder,
+    const char *key, size_t size, size_t start, size_t count,
+    const char *value, size_t length, size_t offset, size_t n);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_builder_add(void *builder, const char *key, size_t key_size,
                                                     const char *value, size_t value_size);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_builder_options(void *builder, XlLevelTableOptions options);
@@ -303,6 +306,8 @@ XL_LEVELDB_SST_API void xl_leveldb_sst_table(void *file, uint64_t size, XlLevelT
 XL_LEVELDB_SST_API void xl_leveldb_sst_table_with(void *file, uint64_t size, XlLevelTableOptions options,
                                                   void *owner, void **table, void **status);
 XL_LEVELDB_SST_API void xl_leveldb_sst_table_drop(void *table);
+XL_LEVELDB_SST_API void xl_leveldb_sst_table_offset_view(void *table,
+    const char *key, size_t size, size_t start, size_t count, uint64_t *offset, void **error);
 XL_LEVELDB_SST_API void xl_leveldb_sst_table_offset(void *table, const char *key, size_t size,
                                                     uint64_t *offset, void **status);
 XL_LEVELDB_SST_API void xl_leveldb_sst_iterator(void *table, int verify, int fill_cache,
@@ -324,6 +329,8 @@ XL_LEVELDB_SST_API void xl_leveldb_sst_iterator_drop(void *iterator);
 XL_LEVELDB_SST_API int xl_leveldb_sst_iterator_valid(void *iterator);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_iterator_first(void *iterator);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_iterator_last(void *iterator);
+XL_LEVELDB_SST_API void *xl_leveldb_sst_iterator_seek_view(void *iterator,
+    const char *key, size_t size, size_t start, size_t count);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_iterator_seek(void *iterator, const char *key, size_t size);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_iterator_next(void *iterator);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_iterator_prev(void *iterator);

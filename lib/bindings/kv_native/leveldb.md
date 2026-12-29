@@ -502,6 +502,22 @@ uses `NewAppendableFile` for existing files. This also applies to DB calls
 and delegated operations through environment wrappers. Concurrent writes
 to an individual file still require application coordination.
 
+## 用已排序的记录生成只读索引
+
+[货架索引](examples/shelf_index.xl)把每条记录的 4 字节包裹号和 2 字节货架号作为两个
+`Slice` 交给 `TableBuilder.add`，生成一个独立的 SSTable。默认使用内存文件系统。
+将 `XLANG_KV_PATH` 指向尚不存在的目录，会在其中创建 `shelves.ldb`。
+
+- `add(key, value)` 接收两个 `bytes` 或两个 `Slice`。视图只在本次调用期间借给原生层，
+  写入成功即可移动或清空原视图。字段允许为空，也可以包含零字节。每个字段最多
+  2³² − 1 字节。键必须按配置的比较器严格递增，重复和逆序都返回无效参数状态。
+- `table.approximateOffsetOf(key)` 估算数据在文件中的位置，不能用它判断记录是否存在。
+  `it.seek(key)` 定位到首个大于或等于目标键的条目。精确查找还要检查 `status()`、
+  `valid()` 和键是否相等。这两种查询都支持 `bytes` 和 `Slice`。
+- 从切片一侧也可调用 `key.addTo(builder, value)`、`key.approximateOffsetIn(table)`、
+  `key.seekIn(it)`。操作不会推进切片。表关闭后已创建的迭代器仍持有文件和表的依赖。
+  `nativeHandle()` 返回的指针只供同步桥接，不能自行释放或跨越对应对象的关闭操作。
+
 ## 按扫码记录批量更新库位
 
 [扫码清单](examples/scan_manifest.xl)每次取出 7 个字节，依次读取操作符、4 字节包裹号和

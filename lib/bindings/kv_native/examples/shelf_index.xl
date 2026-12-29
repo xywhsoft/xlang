@@ -1,0 +1,50 @@
+import leveldb
+
+// The input is sorted by four-byte parcel ID. Each ID has a two-byte shelf.
+func buildIndex(leveldb.WritableFile output, leveldb.Slice records) as uint64
+    if records.size() % 6 != 0 then throw ValueError "Incomplete shelf record" end
+    auto builder = leveldb.TableBuilder(output)
+    try
+        while not records.empty()
+            auto status = builder.add(records.view(0, 4), records.view(4, 2))
+            if not status.ok() then throw RuntimeError "Cannot add shelf record, check key order" end
+            records.removePrefix(6)
+        end
+        if not builder.finish().ok() then throw RuntimeError "Cannot finish shelf index" end
+        return builder.fileSize()
+    finally
+        builder.close()
+    end
+end
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    auto fs = leveldb.Environment(memory=(root == ""))
+    string file = "shelves.ldb"
+    if root != "" then
+        if fs.fileExists(root) or not fs.createDir(root).ok() then throw ValueError "Expected a new directory" end
+        file = path.join(root, file)
+    end
+    auto output = fs.newWritableFile(file)
+    auto size = buildIndex(output, leveldb.Slice(b"B016A3B018C2B025D1"))
+    if not output.close().ok() then throw RuntimeError "Cannot close shelf index" end
+
+    auto input = fs.newRandomAccessFile(file)
+    auto table = leveldb.Table(input, size)
+    input.close()
+    auto parcel = leveldb.Slice(b"scan:B018;").view(5, 4)
+    assert table.approximateOffsetOf(parcel) < size
+    auto it = table.iterator(verifyChecksums=true)
+    try
+        // Seek finds the first key >= the scan. Check equality before using its shelf.
+        it.seek(parcel)
+        if not it.status().ok() then throw RuntimeError "Shelf lookup failed" end
+        if not it.valid() or it.key() != parcel.data() then throw ValueError "Unknown parcel" end
+        assert it.value() == b"C2"
+        println("B018 is on shelf C2")
+    finally
+        it.close()
+        table.close()
+        fs.close()
+    end
+end

@@ -20,6 +20,12 @@ static void unpin_resources(const XlLevelDependencies *dependencies)
     --pin->references;
 }
 
+static void expect_invalid(void *status)
+{
+    assert(status && xl_leveldb_status_code(status) == invalid_argument);
+    xl_leveldb_status_dispose(status);
+}
+
 int main()
 {
     std::unique_ptr<leveldb::Env> memory(leveldb::NewMemEnv(leveldb::Env::Default()));
@@ -50,6 +56,13 @@ int main()
         options.bloom_bits = 0;
         xl_leveldb_sst_builder_with(writer, options, &owner, &builder, &error);
         assert(builder && !error && live.references == 1);
+        // Invalid views must not become empty fields or advance the builder.
+        expect_invalid(xl_leveldb_sst_builder_add_views(builder, "tea", 3, SIZE_MAX, 1, "x", 1, 0, 1));
+        expect_invalid(xl_leveldb_sst_builder_add_views(builder, "tea", 3, 1, 2, "x", 1, 1, SIZE_MAX));
+        expect_invalid(xl_leveldb_sst_builder_add_views(builder, "tea", 3, 0, 3, nullptr, 1, 0, 1));
+        expect_invalid(xl_leveldb_sst_builder_add_views(builder, "x", SIZE_MAX, 0, SIZE_MAX, nullptr, 0, 0, 0));
+        assert(!xl_leveldb_sst_builder_entries(builder));
+        assert(!xl_leveldb_sst_builder_add_views(builder, "tea", 3, 3, 0, nullptr, 0, 0, 0));
         assert(!xl_leveldb_sst_builder_add(builder, "tea", 3, "240", 3));
         assert(!xl_leveldb_sst_builder_finish(builder));
         const auto size = xl_leveldb_sst_builder_size(builder);
@@ -66,6 +79,12 @@ int main()
         xl_leveldb_status_dispose(error);
         xl_leveldb_sst_table_with(file, size, options, &owner, &table, &error);
         assert(table && !error && live.references == 1);
+        uint64_t offset = UINT64_MAX;
+        xl_leveldb_sst_table_offset_view(table, "tea", 3, 1, SIZE_MAX, &offset, &error);
+        expect_invalid(error);
+        assert(!offset);
+        xl_leveldb_sst_table_offset_view(table, "[tea]", 5, 1, 3, &offset, &error);
+        assert(!error && offset < size);
         xl_leveldb_sst_random_drop(file);
         // Changing the source options must not change the table or the pin to release.
         native.rep.block_cache = nullptr;
@@ -82,6 +101,14 @@ int main()
         assert(live.references == 1);
         assert(!xl_leveldb_sst_iterator_seek(last, "tea", 3));
         assert(xl_leveldb_sst_iterator_valid(last) && cache->TotalCharge() > 0);
+        expect_invalid(xl_leveldb_sst_iterator_seek_view(last, "x", 1, 1, 1));
+        expect_invalid(xl_leveldb_sst_iterator_seek_view(last, nullptr, 3, 0, 3));
+        auto *it = static_cast<TableIterator *>(last)->native.get();
+        assert(it->Valid() && it->key() == "tea");
+        assert(!xl_leveldb_sst_iterator_seek_view(last, nullptr, 0, 0, 0));
+        assert(it->Valid() && it->key().empty());
+        assert(!xl_leveldb_sst_iterator_seek_view(last, "#tea:", 5, 1, 3));
+        assert(it->Valid() && it->key() == "tea");
         xl_leveldb_sst_iterator_drop(last);
         assert(!live.references);
     }

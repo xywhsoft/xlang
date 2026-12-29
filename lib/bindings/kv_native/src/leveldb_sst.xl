@@ -436,6 +436,14 @@ export class TableBuilder
         return builder
     end
 
+    func nativeHandle() as point
+        return self.checkedHandle()
+    end
+
+    func add(Slice key, Slice value) as Status
+        return key.addTo(self, value)
+    end
+
     func add(bytes key, bytes value) as Status
         return _cppStatus(_builderAdd(self.checkedHandle(), key, value))
     end
@@ -515,6 +523,10 @@ export class Table
         return table
     end
 
+    func approximateOffsetOf(Slice key) as uint64
+        return key.approximateOffsetIn(self)
+    end
+
     func approximateOffsetOf(bytes key) as uint64
         auto offset, error = _tableOffset(self.nativeHandle(), key)
         _cppThrow(error)
@@ -592,6 +604,14 @@ export class NativeIterator
 
     func last()
         _cppThrow(_tableIterLast(self.checkedHandle()))
+    end
+
+    func nativeHandle() as point
+        return self.checkedHandle()
+    end
+
+    func seek(Slice key)
+        key.seekIn(self)
     end
 
     func seek(bytes key)

@@ -737,11 +737,16 @@ int submit_work(SubmitWork submit, void *environment, void *argument, XlLevelBac
 }
 }
 
+static bool valid_slice_range(const char *data, size_t size, size_t start, size_t count)
+{
+    return (!size || data) && start <= size && count <= size - start;
+}
+
 // The xlang object retains immutable bytes. Construct the two borrowed
 // views only during a call, including when both refer to the same storage.
 static Slice bounded_slice(const char *data, size_t size, size_t start, size_t count)
 {
-    if (!data || start > size || count > size - start) return Slice();
+    if (!data || !valid_slice_range(data, size, start, count)) return Slice();
     Slice view(data, start + count);
     view.remove_prefix(start);
     return view;
@@ -806,7 +811,7 @@ void xl_leveldb_sst_free(void *data) { std::free(data); }
 // before touching the batch, including for callers outside xlang.
 static bool batch_field(const char *data, size_t size, size_t start, size_t count)
 {
-    return (!size || data) && start <= size && count <= size - start &&
+    return valid_slice_range(data, size, start, count) &&
            count <= std::numeric_limits<uint32_t>::max();
 }
 
@@ -1822,18 +1827,28 @@ void xl_leveldb_sst_builder_drop(void *builder) { delete static_cast<Builder *>(
 void *xl_leveldb_sst_builder_add(void *handle, const char *key, size_t key_size,
                                  const char *value, size_t value_size)
 {
+    return xl_leveldb_sst_builder_add_views(handle, key, key_size, 0, key_size,
+                                             value, value_size, 0, value_size);
+}
+
+void *xl_leveldb_sst_builder_add_views(void *handle,
+    const char *key, size_t size, size_t start, size_t count,
+    const char *value, size_t length, size_t offset, size_t n)
+{
     return capture([&] {
         auto *builder = static_cast<Builder *>(handle);
-        if (!builder->writer) return Status::InvalidArgument("Table builder has ended");
+        if (!builder || !builder->writer) return Status::InvalidArgument("Table builder has ended");
         // Each entry's three lengths in the table format are 32-bit varints.
-        if (key_size > UINT32_MAX || value_size > UINT32_MAX)
+        if (count > UINT32_MAX || n > UINT32_MAX)
             return Status::InvalidArgument("Table key or value exceeds the block format");
-        const Slice input = counted(key, key_size);
+        if (!valid_slice_range(key, size, start, count) || !valid_slice_range(value, length, offset, n))
+            return Status::InvalidArgument("Invalid LevelDB table field");
+        const Slice input = bounded_slice(key, size, start, count);
         if (builder->seen_key && builder->config.native.comparator->Compare(input, builder->last_key) <= 0)
             return Status::InvalidArgument("Table keys must be strictly increasing");
         std::string remember = input.ToString();
         try {
-            builder->native->Add(input, counted(value, value_size));
+            builder->native->Add(input, bounded_slice(value, length, offset, n));
         } catch (...) {
             builder->abandon();
             throw;
@@ -1953,9 +1968,18 @@ void xl_leveldb_sst_table_drop(void *table) { release(static_cast<Table *>(table
 
 void xl_leveldb_sst_table_offset(void *table, const char *key, size_t size, uint64_t *offset, void **error)
 {
+    xl_leveldb_sst_table_offset_view(table, key, size, 0, size, offset, error);
+}
+
+void xl_leveldb_sst_table_offset_view(void *table,
+    const char *key, size_t size, size_t start, size_t count, uint64_t *offset, void **error)
+{
     *offset = 0;
-    *error = capture_action([&] {
-        *offset = static_cast<Table *>(table)->native->ApproximateOffsetOf(counted(key, size));
+    *error = capture([&] {
+        if (!table || !valid_slice_range(key, size, start, count))
+            return Status::InvalidArgument("Invalid LevelDB table lookup");
+        *offset = static_cast<Table *>(table)->native->ApproximateOffsetOf(bounded_slice(key, size, start, count));
+        return Status::OK();
     });
 }
 
@@ -2135,7 +2159,17 @@ void *xl_leveldb_sst_iterator_last(void *iterator)
 }
 void *xl_leveldb_sst_iterator_seek(void *iterator, const char *key, size_t size)
 {
-    return capture_action([&] { static_cast<TableIterator *>(iterator)->native->Seek(counted(key, size)); });
+    return xl_leveldb_sst_iterator_seek_view(iterator, key, size, 0, size);
+}
+void *xl_leveldb_sst_iterator_seek_view(void *iterator,
+    const char *key, size_t size, size_t start, size_t count)
+{
+    return capture([&] {
+        if (!iterator || !valid_slice_range(key, size, start, count))
+            return Status::InvalidArgument("Invalid LevelDB iterator target");
+        static_cast<TableIterator *>(iterator)->native->Seek(bounded_slice(key, size, start, count));
+        return Status::OK();
+    });
 }
 void *xl_leveldb_sst_iterator_next(void *iterator)
 {

@@ -1,0 +1,78 @@
+import leveldb
+
+func verify(leveldb.Environment fs, string file)
+    auto writer = fs.newWritableFile(file)
+    auto builder = leveldb.TableBuilder(writer)
+    auto frame = leveldb.Slice(b"[#a\0z:value\0!#]").view(1, 13)
+    auto empty = frame.view(frame.size())
+    auto key = frame.view(1, 3)
+    auto value = frame.view(5, 7)
+    assert builder.add(empty, empty).ok()
+    assert builder.add(key, value).ok()
+    assert key.data() == b"a\0z" and value.data() == b"value\0!"
+    assert builder.add(key, empty).isInvalidArgument()
+    assert builder.add(frame.view(1, 1), value).isInvalidArgument()
+    assert builder.numEntries() == uint64(2)
+    key.clear()
+    value.clear()
+    frame.clear()
+    assert builder.flush().ok()
+    assert leveldb.Slice(b"!b").view(1).addTo(builder, empty).ok()
+    assert builder.finish().ok()
+    assert builder.add(empty, empty).isInvalidArgument()
+    uint64 size = builder.fileSize()
+    builder.close()
+    assert writer.close().ok()
+    bool closed = false
+    try
+        builder.add(empty, empty)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+
+    auto input = fs.newRandomAccessFile(file)
+    auto table = leveldb.Table(input, size)
+    input.close()
+    auto last = leveldb.Slice(b"!b.").view(1, 1)
+    assert table.approximateOffsetOf(last) == table.approximateOffsetOf(b"b")
+    assert last.approximateOffsetIn(table) > table.approximateOffsetOf(empty)
+    auto it = table.iterator(verifyChecksums=true)
+    table.close()
+    fs.close()
+    closed = false
+    try
+        table.approximateOffsetOf(last)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    it.seek(empty)
+    assert it.valid() and it.key().length == 0 and it.value().length == 0
+    auto query = leveldb.Slice(b"!a\0x.").view(1, 3)
+    query.seekIn(it)
+    assert it.valid() and it.key() == b"a\0z" and it.value() == b"value\0!"
+    assert query.data() == b"a\0x"
+    it.seek(last)
+    last.clear()
+    assert it.valid() and it.key() == b"b" and it.value().length == 0
+    it.seek(leveldb.Slice(b"~"))
+    assert not it.valid() and it.status().ok()
+    it.close()
+    closed = false
+    try
+        it.seek(empty)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+end
+
+func main(...)
+    verify(leveldb.Environment(memory=true), "stock.ldb")
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    assert dir.create(root)
+    verify(leveldb.Environment(), path.join(root, "stock.ldb"))
+    println("leveldb table slice ownership ok")
+end
