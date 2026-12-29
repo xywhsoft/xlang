@@ -510,6 +510,81 @@ class PairedBenchTests(unittest.TestCase):
 
         return xl, manifest, collect
 
+    @patch.dict(bench.CASES, xcron=bench.workload_catalog(7)["xcron"])
+    def test_compact_replay_rechecks_inputs_samples_and_archive_without_builds(self):
+        xl, manifest, collect = self.replay_fixture()
+        out = self.root / "records"
+        args = (xl, out, ["xcron"], "static", 1, 4)
+        counts = {}
+        with patch.object(bench, "measure_installed", side_effect=collect):
+            data = bench.measure(*args, allocation_pairs=counts)
+        self.assertEqual(data["schema"], 3)
+        archive = out / "records.zip"
+        self.assertEqual(bench.digest(archive), data["recordsSha256"])
+        self.assertEqual(set(out.iterdir()), {archive, out / "report.json"})
+        with bench.ZipFile(archive) as raw:
+            self.assertEqual(set(raw.namelist()), {
+                "xcron/static/inputs.json", "xcron/static/compile/report.json",
+                "xcron/static/compile/samples.jsonl", "xcron/static/match/report.json",
+                "xcron/static/match/samples.jsonl"})
+            saved = {name: raw.read(name) for name in raw.namelist()}
+        with patch.object(bench, "measure_installed", side_effect=AssertionError("unexpected build")):
+            replay = {}
+            self.assertEqual(bench.measure(*args, verify_only=True, allocation_pairs=replay), data)
+            self.assertEqual(counts, replay)
+            old = manifest.read_bytes()
+            manifest.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "SDK"):
+                bench.measure(*args, verify_only=True)
+            manifest.write_bytes(old)
+            with bench.ZipFile(archive, "w") as raw:
+                for name, payload in saved.items():
+                    raw.writestr(name, payload + (b" " if name.endswith("samples.jsonl") else b""))
+            with self.assertRaisesRegex(ValueError, "archive changed"):
+                bench.measure(*args, verify_only=True)
+            data["recordsSha256"] = bench.digest(archive)
+            (out / "report.json").write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "stale benchmark"):
+                bench.measure(*args, verify_only=True)
+        self.assertEqual(set(out.iterdir()), {archive, out / "report.json"})
+
+    def test_compact_build_cleans_each_driver_on_success_and_failure(self):
+        xl, _, collect = self.replay_fixture()
+        out = self.root / "records"
+        args = (xl, out, ["xcron"], "static", 1, 4)
+        root = self.root / "bindings"
+        folder = root / "xcron" / "bench"
+        folder.mkdir(parents=True)
+        for filename in ("first.xl", "second.xl", "reference.c"):
+            (folder / filename).write_text(filename)
+        other = bench.Case("second", ("foo", "bar"))
+        case = bench.Case("first", ("compile", "match"), additional=(other,))
+        builds = []
+
+        def build(compiler, work, *args, **kwargs):
+            self.assertFalse(any(p.exists() for p in builds))
+            builds.append(work)
+            collect(compiler, work, *args, **kwargs)
+            (work / "copy.dll").write_bytes(b"copied")
+            if fail and len(builds) == 2:
+                raise RuntimeError("interrupted")
+
+        with patch.object(bench, "BINDINGS", root), patch.dict(bench.CASES, xcron=case), \
+                patch.object(bench, "measure_installed", side_effect=build):
+            fail = True
+            with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                bench.measure(*args)
+            self.assertFalse(any(p.exists() for p in builds))
+            self.assertFalse(out.exists())
+            self.assertFalse(list(out.parent.glob("records-*")))
+            fail = False
+            args = (xl, self.root / "successful", *args[2:])
+            data = bench.measure(*args)
+            self.assertEqual(len(builds), 4)
+            self.assertFalse(any(p.exists() for p in builds))
+            self.assertEqual(data, bench.measure(*args, verify_only=True))
+            self.assertEqual({p.name for p in args[1].iterdir()}, {"records.zip", "report.json"})
+
     def test_replay_verifies_each_image_and_rejects_colliding_names(self):
         xl, _, collect = self.replay_fixture()
         root = self.root / "bindings"
@@ -523,7 +598,7 @@ class PairedBenchTests(unittest.TestCase):
         with patch.object(bench, "BINDINGS", root), patch.dict(bench.CASES, xcron=first):
             with patch.object(bench, "measure_installed", side_effect=collect) as build:
                 counts = {}
-                data = bench.measure(*args, allocation_pairs=counts)
+                data = bench.measure(*args, allocation_pairs=counts, compact=False)
                 self.assertEqual(build.call_count, 2)
             row = data["packages"]["xcron"]["static"]
             self.assertEqual(row["additionalPrograms"]["second"]["scenarios"], ["foo", "bar"])
@@ -546,9 +621,9 @@ class PairedBenchTests(unittest.TestCase):
         out = self.root / "results"
         args = (xl, out, ["xcron"], "static", 1, 4)
         with patch.object(bench, "measure_installed", side_effect=collect):
-            result = bench.measure(*args)
+            result = bench.measure(*args, compact=False)
             paced = (xl, self.root / "paced", *args[2:])
-            delayed = bench.measure(*paced, sample_delay_ms=900)
+            delayed = bench.measure(*paced, sample_delay_ms=900, compact=False)
         self.assertEqual(result["workloadVersion"], bench.WORKLOAD_VERSION)
         self.assertEqual(delayed["sampleDelayMs"], 900)
         self.assertNotIn("sampleDelayMs", result)

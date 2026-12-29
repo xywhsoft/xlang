@@ -1,12 +1,15 @@
 """Compare selected XRT bindings against hand-written C in the same standalone image."""
 
 import argparse
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+from tempfile import TemporaryDirectory
+from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
 from check_xhttp_policy import artifacts
 from check_xhttp_server_bench import measure_installed, summarize
@@ -133,7 +136,7 @@ def toolchain(xl):
     return {name: digest(xl.parent / name) for name in (xl.name, *libraries, "include/xrt.h")}
 
 
-def verify_sources(inputs, packages, name, case, source, reference, mode):
+def verify_sources(inputs, packages, name, case, source, reference, mode, *, archived=False):
     proof = read(inputs)
     if not proof["complete"] or proof.get("XLANG_PACKAGE_PATH"):
         raise ValueError("incomplete or overridden benchmark inputs")
@@ -147,22 +150,22 @@ def verify_sources(inputs, packages, name, case, source, reference, mode):
     for path in required:
         if files.get(path) != digest(path):
             raise ValueError(f"missing or changed benchmark input: {path}")
-    # A dynamic run uses copies beside the benchmark. Verify them against
-    # the compiler inputs even when replaying an existing run.
+    # Live builds and legacy replays include local copies. Archived records
+    # still have to match the providers in the original SDK.
     if mode != "resident":
         for peer in (*case.dependencies, name):
             provider = artifacts(packages / peer)[mode]
             expected = files.get(provider)
             if expected != digest(provider):
                 raise ValueError(f"missing or changed {mode} benchmark provider: {provider}")
-            if mode == "dynamic":
+            if mode == "dynamic" and not archived:
                 local = inputs.parent / provider.name
                 if local.is_symlink() or not local.is_file() or digest(local) != expected:
                     raise ValueError(f"missing or changed benchmark library copy: {local}")
     return proof
 
 
-def verify_pair(folder, image, compiler, mode, pairs, warm, *, scenario_args=None, sample_delay_ms=0, counts=None):
+def verify_pair(folder, image, compiler, mode, pairs, warm, *, scenario_args=None, sample_delay_ms=0, counts=None, archived_image=None):
     """Recompute results from raw stdout before publishing a summary."""
     report = read(folder / "report.json")
     raw = folder / "samples.jsonl"
@@ -175,12 +178,54 @@ def verify_pair(folder, image, compiler, mode, pairs, warm, *, scenario_args=Non
             raise ValueError(f"unexpected benchmark scenario at {folder}")
     if (report["linkage"] != mode or report["pairs"] != pairs or report["warm"] != warm
             or report.get("sampleDelayMs", 0) != sample_delay_ms
-            or report["compilerSha256"] != compiler or report["imageSha256"] != digest(image)
+            or report["compilerSha256"] != compiler or report["imageSha256"] != (archived_image or digest(image))
             or report["inputsSha256"] != digest(folder.parent / "inputs.json")
             or report["samplesSha256"] != digest(raw)
             or report["measurements"] != summarize(raw, pairs, warm, scenario_args=recorded, counts=counts)):
         raise ValueError(f"stale benchmark output at {folder}")
     return report
+
+
+@contextmanager
+def program_records(out, work, program, records, verify_only):
+    """Only explicit measurement records cross the temporary build boundary."""
+    if records is None:
+        yield work
+        return
+    keys = ["inputs.json"]
+    for scenario in program.scenarios:
+        keys.extend((f"{scenario}/report.json", f"{scenario}/samples.jsonl"))
+    prefix = work.relative_to(out).as_posix() + "/"
+    # A replay must not need write access to the evidence directory.
+    parent = None if verify_only else Path(records.filename).parent
+    with TemporaryDirectory(prefix="driver-", dir=parent) as scratch:
+        folder = Path(scratch) / "program"
+        if verify_only:
+            for key in keys:
+                target = folder / key
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(records.read(prefix + key))
+        yield folder
+        if not verify_only:
+            for key in keys:
+                records.write(folder / key, prefix + key)
+
+
+@contextmanager
+def measurement_records(out, schema, verify_only):
+    if schema < 3:
+        yield None
+        return
+    if verify_only:
+        with ZipFile(out / "records.zip") as records:
+            yield records
+        return
+    with TemporaryDirectory(prefix="records-", dir=out.parent) as scratch:
+        path = Path(scratch) / "records.zip"
+        with ZipFile(path, "x", compression=ZIP_DEFLATED) as records:
+            yield records
+        out.mkdir()
+        path.rename(out / "records.zip")
 
 
 def measure_program(xl, packages, compiler, work, name, mode, case, pairs, warm, *,
@@ -194,10 +239,17 @@ def measure_program(xl, packages, compiler, work, name, mode, case, pairs, warm,
         measure_installed(xl, work, name, mode, pairs, warm, source=source, reference=ref,
                           peers=peers, scenarios=case.scenarios, xhttp_build=xhttp_build,
                           sample_delay_ms=sample_delay_ms)
-    proof = verify_sources(work / "inputs.json", packages, name, case, source, ref, mode)
+    archived = verify_only and schema == 3
+    proof = verify_sources(work / "inputs.json", packages, name, case, source, ref, mode, archived=archived)
     image = work / (name + ("-bench.exe" if os.name == "nt" else "-bench"))
     artifact = proof["artifact"]
-    if Path(artifact["path"]).resolve() != image.resolve() or artifact["sha256"].lower() != digest(image):
+    image_hash = artifact["sha256"].lower()
+    if archived:
+        # The live image was verified before deletion. Match the original
+        # compiler receipt against the scenario reports and run summary.
+        if Path(artifact["path"]).name != image.name or not re.fullmatch("[0-9a-f]{64}", image_hash):
+            raise ValueError(f"invalid recorded benchmark image for {name}")
+    elif Path(artifact["path"]).resolve() != image.resolve() or image_hash != digest(image):
         raise ValueError(f"benchmark image does not match compiler inputs: {image}")
     cases = {}
     for scenario in case.scenarios:
@@ -205,18 +257,18 @@ def measure_program(xl, packages, compiler, work, name, mode, case, pairs, warm,
         args = [scenario] if len(case.scenarios) > 1 else []
         counts = {} if allocation_pairs is not None else None
         report = verify_pair(folder, image, compiler, mode, pairs, warm,
-                             scenario_args=args if schema == 2 else None, sample_delay_ms=sample_delay_ms,
-                             counts=counts)
+                             scenario_args=args if schema >= 2 else None, sample_delay_ms=sample_delay_ms,
+                             counts=counts, archived_image=image_hash if archived else None)
         if allocation_pairs is not None:
             allocation_pairs[f"{name}/{mode}/{scenario}"] = paired_allocations(counts)
         cases[scenario] = dict(reportSha256=digest(folder / "report.json"), measurements=report["measurements"])
-    return dict(sourceSha256=digest(source), referenceSha256=digest(ref), imageSha256=digest(image),
+    return dict(sourceSha256=digest(source), referenceSha256=digest(ref), imageSha256=image_hash,
                 inputsSha256=digest(work / "inputs.json"), scenarios=cases)
 
 
 def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *,
-            verify_only=False, sample_delay_ms=0, allocation_pairs=None):
-    """Check the same inputs, executables and samples on initial collection and later replay."""
+            verify_only=False, sample_delay_ms=0, allocation_pairs=None, compact=True):
+    """Check executables live. Replay compact records against the SDK, sources and raw samples."""
     selected = selection(names, linkage)
     if (out.is_relative_to(xl.parent) or out.is_relative_to((ROOT / "release").resolve())
             or out.is_relative_to(BINDINGS.resolve())):
@@ -232,13 +284,14 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *,
     compiler = chain[xl.name]
     installed = tree_hash(packages)
     results = {}
-    schema = 2
+    schema = 3 if compact else 2
     version = WORKLOAD_VERSION
     if verify_only:
         saved = read(out / "report.json")
         schema = saved["schema"]
         version = saved.get("workloadVersion", 1)
-        if (schema not in (1, 2) or saved["toolchain"] != chain or saved["extlibsSha256"] != installed
+        if (type(schema) is not int or schema not in (1, 2, 3)
+                or saved["toolchain"] != chain or saved["extlibsSha256"] != installed
                 or saved["pairs"] != pairs or saved["warm"] != warm
                 or saved.get("sampleDelayMs", 0) != sample_delay_ms):
             raise ValueError("benchmark SDK or run parameters changed")
@@ -247,34 +300,44 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *,
         actual = {(key, mode) for key, modes in saved["packages"].items() for mode in modes}
         if set(selected) != actual:
             raise ValueError("benchmark package or linkage selection changed")
+    elif compact:
+        if out.exists():
+            raise FileExistsError(f"benchmark output exists: {out}")
+        out.parent.mkdir(parents=True, exist_ok=True)
     else:
         out.mkdir(parents=True)
+    if verify_only and schema == 3 and digest(out / "records.zip") != saved["recordsSha256"]:
+        raise ValueError("benchmark records archive changed")
     catalog = workload_catalog(version)
-    for name, mode in selected:
-        directory = out / name / mode
-        programs = catalog[name].programs()
-        sources = [program.source for program in programs]
-        scenarios = [key for program in programs for key in program.scenarios]
-        if len(set(sources)) != len(sources) or len(set(scenarios)) != len(scenarios):
-            raise ValueError(f"duplicate benchmark program or scenario for {name}")
-        for i, program in enumerate(programs):
-            work = directory if i == 0 else directory / "programs" / program.source
-            result = measure_program(xl, packages, compiler, work, name, mode, program, pairs, warm,
-                                     verify_only=verify_only, schema=schema, xhttp_build=xhttp_build,
-                                     sample_delay_ms=sample_delay_ms, allocation_pairs=allocation_pairs)
-            if i == 0:
-                primary = result
-                results.setdefault(name, {})[mode] = primary
-            else:
-                # Each driver owns its inputs, image and argument list. Keep
-                # package/mode/scenario keys flat for the HTML and pair checks.
-                rows = result.pop("scenarios")
-                primary["scenarios"].update(rows)
-                primary.setdefault("additionalPrograms", {})[program.source] = dict(result, scenarios=list(rows))
-    if tree_hash(packages) != installed or toolchain(xl) != chain:
-        raise ValueError("the installed kit changed during benchmarking")
+    with measurement_records(out, schema, verify_only) as records:
+        for name, mode in selected:
+            directory = out / name / mode
+            programs = catalog[name].programs()
+            sources = [program.source for program in programs]
+            scenarios = [key for program in programs for key in program.scenarios]
+            if len(set(sources)) != len(sources) or len(set(scenarios)) != len(scenarios):
+                raise ValueError(f"duplicate benchmark program or scenario for {name}")
+            for i, program in enumerate(programs):
+                work = directory if i == 0 else directory / "programs" / program.source
+                with program_records(out, work, program, records, verify_only) as folder:
+                    result = measure_program(xl, packages, compiler, folder, name, mode, program, pairs, warm,
+                                             verify_only=verify_only, schema=schema, xhttp_build=xhttp_build,
+                                             sample_delay_ms=sample_delay_ms, allocation_pairs=allocation_pairs)
+                if i == 0:
+                    primary = result
+                    results.setdefault(name, {})[mode] = primary
+                else:
+                    # Each driver owns its inputs, image and argument list. Keep
+                    # package/mode/scenario keys flat for the HTML and pair checks.
+                    rows = result.pop("scenarios")
+                    primary["scenarios"].update(rows)
+                    primary.setdefault("additionalPrograms", {})[program.source] = dict(result, scenarios=list(rows))
+        if tree_hash(packages) != installed or toolchain(xl) != chain:
+            raise ValueError("the installed kit changed during benchmarking")
     result = dict(schema=schema, toolchain=chain, extlibsSha256=installed, pairs=pairs, warm=warm,
                   packages=results, scope="Selected workloads. Cold is the first measured call after setup.")
+    if schema == 3:
+        result["recordsSha256"] = digest(out / "records.zip")
     if not verify_only or "workloadVersion" in saved:
         result["workloadVersion"] = version
     if sample_delay_ms:
@@ -448,7 +511,8 @@ def write_html(path, verified, proof):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True,
+                        help="results directory for report.json and records.zip (no binaries)")
     parser.add_argument("--package", action="append", choices=sorted(CASES))
     parser.add_argument("--linkage", choices=("static", "dynamic", "both"), default="both")
     parser.add_argument("--pairs", type=int, default=5)
@@ -482,5 +546,5 @@ if __name__ == "__main__":
             if args.html:
                 write_html(args.html, verified, proof)
             print(f"{proof['allMatch']}/{proof['scenarios']} scenarios match on every cold and warm pair")
-    except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.TimeoutExpired) as error:
+    except (BadZipFile, OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"XRT paired benchmark failed: {error}\n")

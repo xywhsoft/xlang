@@ -1,0 +1,92 @@
+{
+  "schema": 3,
+  "platform": "Windows x64",
+  "unitTests": 48,
+  "rawProgramCount": 13,
+  "rawScenarioCount": 34,
+  "archives": {
+    "first3": {
+      "source": "xrt-bench-901-routes-20261229.json",
+      "folder": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/records876/first3/compact",
+      "programs": 59,
+      "scenarios": 242,
+      "records": 543,
+      "bytes": 1210364
+    },
+    "second3": {
+      "source": "xrt-bench-901-r2-20261229.json",
+      "folder": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/records876/second3/compact",
+      "programs": 59,
+      "scenarios": 242,
+      "records": 543,
+      "bytes": 1210591
+    }
+  },
+  "runs": {
+    "small1": {
+      "packages": [
+        "xacme",
+        "xcron",
+        "xws"
+      ],
+      "scenarios": 26,
+      "programs": 9,
+      "bytes": 132788
+    },
+    "small2": {
+      "packages": [
+        "xhttp-policy",
+        "xjwt"
+      ],
+      "scenarios": 8,
+      "programs": 4,
+      "bytes": 64798
+    }
+  },
+  "scope": "For new CLI runs each driver has its own temporary directory. Replay rechecks SDK files and measurements against original records. No deleted program is executed or hashed during compact replay.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "records876/verify.py": "5a152577ff77dcd4131b06c288bbb73b763f306e3b9b1f4b5be44e1d045dc915",
+    "records876/finaltest.py": "6b9edf34c83ab636dd5c19443ce2aa7d309424070855b8971c07eb6add06e70b",
+    "records876/retest.py": "85eea93fe80037e7ac92ac76013e3e510591fe6305beac3669208ded41bcdde6",
+    "records876/capture.py": "b8bf228bf35bdd9dbe0a670fb9854ebeae533ce8c2a7587e2b6fbb2700443372",
+    "records876/repeat.py": "0dd417d91f5c551acd3b2c1fde7c6598ddf74820e9186d88d3744cc1e430d801",
+    "records876/test3.log": "973266cdf5c551c3e71fd8d3f65a4fc45c6bfbc98a3e10b1ddf998b074f4c732",
+    "records876/test3/unit.log": "e0632871dfdb78a382369e6c9330f4e68fecd7bbb55cd66cdc631b295027133a",
+    "records876/test3/again.log": "b0396b5cddbe895034b80cce12c68e2c75c7b1ead53b019698f299750063130a",
+    "records876/test3/again.json": "58bdf355c1cd3ddec869994359c8869d1f4d36f0a636081fea9b8c21ae60013b",
+    "records876/test3/again.html": "fe317bdb69f8a0726378747d96e594583456cae68a182048bca4b574e9c9b185",
+    "records876/small1/results/report.json": "7b76709bf67a818270bcfb3be68fb364ed45b9aa6e0fe9f9313a8d7ac97bcce1",
+    "records876/small1/results/records.zip": "ad093e2680e88a90e4c2be82caa5920237366b1672bf3ffc9fbcedb5b5f4f89d",
+    "records876/small1.log": "7c767f7845ba44469bdaa84d20ff54cbb6c3d371a47a33db9cf2e5d1717eaffa",
+    "records876/small1/unit.log": "cf4f8f4eeec9502a299dbec30b682c142848fd07c9affb301f34377dcdb9c074",
+    "records876/small1/run.log": "a347981e1b79000257bc12ad04d71739276819afd3fa3c351066e4c8c6c5de9e",
+    "records876/small1/again.log": "b0396b5cddbe895034b80cce12c68e2c75c7b1ead53b019698f299750063130a",
+    "records876/small1/run.html": "fe317bdb69f8a0726378747d96e594583456cae68a182048bca4b574e9c9b185",
+    "records876/small1/again.html": "fe317bdb69f8a0726378747d96e594583456cae68a182048bca4b574e9c9b185",
+    "records876/small1/run.json": "58bdf355c1cd3ddec869994359c8869d1f4d36f0a636081fea9b8c21ae60013b",
+    "records876/small1/again.json": "58bdf355c1cd3ddec869994359c8869d1f4d36f0a636081fea9b8c21ae60013b",
+    "records876/small2/results/report.json": "df57d5c83125f0431247769f621c47ca33f85f58e2a3d6df90431c88c8c2e3a7",
+    "records876/small2/results/records.zip": "b17267dd76b140ae343ebc03c1081879722aa602bc8854473354ca2c4171e255",
+    "records876/small2.log": "6c977a8c9e08d0a467ebff93df883fc24c0be015c0b4ea688f6d3f65676a11cf",
+    "records876/small2/unit.log": "9c81b3525fc76d4e43a0c7b5a1e7f8e04db01a8bed52229116bf5e895f666d94",
+    "records876/small2/run.log": "5a67543c6eec1c71d13dddd63eb2df4183f1a44ca5cba53c5872e99257fe7b85",
+    "records876/small2/again.log": "b43de021f3477ed1d88be122696e7c8b8fa03877c3d2cbae57b2aa3ab9ce72a3",
+    "records876/small2/run.html": "f5ffa27cb5c6fa4c6bce771023ca9dc739f41a3ecb636dc675cc8d5fd5fea4a0",
+    "records876/small2/again.html": "f5ffa27cb5c6fa4c6bce771023ca9dc739f41a3ecb636dc675cc8d5fd5fea4a0",
+    "records876/small2/run.json": "c5e1d8ea75a0817f175150daf92c54aa26fc98d220e00dc94e9dc3ce0c64d628",
+    "records876/small2/again.json": "c5e1d8ea75a0817f175150daf92c54aa26fc98d220e00dc94e9dc3ce0c64d628",
+    "records876/first3/compact/report.json": "2a048b426739b325eb20764b6d259334d6322bd20aa492f5053694067db86db6",
+    "records876/first3/compact/records.zip": "4a90b2dc9d88aaa1d6ad6260e84336b66f7f5b27d43db5f902ea8ea402655f63",
+    "records876/first3.log": "41a7eaf92cdeb48df12e8cf643c9922cad364f228c834dc4196341088d1910a6",
+    "http769/suite10/runs/report.json": "54f5fa30f32ffc283d1892f76e4d9d887a18eb70bcb9c4cfa050f329f0853cb1",
+    "records876/second3/compact/report.json": "716a3b161f23c0e0ab29be45531170478e23d003c976e46c142d2e72d81d1754",
+    "records876/second3/compact/records.zip": "ee72f096e25b7b02cf34448e6e4483ec7fae9487ab7ee02b40f54169329d9c28",
+    "records876/second3.log": "4b7668745bed8f7db3dd09eff4b22b19f532f85b5571d7e80970b1df8022cb45",
+    "metrics827/suite10/runs/report.json": "212fea3c3471b4d711477a2ffed68b3da9be29ae7e45e65faf94d273d0f69468"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "6fde42c2a0d8ba5f90bfc5dbc292017b0769657f69093328159ecd2192a541c3",
+    "tools/test_check_xrt_bench.py": "57ef271483af6a3d272ed8f3b18888d6cbea89d202030b9cd47d7600a44aed8e"
+  }
+}
