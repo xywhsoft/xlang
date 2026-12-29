@@ -3,6 +3,8 @@ import json
 import shutil
 from pathlib import Path
 import subprocess
+import sys
+from types import SimpleNamespace
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -43,6 +45,44 @@ class StoreTests(unittest.TestCase):
         (sdk / "lib.a").write_bytes(b"bad")
         with self.assertRaisesRegex(ValueError, "differ from checksums"):
             packages.seed_sdk(self.store / "changed", "taglib", sdk)
+
+    def test_nested_inputs_are_selective_and_stay_under_root(self):
+        root = self.store / "cache"
+        source = root / "vectors/input.bin"
+        source.parent.mkdir(parents=True)
+        source.write_bytes(b"vectors")
+        (root / "unused").write_bytes(b"unused")
+        work = self.store / "work"
+        packages.seed_inputs(work, [Path("vectors/input.bin")], root)
+        self.assertEqual((work / "downloads/vectors/input.bin").read_bytes(), b"vectors")
+        self.assertFalse((work / "downloads/unused").exists())
+        with self.assertRaisesRegex(ValueError, "outside"):
+            packages.seed_inputs(work, [Path("../input.zip")], root)
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            packages.seed_inputs(work, [source], root)
+
+    def test_model_options_prefer_pinned_retained_tokenizers(self):
+        original = self.store / "missing.zip"
+        source = self.store / "tokens.zip"
+        source.write_bytes(b"test dependency")
+        report = self.store / "tokens.json"
+        digest = sha(source)
+        retained = self.store / (digest + ".zip")
+        source.rename(retained)
+        report.write_text(json.dumps({"archive": str(original), "archiveSha256": digest}), encoding="utf-8")
+        with patch.dict(sys.modules, {"check_clip_extlib": SimpleNamespace(TOKEN_REPORT=report)}):
+            self.assertEqual(packages.model_options(self.store, "embeddings", False), [])
+            self.assertEqual(packages.model_options(self.store, "embeddings", True),
+                             ["--transformer", "--tokenizers", retained])
+            self.assertEqual(packages.model_options(self.store, "clip", False), ["--tokenizers", retained])
+            with self.assertRaisesRegex(ValueError, "only for embeddings"):
+                packages.model_options(self.store, "clip", True)
+            original.write_bytes(retained.read_bytes())
+            retained.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "tokenizers ZIP"):
+                packages.model_options(self.store, "clip", False)
+            retained.unlink()
+            self.assertEqual(packages.model_options(self.store, "clip", False), ["--tokenizers", original])
 
     def test_checker_exists_for_every_listed_package(self):
         names, _ = packages.inventory(packages.PROGRESS.read_text(encoding="utf-8-sig"))
