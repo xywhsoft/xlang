@@ -274,6 +274,36 @@ export class Desk
     end
 
     // Stream all rows into a sibling temporary file and publish only on success.
+    // A schema line plus ordered arrays preserves duplicate column names.
+    func exportLines(string sql, string filename, string keyword="") as int
+        if filename == "" or path.exists(filename) then throw ValueError "请指定一个尚不存在的文件" end
+        string temp = filename + "." + crypto.randomHex(12) + ".tmp"
+        string needle = string.lower(keyword)
+        auto stmt = prepare(self.db, queryText(sql))
+        int count = 0
+        try
+            auto columns = names(stmt)
+            if not file.writeText(temp,json.stringify({"columns":columns})+"\n") then throw FileError "列头写入失败" end
+            array<string> buffer = []
+            while advance(stmt)
+                auto row = record(stmt)
+                if not matches(row,needle) then continue end
+                buffer.push(json.stringify(row)+"\n")
+                count += 1
+                if buffer.length == 100 then
+                    if not file.appendText(temp,string.join(buffer,"")) then throw FileError "数据写入失败" end
+                    buffer = []
+                end
+            end
+            if buffer.length > 0 and not file.appendText(temp,string.join(buffer,"")) then throw FileError "末批写入失败" end
+            if not file.move(temp,filename,false) then throw FileError "文件保存失败" end
+        finally
+            stmt.finalize()
+            if file.exists(temp) then file.delete(temp) end
+        end
+        return count
+    end
+
     func exportCsv(string sql, string filename, string keyword="") as int
         if filename == "" or file.exists(filename) then throw ValueError "请指定一个尚不存在的文件" end
         string temp = filename + "." + crypto.randomHex(12) + ".tmp"

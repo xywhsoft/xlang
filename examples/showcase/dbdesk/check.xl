@@ -65,6 +65,23 @@ func verify(string dirName)
         assert work.query("SELECT X'BEEF', NULL",0,"beeF").rows.length == 1
         assert work.query("SELECT 'A_B' UNION ALL SELECT 'axb'",0,"a_b").rows.length == 1
         assert work.exportCsv(sql,path.join(dirName,"matches.csv"),hits.keyword) == 111
+        string lines = path.join(dirName,"export.jsonl")
+        assert work.exportLines(sql,lines,hits.keyword) == 111
+        auto records = string.split(string.trim(file.readText(lines)),"\n")
+        assert records.length == 112 and json.parse(records[111])[0] == "199"
+        reject(func()
+            work.exportLines("SELECT 1",lines)
+        end)
+        assert file.readText(lines) == string.join(records,"\n")+"\n"
+        string special = path.join(dirName,"special.jsonl")
+        assert work.exportLines("SELECT 'a'||char(10)||'b' AS k, '001' AS k",special) == 1
+        auto pair = string.split(string.trim(file.readText(special)),"\n")
+        assert pair.length == 2 and json.parse(pair[0])["columns"].length == 2
+        assert json.parse(pair[1])[0] == "a\nb" and json.parse(pair[1])[1] == "001"
+        string empty = path.join(dirName,"empty.jsonl")
+        assert work.exportLines(sql,empty,"无此项") == 0
+        assert json.parse(file.readText(empty))["columns"].length > 0
+        println("dbdesk JSONL OK")
         println("dbdesk filter OK")
         assert work.exportCsv(sql, data) == 203
         reject(func()

@@ -141,7 +141,7 @@ export class Workspace
         self.dbPicker = xui.createFileDialog(ui, title="打开 SQLite 数据库")
         self.newPicker = xui.createFileDialog(ui, title="新建 SQLite 数据库", fileName="data.sqlite", mode=2)
         self.csvPicker = xui.createFileDialog(ui, title="选择有表头的 UTF-8 CSV")
-        self.exportPicker = xui.createFileDialog(ui, title="导出到新文件", fileName="result.csv", mode=2)
+        self.exportPicker = xui.createFileDialog(ui, title="导出到新文件（.csv 或 .jsonl）", fileName="result.csv", mode=2)
         self.bindControls()
         self.refresh()
         if self.data.filename == "" then
@@ -341,7 +341,12 @@ export class Workspace
                 self.refresh(name)
                 self.info(f"已导入 {count} 行到 {name}   ·   检查结果后提交或撤销")
             elseif command == "export" then
-                int count = self.data.exportCsv(self.page.sql,value,self.page.keyword)
+                int count = 0
+                if string.lower(path.ext(value)) == ".jsonl" then
+                    count = self.data.exportLines(self.page.sql,value,self.page.keyword)
+                else
+                    count = self.data.exportCsv(self.page.sql,value,self.page.keyword)
+                end
                 self.info(f"已导出 {count} 行到 {value}")
             end
         catch error
