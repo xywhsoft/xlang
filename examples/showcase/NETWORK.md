@@ -4,6 +4,9 @@
 
 | 想练习的能力 | 可运行项目 | 建议先读 | 动手实验 |
 | --- | --- | --- | --- |
+| SSE 实时推送与重连 | [候铃](callboard/README.md) · 8101 | [订阅和广播](callboard/main.xl)、[事件记录](callboard/counter.xl)、[EventSource](callboard/web.xl) | 开两个窗口，断开一个订阅再用 Last-Event-ID 接续 |
+| HTTP 分段上传和范围下载 | [泊箱](parcel/README.md) · 8102 | [请求处理](parcel/main.xl)、[分段与区间](parcel/storage.xl)、[浏览器续传](parcel/web.xl) | 暂停后刷新续传，再下载文件中间三字节 |
+| MQTT 发布和订阅 | [温棚](greenhouse/README.md) · 8103 | [代理](greenhouse/broker.xl)、[主题与保留值](greenhouse/topics.xl)、[设备客户端](greenhouse/client.xl) | 先发布后订阅，比较保留消息与实时消息 |
 | UDP 数据报、确认与乱序 | [雨尺](weatherhub/README.md) · UDP 8096 | [发送与接收](weatherhub/main.xl)、[序号与窗口](weatherhub/gauges.xl) | 依次上报 1、3、3、2，检查只累计两份 |
 | TCP 长连接、分帧与重投 | [接力](dispatch/README.md) · TCP 8095 | [连接循环](dispatch/server.xl)、[任务租约](dispatch/queue.xl)、[客户端](dispatch/client.xl) | 取出任务后断开，再由另一连接完成 |
 | HTTP 静态响应、缓存与大文件 | [纸舟](press/README.md) · 8098，[拾影](photodesk/README.md) · 8097 | [共享预览服务](preview.xl) | 用 HEAD 取得 ETag，再做条件 GET |
@@ -26,7 +29,33 @@
 | [H07 WebSocket](../network/http.xl) | 同页从 Inbox.accept 到 Room.receive，再到 Board.change，分别处理消息组装、会话和卡片版本 | [协作测试](board/check_browser.cjs)检查领取后的两个窗口以及旧版本编辑 |
 | [W08 博客](../network/blog.xl) | 沿岸读 /api/articles/{id} 时传入 publicOnly，跟踪同一篇文章的公开版与新草稿 | [访客测试](journal/check_browser.cjs)核对公开版内容，并确认下架后同一地址返回 404 |
 
-## 第一个实验只需两个终端
+## 第四期的三次断线实验
+
+下面三个实验都可以在本机完成。先按各自 README 启动服务，再观察 **哪部分状态由服务端保存、哪部分需要客户端提供**。
+
+### 1. 候铃的屏幕漏掉了两次变化
+
+从[H08 的两个 SSE 事件](../network/async.xl)继续。开一份新队列，连续取两张号，再叫下一位。重新连接并声明自己只收到过编号 1。
+
+~~~powershell
+curl.exe -N -H "Last-Event-ID: 1" http://127.0.0.1:8101/events
+~~~
+
+预期依次看到编号 2 和 3。编号 3 表示已发 2 张、叫到 1 号、仍有 1 人等待。服务保持连接，每五秒一行注释心跳，按 Ctrl+C 退出。事件编号按每次成功变更递增，叫号和取号都会推进它。若断线时间太长，最近 32 条记录不足以补齐，服务返回最新快照。[双订阅测试](callboard/check_network.py)还会验证旧版本重复取号被拒绝。
+
+### 2. 泊箱的客户端没收到写入回执
+
+从[H06 区间下载](../network/tasks.xl)继续。按[泊箱终端步骤](parcel/README.md)发送 abc，假设此时连接中断。再次发送相同的偏移 0 和 abc，随后 HEAD 仍会报告 Upload-Offset 为 3。若换成同长度的 abd，服务器返回 409。继续从偏移 3 写入 def 后，请求 `Range: bytes=1-3` 得到 bcd。
+
+[HTTP 公共代码](local_http.xl)处理请求头、长度上限和分批发送。候铃保留订阅连接并不断发送小事件，泊箱每次普通请求完成后关闭连接。[分段测试](parcel/check_network.py)使用包含零字节的文件，在落盘和继续传输之间重启服务。
+
+### 3. 温棚的屏幕在传感器离线后才接入
+
+从[N02 TCP 分帧](../network/transport.xl)继续。按[温棚步骤](greenhouse/README.md)发布 north 温度 215，等待 PUBACK 后关闭发布端。此时订阅 `house/+/temp` 仍能收到 215。再清除这条保留消息，新的订阅端将等到下一次实际发布。查看 [MQTT 互操作测试](greenhouse/check_network.py)中 0x30 和 0x31 的区别，二者分别对应本例的实时推送和新订阅时发送的保留读数。
+
+温棚使用 MQTT 的保留值，适合新显示屏查询最新状态。需要逐条补发时可对照候铃的事件编号。若原始输入走 UDP，可对照雨尺的序号与缺测数，历史查询只包含真实收到的读数。
+
+## UDP 入门实验只需两个终端
 
 使用仓库中的完整 Windows x64 SDK，从仓库根目录打开两个 PowerShell 窗口。雨尺和接力都直接使用网络标准库。演示使用新文件，退出后保留数据，按 Ctrl+C 停止服务。
 
@@ -57,6 +86,10 @@ $rain = ".\examples\showcase\weatherhub\weatherhub.xlp"
 
 | 情况 | 示例行为 | 客户端下一步 |
 | --- | --- | --- |
+| 屏幕短暂掉线 | 候铃回看最近 32 条事件 | EventSource 重连时带上最后收到的事件编号 |
+| 文件分段提交后断开 | 泊箱记录已保存字节数与前缀摘要 | 核对本地前缀，确认一致再从偏移处继续 |
+| MQTT 显示器重新上线 | 温棚按主题保留最近一次保留发布 | 重新订阅并识别保留位，勿将其当作新采样 |
+| 换座时另一窗口抢先占座 | 留席在同一事务中申请新座位并保留冲突时的旧预约 | 刷新座位，再选其他空位 |
 | 预约已写入，HTTP 回包丢失 | 留席按预约单号和原始内容识别重复提交 | 原样重发，若收到 410，旧预约已取消 |
 | 提交任务后没收到编号 | 接力的 put 每次新建一项 | 先 list 核对，再决定是否补交 |
 | 消费者未确认就断开 | 接力释放租约，任务可再次投递 | 按任务 id 识别重复工作，在领取任务的同一连接上确认 |
@@ -81,16 +114,18 @@ try {
 
 ## 复现和调试
 
-沿岸和留席共用[网络教学工程的锁定依赖](journal/README.md)，其他服务不需要安装这组包。浏览器测试需要 Node.js、Playwright 和本机 Chrome 或 Edge。请按各工程文档准备图像、Markdown 扩展。命令中的 playwright 可以换成模块的绝对路径。
+沿岸和留席共用[网络教学工程的锁定依赖](journal/README.md)，其他服务不需要安装这组包。温棚使用随 SDK 安装的 xmqtt。浏览器测试需要 Node.js、Playwright 和本机 Chrome 或 Edge。请按各工程文档准备图像、Markdown 扩展。命令中的 playwright 可以换成模块的绝对路径。
 
 ~~~powershell
 $py = ".\release\win_x64\toolchains\apk\python\python.exe"
 $verify = ".\examples\showcase\verify.py"
 & $py -I -B -X utf8 $verify --network --playwright playwright
-# 不依赖浏览器的两项传输层实验
-& $py -I -B -X utf8 $verify --only dispatch weatherhub
+# 第四期三个新增应用
+& $py -I -B -X utf8 $verify --only callboard parcel greenhouse
+# 无需浏览器的三个服务
+& $py -I -B -X utf8 $verify --only dispatch weatherhub greenhouse
 ~~~
 
-网络专项共 7 项 15 步。验收使用随机端口和独立数据目录。遇到失败，可按相同参数用 --only 加工程目录名单独复测，检查终端首尾输出的 JSON 记录。TCP 和 UDP 测试会编译独立程序并启动两次，检查重启后的业务状态。完整源码见[接力网络测试](dispatch/check_network.py)、[雨尺网络测试](weatherhub/check_network.py)和[本机进程管理](service_check.py)。
+网络专项共 10 项 21 步。验收使用随机端口和独立数据目录。遇到失败，可按相同参数用 --only 加工程目录名单独复测，检查终端首尾输出的 JSON 记录。接力、雨尺、候铃、泊箱和温棚均编译独立程序并启动两次，检查重启后的业务状态。完整源码见[接力网络测试](dispatch/check_network.py)、[雨尺网络测试](weatherhub/check_network.py)和[本机进程管理](service_check.py)。
 
-所有服务均为本机教学实现。留席和同页没有账户隔离。接力、雨尺只接受本机客户端，不提供远程传输保护。请使用专门的演示数据，避免直接开放到外网。
+所有服务均为本机教学实现。候铃、留席和同页没有账户隔离。泊箱需使用专用文件目录。接力、雨尺和温棚仅供本机客户端，未提供远程传输保护。请使用专门的演示数据，避免直接开放到外网。

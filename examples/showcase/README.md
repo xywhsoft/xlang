@@ -18,10 +18,40 @@
 | 12 | [留席 · 阅览室预约服务](seat/README.md) | 用两个窗口预约同一座位，核对冲突、重复提交、取消与持久化 | Windows x64 与 Chrome 已验收 |
 | 13 | [接力 · TCP 任务队列](dispatch/README.md) | 多客户端长连接派发任务，断线重投、确认并重启读取回执 | Windows x64 独立程序已验收 |
 | 14 | [雨尺 · UDP 多站雨量采集](weatherhub/README.md) | 多发送端采集、去重、识别缺测、滚动统计和重启恢复 | Windows x64 独立程序已验收 |
+| 15 | [候铃 · 实时叫号大厅](callboard/README.md) | 取号、叫号、多个大厅显示屏同步，补发遗漏事件 | Windows x64 与 Chrome 已验收 |
+| 16 | [泊箱 · 文件中转](parcel/README.md) | 分段上传、暂停后恢复、核对完整内容并按字节区间下载 | Windows x64 与 Chrome 已验收 |
+| 17 | [温棚 · MQTT 环境传感器](greenhouse/README.md) | 发布温湿度、通配符订阅、晚到客户端读取和清除保留值 | Windows x64 独立程序已验收 |
+
+## 第四期 · 实时消息与传输恢复
+
+本期新增三个独立服务，也为已有十四个应用各增加一项可操作的功能。每个目录的 README 都包含运行命令和测试方法。[网络服务学习路线](NETWORK.md)列出十个本机服务的协议、端口、处理函数和失败实验。
+
+| 想做的实验 | 从这里开始 | 客户端应该观察到什么 |
+| --- | --- | --- |
+| 大厅屏幕断线几分钟后追上进度 | [候铃](callboard/README.md) · HTTP 8101 | 两个浏览器实时显示相同号码，带上次事件编号重连可补发 |
+| 分两次传完同一文件 | [泊箱](parcel/README.md) · HTTP 8102 | 暂停后刷新可续传，重复分段不增长，单个下载区间返回 206 |
+| 传感器先离线，再打开显示屏 | [温棚](greenhouse/README.md) · MQTT 8103 | 新订阅先读到已保留的值，其他分区和测量项可用通配符筛选 |
+
+| 已有项目 | 本期可以直接试的操作 |
+| --- | --- |
+| [表镜](dbdesk/README.md) | 输入 `#2:货物-1` 按列筛选，翻页并导出 CSV 或 JSON Lines |
+| [沿岸](journal/README.md) | 点击作者，在该作者已发布的文章中搜索、翻页或订阅 |
+| [墨页](assistant/README.md) | 用 `@.md 交接` 将本次检索限定在 Markdown 资料中 |
+| [签收簿](office/README.md) | 分别核对已登记件数、待复核申报件数和无有效数量的行数 |
+| [月笺](ledger/README.md) | 在横屏和竖屏图表中查看分类支出占比 |
+| [脉冲台](circuit/README.md) | 查看确定样本中高电平占比，排除 X 和 Z |
+| [潮灯邮路](tidepost/README.md) | 回放时跳到起点或末步，退出后恢复本局 |
+| [工尺](xlens/README.md) | 用 `stats` 核对混合工程中的源文件、总行数及非空行数 |
+| [同页](board/README.md) | 在一个窗口退回待办，另一个窗口接手，旧版本不能覆盖新状态 |
+| [拾影](photodesk/README.md) | 只反选当前筛选结果，保留其他已选照片 |
+| [纸舟](press/README.md) | 收藏多个章节并只在书签内搜索，刷新后继续阅读 |
+| [留席](seat/README.md) | 改换同一时段的空座，目标被占时保留原预约 |
+| [接力](dispatch/README.md) | 工作者在原 TCP 连接续租，过期后旧票号失效 |
+| [雨尺](weatherhub/README.md) | 查看最近一到六份有效读数、合计和峰值 |
 
 ## 第三期 · 网络服务
 
-[网络服务学习路线](NETWORK.md)列出七个本机服务的端口、协议、关键源码和实验步骤。从标准库开始可选雨尺与接力，从 xs 与 xweb 开始可选留席与沿岸。所有监听地址都限于本机。
+第三期提供了七个本机服务。从标准库开始可选雨尺与接力，从 xs 与 xweb 开始可选留席与沿岸。所有监听地址都限于本机。
 
 | 已有项目 | 本期改进 |
 | --- | --- |
@@ -139,14 +169,17 @@ $verify = ".\examples\showcase\verify.py"
 & $py -I -B -X utf8 $verify --only dbdesk xlens
 # 仅验证第三期三个新应用
 & $py -I -B -X utf8 $verify --only seat dispatch weatherhub
-# 验证全部七个本机网络服务
+# 仅验证第四期三个新应用
+& $py -I -B -X utf8 $verify --only callboard parcel greenhouse
+# 验证全部十个本机网络服务
 & $py -I -B -X utf8 $verify --network
 ~~~
 
 全部工程还要准备以下本机依赖，脚本不会安装软件或下载模型。
 
 - 留席和沿岸均需按[沿岸说明](journal/README.md)准备课程锁定的包。需要 Node.js、Playwright 模块和本机 Chrome 或 Edge。浏览器路径可通过 XCDP_BROWSER 指定，模块路径通过 --playwright 指定。
-- 同页、拾影和纸舟的浏览器回归也需要 Node.js、Playwright 和 Chrome 或 Edge。使用预览成品时无需 Node.js。拾影需要 SDK 中的 stb_image、stb_image_resize2、stb_image_write 和 imagehash。纸舟需要 md4c。
+- 同页、拾影、纸舟、候铃和泊箱的浏览器回归也需要 Node.js、Playwright 和 Chrome 或 Edge。使用预览成品时无需 Node.js。拾影需要 SDK 中的 stb_image、stb_image_resize2、stb_image_write 和 imagehash。纸舟需要 md4c。
+- 温棚需要带有 MQTT 3.1.1 帧接口的 xmqtt 扩展。发布、订阅及重启测试在本机完成，不需要另装消息代理。
 - 按[签收簿说明](office/README.md)设置 OFFICE_PYTHON，指向已安装 pypdf 的解释器。另需 SDK 中的 RapidOCR 模型与 xbot.web。
 - 月笺使用 gcc.exe 编译隔离剪贴板测试，并使用 SDK 中的 Android 工具链。默认重新生成调试 APK。也可以传入 --apk 和已有 APK 的路径，检查指定包。
 - 准备 [demo2 依赖](circuit/README.md)，用 CIRCUIT_DEMO2 指向它的目录。脚本读取 game 中的器件和引擎。游戏及模组测试仅运行随附脚本。
@@ -161,4 +194,4 @@ $apk = Get-ChildItem .\build\showcase\ledger\Yuejian-*.apk | Sort-Object LastWri
 & $py -I -B -X utf8 $verify --only ledger --apk $apk.FullName
 ~~~
 
-退出码 0 代表选中项目都通过。终端首尾会显示系统临时目录下的 `xlang-showcase-<随机编号>.json` 路径。文件记录每个步骤的退出码、预期标记、缺失标记、耗时与输入文件摘要。selected 列出本轮选中工程，runnerStable 表示验收脚本前后是否一致。脚本比较每项测试前后的源码摘要和整轮执行前后的 xl.exe、xlc.dll、xlangs.exe 摘要，发现变化会判定失败。sameDemo2Inputs 表示所用游戏依赖是否与验收清单一致。androidDeviceTested 固定为 false，设备复测另按[月笺步骤](ledger/README.md)进行。签收簿还会逐行比对复核工作簿和 JSON 报告，检查完毕即清理本轮样单。
+退出码 0 代表选中项目都通过。终端首尾会显示系统临时目录下的 `xlang-showcase-<随机编号>.json` 路径。文件记录每个步骤的退出码、预期标记、缺失标记、耗时与输入文件摘要。selected 列出本轮选中工程，runnerStable 表示验收脚本前后是否一致。脚本比较每项测试前后的源码摘要和整轮执行前后的 xl.exe、xlc.dll、xlangs.exe 摘要，发现变化会判定失败。sameDemo2Inputs 表示所用游戏依赖是否与验收清单一致。androidDeviceTested 固定为 false，设备复测另按[月笺步骤](ledger/README.md)进行。工尺会对每个工程执行 info、inventory 和 stats，脚本根据原始源码独立核对各文件行数。签收簿还会逐行比对复核工作簿和 JSON 报告，检查完毕即清理本轮样单。

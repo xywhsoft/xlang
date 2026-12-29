@@ -6,7 +6,7 @@
 
 [从范例学 xlang](examples/learn/README.md) 提供由浅入深的语言、标准库和扩展库课程。
 
-[十四个标杆应用](examples/showcase/README.md) 均附有独立工程、启动步骤和回归测试。按[网络服务学习路线](examples/showcase/NETWORK.md)可运行七个本机服务，包括 HTTP 预约、WebSocket 协作、TCP 任务队列和 UDP 雨量采集。
+[十七个标杆应用](examples/showcase/README.md) 均附有独立工程、启动步骤和回归测试。按[网络服务学习路线](examples/showcase/NETWORK.md)可运行十个本机服务，包括 SSE 实时叫号、HTTP 文件续传、MQTT 传感器订阅、WebSocket 协作、TCP 任务队列和 UDP 雨量采集。
 
 使用 [Clang 跨平台构建](docs/clang-targets.md) 从 Windows 或 Linux 生成 Windows x64、Linux x64 和 Android ARM64 产物。运行 `xl sdk list` 检查 SDK 配置。
 
