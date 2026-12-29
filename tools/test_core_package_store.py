@@ -29,6 +29,21 @@ class StoreTests(unittest.TestCase):
         self.assertEqual((self.work / "downloads/input.zip").read_bytes(), b"test")
         (self.work / "temp/artifact").write_bytes(b"scratch")
 
+    def test_seed_copies_only_the_selected_matching_sdk(self):
+        sdk = self.store / "taglib-cache" / ("a" * 24)
+        sdk.mkdir(parents=True)
+        (sdk / "lib.a").write_bytes(b"SDK")
+        (sdk / "checksums.json").write_text(json.dumps(tree(sdk)), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "matching package"):
+            packages.seed_sdk(self.store / "other", "sox", sdk)
+        work = self.store / "work"
+        packages.seed_sdk(work, "taglib", sdk)
+        (work / sdk.parent.name / sdk.name / "lib.a").write_bytes(b"local copy")
+        self.assertEqual((sdk / "lib.a").read_bytes(), b"SDK")
+        (sdk / "lib.a").write_bytes(b"bad")
+        with self.assertRaisesRegex(ValueError, "differ from checksums"):
+            packages.seed_sdk(self.store / "changed", "taglib", sdk)
+
     def test_failed_check_cleans_only_owned_work(self):
         def fail(command, **kwargs):
             self.check_invocation(command, **kwargs)

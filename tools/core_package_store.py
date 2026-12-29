@@ -66,7 +66,23 @@ def collect(store, preview):
     print(f"Verified {counts[0]} packages, {cases} recorded tests. Repacked from preview: {rebuilt}")
 
 
-def run_check(store, name, inputs, fetch=False):
+def seed_sdk(work, name, sdk):
+    """Only copy the selected installed SDK. Never share a writable build tree."""
+    require(sdk.is_dir() and sdk.parent.name == name + "-cache", "Expected a matching package SDK cache")
+    require(len(sdk.name) == 24 and all(c in "0123456789abcdef" for c in sdk.name), "Invalid SDK cache key")
+    manifest = sdk / "checksums.json"
+    expected = json.loads(manifest.read_text(encoding="utf-8"))
+    require(expected and isinstance(expected, dict), "Missing SDK checksums")
+    for file in sdk.rglob("*"):
+        require(not file.is_symlink() and file.resolve().is_relative_to(sdk), "Unexpected SDK link")
+    target = work / sdk.parent.name / sdk.name
+    shutil.copytree(sdk, target)
+    actual = tree(target)
+    actual.pop("checksums.json", None)
+    require(actual == expected, "Cached SDK contents differ from checksums")
+
+
+def run_check(store, name, inputs, fetch=False, sdk=None):
     """Run a single-package Windows checker with isolated scratch space, retaining only ZIP and receipt."""
     names, _ = inventory(PROGRESS.read_text(encoding="utf-8-sig"))
     require(name in names, "Expected a package from the core inventory")
@@ -74,6 +90,8 @@ def run_check(store, name, inputs, fetch=False):
     require(tool.is_file(), f"No individual checker for {name}")
     with tempfile.TemporaryDirectory(dir=store, prefix=f".check-{name}-") as scratch:
         work = Path(scratch).resolve()
+        if sdk is not None:
+            seed_sdk(work, name, sdk.resolve())
         for source in inputs:
             require(source.is_file(), f"Missing cached file: {source}")
             dest = work / "downloads" / source.name
@@ -121,6 +139,7 @@ def main():
     task.add_argument("--check", metavar="NAME", help="Run an individual Windows package check")
     parser.add_argument("--preview", type=Path, help="Existing preview root to reconstruct missing ZIPs")
     parser.add_argument("--input", action="append", type=Path, default=[], help="Cached file for the checker's downloads/")
+    parser.add_argument("--sdk", type=Path, help="Trusted installed package-cache/<key> containing checksums.json")
     parser.add_argument("--fetch", action="store_true")
     args = parser.parse_args()
     store = args.store.resolve()
@@ -130,7 +149,7 @@ def main():
     if args.collect:
         collect(store, args.preview)
     else:
-        run_check(store, args.check, args.input, args.fetch)
+        run_check(store, args.check, args.input, args.fetch, args.sdk)
 
 
 if __name__ == "__main__":
