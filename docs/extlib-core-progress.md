@@ -149,7 +149,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 2026-12-30 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。各包的适用环境、外部依赖与未验证功能仍需逐项核对。候选包未安装到正式运行目录。
 
 - Windows x64 已核对全部候选的归档和导入来源。饮品检索、传感器汇总、文章检索、音频处理、订单分流、采样偏差和文档交接七个跨库范例均通过 JIT 与独立程序验证。
-- Linux x64 的隔离虚拟机已验证 `dataframe`、`embeddings`、`nsq`、`pcap`、`pkg.math`、`pptx` 和 `vectordb` 共 86 个入口。另有 52 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
+- Linux x64 的隔离虚拟机已验证 `dataframe`、`embeddings`、`nsq`、`pcap`、`pkg.math`、`pptx`、`prometheus` 和 `vectordb` 共 99 个入口。另有 51 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
 - [数据库与存储候选](#数据库与存储候选)的最新范例如下。访问服务的范例可能会读写数据，请按各包说明使用独立测试环境。
 
 | 包 | 可运行范例 |
@@ -522,6 +522,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 [8 个入口](../dev/release-materials/provenance/core-ops-vault-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。在本地 Vault 1.21.4 上验证只允许创建与旧版本写入冲突，Python 独立复查 4 个恢复版本的状态与数据。另测编码路径、嵌套字段、权限拒绝、无效响应、重定向、截断及写入失去应答后不重试。两次归档一致。Linux、生产集群、自动续租和其他认证流程待验证或开发。
 
 [Prometheus 3.13.7 服务端复验](../dev/release-materials/provenance/core-ops-prometheus-promql-win-x64-20261230.json)使用下方 2.2.0 的同一份归档。JIT 和独立程序分别提供两种格式，服务端每次读到 17 条业务样本和 `up`。更新前后共核对 24 个 PromQL 结果，计数器之和从 7 增为 11，摘要中位数从 3 变为 5.5，直方图估算中位数从 0.25 变为 0.2125。默认文本还通过 `promtool check metrics`。
+
+[prometheus 2.2.0 的 Linux x64 验证](../dev/release-materials/provenance/core-ops-prometheus-openmetrics-linux-x64-20261230.json)在无外部网卡的虚拟机中运行 13 个 ELF 程序。通过回环 HTTP 读取默认文本和 OpenMetrics，更新前后分别与 Python 生成的 17 条样本逐字节比较。另核对响应超限时的 503、中文输出、1,285 个分位数和一万组标签。运行 `python -B tools/check_core_linux_aot.py prometheus --work D:/xlang-dev-materials/core-extlibs` 可复查。本次 Linux 测试使用虚拟机内的 wget 抓取，不运行 PromQL。
 
 [prometheus 2.2.0](../lib/bindings/prometheus/examples/openmetrics.xl) 增加 OpenMetrics 1.0 文本和 HTTP 导出，默认保留原来的文本 0.0.4 格式。Prometheus Python 客户端 0.22.1 的两种解析器分别抓取 JIT 和独立程序的 17 条样本，更新后窗口中位数均由 3 变为 5.5。另核对中文文件、1,285 个分位数及一万组标签。[Windows x64 客户端验证](../dev/release-materials/provenance/core-ops-prometheus-openmetrics-win-x64-20261230.json)。此记录不包含 PromQL。
 

@@ -1,0 +1,153 @@
+{
+  "name": "prometheus",
+  "platform": "linux_x64",
+  "host": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "installed": false,
+  "sources": {
+    "examples/metrics.xl": "af63717a4bba05dfa406e6eb6f08902db74bb2d4e7420419d628713311221494",
+    "examples/openmetrics.xl": "90dd752c56b0d9695869124e67596a83faab22958aa77871d7566ceacf121a09",
+    "examples/recent.xl": "b850d433c51bd0027733e697b04fbfa5a9738739b9ee63b9942added2c8e1652",
+    "README.md": "2d9f57e6100d07cd15716f453d8b2eb15001f926058b46cedda92eda2ce4ff45",
+    "src/exporter.xl": "7394332c43ef21ee85269fb26ce60dcf510b4b735c1fd8c995bd1ac95fed24b8",
+    "src/format.xl": "3831b0f113b8e307ea6d10705492ecfddab824b982c4ec21050f01c63f2135cc",
+    "src/registry.xl": "1864b3c3671e5fd940856c67f2bfda04f272222419bc8c115f8f331934c7007a",
+    "src/series.xl": "e7f87fc1824431df29fb60d7a975dbf304002305abc095bcba52dff398033009",
+    "test/errors.xl": "008901f1d1e650a3fa71c8d842bf0c4ef7ed2f5aaa29e1eec79a1d01dd96b6cc",
+    "test/legacy.xl": "4ffacb9b2799e63aac31b5c6edc53c3e28ec70afd5705711d0a432893aed6622",
+    "test/openmetrics_format.xl": "608a24008be9be1221693636ae9dacb300c801e26c17a49206fffc243f497d8d",
+    "test/quantiles.xl": "a90180bfe4929d7957f3f32ecb1168d4eca72574aed6734d2974723a934e508d",
+    "test/registry.xl": "df497d4efbceea80bd74dc269088363978961a52574e593e5d5606ec40a78243",
+    "test/scale.xl": "8c1371541b09ea5d27eca05099aa4db6de31ba79bd1187c7b480e5b5c0fd4ce9",
+    "test/scrape.xl": "94d83ce9b1217c170b17b3c1bbe3848a8fdff069c80ca53524ecfcb56ee9adcd",
+    "test/transport.xl": "30cf56adf458af6a6517ca22185f1a22f8ea6824a7f73f46f9f5f83dcd6823e9",
+    "xlang.package.json": "061c5afd6c04bc21dc9fba384b4421220a0a99cb9e59f3f99cac70bea3866ab7"
+  },
+  "tests": [
+    {
+      "source": "test/cases/extlib_prometheus.xl",
+      "sha256": "17e85c532333a21fcc54f9869cae4e704c3e4333f143ce6a6794374e3503645a",
+      "elfSha256": "942a79a05e8ddda1d8584972b18f7558b9f9d218cc3cca6cf74286a72d9f3e60",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/prometheus/examples/metrics.xl",
+      "sha256": "af63717a4bba05dfa406e6eb6f08902db74bb2d4e7420419d628713311221494",
+      "elfSha256": "a8e248b22b0649963b142f8aa89561219f5f24ea71c0bd54f28573eac6e3e137",
+      "stdoutSha256": "9b7d86d3a49dea6743c540c95d443ca282aff352655049992550dbd90898e35d"
+    },
+    {
+      "source": "extlibs/prometheus/examples/openmetrics.xl",
+      "sha256": "90dd752c56b0d9695869124e67596a83faab22958aa77871d7566ceacf121a09",
+      "elfSha256": "0afd81f289e2c9b9922ec1e132e07dc0a8865b5d35dd2cb506ba4b5014ff03e2",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/prometheus/examples/recent.xl",
+      "sha256": "b850d433c51bd0027733e697b04fbfa5a9738739b9ee63b9942added2c8e1652",
+      "elfSha256": "ab8571f95f9abf1d08c588aeb29381297ba4d8cce37c10fdcfa4c31c6e1b9d46",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/prometheus/test/errors.xl",
+      "sha256": "008901f1d1e650a3fa71c8d842bf0c4ef7ed2f5aaa29e1eec79a1d01dd96b6cc",
+      "elfSha256": "f50542d4c7711562a2a6bfd4a52fc699246c3536a53cc0cfceb545b1a7cfe474",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/prometheus/test/legacy.xl",
+      "sha256": "4ffacb9b2799e63aac31b5c6edc53c3e28ec70afd5705711d0a432893aed6622",
+      "elfSha256": "27b1177b9d98d9c2be31e1c5ca7981035a28634753f559563e83bbf4516824e1",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/prometheus/test/openmetrics_format.xl",
+      "sha256": "608a24008be9be1221693636ae9dacb300c801e26c17a49206fffc243f497d8d",
+      "elfSha256": "cba583488f5ca814fdffa56e5538c5bba62262982040877cfaf17b4d0b802655",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/prometheus/test/quantiles.xl",
+      "sha256": "a90180bfe4929d7957f3f32ecb1168d4eca72574aed6734d2974723a934e508d",
+      "elfSha256": "79e535a1ccf496f29d1119eab945ca067c8674829d1f9b61e2f0b59d547d895e",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/prometheus/test/registry.xl",
+      "sha256": "df497d4efbceea80bd74dc269088363978961a52574e593e5d5606ec40a78243",
+      "elfSha256": "e25930e0eb7f90bd6c6bbab4fb8b39834289322f41918b4fcaa6d67ad21ba056",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/prometheus/test/scale.xl",
+      "sha256": "8c1371541b09ea5d27eca05099aa4db6de31ba79bd1187c7b480e5b5c0fd4ce9",
+      "elfSha256": "4cf44bb6c26dd5b4aa63606d6ac09a6c43cc3d9ec31462da8f000f81c58f7b99",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/prometheus/test/scrape.xl",
+      "sha256": "94d83ce9b1217c170b17b3c1bbe3848a8fdff069c80ca53524ecfcb56ee9adcd",
+      "elfSha256": "46f6b08c2a2116508448db74a30d0bdb2ae398539e153aa8143662cb2590920e",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/prometheus/test/transport.xl",
+      "sha256": "30cf56adf458af6a6517ca22185f1a22f8ea6824a7f73f46f9f5f83dcd6823e9",
+      "elfSha256": "0f9da22e1ab6e471061890b62d8696725961daada43f66b81c11dec19e077ead",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "examples/learn/extlibs/prometheus/01_format_metric_samples.xl",
+      "sha256": "5adc5dae0d969e48432e0d471d536a220562519e4a3bfb4b7dbfb0f5437ae7c7",
+      "elfSha256": "9f3eb414f3f32972220a5171f479c4d0bf3325f1ee5714bf6c402f09ab543d23",
+      "stdoutSha256": "baf44b16c88a5b69d7738911e00d877ce0253ad148a982e8820027e90ea05a77"
+    }
+  ],
+  "guest": {
+    "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+    "iso": "CorePure64-16.2.iso",
+    "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+    "bootSha256": {
+      "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+      "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+    },
+    "clangSha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef"
+  },
+  "dependencies": {},
+  "builders": {
+    "check_core_linux_aot.py": "71cda8c9d70c47891a337c5fe6cc753e60ab015b278d8512206c27abf4e7401e",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e",
+    "core_device_guest.py": "14417d3853560fb5e0397bed6321fde6d2845cbc0a9ad455629e213630cc4e4f",
+    "core_prometheus_linux.py": "d5c05837d2e711b6165f74753310d903d274463654840247eca195fcdbd6dae1",
+    "check_prometheus_extlib.py": "49fe46774b52b947015191e659436af395de9a8941ce45b1edc6c7300bc07ed5"
+  },
+  "serialSha256": "0ba473ba903d7726db055bafc07ae039b0be55cf25bab9168edf633a7ac17afe",
+  "checks": [
+    "check",
+    "AOT",
+    "Linux ELF x86-64",
+    "guest exit status and byte-exact output",
+    "Linux HTTP scrapes in both text formats before and after update, 503, windows and scale"
+  ],
+  "reference": {
+    "samplesPerScrape": 17,
+    "quantilesCompared": 1285,
+    "series": 10000,
+    "expectedSha256": {
+      "expected-recent": "d1cb13ad987209e70f767e03f6500de8beafa3d9cf73adf7e5feb7931fab228f",
+      "expected-scale": "4fc82806a33531604a0b16af7b36561040924e443f6c1a073d5c080df9267490",
+      "expected-example": "b73148210e4b9e259923dab20aeda9e107bffc6d2965c03157e276390469bec6",
+      "classic-before": "8c7647c0f4a4ea15e14e248c9167be2c0558599b29da4b581f749cd00b3377f6",
+      "classic-after": "6baaf1504a7f7b932eba2c003c4ed89b62531340d5a2c13120814fb884f06df8",
+      "openmetrics-before": "a93d2a005822ae677162e593499ebe5fa33a16aa6aa2d09e113d93541c170d69",
+      "openmetrics-after": "0237e765384d4d6b755f194bcac20872cd414d0a597a2d5e7c250256c60bc539"
+    }
+  },
+  "scratchRemoved": true
+}

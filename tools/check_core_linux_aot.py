@@ -59,6 +59,9 @@ def cases(package, work):
         if package.name == "pptx":
             from core_pptx_linux import arguments
             args = arguments(source)
+        if package.name == "prometheus":
+            from core_prometheus_linux import arguments
+            args = arguments(source)
         if package.name == "pkg.math" and source.name == "comparison.xl":
             args = " linux.csv"
         if package.name == "pcap" and source.name == "exchange.xl":
@@ -102,6 +105,10 @@ def prepare(work, package, fetch):
     tests, files, script = [], {}, [INIT]
     reference = None
     env = dict(os.environ, XLANG_SDK_ROOT=str(work / "sdk"), XLANG_PACKAGE_PATH="")
+    if package.name == "prometheus":
+        from core_prometheus_linux import inputs
+        reference = inputs(files)
+        script.append("ifconfig lo 127.0.0.1 up || failed loopback")
     if package.name == "nsq":
         from core_nsq_linux import START, broker
         reference = broker(work, files, fetch)
@@ -142,7 +149,11 @@ def prepare(work, package, fetch):
         files[name] = elf
         # Compare raw stdout in the guest. Serial-console newline conversion must
         # not turn failed output checks into successful ones.
-        script.append(f"/{name}{args} >current 2>&1 || failed {name}")
+        if package.name == "prometheus":
+            from core_prometheus_linux import command
+            script.append(command(name, source))
+        else:
+            script.append(f"/{name}{args} >current 2>&1 || failed {name}")
         if expected:
             files[f"expected-{i}"] = expected.encode("utf-8")
             script.append(f"cmp current /expected-{i} || failed {name}")
@@ -208,7 +219,7 @@ def math_reference(work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe", "pkg.math", "pcap", "nsq", "pptx"))
+    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe", "pkg.math", "pcap", "nsq", "pptx", "prometheus"))
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--fetch", action="store_true", help="Fetch pinned verification inputs for pcap, nsq or pptx")
     parser.add_argument("--vm", type=Path, default=Path("D:/linux"))
@@ -275,6 +286,9 @@ def verify_linux(args, work):
         builders["check_pcap_extlib.py"] = sha(ROOT / "tools/check_pcap_extlib.py")
     if args.name == "nsq":
         builders["core_nsq_linux.py"] = sha(ROOT / "tools/core_nsq_linux.py")
+    if args.name == "prometheus":
+        for name in ("core_prometheus_linux.py", "check_prometheus_extlib.py"):
+            builders[name] = sha(ROOT / "tools" / name)
     if args.name == "pptx":
         for name in ("core_pptx_linux.py", "check_pptx_extlib.py"):
             builders[name] = sha(ROOT / "tools" / name)
@@ -332,6 +346,8 @@ def verify_linux(args, work):
         report["checks"].append("dpkt captures, mixed sections and six byte-exact Linux PCAP and PCAPNG rewrites")
     if args.name == "pkg.math":
         report["checks"].append("Linux statistical and vector results vs Python fsum, statistics, hypot and dist")
+    if args.name == "prometheus":
+        report["checks"].append("Linux HTTP scrapes in both text formats before and after update, 503, windows and scale")
     return report
 
 

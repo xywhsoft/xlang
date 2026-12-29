@@ -11,6 +11,35 @@ from core_nsq_linux import SCENARIOS, read_stats
 from check_pkg_math_extlib import expected, prepare_inputs, samples
 
 
+class PrometheusReferenceTests(unittest.TestCase):
+    def test_http_comparisons_and_window_oracle(self):
+        from core_prometheus_linux import command, inputs
+        from check_prometheus_extlib import check_scale, check_windows
+
+        files = {}
+        ref = inputs(files)
+        self.assertEqual(len(ref["expectedSha256"]), 7)
+        self.assertEqual(len(set(ref["expectedSha256"].values())), 7)
+        for phase in ("before", "after"):
+            classic = files["classic-" + phase]
+            modern = files["openmetrics-" + phase]
+            for payload in (classic, modern):
+                self.assertEqual(sum(not line.startswith(b"#") for line in payload.splitlines()), 17)
+            self.assertFalse(classic.endswith(b"# EOF\n"))
+            self.assertTrue(modern.endswith(b"# EOF\n"))
+            self.assertIn(b"# TYPE xl_jobs counter\n", modern)
+            self.assertIn(b"# TYPE xl_jobs_total counter\n", classic)
+        self.assertIn(b'quantile="0.5"} 3\n', files["openmetrics-before"])
+        self.assertIn(b'quantile="0.5"} 5.5\n', files["openmetrics-after"])
+        self.assertIn("/test-5 scrape >current", command("test-5", Path("scrape.xl")))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.prom"
+            path.write_bytes(files["expected-scale"])
+            self.assertEqual(check_scale(path)["series"], ref["series"])
+            path.write_bytes(files["expected-recent"])
+            self.assertEqual(check_windows(path)["quantilesChecked"], ref["quantilesCompared"])
+
+
 class VectorReferenceTests(unittest.TestCase):
     def test_include_the_same_precision_checks_as_the_host(self):
         from check_embeddings_extlib import precision_reference as word_reference
