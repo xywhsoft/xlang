@@ -1,0 +1,840 @@
+{
+  "schema": "xlang-extlib-parity-windows-source-rows-v1",
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "baseRevision": "01e1ffdd89156c1f07b5eb9635413b53cec85617",
+  "distribution": {
+    "published": false,
+    "installedRuntimeModified": false
+  },
+  "scope": "Windows x64. The 59 main programs include 20 examples. Seven focused reruns and two C++ programs are separate.",
+  "packages": {
+    "jieba": {
+      "version": "2.21.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/jb221a/jieba",
+      "receipts": {
+        "jb221a-main.json": "9e0783998bc583d3b0d92755913f071e94c9cb2d2ce7a540539d0beae89df710"
+      },
+      "files": 100,
+      "manifest": "3c7f990b3758bcfaf6a1a5bfddec8070ee59960f4040216fb36ab103d39f6633",
+      "treeSha256": "03052ddf08c37f43138ac570b115cadb3ba57352aab1812f0d837aee5b57d8d2",
+      "treeFiles": 105,
+      "suiteCases": 59,
+      "examples": [
+        "examples/bin_code.xl",
+        "examples/cut.xl",
+        "examples/dictionary.xl",
+        "examples/dictionary_review.xl",
+        "examples/dispatch_terms.xl",
+        "examples/highlights.xl",
+        "examples/import_terms.xl",
+        "examples/index_text.xl",
+        "examples/intake_report.xl",
+        "examples/route_rules.xl",
+        "examples/route_snapshot.xl",
+        "examples/route_terms.xl",
+        "examples/scan_fields.xl",
+        "examples/search_trace.xl",
+        "examples/segments.xl",
+        "examples/taxonomy.xl",
+        "examples/term_intake.xl",
+        "examples/ticket_keywords.xl",
+        "examples/unit_labels.xl",
+        "examples/weight_update.xl"
+      ],
+      "revision": "01e1ffdd89156c1f07b5eb9635413b53cec85617",
+      "frozenFiles": 115,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/jb221a.gz",
+        "sha256": "1005c035a7e56c3f9e6c844f45379f8a76efb46ff499ba6192f213d4c41d1b37"
+      },
+      "sample": "examples/intake_report.xl",
+      "qualification": {
+        "receipt": {
+          "package": "jieba",
+          "platform": "win_x64",
+          "backend_version": "CppJieba 5.6.7 with dictionary, TextRank, trie, keyword, CRLF, HMM, IDF, numeric, prune, cache, separator and single-word rollback fixes; limonp 1.0.2 with checked vector growth",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+            "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+            "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+          },
+          "manifest_sha256": "3c7f990b3758bcfaf6a1a5bfddec8070ee59960f4040216fb36ab103d39f6633",
+          "native_sha256": {
+            "xlang_jieba.dll": "64106401d62018d3998f58dd9ee4404f1a77044f1a0404dc6cfae7769babf87c"
+          },
+          "resource_sha256": {
+            "resources/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+            "resources/idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+            "resources/jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+            "resources/stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+            "resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3"
+          },
+          "fixture_sha256": {
+            "test/extra-user-dict.utf8": "6bb0a95bb44abc5a42f8d386d106aa99f52535b2bddd048b162611c33671446a",
+            "test/dictionary_native.cpp": "7ec3049df799c1c8ca555dea2701f39426d7ad95de479d672b1cae7667fa6016",
+            "test/bad-dict.utf8": "3099dd2dc9d0829ba17f9047e42134ad167d211b8395a682c049a84cefa4d293",
+            "test/词典-𠮷.utf8": "468540ebf61bbb6b51a8bbf17b0a0e55803541d6bd739364308b47703e895deb",
+            "test/crlf-words.utf8": "077d5bdd4f8bd32f07783bd9abc44127d1a44f066e5059d9b8a6b3aca7e18103",
+            "test/crlf-stop.utf8": "d243a83afbcfc19706f60e7d27c319e65398029a2dfdaf6e35e7e7677cc38438",
+            "test/sample.hmm": "27962623eb4d02d45d824c581ccd219a1975633f0477060b4939c3f58bc0dcd5",
+            "test/broken.hmm": "9f328240224e1f073896cedb0a32e685456fbb82e67fd6e326a2902772fce2ea",
+            "test/empty.utf8": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "test/segments_native.cpp": "ef1bf3230be8c1ef6a89fa959ba1276bd681d871d0dbe0417eba4556deb085d3",
+            "test/allocation_failure.hpp": "a5dd2d5ea52d2c33a386824c57bd07c7b437e51a974989c7ff04c7def7162989",
+            "examples/logistics.utf8": "70ea4147d5452c5cb5502d0029f3750b8b30ec88407b2a8f3a3abb3407755cff",
+            "test/frequency.utf8": "baf2e806932d9104e8d3a12ee9f9cbea66cf3ead973e2cf3aa9533f3849fc2bc",
+            "test/tiny-base.utf8": "302f6ef9fe57b1c0ee5d8bd61546cf3165ee4844f4d4c99a5552a22bd290bf2c",
+            "test/bad-sum.utf8": "d50a778ae9c87d263d5fa024fd6a5a82e5f9534363928f4aa33c8227b2710b02",
+            "test/bad-range.utf8": "4f593abebc4b65e0c74ccf15ce263f19a4bd72e04a138e99d8ef7dfdd39bf247",
+            "test/bad-hex.utf8": "0ee080ad25bb84334de8c7f948cdf599e3608f2377c49678409c826f2e40f405",
+            "test/bad-user-number.utf8": "519d2a88207a83b74a0aab4c4769976d06ed2246fdfbeb7c29ea3ccb61cc199e",
+            "examples/ticket.idf": "07149fbaff84f8a0dc927179c22ce70111eb41ae6028e1c47f9c299f1b0f26db",
+            "test/idf-numbers.idf": "16d5702871db4f69f93ddf4b4751852538f0965ec23e14628c3fcc7fbbd67480",
+            "test/bad-suffix.idf": "207a03c9fbdee3da4a3d19c407913e0c77a0304382f1c438bcab39cd6411737e",
+            "test/bad-range.idf": "047b04da016cdd362e2c1895d614d1b1d4f05fd21f8045e9e9e2f3e3597f95df",
+            "test/bad-finite.idf": "b3a5fac5d109d2464449a5e46e9e4f934aa768c562f26445b2ab66d261a34246",
+            "test/embedded-zero.idf": "3fd3aa12a72b44dec3c7b62c118c97ae213ebad3d843d98bff45f2ce4efb1b69",
+            "test/bad-start.hmm": "d31fa065d53876510679b09ad05e7797c61009e8605ffc6955387df6d73a5ca4",
+            "test/bad-transition.hmm": "a5dcdad332b14cd35f52dd1f8058977fbc7df7a629ed8a59e100c7f6edd0249b",
+            "test/bad-emission.hmm": "e7c9a150ebf620e5ebacafbfea499a2cd375e882c2ad3f0e40f29c9d104be143"
+          },
+          "source_sha256": {
+            "src/dictionary.xl": "bcfeba4390c8eac5f251466f0cf1b8cf2ae7da29eed0a4ef3cf21443e67473c0",
+            "src/input.xl": "d46918f235558c9e5bac4c31bbe7d4ceded966e43e3ddf9d15323fafbc644a76",
+            "src/jieba.xl": "9999ee3e58867229b7f35957691356ad44cd69a97461bd4c799150bc276e9bc3",
+            "src/model.xl": "37629fa3f3ab482bf4088df33ad24cc5489cd8e58d3a2e312da8f3d68c1ba60d",
+            "src/segments.xl": "7e83417d1b56d78968c0ef3896e76dbc2d9b939bd7ba969edeeb1b285bbcb9b8",
+            "src/trie.xl": "86b2864fd7d1694f6d605e75e96a9f6f49816e806ef23a303b9ce95d5f37be98",
+            "src/unicode.xl": "f5e72a04f91af7d9e536345b9d1651e5c1d1c4047139b1f6923d9b179253db5a",
+            "examples/cut.xl": "adf31898a4e978789e7a9b78e7abf31715008665d3d32cf9d009cd0db84518c4",
+            "test/integration.xl": "3d2cc8a21b1a0a689a3ef5a48632afbc83f51a42a2e6fee61b8e229ca6fe1384",
+            "examples/dictionary.xl": "c1917854687965c1f10994756e4abf13335f5136eaebf415344560effd7a3ccd",
+            "test/dictionary.xl": "f1bad26acabcd3e35eb4d61da28806491fdd1b68286abee8665d5fbdf5fee6c2",
+            "test/graph.xl": "286522691b6ee463f10a273610e6e7decffe33003eb4fa1a030b49436616e84f",
+            "test/dictionary_errors.xl": "fc5a9301c7cd3bbdee17ffbd1f053ce6eaa1b32df251638205ad0d90b37b9f11",
+            "examples/segments.xl": "7963e8e7ca893a7b473c6dfc4383d980c5845a93d315441bcc659672dcebff30",
+            "test/model.xl": "67beb0c6e0e3c9228dc9255b15959e652d282fcd7c6a2a7ce021786253e7ac38",
+            "test/segments.xl": "cd17d78f248fa6ad9b40f3aa229e8fd00704160b6a697a9e9540c4045e7a1db8",
+            "test/unicode.xl": "fe604a7c24962f221d58b52249a2040b1b06f6783b35f1c0f2bd97fda47c4099",
+            "test/extractors.xl": "7fdf6df77804421c73ff37d87a9a45b58e4197e83d406db62e509e215c6fd663",
+            "test/segment_errors.xl": "70e0438e62eb59e8c24296ac538ffa98dba09126657b9c0dd181e5c6b04bc824",
+            "test/trie.xl": "85eb1b1e0b393c11d1581186eafc33abb8918f2c6c844a9d58ad79ed876f3f83",
+            "examples/index_text.xl": "73abee4b161ab79b6004e7b425f53fa16b2dff021793da1cd179496e379dfedd",
+            "test/counted_text.xl": "42488ad6022562cc8a1d615135129fa00f2b87ce7f26b1c79f8e8c44711f39c1",
+            "examples/taxonomy.xl": "d86a8e27f21c66d144e3798d016669abe0e431c61a85f4bb9ac310b1b60e5895",
+            "test/dictionary_views.xl": "3cfeff7ca439c7fcbc617e94ffb044799404a6f55580e8596170f63a0fd5b6b8",
+            "examples/dictionary_review.xl": "96d676cf2d25844aa92b977a13bd2581ad0ba268150949502713588bb51d42f5",
+            "test/input.xl": "e28154f521c40649a3dbdcd0116a62b5c00c36a8483e0567b9eead4bb691e11f",
+            "test/input_errors.xl": "a5668ca0b315538b6d3ebb53a2bf87ef095ad456b1be0685ac65de6d63926b98",
+            "examples/highlights.xl": "b968a2b983ea2c586a98dbc4c316a16c3f327ad2e494229f3e40b9d1d3b3fd96",
+            "test/rune_bytes.xl": "6ce68ff8c8f1d2648d607ebd73482ebb63741050f7b874adf14626f1f867169c",
+            "test/word_ranges.xl": "d2d1e7afe06f771ad295b3dadd9f61db82d8a5ea05275b733a2cd999d4e28876",
+            "test/custom_tags.xl": "d46924766418248f7299a11ba3998f69f08631a26b02d696e6fb610d7c4db009",
+            "test/custom_tag_lifetime.xl": "ad60e35e04291bf667c45dca0d4f8c0ca31aeb07ec1da2cfbb80f263877dabee",
+            "examples/scan_fields.xl": "6993f4c49fcc2ba36d32c4f8d66af278a8c00c422c7112fcd017d5d0f09e143b",
+            "test/separators.xl": "68e6d10c7ef7fdbcc6bff748fd76a1cff594c077e89e4b67df1c8c06646d2a9a",
+            "examples/bin_code.xl": "2686c39b779622af5c3fd2023097fb1fb43e9667b3f4d96724ddbb61970cf390",
+            "test/chunk_input.xl": "c03493ef979db3728b85c6066c8c2d634f861e8b5983c1370ed5aaac159e58d9",
+            "test/chunk_errors.xl": "32300c025e6758d8cc833c8d5533d17ee3d032a2c565874e365f27ae4b8466df",
+            "examples/import_terms.xl": "b76581a2c232c76ba4a110eb1e73b6de7114d1ce2df3f4da69241799e73819f5",
+            "test/source_rows.xl": "15e8613f9d80bc9f78f2eb779a3705b8cff891634020abf71a95e756c72e7f49",
+            "test/chunk_rows.xl": "adce4608862a09c58a835936ea98e321ce7abd91a46e040dd5e29e79e193787e",
+            "examples/intake_report.xl": "0ae9cb4626f998fe4c092d15bf98a78183c86bc6764d4c05d0087d144072d84f",
+            "test/line_limit.xl": "c56d5e53f37e20ad259ff4301eb415d36cf4b31046654fe1208234d03b70746c",
+            "test/chunk_limit.xl": "31fbba714ba0fea6e69b0db1f17b42a34acb1f59f0202e3891e830304cb3e920",
+            "examples/term_intake.xl": "df6607a0021f6b3529a1dbf389a560a41955449817998e537b7000fb276a181e",
+            "test/retained_dictionary.xl": "f5a6f3278681c3ce964d524c2433ed5c63168b640b46fbd2725609be3411e42f",
+            "test/retained_dictionary_errors.xl": "bb38c7aa3437891a6bb65c0eb211e18f8689765aa5e37bd3ccb2463c0f07c3d4",
+            "examples/dispatch_terms.xl": "b43f69bf9fd01ff88eeca2f52b851f9b42d4c522dc6c9715bc55954f85370b2d",
+            "test/word_edits.xl": "fc5d64c4389b18c12071e8f867a2b454ed6dc18b106a9c421d6dfd04d3d2ece6",
+            "examples/unit_labels.xl": "3797b6d324b0f554b0caa50d622914b0878648ec563c98e917adeeb942e2f82d",
+            "test/dictionary_refresh.xl": "b38225fcbb6ddd368345d744c76f590b365a8d7d0c48be8643704e0e6b4985f1",
+            "test/dictionary_cache.xl": "63709937c719210a0a25a1e88624a0b6b0977369aad7bddef4afd33510b9597f",
+            "examples/route_snapshot.xl": "99f634cd3630c0027c1875d4a1934842893ff7358ab87d7758c99892b897e9d5",
+            "examples/route_rules.xl": "33175fd02fec988ffd699647f08122535325a2b6f177fd7b77c3b52355b75c67",
+            "test/trie_prune.xl": "78dd461a8f522be743ef5df693275c686ec0410e455438657e7967c012c02fd9",
+            "test/trie_depth.xl": "aa595d1aa2fc78bdd0c1cba37dba0541a3f4759cdc578146b51b858f49b60117",
+            "examples/route_terms.xl": "19aa68c749221d90bb50ae53bc4bc7140a9da17fea8a708bdb8c2b206e2d0bb1",
+            "test/frequency.xl": "5f434d07798223df657ef97e5e5dafa25af8de4a8c768ba36c27885828cf94d8",
+            "test/frequency_errors.xl": "4433e924ed574e575b54b95a53d6f7c3014e733dbb5fbab7d49883c59ccb1500",
+            "examples/ticket_keywords.xl": "1521f88d230cb0509005876e489e4a671b849494e215e5dbb9c09eaef86a7e6b",
+            "test/idf_weights.xl": "8a1bf179bcb2f1114723cd2ec4b56fa296b060dea599e5271a292385227cfd6a",
+            "test/idf_errors.xl": "86a95ce8aa44553c85506efbe25754ab94e11faad5039e68a090975b8406a533",
+            "examples/weight_update.xl": "8ca60ea32fd6e2e0ad7f4a827b86ff13c4fdb3010aa05e7e7e5fc4df60a62903",
+            "test/weight_input.xl": "6b1c6456039ff50d61942d362863a95a6983ae2bf58a1d912415cf827cd5edce",
+            "test/weight_reload.xl": "09ec0ede4d26f01db92c87995e368a204753d100f7c8439a7e95bb802dfc4e45",
+            "examples/search_trace.xl": "a4565c45bd884a83f1578246a1b66ae5fb881f7e0ed279f706ce58dd16e6d13a",
+            "test/diagnostics.xl": "242c4cc16edb8d37515a882f195e05978cfba8bf7ace7f99d935d7f5476ab52b"
+          },
+          "results": [
+            {
+              "case": "examples/cut.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dictionary.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/dictionary.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/graph.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/dictionary_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/segments.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/model.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/segments.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/unicode.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/extractors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/segment_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/trie.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/index_text.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/counted_text.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/taxonomy.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/dictionary_views.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dictionary_review.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/input_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/highlights.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rune_bytes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/word_ranges.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/custom_tags.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/custom_tag_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scan_fields.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/separators.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/bin_code.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/chunk_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/chunk_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/import_terms.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/source_rows.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/chunk_rows.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/intake_report.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/line_limit.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/chunk_limit.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/term_intake.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/retained_dictionary.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/retained_dictionary_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_terms.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/word_edits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/unit_labels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/dictionary_refresh.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/dictionary_cache.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/route_snapshot.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/route_rules.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/trie_prune.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/trie_depth.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/route_terms.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/frequency.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/frequency_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/ticket_keywords.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/idf_weights.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/idf_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/weight_update.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/weight_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/weight_reload.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/search_trace.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/diagnostics.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ],
+          "header_sha256": {
+            "include/jieba_binding_abi.h": "476c4b6ae3cd78334a97f2977a00e92cefbb0ecafb50e45019d9dd2c45c814b9"
+          }
+        },
+        "focused": {
+          "test/source_rows.xl": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "b65770075c219e7e13d2631c25b9c30adc67a49907b5c1011456ba160dd43fc6",
+            "aot": "b65770075c219e7e13d2631c25b9c30adc67a49907b5c1011456ba160dd43fc6",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "source": "15e8613f9d80bc9f78f2eb779a3705b8cff891634020abf71a95e756c72e7f49",
+            "exe": "2d08a22d652632f3a5154f1871708cf1fae08270ffa1dd5549a63ff0ba4e23d0"
+          },
+          "test/chunk_rows.xl": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "9b94bcdb777e675c7202ca28a5304c4393aab2af86035ba1464836719fb61909",
+            "aot": "9b94bcdb777e675c7202ca28a5304c4393aab2af86035ba1464836719fb61909",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "source": "adce4608862a09c58a835936ea98e321ce7abd91a46e040dd5e29e79e193787e",
+            "exe": "b454f27be83aeedd0a1dd0804f3a420f812098f4e4416d6d4d98b73f022ed4cc"
+          },
+          "examples/intake_report.xl": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "09560b5399e1d8c3115e19c1aae91059c8a3b05dd672c3fdb34bb812cc3b7fb7",
+            "aot": "09560b5399e1d8c3115e19c1aae91059c8a3b05dd672c3fdb34bb812cc3b7fb7",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "source": "0ae9cb4626f998fe4c092d15bf98a78183c86bc6764d4c05d0087d144072d84f",
+            "exe": "e59b5ae72698f6f6a979e1a02cbf0f02966a4e5de05bb76b7b78d028bfb0cfa5"
+          },
+          "test/line_limit.xl": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "680ab52d026c97a838544ed588ea860f419acd3c6657b043f8ef2b93225c5973",
+            "aot": "680ab52d026c97a838544ed588ea860f419acd3c6657b043f8ef2b93225c5973",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "source": "c56d5e53f37e20ad259ff4301eb415d36cf4b31046654fe1208234d03b70746c",
+            "exe": "2fbd8010e8a8b5b4070b382b66b38c14e65d19b084701ee76b3d802ff976fe3c"
+          },
+          "test/chunk_limit.xl": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "4f291904fa2aa799a79e9927be9749490eb8845d921bf33794e6f41477b66117",
+            "aot": "4f291904fa2aa799a79e9927be9749490eb8845d921bf33794e6f41477b66117",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "source": "31fbba714ba0fea6e69b0db1f17b42a34acb1f59f0202e3891e830304cb3e920",
+            "exe": "e3d3d08935e6dc22d37e01f777486ad91d6fd9421f8167e5237e200a519b4f0b"
+          },
+          "test/chunk_errors.xl": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "d6267b2ff3ade28a93b542941d3c86e473d8d92a12d6cd6c37f0c6812f5d1e2f",
+            "aot": "d6267b2ff3ade28a93b542941d3c86e473d8d92a12d6cd6c37f0c6812f5d1e2f",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "source": "32300c025e6758d8cc833c8d5533d17ee3d032a2c565874e365f27ae4b8466df",
+            "exe": "b3d88efaf861ef9ba59ee1c6e15bb62f2bc85d0820b79534d98cdd14d8c5d7bc"
+          },
+          "test/chunk_input.xl": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "bbf71d9c151fc7f55b65e87b92cb877867ec3189ec775e544dba72d1e480cc0d",
+            "aot": "bbf71d9c151fc7f55b65e87b92cb877867ec3189ec775e544dba72d1e480cc0d",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "source": "c03493ef979db3728b85c6066c8c2d634f861e8b5983c1370ed5aaac159e58d9",
+            "exe": "142172ce5d093334902fcf59288b27ceb590158c2b6c9309464ea8a7c8ff3bcf"
+          }
+        },
+        "api": {
+          "cppjiebaHash": "61d34ad67b62abc213252386d86e93307233166b33aec7a30ee676612e5cb454",
+          "limonpHash": "3491f343766b69586e1b6d826a68e086cea5a826bdd83af4662117e6dee747d0",
+          "compileProbeSha256": "ca4b6467abcd8fec731cd0315796491792ab78c5ee0d7f74ca5f8801738ade80",
+          "bridgeSha256": "64106401d62018d3998f58dd9ee4404f1a77044f1a0404dc6cfae7769babf87c",
+          "declarations": [
+            "xl_jieba_close",
+            "xl_jieba_cut_all_view",
+            "xl_jieba_cut_hmm_view",
+            "xl_jieba_cut_precise_view",
+            "xl_jieba_cut_search_view",
+            "xl_jieba_cut_small_view",
+            "xl_jieba_debug_keyword",
+            "xl_jieba_debug_rune",
+            "xl_jieba_debug_word",
+            "xl_jieba_decode_rune",
+            "xl_jieba_decode_runes",
+            "xl_jieba_delete_view",
+            "xl_jieba_dict_close",
+            "xl_jieba_dict_cut_view",
+            "xl_jieba_dict_delete_view",
+            "xl_jieba_dict_find_view",
+            "xl_jieba_dict_full_view",
+            "xl_jieba_dict_insert_view",
+            "xl_jieba_dict_load_file",
+            "xl_jieba_dict_load_line",
+            "xl_jieba_dict_load_set",
+            "xl_jieba_dict_load_words",
+            "xl_jieba_dict_lookup_tag_view",
+            "xl_jieba_dict_open",
+            "xl_jieba_dict_separators_view",
+            "xl_jieba_dict_tag_view",
+            "xl_jieba_dict_trie",
+            "xl_jieba_emissions_close",
+            "xl_jieba_emissions_scalar",
+            "xl_jieba_emissions_size",
+            "xl_jieba_emissions_value",
+            "xl_jieba_emit_prob",
+            "xl_jieba_entry_tag_view",
+            "xl_jieba_entry_weight",
+            "xl_jieba_evict_dictionary",
+            "xl_jieba_extract_view",
+            "xl_jieba_filter_close",
+            "xl_jieba_filter_has_next",
+            "xl_jieba_filter_next",
+            "xl_jieba_filter_open",
+            "xl_jieba_find_view",
+            "xl_jieba_full_close",
+            "xl_jieba_full_cut_view",
+            "xl_jieba_full_from_view",
+            "xl_jieba_full_open",
+            "xl_jieba_full_range",
+            "xl_jieba_full_reset_view",
+            "xl_jieba_full_share",
+            "xl_jieba_graph_close",
+            "xl_jieba_graph_edge",
+            "xl_jieba_graph_next",
+            "xl_jieba_graph_node",
+            "xl_jieba_graph_selected",
+            "xl_jieba_graph_size",
+            "xl_jieba_graph_text",
+            "xl_jieba_graph_view",
+            "xl_jieba_graph_weight",
+            "xl_jieba_hmm_close",
+            "xl_jieba_hmm_cut_view",
+            "xl_jieba_hmm_open",
+            "xl_jieba_hmm_range",
+            "xl_jieba_hmm_reset_view",
+            "xl_jieba_hmm_share",
+            "xl_jieba_input_bounded",
+            "xl_jieba_input_buffer",
+            "xl_jieba_input_close",
+            "xl_jieba_input_feed",
+            "xl_jieba_input_line_number",
+            "xl_jieba_input_next",
+            "xl_jieba_input_open",
+            "xl_jieba_input_reset",
+            "xl_jieba_input_value",
+            "xl_jieba_insert_view",
+            "xl_jieba_keyword_count",
+            "xl_jieba_keyword_offset",
+            "xl_jieba_keyword_view",
+            "xl_jieba_keyword_weight",
+            "xl_jieba_keywords_count",
+            "xl_jieba_keywords_free",
+            "xl_jieba_load_set",
+            "xl_jieba_load_user_dict",
+            "xl_jieba_load_words",
+            "xl_jieba_lookup_tag_view",
+            "xl_jieba_lookup_view",
+            "xl_jieba_min_weight",
+            "xl_jieba_mix_close",
+            "xl_jieba_mix_cut_view",
+            "xl_jieba_mix_from_view",
+            "xl_jieba_mix_lookup_view",
+            "xl_jieba_mix_open",
+            "xl_jieba_mix_range",
+            "xl_jieba_mix_reset_view",
+            "xl_jieba_mix_share",
+            "xl_jieba_mix_tag_view",
+            "xl_jieba_mix_trie",
+            "xl_jieba_model_clear_emissions",
+            "xl_jieba_model_close",
+            "xl_jieba_model_copy",
+            "xl_jieba_model_emission",
+            "xl_jieba_model_entries",
+            "xl_jieba_model_label",
+            "xl_jieba_model_lines",
+            "xl_jieba_model_load",
+            "xl_jieba_model_load_emissions",
+            "xl_jieba_model_open",
+            "xl_jieba_model_remove_emission",
+            "xl_jieba_model_set_emission",
+            "xl_jieba_model_set_label",
+            "xl_jieba_model_set_start",
+            "xl_jieba_model_set_transition",
+            "xl_jieba_model_start",
+            "xl_jieba_model_transition",
+            "xl_jieba_mp_close",
+            "xl_jieba_mp_cut_view",
+            "xl_jieba_mp_from_view",
+            "xl_jieba_mp_lookup_view",
+            "xl_jieba_mp_open",
+            "xl_jieba_mp_range",
+            "xl_jieba_mp_reset_view",
+            "xl_jieba_mp_share",
+            "xl_jieba_mp_tag_view",
+            "xl_jieba_mp_trie",
+            "xl_jieba_mp_user_scalar",
+            "xl_jieba_offset",
+            "xl_jieba_open",
+            "xl_jieba_open_files",
+            "xl_jieba_query_close",
+            "xl_jieba_query_cut_view",
+            "xl_jieba_query_from_view",
+            "xl_jieba_query_open",
+            "xl_jieba_query_range",
+            "xl_jieba_query_reset_view",
+            "xl_jieba_query_share",
+            "xl_jieba_range_ascii",
+            "xl_jieba_range_word",
+            "xl_jieba_refresh_dictionary",
+            "xl_jieba_reset_separators_view",
+            "xl_jieba_rune_info",
+            "xl_jieba_rune_length",
+            "xl_jieba_rune_offset",
+            "xl_jieba_runes_close",
+            "xl_jieba_runes_open",
+            "xl_jieba_runes_size",
+            "xl_jieba_segmenter_trie",
+            "xl_jieba_single_word",
+            "xl_jieba_start_prob",
+            "xl_jieba_string_data_view",
+            "xl_jieba_string_free",
+            "xl_jieba_tag_name_view",
+            "xl_jieba_tag_text_view",
+            "xl_jieba_tag_view",
+            "xl_jieba_tags_count",
+            "xl_jieba_tags_free",
+            "xl_jieba_text_rank_close",
+            "xl_jieba_text_rank_extract_view",
+            "xl_jieba_text_rank_from_segmenter",
+            "xl_jieba_text_rank_from_view",
+            "xl_jieba_text_rank_open",
+            "xl_jieba_text_rank_share",
+            "xl_jieba_tfidf_close",
+            "xl_jieba_tfidf_extract_view",
+            "xl_jieba_tfidf_from_view",
+            "xl_jieba_tfidf_open",
+            "xl_jieba_tfidf_share",
+            "xl_jieba_trans_prob",
+            "xl_jieba_trie_close",
+            "xl_jieba_trie_create",
+            "xl_jieba_trie_delete_view",
+            "xl_jieba_trie_graph_view",
+            "xl_jieba_trie_insert_view",
+            "xl_jieba_trie_lookup_view",
+            "xl_jieba_trie_text_view",
+            "xl_jieba_user_scalar",
+            "xl_jieba_view_close",
+            "xl_jieba_view_dictionary",
+            "xl_jieba_view_mix",
+            "xl_jieba_view_mp",
+            "xl_jieba_view_segmenter",
+            "xl_jieba_view_trie",
+            "xl_jieba_wide_count",
+            "xl_jieba_wide_free",
+            "xl_jieba_wide_path",
+            "xl_jieba_wide_unit",
+            "xl_jieba_word",
+            "xl_jieba_word_view",
+            "xl_jieba_words_count",
+            "xl_jieba_words_free",
+            "xl_jieba_words_in_ranges"
+          ]
+        },
+        "native": {
+          "source": "ef1bf3230be8c1ef6a89fa959ba1276bd681d871d0dbe0417eba4556deb085d3",
+          "adapter": "5ce3545670b4671661649ca8f54961fce9071842f0c24e77865191d64d1088e4",
+          "1": {
+            "program": "87f76b856ffb3eaad888b904b9c90a9e7c625625d21ddf02f2213cf1eba5f3a7",
+            "log": "8663174da28539e080f0133d90107a0a82e043c9343bc351e46b3f52452ed3e7"
+          },
+          "2": {
+            "program": "00c1af8f77ae20e918da05c39981052405fc9538197523dfcd2494c1e4cceca0",
+            "log": "8663174da28539e080f0133d90107a0a82e043c9343bc351e46b3f52452ed3e7"
+          }
+        },
+        "nativeOutput": {
+          "1": [
+            "Jieba separator rollback 40 single 104 combined ok",
+            "Jieba row positions and failed block, 3 read failures ok",
+            "Jieba bounded input 1 MiB, 7 row failures ok",
+            "Dictionary view retention ok, constructor faults 26",
+            "Jieba native comparison, 23 formatting, 16 trie and 34 sharing failures ok"
+          ],
+          "2": [
+            "Jieba separator rollback 40 single 104 combined ok",
+            "Jieba row positions and failed block, 3 read failures ok",
+            "Jieba bounded input 1 MiB, 7 row failures ok",
+            "Dictionary view retention ok, constructor faults 26",
+            "Jieba native comparison, 23 formatting, 16 trie and 34 sharing failures ok"
+          ]
+        }
+      },
+      "behavior": [
+        "Physical line numbers include blank and filtered lines. A partial line with a throwing callback is retried. A rejected line contributes once, even across multiple blocks. A successful rewind resets the counter.",
+        "Native O1 and O2 runs checked loss of a callback block and three unbounded and seven bounded read allocation failures. The import probe removed each test program immediately after reading its imports."
+      ],
+      "howToRepeat": "Use the prepared CppJieba 5.6.7 and limonp 1.0.2 headers. Run stage_service_extlib.py jieba, check_native_extlib.py jieba, check_jieba_api.py and test/segments_native.cpp.",
+      "limitations": [
+        "The counter follows LF after file text translation. A full source buffer or callback block can still be larger than the configured line limit. Linux 2.21.0 remains pending."
+      ]
+    }
+  },
+  "localFilesSha256": {
+    "E:/xlang-ext15-20261221/continuation25/jb221a-frozen.json": "c760e1dde8fecaac9351bf4bcf8b4cf74cf78f57836ce16019cec690809e3c04",
+    "E:/xlang-ext15-20261221/continuation25/jb221a-main.json": "9e0783998bc583d3b0d92755913f071e94c9cb2d2ce7a540539d0beae89df710",
+    "E:/xlang-ext15-20261221/continuation25/jb221a-api.json": "4cd3cf410dad6160b8295da6b6b6748d9a87da219257bafdc13b805d0bb6da60",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/jieba221/native.json": "3481b2563fb25dba4164446f5015a636cf9f1217179137df94d07f71a890fb23",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/jieba221/focused/proof.json": "be721ea399d2c01ece77d20d904518bab0253af67d7bdd2fdb0fbbc2efa5478f",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/jieba221/stage.log": "d85b8fd551fef011ccd1468169ff22d88ca937b2679643593c4cd11970ae227f",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/jieba221/unit.log": "0a2ee258f853e8d2f3bbe5a5b7db1e1f492bb31a59382f986285f4469bfa9c2e",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/jieba221/tests.log": "7789db707497c0481501eaf618290367d5a426038344a3d408f5fce77af5b7c8",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/jieba221/focused.log": "972e35381833ef4540ad4c21959d255749f7c3cf33e41cbe4347cc95c493d7f0",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/jieba221/full.log": "7211d91a5b2675b70fff6fbdaa2b0126b57f515ba4c64ec5dc4c803667455db6",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/jieba221/pinned-segments1.build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/jieba221/pinned-segments1.run.log": "8663174da28539e080f0133d90107a0a82e043c9343bc351e46b3f52452ed3e7",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/jieba221/pinned-segments2.build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/jieba221/pinned-segments2.run.log": "8663174da28539e080f0133d90107a0a82e043c9343bc351e46b3f52452ed3e7"
+  }
+}

@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-184.json)覆盖 511 个范例。其中 316 个在合并目录中离线运行，另有 187 个在各自的包中运行，8 个使用模拟设备。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-185.json)覆盖 512 个范例。其中 317 个在合并目录中离线运行，另有 187 个在各自的包中运行，8 个使用模拟设备。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -120,11 +120,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## Jieba
 
-版本 2.20.0，共 19 个范例。
+版本 2.21.0，共 20 个范例。
 
-**合并目录离线运行（19）**
+**合并目录离线运行（20）**
 
-[bin_code](../lib/bindings/jieba/examples/bin_code.xl)、[cut](../lib/bindings/jieba/examples/cut.xl)、[dictionary](../lib/bindings/jieba/examples/dictionary.xl)、[dictionary_review](../lib/bindings/jieba/examples/dictionary_review.xl)、[dispatch_terms](../lib/bindings/jieba/examples/dispatch_terms.xl)、[highlights](../lib/bindings/jieba/examples/highlights.xl)、[import_terms](../lib/bindings/jieba/examples/import_terms.xl)、[index_text](../lib/bindings/jieba/examples/index_text.xl)、[route_rules](../lib/bindings/jieba/examples/route_rules.xl)、[route_snapshot](../lib/bindings/jieba/examples/route_snapshot.xl)、[route_terms](../lib/bindings/jieba/examples/route_terms.xl)、[scan_fields](../lib/bindings/jieba/examples/scan_fields.xl)、[search_trace](../lib/bindings/jieba/examples/search_trace.xl)、[segments](../lib/bindings/jieba/examples/segments.xl)、[taxonomy](../lib/bindings/jieba/examples/taxonomy.xl)、[term_intake](../lib/bindings/jieba/examples/term_intake.xl)、[ticket_keywords](../lib/bindings/jieba/examples/ticket_keywords.xl)、[unit_labels](../lib/bindings/jieba/examples/unit_labels.xl)、[weight_update](../lib/bindings/jieba/examples/weight_update.xl)
+[bin_code](../lib/bindings/jieba/examples/bin_code.xl)、[cut](../lib/bindings/jieba/examples/cut.xl)、[dictionary](../lib/bindings/jieba/examples/dictionary.xl)、[dictionary_review](../lib/bindings/jieba/examples/dictionary_review.xl)、[dispatch_terms](../lib/bindings/jieba/examples/dispatch_terms.xl)、[highlights](../lib/bindings/jieba/examples/highlights.xl)、[import_terms](../lib/bindings/jieba/examples/import_terms.xl)、[index_text](../lib/bindings/jieba/examples/index_text.xl)、[intake_report](../lib/bindings/jieba/examples/intake_report.xl)、[route_rules](../lib/bindings/jieba/examples/route_rules.xl)、[route_snapshot](../lib/bindings/jieba/examples/route_snapshot.xl)、[route_terms](../lib/bindings/jieba/examples/route_terms.xl)、[scan_fields](../lib/bindings/jieba/examples/scan_fields.xl)、[search_trace](../lib/bindings/jieba/examples/search_trace.xl)、[segments](../lib/bindings/jieba/examples/segments.xl)、[taxonomy](../lib/bindings/jieba/examples/taxonomy.xl)、[term_intake](../lib/bindings/jieba/examples/term_intake.xl)、[ticket_keywords](../lib/bindings/jieba/examples/ticket_keywords.xl)、[unit_labels](../lib/bindings/jieba/examples/unit_labels.xl)、[weight_update](../lib/bindings/jieba/examples/weight_update.xl)
 
 ## PDFio
 

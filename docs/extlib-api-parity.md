@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 Jieba 分块输入的行号
+
+[Jieba 2.21.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-source-rows-20261229.json)覆盖 59 个主程序，含 20 个范例。[导入回执](../lib/bindings/jieba/examples/intake_report.xl)识别第 3 行超过 24 字节，跳过跨块的剩余内容，保留第 1 和第 4 行的有效词条。
+
+文件、内存和回调输入共用物理行号，空行和过滤的注释都占一行。重试回调不会多算。原生测试在两个优化级别下覆盖数据块丢失、3 个无限长读取分配失败点和 7 个限长读取分配失败点。接口工具逐个编译、核对并删除程序，共核对 188 个声明。Linux 结果另计。
+
+[第 185 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-185.json)完成两轮静态检查，共 512 个范例。15 个库的 317 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,521 项，含 504 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 184 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 ImGui 长文本换行与测量
 
 [ImGui 2.41.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-wrap-text-20261229.json)覆盖 177 个主程序，含 46 个范例。[装卸说明卡](../lib/bindings/imgui/examples/handling_note.xl)先测量三行说明的宽高，再选择卡片尺寸。
