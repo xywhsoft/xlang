@@ -10548,3 +10548,9 @@ Windows 验证包括 7 个程序、17 次已安装包 JIT、7 个静态独立程
 Linux x64 在隔离虚拟机中按 XRT `ca51cb40` 重新编译 XLLM。78 个原生函数的语言映射检查无缺项。[区分流中断和服务商拒绝](../lib/bindings/xllm/examples/classify_stream_failure.xl)、10 种流结束情形、取消、交换、异步等待和重试回调共 6 个程序，自动、静态和动态三种模式合计 18 次 JIT 和 18 次独立运行均通过，逐程序输出与 Windows 对应模式一致。只有动态模式的独立程序导入 `libxllm_native.so`。
 
 本次只验证离线和本机回环行为。上游 C 套件、外部服务、三包组合与完整试用包另验。见 [Linux 对照记录](../dev/release-materials/provenance/xrt-llm-stream-linux-20261230.json)。
+
+## 2026-12-30 Linux 查询快照按位置读取
+
+用 Linux 924 的编译器和 XHTTP 原生库，在隔离目录装入 `068b54f5c` 的适配头文件及语言源码。新范例、快照合同和分配失败测试的源码及输出摘要与 Windows 一致。默认和动态模式共 6 次 JIT，静态独立程序运行 3 次。
+
+按位置提取字段及检查是否带值的静态、动态对照共 4 组，逐组 7 对进程。112 个冷、热测量区间都未发生分配或重分配。QEMU 模拟下各组 xlang 热测中位耗时均高于手写 C，时间只用于排查。此项未改动 924 试用包。见 [Linux 对照记录](../dev/release-materials/provenance/xrt-query-indexed-linux-20261230.json)。

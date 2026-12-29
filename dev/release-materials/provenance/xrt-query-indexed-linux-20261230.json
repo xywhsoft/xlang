@@ -1,0 +1,54 @@
+{
+  "platform": "linux_x64",
+  "execution": "QEMU TCG, no external network",
+  "bindings": "068b54f5c1be353920e66e6f9bfdf53c544c9e04",
+  "baselineArchiveSha256": "5d8be285cfef62026eee144bfd0664154fc0c6ca6d9ebeb5a98085a469987e40",
+  "lessonAndTestOutputs": {
+    "read_snapshot_at": "2aad7e2f4440b083ac8c6f80fcea5aafa9c0a075058822ecfce4df51c4df6daf",
+    "query_snapshot_contract": "4f0f78c2282d5a49e81ad9ea1b648433018a9fd069f09f4ecbc9836465cdbc19",
+    "url_allocation_failures": "18159850ddcc3b86d94c0f7d6f5b3e407bc606265e0f4da23249f698ee77bd6e"
+  },
+  "jit": 6,
+  "standalone": 3,
+  "benchmarkVersion": 12,
+  "scenarios": 4,
+  "pairs": 7,
+  "warmIterations": 128,
+  "zeroAllocAndReallocSamples": 112,
+  "emulatedWarmMedianMicroseconds": {
+    "static-reader_flags": {
+      "c": 0.5996,
+      "xlang": 16.4738
+    },
+    "static-reader_at": {
+      "c": 4.2278,
+      "xlang": 144.1753
+    },
+    "dynamic-reader_flags": {
+      "c": 0.7739,
+      "xlang": 31.5655
+    },
+    "dynamic-reader_at": {
+      "c": 3.7847,
+      "xlang": 457.8437
+    }
+  },
+  "scope": "The Linux 924 compiler and XHTTP native providers ran with the matching candidate language source and inline header. Emulated time is not native Linux latency.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-549/vm.log": "be85076b2f9255ce5c9cbdcba27f52d8be68844e139bdfc9df11218428adcce3",
+    "pass25e-549/check1.log": "26a7e3b18efe971cee31dbf5238210e74cf7d573566df2eb231c7ca331ee2be5",
+    "pass25e-549/pinned.json": "762982fefab8a62a16d398093e42df96627a6c2cdc5cb9c37451458ab70e7a30",
+    "pass25e-549/seal.json": "dac31a73fe546fdcfb869e703481e4f634288f101574b65d8f2842b0261aabfb",
+    "pass25e-549/read_snapshot_at.json": "4eebd71dc716c31ac9981a9233992c0f8fa02ca97e37da4e82156ff732bbc841",
+    "indexed1201/program1/read_snapshot_at.json": "b33a9537058778f02cb91f27f57cc03666990fcea785830933fefbdabfd8a5d6",
+    "pass25e-549/query_snapshot_contract.json": "b1165fe830e29f8411d1a29bc77e5b70189ea1629f7366936a9e076808bf6f75",
+    "indexed1201/program1/query_snapshot_contract.json": "c98043a33981a16e0edf3429fd87ad95d4f195409facbfab951a2478655ccfc9",
+    "pass25e-549/url_allocation_failures.json": "02534a0106991944c3f44cfedfde6a5329ee995b09b07811ccc17684e4f79050",
+    "indexed1201/program1/url_allocation_failures.json": "0628d1ac26eb421b346cda4ff90c1c2d966ba1a853e87f783146d52ca94fdaa3",
+    "pass25e-549/static-reader_flags.json": "4ff9541b4dc618f145d077417b4b19f405882cedf5da1e52f2ee2f93e84f7d05",
+    "pass25e-549/static-reader_at.json": "bb268623836737e9928abdee4fa40c956d65541882bedcac65e1f78557d43858",
+    "pass25e-549/dynamic-reader_flags.json": "f0ff069563bd7004378b3d701bc6a3567d5f5c968f3860b91938acb0039236a8",
+    "pass25e-549/dynamic-reader_at.json": "9bcab443e953418c28ce548b293b0f003db7a3089aafb7bbf35e5b4fda0a68a3"
+  }
+}
