@@ -1,0 +1,97 @@
+{
+  "scope": "Linux x64 QEMU. Unpacked the 900 trial to a path with spaces and Chinese characters. Six documented command pairs, no full-run claim.",
+  "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/trial1/xlang-xrt25-linux-x64-900-sync.tar.gz",
+  "archiveSha256": "014b0dd2f2a545f6da7c0603a332310067e5ad8da41e8d4620c3f74faf130dfd",
+  "archiveFiles": 1961,
+  "guide": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/manual730/guide1/xrt25-900.html",
+  "guideSha256": "5bba10ef86990f97de0701e5be0f70f7b7bb1705abc757bc01822e7f798d70f3",
+  "sourceReceipt": "dev/release-materials/provenance/xrt-manual-build-900-20261229.json",
+  "sourceReceiptSha256": "142d9bb2f4c55b6f9d681b8f2bd818c06ee5d9f76ba3e42ef19391af788ff19f",
+  "checks": {
+    "extlibs/xacme/examples/find_provider.xl": {
+      "imageSha256": "88876f1646c3ab2531b4b911f161045e666fce9eb763a491928e3d5990c7e4db",
+      "output": "tencent 2\nlocal-only unavailable"
+    },
+    "extlibs/xhttp/examples/read_query_snapshot.xl": {
+      "imageSha256": "d55d4ce353a2b3e11be96a0f0942aa480ef4f4dbbbde8287b8b57ef6b176e5d5",
+      "output": "weather\nflag true\ndata 0 255"
+    },
+    "extlibs/xhttp-client/examples/scoped_request.xl": {
+      "imageSha256": "7c83075b4baf9fe9c7f3bcea3c118b62c2091c97b951b42d53c57b0fb04dea80",
+      "output": "after scope 204"
+    },
+    "extlibs/xhttp-server/examples/observe_connection.xl": {
+      "imageSha256": "329a75ba52276677d799c53f43d020727e81f587e07bd47b0fd75829291fc5d9",
+      "output": "closed endpoint 0 tls false"
+    },
+    "extlibs/xmail/examples/inspect_message.xl": {
+      "imageSha256": "b008cf75c0554f70c798e282cac7aae8b1d2acbcaeac3bd03c99c25b71e9b7a4",
+      "output": "headers 2 tag bytes 6 body bytes 4"
+    },
+    "extlibs/xws-server/examples/check_subprotocol.xl": {
+      "imageSha256": "fb658342b109b3b1ee68af78f6274a0b1504571fd7945565bb072b73fe4a30b0",
+      "output": "chat.v1 false\nchat.v2 true"
+    }
+  },
+  "commands": {
+    "extlibs/xacme/examples/find_provider.xl": {
+      "output": "tencent 2\nlocal-only unavailable",
+      "commands": [
+        "./xl run extlibs/xacme/examples/find_provider.xl",
+        "./xl build extlibs/xacme/examples/find_provider.xl -o ./xrt-xacme-find_provider && ./xrt-xacme-find_provider"
+      ]
+    },
+    "extlibs/xhttp/examples/read_query_snapshot.xl": {
+      "output": "weather\nflag true\ndata 0 255",
+      "commands": [
+        "./xl run extlibs/xhttp/examples/read_query_snapshot.xl",
+        "./xl build extlibs/xhttp/examples/read_query_snapshot.xl -o ./xrt-xhttp-read_query_snapshot && ./xrt-xhttp-read_query_snapshot"
+      ]
+    },
+    "extlibs/xhttp-client/examples/scoped_request.xl": {
+      "output": "after scope 204",
+      "commands": [
+        "./xl run extlibs/xhttp-client/examples/scoped_request.xl",
+        "./xl build extlibs/xhttp-client/examples/scoped_request.xl -o ./xrt-xhttp-client-scoped_request && ./xrt-xhttp-client-scoped_request"
+      ]
+    },
+    "extlibs/xhttp-server/examples/observe_connection.xl": {
+      "output": "closed endpoint 0 tls false",
+      "commands": [
+        "./xl run extlibs/xhttp-server/examples/observe_connection.xl",
+        "./xl build extlibs/xhttp-server/examples/observe_connection.xl -o ./xrt-xhttp-server-observe_connection && ./xrt-xhttp-server-observe_connection"
+      ]
+    },
+    "extlibs/xmail/examples/inspect_message.xl": {
+      "output": "headers 2 tag bytes 6 body bytes 4",
+      "commands": [
+        "./xl run extlibs/xmail/examples/inspect_message.xl",
+        "./xl build extlibs/xmail/examples/inspect_message.xl -o ./xrt-xmail-inspect_message && ./xrt-xmail-inspect_message"
+      ]
+    },
+    "extlibs/xws-server/examples/check_subprotocol.xl": {
+      "output": "chat.v1 false\nchat.v2 true",
+      "commands": [
+        "./xl run extlibs/xws-server/examples/check_subprotocol.xl",
+        "./xl build extlibs/xws-server/examples/check_subprotocol.xl -o ./xrt-xws-server-check_subprotocol && ./xrt-xws-server-check_subprotocol"
+      ]
+    }
+  },
+  "staleProgramRejected": true,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-507/verified.json": "b172e72fc622df110149f34f23e1ca25c7c0203dbb016fe801d8db51881073e4",
+    "pass25e-507/vm.log": "568cd0cc99a2cec5ad02adfc50492fdcf2f748dde6ccc5750d3767250a851c34",
+    "pass25e-507/pinned.json": "9e4c3eeece160d5832fa70987e6d24ccc96a6a97ebc020d6b1c8ec7684729b4c",
+    "pass25e-507/guest.py": "eb470b4040005fb44a042ad94d57501a67c542be949a0d904a39e6e56cb91456",
+    "pass25e-507/qualify.py": "e31731d95d7ea6bb628bc8b81fa44411de0b67339ec7dab5ce0b67070762aa8f",
+    "pass25e-507/check1.log": "277126defa1aa982da1e897fe71f78618f35ca3cefb457c01c4976484517dda1",
+    "pass25e-507/programs.json": "94d64633509fdef1eff0da9d82ffcfe884ea05c38becdf694948005f8adeff63",
+    "pass25e-507/plan.json": "3b5fd541032cc03e60a63cda582c521f27161af966c31c6d9214b6ef40981c29",
+    "pass25e-507/start": "0356d5bdec348b8cb3ba266d41551194ae008b692f3ef9125e305bcdc7d2fbd1",
+    "manual730/guide1/commands.json": "2848695ea5043a1b2774ddc48f29fa41cdd8ca6546c922e100ab553311c2ae30",
+    "portable708/trial1/report.json": "0d0bbbd82bff2dde0c9b22ad7fa6ff0aa475894929b9ebb1a563c231e9b8242e",
+    "portable708/trial1/inventory.json": "1220aaef66dbcedbb52af55d8bf444b92098c08e562e05627a053a382660afc7"
+  },
+  "sourceSha256": {}
+}
