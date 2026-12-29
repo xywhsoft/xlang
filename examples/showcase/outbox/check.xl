@@ -1,0 +1,43 @@
+import "./events.xl" as events
+
+func reject(func() action)
+    bool failed = false
+    try
+        action()
+    catch failure
+        failed = true
+    end
+    assert failed
+end
+
+string folder = dir.temp(prefix="outbox-model-")
+try
+    string filename = path.join(folder,"pending.json")
+    auto log = events.Log(filename)
+    assert log.add("p1","已出库")=="accepted"
+    assert log.add("p1","已出库")=="duplicate"
+    assert log.add("p1","到站")=="conflict"
+    log.mark("p1","queued")
+    log.mark("p1","rejected")
+    reject(func()
+        log.mark("p1","sent")
+    end)
+    log.mark("p1","queued",true)
+    log.mark("p1","sent")
+    assert events.Log(filename).items()[0]["attempts"]==3
+    reject(func()
+        log.mark("p1","queued",true)
+    end)
+    reject(func()
+        auto bad = events.Log(filename,true)
+        println(bad.items())
+    end)
+    auto broken = events.Log(path.join(folder,"missing","events.json"),true)
+    reject(func()
+        broken.add("p2","未写入")
+    end)
+    assert broken.items().length==0
+    println("outbox model OK")
+finally
+    assert dir.delete(folder)
+end

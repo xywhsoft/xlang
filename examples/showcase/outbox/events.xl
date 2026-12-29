@@ -1,0 +1,96 @@
+// 一个事件号永久绑定一条原始消息。发件箱和收件箱文件互不兼容。
+func validate(string id, string message)
+    if string.len(id)<1 or string.len(id)>40 then throw ValueError "invalid event id" end
+    for i in range(string.len(id))
+        if not string.contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-",string.slice(id,i,1)) then
+            throw ValueError "invalid event id"
+        end
+    end
+    if string.trim(message)=="" or string.len(message)>240 or string.contains(message,"\0") then throw ValueError "invalid message" end
+end
+
+export class Log
+    private string pathName
+    private bool inbox
+    private string format = "outbox-1"
+    private var rows = []
+
+    create(string filename, bool inbox=false)
+        self.pathName = filename
+        self.inbox = inbox
+        if inbox then self.format = "inbox-1" end
+        if not file.exists(filename) then return end
+        if file.size(filename)>uint64(524288) then throw ValueError "file too large" end
+        var data = json.parse(file.readText(filename))
+        if not (data is dict) or data["format"]!=self.format or not (data["events"] is array) or data["events"].length>128 then
+            throw ValueError "invalid event log"
+        end
+        array<string> seen = []
+        for row in data["events"]
+            if not (row is dict) or not (row["id"] is string) or not (row["message"] is string) then throw ValueError "invalid event" end
+            string id = string(row["id"])
+            validate(id,string(row["message"]))
+            if id in seen then throw ValueError "duplicate event id" end
+            seen.push(id)
+            if not (row["attempts"] is int) or row["attempts"]<0 or row["attempts"]>2147483647 then throw ValueError "invalid attempts" end
+            if inbox then
+                if row["state"]!="received" or row["attempts"]!=0 then throw ValueError "invalid receipt" end
+            elseif row["state"]!="queued" and row["state"]!="sent" and row["state"]!="rejected" then
+                throw ValueError "invalid state"
+            end
+        end
+        self.rows = data["events"]
+    end
+
+    func items() as var
+        return self.rows
+    end
+
+    private func save(var updated)
+        string text = json.stringify({"format":self.format,"events":updated})
+        if not file.writeTextAtomic(self.pathName,text) then throw FileError "cannot persist events" end
+        self.rows = updated
+    end
+
+    func add(string id, string message) as string
+        validate(id,message)
+        var updated = []
+        for row in self.rows
+            if row["id"]==id then
+                if row["message"]!=message then return "conflict" end
+                return "duplicate"
+            end
+            updated.append(row)
+        end
+        if updated.length>=128 then return "full" end
+        string state = "queued"
+        if self.inbox then state = "received" end
+        updated.append({"id":id,"message":message,"state":state,"attempts":0})
+        self.save(updated)
+        return "accepted"
+    end
+
+    // 网络操作与文件写入无法一起提交。写回失败时，原来的 queued 记录可安全重送。
+    func mark(string id, string state, bool requeue=false)
+        if self.inbox or not (state in ["queued","sent","rejected"]) then throw ValueError "invalid transition" end
+        var updated = []
+        bool found = false
+        for row in self.rows
+            if row["id"]==id then
+                found = true
+                int count = int(row["attempts"])
+                if requeue then
+                    if row["state"]!="rejected" or state!="queued" then throw ValueError "not rejected" end
+                else
+                    if row["state"]!="queued" or count>=2147483647 then throw ValueError "cannot deliver" end
+                    count += 1
+                end
+                updated.append({"id":id,"message":row["message"],"state":state,"attempts":count})
+            else
+                updated.append(row)
+            end
+        end
+        if not found then throw ValueError "event not found" end
+        self.save(updated)
+    end
+end

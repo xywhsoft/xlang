@@ -1,0 +1,63 @@
+import "./events.xl" as events
+import "../local_http.xl" as http
+
+// 仅向指定回环端口投递。不跟随重定向，只有匹配事件号的回执可以结束投递。
+func post(NetEngine engine, int port, string id, string message) as string
+    auto peer = TcpStream(engine,NetAddress.loopback(4,port))
+    try
+        if peer.wait(TcpWait.open,2500)!=NetStatus.ok then return "queued" end
+        bytes payload = encoding.encodeUtf8(json.stringify({"id":id,"message":message}))
+        auto fields = HttpHeaders()
+        fields.add("Host","127.0.0.1:"+string(port))
+        fields.add("Content-Type","application/json")
+        fields.add("Content-Length",string(payload.length))
+        fields.add("Connection","close")
+        auto request = Buffer(Http1.requestHead("POST","/hooks/shipment",fields))
+        assert request.append(payload)
+        if peer.send(request)!=NetStatus.ok then return "queued" end
+        auto reader = Http1TcpTransport(peer)
+        auto reply = reader.readResponseHead("POST",3000)
+        if reply==null then return "queued" end
+        int status = int(reply.statusCode)
+        if status==408 or status==429 or status>=500 then return "queued" end
+        if status!=200 and status!=201 then return "rejected" end
+        if reply.getText("Transfer-Encoding")!=null then return "queued" end
+        int length = http.decimal(reply.getText("Content-Length") ?? "",2048)
+        if length==0 then return "queued" end
+        auto body = Buffer()
+        reader.readBodyAllInto(body,3000)
+        if body.length!=length then return "queued" end
+        var receipt = json.parse(body.text())
+        if receipt["id"]==id and (receipt["status"]=="accepted" or receipt["status"]=="duplicate") then return "sent" end
+        return "queued"
+    finally
+        peer.close()
+    end
+end
+
+export func flush(NetEngine engine, int port, events.Log log) as int
+    int remaining = 0
+    for row in log.items()
+        if row["state"]=="sent" then continue end
+        if row["state"]=="rejected" then
+            remaining += 1
+            continue
+        end
+        string id = string(row["id"])
+        string state = "queued"
+        for attempt in range(3)
+            if attempt>0 then time.sleep(200*attempt) end
+            try
+                state = post(engine,port,id,string(row["message"]))
+            catch failure
+                state = "queued"
+            end
+            log.mark(id,state)
+            if state!="queued" then break end
+        end
+        if state!="sent" then remaining += 1 end
+    end
+    println(json.stringify({"remaining":remaining,"events":log.items()}))
+    if remaining>0 then return 3 end
+    return 0
+end

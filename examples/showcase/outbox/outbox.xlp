@@ -1,0 +1,31 @@
+{
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "回邮",
+		"files": [
+			{
+				"id": "outbox-main",
+				"path": "main.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "outbox-check",
+				"path": "check.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "outbox-delivery",
+				"path": "delivery.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "outbox-events",
+				"path": "events.xl",
+				"kind": "xlang"
+			}
+		]
+	}
+}

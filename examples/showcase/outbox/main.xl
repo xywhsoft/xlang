@@ -1,0 +1,88 @@
+import "../local_http.xl" as http
+import "./events.xl" as events
+import "./delivery.xl" as delivery
+
+func handle(TcpStream peer, string host, events.Log inbox)
+    auto req = http.Request(peer,host,4096)
+    if req.method=="GET" and req.route=="/events" then
+        http.reply(peer,200,{"events":inbox.items()})
+        return
+    end
+    if req.method!="POST" or req.route!="/hooks/shipment" then
+        http.reply(peer,404,{"error":"unknown resource"})
+        return
+    end
+    string text = encoding.decodeUtf8(req.body)
+    if not json.valid(text) then throw ValueError "expected JSON" end
+    var data = json.parse(text)
+    if not (data is dict) or not (data["id"] is string) or not (data["message"] is string) then throw ValueError "expected shipment" end
+    string id = string(data["id"])
+    string result = inbox.add(id,string(data["message"]))
+    int status = 201
+    if result=="duplicate" then status = 200 end
+    if result=="conflict" then status = 409 end
+    if result=="full" then status = 503 end
+    http.reply(peer,status,{"id":id,"status":result})
+end
+
+func serve(NetEngine engine, int port, string filename)
+    auto inbox = events.Log(filename,true)
+    auto server = TcpListener(engine,TcpListenOptions(NetAddress.loopback(4,port)))
+    try
+        string host = "127.0.0.1:"+string(server.localAddress().port)
+        println("http://"+host)
+        while true
+            auto peer = server.accept()
+            try
+                handle(peer,host,inbox)
+            catch FileError problem
+                http.reply(peer,503,{"error":"storage unavailable"})
+            catch failure
+                http.reply(peer,400,{"error":"invalid webhook"})
+            finally
+                peer.close()
+            end
+        end
+    finally
+        server.close()
+    end
+end
+
+func main(...) as int
+    if arg.length<3 then
+        println("outbox serve PORT INBOX | put OUTBOX ID TEXT | flush PORT OUTBOX | list OUTBOX | retry OUTBOX ID")
+        return 2
+    end
+    string command = string(arg[1])
+    if command=="put" and arg.length==5 then
+        auto pending = events.Log(path.abs(string(arg[2])))
+        string result = pending.add(string(arg[3]),string(arg[4]))
+        println(result)
+        if result=="conflict" or result=="full" then return 3 end
+        return 0
+    elseif command=="list" and arg.length==3 then
+        auto pending = events.Log(path.abs(string(arg[2])))
+        println(json.stringify(pending.items()))
+        return 0
+    elseif command=="retry" and arg.length==4 then
+        auto pending = events.Log(path.abs(string(arg[2])))
+        pending.mark(string(arg[3]),"queued",true)
+        return 0
+    end
+    if arg.length!=4 or not (command in ["serve","flush"]) then return 2 end
+    int port = http.decimal(string(arg[2]),65535)
+    string filename = path.abs(string(arg[3]))
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        if command=="serve" then
+            serve(engine,port,filename)
+            return 0
+        end
+        auto pending = events.Log(filename)
+        return delivery.flush(engine,port,pending)
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+end
