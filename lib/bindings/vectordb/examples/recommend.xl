@@ -1,0 +1,18 @@
+import vectordb
+
+// 两个维度分别表示徒步和骑行内容。读者看过两篇入门文章，不希望再看到骑行专题。
+auto articles = vectordb.Index(2)
+articles.upsert("山路入门", [1.0, 0.0], {"lang":"zh"})
+articles.upsert("户外装备", [3.0, 4.0], {"lang":"zh"})
+articles.upsert("骑行专题", [0.0, 1.0], {"lang":"zh"})
+articles.upsert("步道与骑行", [2.0, 1.0], {"lang":"zh"})
+articles.upsert("徒步线路", [1.0, -0.1], {"lang":"zh"})
+articles.upsert("Trails", [1.0, -0.125], {"lang":"en"})
+assert articles.createTagIndex("lang")
+
+auto related = articles.searchById("山路入门", 1, {"lang":"zh"})
+assert related[0].id == "徒步线路"
+array<string> liked = ["山路入门", "户外装备"]
+assert articles.recommend(liked, 1)[0].id == "步道与骑行"
+auto picks = articles.recommend(liked, 3, ["骑行专题"], {"lang":"zh"}, 0.95)
+assert picks.length == 1 and picks[0].id == "徒步线路"

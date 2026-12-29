@@ -103,11 +103,30 @@ def check_output(output, count):
                     if (label != group or name != key
                             or not math.isclose(float(actual), expected, rel_tol=1e-12, abs_tol=1e-14)):
                         raise ValueError(f"{metric}: wrong grouped result for {group}/{key} at offset {delta}")
+        # Reconstruct examples from original input, independently of snapshot order and values.
+        def center(ids):
+            vectors = [rows[key] for key in ids]
+            if metric == "cosine":
+                vectors = [[x / math.hypot(*v) for x in v] for v in vectors]
+            return [math.fsum(col) / len(ids) for col in zip(*vectors)]
+
+        for keys, liked, avoided in ((rows, ["r16"], []), (filtered, ["r16", "r37"], []),
+                                     (area, ["r16", "r37"], ["r58", "r79"])):
+            query = center(liked)
+            if avoided:
+                query = [2 * x - y for x, y in zip(query, center(avoided))]
+            excluded = set(liked + avoided)
+            ordered = sorted((sign * score(metric, rows[key], query), key) for key in keys if key not in excluded)
+            for value, key in ordered[:20]:
+                name, actual = next(lines).split()
+                if name != key or not math.isclose(float(actual), sign * value, rel_tol=1e-12, abs_tol=1e-14):
+                    raise ValueError(f"{metric}: recommendation for {liked}/{avoided} expected {key}, got {name}")
     if next(lines, None) is not None:
         raise ValueError("Extra results")
     return {"rowsPerMetric": count, "dimensions": 16, "filteredRows": len(filtered),
             "queries": 24, "hitsChecked": 480, "pageIdsChecked": 184, "snapshotBytes": snapshots,
-            "groupQueries": 12, "groupsChecked": 60, "groupHitsChecked": 240}
+            "groupQueries": 12, "groupsChecked": 60, "groupHitsChecked": 240,
+            "exampleQueries": 12, "exampleHitsChecked": 240}
 
 
 def tag_performance(work, package):
@@ -208,6 +227,7 @@ def main():
                    "Python snapshot validation and independent top-k scoring with and without filters",
                    "equality indexes, tag changes, query parity and AOT timings for 96 filtered queries",
                    "grouped search vs complete sorted lists for four metrics with indexed area filtering",
+                   "lookup by ID, positive means and negative examples vs Python ranking for all metrics",
                    "ID pagination, deterministic ties and inclusive thresholds",
                    "25000 vectors per metric, four build/save/load/query cycles in a separate AOT process"],
     }

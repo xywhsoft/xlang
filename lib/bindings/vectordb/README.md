@@ -1,4 +1,4 @@
-# vectordb 1.4.0
+# vectordb 1.5.0
 
 在本机内存里按字符串 ID 保存定长向量和字符串标签。适用于小型资料库的精确检索和近似索引的对照测试。仅依赖 xlang 标准库。
 
@@ -45,6 +45,14 @@ assert best.length == 1 and best[0].id == "tea"
 
 维度不符、非有限数、余弦零向量、无效度量、得分超出范围或 k 和页大小非正时会抛出错误。单次无过滤查询使用有界堆，n 条 d 维向量的检索时间为 O(n × d + n × log(k+1))，额外空间为 O(d + min(n, k))。批量查询为每个查询保留各自的堆。多线程访问需要调用方同步。没有后台持久化、事务或远程服务。旧的名称查询和 `recallEstimate` 保留兼容，后者仅为历史估算。
 
+## 按已有记录找相似项
+
+[文章推荐](examples/recommend.xl)展示如何用读者看过的文章查找相关内容，再用负例调整方向。示例中的向量由程序提供，索引不负责从文本生成向量。
+
+- `searchById(id, k, filters=null, threshold=null)` 使用库中现有向量作为查询，自动排除该 ID。
+- `recommend(positive, k, negative=null, filters=null, threshold=null)` 接受两个 ID 数组。仅给出正例时用其均值 P 查询。提供负例时，设负例均值为 N，改用 P + (P − N)。余弦模式从已归一化的记录计算均值，查询前再归一化。其他度量使用原始记录。
+- 正例至少一个。所有示例 ID 必须存在，组内或跨组重复、查询分量溢出、余弦方向抵消成零都会抛出 `ValueError`。筛选条件只约束返回结果，示例可以来自其他分类。正负例均在打分前排除，其余记录沿用 `search` 的阈值和排序规则。
+
 ## 每篇文档保留最相关的片段
 
 分段建索引时，多个高分片段可能来自同一篇文档。[按文档检索](examples/documents.xl)先选出两篇文档，每篇最多保留两个片段。
@@ -71,7 +79,7 @@ assert groups[1].key == "奶茶" and groups[1].hits[0].id == "b1"
 
 频繁按相同字段过滤时，可调用 `index.createTagIndex("category")`。建索引时会读取已有标签，之后写入、更新和删除会同步维护。首次创建返回 true，重复创建返回 false。`hasTagIndex` 检查是否已创建，`dropTagIndex` 释放对应索引并返回是否存在。三个方法都拒绝空字段名。
 
-`search`、`searchMany`、`searchGroups`、`scroll` 和 `countWhere` 优先选择命中数最少的已索引字段，再校验其余条件。空字符串是合法标签值，缺少该标签的记录不会匹配它。索引不会改变分数、并列排序和分页规则。单个已索引字段的等值计数直接读取对应条数。
+`search`、`searchMany`、`searchById`、`recommend`、`searchGroups`、`scroll` 和 `countWhere` 优先选择命中数最少的已索引字段，再校验其余条件。空字符串是合法标签值，缺少该标签的记录不会匹配它。索引不会改变分数、并列排序和分页规则。单个已索引字段的等值计数直接读取对应条数。
 
 每个索引按标签值保存 ID 和向量引用，会占用额外内存并增加写入成本。建议先选择能大幅缩小结果集的常用筛选字段。快照格式保持不变。重新加载后需要按应用的查询模式重新创建标签索引。
 
@@ -83,6 +91,6 @@ assert groups[1].key == "奶茶" and groups[1].hits[0].id == "b1"
 
 ## 验证
 
-在仓库根目录运行 `python -B tools/check_core_extlibs.py --suite vectors`，覆盖兼容用例、[索引](test/index.xl)、[标签与批处理](test/records.xl)、[分组和同分顺序](test/groups.xl)、[标签索引与全表扫描对照](test/tag_index.xl)、[旧快照](test/persistence.xl)、[流式快照及错误恢复](test/stream.xl)、范例与独立排序对照。
+在仓库根目录运行 `python -B tools/check_core_extlibs.py --suite vectors`，覆盖兼容用例、[索引](test/index.xl)、[标签与批处理](test/records.xl)、[正负样本和极端数值](test/neighbors.xl)、[分组和同分顺序](test/groups.xl)、[标签索引与全表扫描对照](test/tag_index.xl)、[旧快照](test/persistence.xl)、[流式快照及错误恢复](test/stream.xl)、范例与独立排序对照。
 
-运行 `python -B tools/check_vectordb_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可在仓库外解包复测。脚本使用 Python 逐条核对四种度量的快照、分页、命中 ID 和分数，分组检索用独立的全量排序核对 60 个组的 240 条命中。另记录单独 AOT 进程完成批量写入、保存、恢复和检索的耗时及峰值内存。报告的 tagIndexAot 项对同一组 4,097 条记录先扫描再建索引，记录 96 次筛选的耗时，逐一核对两种路径的 480 个命中。计时只反映本次环境，未作为通过条件。
+运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check vectordb` 可在仓库外解包复测并自动清理编译目录。脚本使用 Python 逐条核对四种度量的快照、分页、命中 ID 和分数，分组检索用独立的全量排序核对 60 个组的 240 条命中，按 ID 和正负样本查询另核对 240 条命中。另记录单独 AOT 进程完成批量写入、保存、恢复和检索的耗时及峰值内存。报告的 tagIndexAot 项对同一组 4,097 条记录先扫描再建索引，记录 96 次筛选的耗时，逐一核对两种路径的 480 个命中。计时只反映本次环境，未作为通过条件。

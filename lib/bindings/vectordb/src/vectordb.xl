@@ -458,8 +458,72 @@ export class Index
         return self.searchMany([query], k, filters, threshold)[0]
     end
 
+    // 样本可以来自候选范围外。先验证并收集行引用，不复制整个样本矩阵。
+    private func centroid(array<string> ids, dict<int> excluded) as array<float>
+        array<array<float>> samples = []
+        for id in ids
+            if not self.contains(id) then throw ValueError "Unknown vector ID" end
+            if excluded.contains(id) then throw ValueError "Expected distinct example IDs" end
+            excluded[id] = 1
+            samples.push(self.rows[id])
+        end
+        if samples.length == 1 then return samples[0] end
+        array<float> mean = []
+        for j in range(self.width)
+            // 按列补偿求和。极大分量先按 2^64 缩放，避免有限均值的分子溢出。
+            float scale = 1.0
+            for row in samples
+                if math.abs(row[j]) > 1e288
+                    scale = 18446744073709551616.0
+                    break
+                end
+            end
+            float sum = 0.0
+            float correction = 0.0
+            for row in samples
+                float x = row[j] / scale
+                float total = sum + x
+                if math.abs(sum) >= math.abs(x)
+                    correction += (sum - total) + x
+                else
+                    correction += (x - total) + sum
+                end
+                sum = total
+            end
+            mean.push(((sum + correction) / float(samples.length)) * scale)
+        end
+        return mean
+    end
+
+    func searchById(string id, int k, dict<string>? filters=null, float? threshold=null) as array<Hit>
+        return self.recommend([id], k, null, filters, threshold)
+    end
+
+    // 默认以正例中心查询，有负例时向远离负例中心的方向再移动一个中心间距。
+    func recommend(array<string> positive, int k, array<string>? negative=null,
+        dict<string>? filters=null, float? threshold=null) as array<Hit>
+        if positive.length == 0 then throw ValueError "Expected at least one positive example" end
+        dict<int> excluded = {}
+        auto query = self.centroid(positive, excluded)
+        if negative != null and negative.length > 0
+            auto avoid = self.centroid(negative, excluded)
+            array<float> adjusted = []
+            for j in range(self.width)
+                adjusted.push(query[j] + (query[j] - avoid[j]))
+            end
+            query = adjusted
+        end
+        return self.collectHits([query], k, filters, threshold, excluded)[0]
+    end
+
     // Check each row's tags once for the entire batch, with one bounded heap per query.
     func searchMany(array<array<float>> queries, int k, dict<string>? filters=null, float? threshold=null) as array<array<Hit>>
+        dict<int> excluded = {}
+        return self.collectHits(queries, k, filters, threshold, excluded)
+    end
+
+    private func collectHits(array<array<float>> queries, int k, dict<string>? filters,
+        float? threshold, dict<int> excluded) as array<array<Hit>>
         if k <= 0 then throw ValueError "Expected positive k" end
         if threshold != null and not math.isFinite(threshold) then throw ValueError "Expected a finite threshold" end
         auto fields = copyTags(filters)
@@ -473,7 +537,9 @@ export class Index
         if queries.length == 0 then return results end
         bool distance = self.measure == "euclidean" or self.measure == "manhattan"
         bool checkTags = self.needsCheck(fields)
+        bool hasExamples = excluded.length > 0
         for id, row in self.candidates(fields)
+            if hasExamples and excluded.contains(id) then continue end
             if checkTags and not self.matches(id, fields) then continue end
             int i = 0
             while i < prepared.length

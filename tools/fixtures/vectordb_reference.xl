@@ -60,6 +60,15 @@ func query(string snapshot, string metric, int count, array<string> lines)
             end
         end
     end
+    for hit in index.searchById("r16", 20)
+        lines.push(hit.id + " " + float.format(hit.score, ".17g"))
+    end
+    for hit in index.recommend(["r16","r37"], 20, filters=fields)
+        lines.push(hit.id + " " + float.format(hit.score, ".17g"))
+    end
+    for hit in index.recommend(["r16","r37"], 20, ["r58","r79"], {"area":"1"})
+        lines.push(hit.id + " " + float.format(hit.score, ".17g"))
+    end
 end
 
 func main(...) as int

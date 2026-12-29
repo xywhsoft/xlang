@@ -1,0 +1,74 @@
+import vectordb
+
+func invalid(vectordb.Index db, array<string> liked, array<string> avoid, int k=1, float? threshold=null)
+    try
+        db.recommend(liked, k, avoid, threshold=threshold)
+        assert false, "invalid examples or limits"
+    catch ValueError caught
+    end
+end
+
+func verify(vectordb.Index db)
+    auto closest = db.searchById("x", 2)
+    assert closest.length == 2 and closest[0].id == "a" and closest[1].id == "b"
+    assert db.recommend(["x"], 1, [])[0].id == "a"
+    auto picked = db.recommend(["x", "y"], 3, ["z"], {"topic":"1"}, 1.0)
+    assert picked.length == 2 and picked[0].id == "a" and picked[1].id == "b"
+    assert db.recommend(["x","y"], 2, ["z"], {"topic":"2"})[0].id == "c"
+    assert db.searchById("a", 2, {"topic":"2"}, 0.0).length == 0
+    assert db.recommend(["a","b","c","x","y","z"], 3).length == 0
+    assert db.recommend(["x"], 3, ["y"], {"topic":"missing"}).length == 0
+    assert db.get("x").values[0] == 2.0
+    assert db.searchById("x", 1, threshold=0.99).length == 0
+end
+
+func main(...) as int
+    for metric in ["euclidean", "manhattan"]
+        auto db = vectordb.Index(1, metric)
+        db.upsert("x", [2.0])
+        db.upsert("y", [6.0])
+        db.upsert("z", [6.0])
+        db.upsert("b", [3.0], {"topic":"1"})
+        db.upsert("a", [1.0], {"topic":"1"})
+        db.upsert("c", [8.0], {"topic":"2"})
+        verify(db)
+        assert db.createTagIndex("topic")
+        verify(db)
+        db.upsert("x", [8.0])
+        assert db.searchById("x", 1)[0].id == "c"
+        assert db.remove("x")
+        try
+            db.searchById("x", 1)
+            assert false
+        catch ValueError caught
+        end
+    end
+    auto cosine = vectordb.Index(1)
+    cosine.upsert("east", [1000.0])
+    cosine.upsert("west", [-1.0])
+    invalid(cosine, [], ["east"])
+    invalid(cosine, ["east", "west"], [])
+    invalid(cosine, ["east","east"], [])
+    invalid(cosine, ["west"], ["east","east"])
+    invalid(cosine, ["west"], ["west"])
+    invalid(cosine, ["missing"], [])
+    invalid(cosine, ["east"], ["missing"])
+    invalid(cosine, ["east"], [], 0)
+    invalid(cosine, ["east"], [], 1, math.nan)
+    assert cosine.searchById("west", 2, threshold=-1.0)[0].id == "east"
+
+    // 排除正负例必须发生在打分前，否则大数与自身的内积会溢出。
+    auto dot = vectordb.Index(1, "dot")
+    dot.upsert("left", [1e308])
+    dot.upsert("ok", [1.0])
+    assert dot.searchById("left", 1)[0].score == 1e308
+    dot.upsert("right", [1e308])
+    assert dot.recommend(["left","right"], 1)[0].score == 1e308
+    assert dot.recommend(["left"], 1, ["right"])[0].score == 1e308
+    dot.upsert("minus", [-1e308])
+    invalid(dot, ["left"], ["minus"])
+    assert dot.remove("right")
+    dot.upsert("small", [3.0])
+    assert math.abs(dot.recommend(["left","small","minus"], 2)[0].score - 1.0) < 1e-14
+    return 0
+end
