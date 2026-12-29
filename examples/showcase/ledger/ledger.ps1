@@ -8,6 +8,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 $sdk = Join-Path $root "release\win_x64"
 $xl = Join-Path $sdk "xl.exe"
 $out = Join-Path $root "build\showcase\ledger"
+if ($env:XL_SHOWCASE_WORK) { $out = Join-Path $env:XL_SHOWCASE_WORK "ledger" }
 $project = Join-Path $PSScriptRoot "ledger.xlp"
 $tools = Join-Path $sdk "toolchains\apk"
 

@@ -32,6 +32,16 @@ export func frame(xui.Context ui, view.Workspace scene, int number) as string
         return "desktop"
     elseif number == 1 then
         scene.tick(false)
+        tap(ui,scene,205,38)
+        assert scene.mode == "budget"
+        tap(ui,scene,80,378)
+        tap(ui,scene,300,635)
+        assert scene.mode == "home" and scene.page.budget == 100 and scene.page.remaining() < 0
+        tap(ui,scene,205,38)
+        tap(ui,scene,80,635)
+        assert scene.confirming
+        tap(ui,scene,80,635)
+        assert scene.mode == "home" and scene.page.budget == 0
         tap(ui,scene,410,38)
         assert scene.mode == "form"
         scene.panel.day.setText("2026-04-25")

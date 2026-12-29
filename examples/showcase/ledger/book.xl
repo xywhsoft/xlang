@@ -27,8 +27,14 @@ export class Statement
     array<Entry> entries = []
     array<Entry> conflicts = []
     array<int> spending = []
+    int budget = 0
     int income = 0
     int expense = 0
+
+    func remaining() as int
+        if self.budget == 0 then throw ValueError "本月未设置预算" end
+        return self.budget-self.expense
+    end
 end
 
 export class Packet
@@ -202,6 +208,7 @@ export class Book
             execute(db,"PRAGMA foreign_keys=ON")
             execute(db,"BEGIN IMMEDIATE")
             execute(db,"CREATE TABLE IF NOT EXISTS revision(id TEXT PRIMARY KEY,entry TEXT NOT NULL,day TEXT NOT NULL,payload TEXT NOT NULL)")
+            execute(db,"CREATE TABLE IF NOT EXISTS budget(month TEXT PRIMARY KEY,cents INTEGER NOT NULL CHECK(cents>0))")
             execute(db,"CREATE INDEX IF NOT EXISTS by_entry ON revision(entry)")
             execute(db,"CREATE TABLE IF NOT EXISTS edge(parent TEXT REFERENCES revision(id),child TEXT REFERENCES revision(id),PRIMARY KEY(parent,child))")
             execute(db,"CREATE VIEW IF NOT EXISTS tip AS SELECT * FROM revision r WHERE NOT EXISTS(SELECT 1 FROM edge e WHERE e.parent=r.id)")
@@ -266,9 +273,32 @@ export class Book
 
     // All conflicts stay visible across month changes, including a disagreement
     // about the date or a delete versus edit. Never count one twice.
+    // A device-local plan, kept separate from the immutable revision graph.
+    func setBudget(string month, int cents)
+        cash.checkDay(month + "-01")
+        if cents < 0 or cents > 9999999999 then throw ValueError "预算金额无效" end
+        string sql = "INSERT OR REPLACE INTO budget(month,cents) VALUES(?,?)"
+        if cents == 0 then sql = "DELETE FROM budget WHERE month=?" end
+        auto stmt = prepare(self.db,sql)
+        try
+            assert stmt.bind(1,month) == sqlite.SQLITE_OK
+            if cents > 0 then assert stmt.bind(2,cents) == sqlite.SQLITE_OK end
+            assert not nextRow(stmt)
+        finally
+            stmt.finalize()
+        end
+    end
+
     func month(string month) as Statement
         cash.checkDay(month + "-01")
         auto page = Statement()
+        auto limitRow = prepare(self.db,"SELECT cents FROM budget WHERE month=?")
+        try
+            assert limitRow.bind(1,month) == sqlite.SQLITE_OK
+            if nextRow(limitRow) then page.budget = limitRow.column_int(0) end
+        finally
+            limitRow.finalize()
+        end
         auto names = cash.categories()
         for name in names
             page.spending.push(0)

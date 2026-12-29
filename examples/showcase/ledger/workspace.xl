@@ -193,6 +193,22 @@ export class Workspace
                 self.version = 0
                 self.confirming = false
                 self.status = ""
+            elseif self.mode == "budget" then
+                if name == "unset" then
+                    if self.confirming then
+                        self.data.setBudget(self.month,0)
+                        self.home("已取消本月预算")
+                    else
+                        self.confirming = true
+                        self.status = "再点一次确认取消预算"
+                    end
+                elseif name == "limit" then
+                    self.confirming = false
+                    self.data.setBudget(self.month,cash.amount(self.panel.amount.getText() ?? ""))
+                    self.home("已保存本机预算，点预算按钮可查看详情")
+                elseif name == "digit" or name == "clear" then
+                    self.form(name,index)
+                end
             elseif self.mode == "form" then
                 self.form(name,index)
             elseif self.mode == "sync" then
@@ -208,6 +224,12 @@ export class Workspace
                 self.graph = index == 1
             elseif name == "page" then
                 self.offset += index
+            elseif name == "budget" then
+                self.mode = "budget"
+                self.confirming = false
+                self.panel.amount.setText("")
+                if self.page.budget > 0 then self.panel.amount.setText(cash.money(self.page.budget)) end
+                self.status = "仅本机使用，支出按已确认的明细计算"
             elseif name == "add" then
                 self.edit(-1)
             elseif name == "edit" then
@@ -233,7 +255,9 @@ export class Workspace
         end
         if not self.dirty and p.wide == wide then return end
         p.begin(wide,self.mode == "form")
-        if self.mode == "form" then
+        if self.mode == "budget" then
+            pages.budget(p,self.month,self.page,self.confirming)
+        elseif self.mode == "form" then
             pages.form(p,self.editing,self.income,self.category,self.confirming)
         elseif self.mode == "sync" then
             pages.exchange(p,self.data.count(),self.part,self.staged != "",self.preview,self.page.conflicts.length)

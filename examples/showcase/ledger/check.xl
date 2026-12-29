@@ -176,6 +176,20 @@ func main(...) as int
         auto b = book.Book(path.join(work,"phone.sqlite"))
         try
             offline(a,b)
+            int before = a.count()
+            a.setBudget("2024-02",1500)
+            assert a.month("2024-02").remaining() == 160
+            a.setBudget("2024-02",1299)
+            assert a.month("2024-02").remaining() == -41 and a.month("2024-03").budget == 0
+            assert a.count() == before and b.merge(a.packet(),true).added == 0
+            assert b.month("2024-02").budget == 0
+            bool rejected = false
+            try
+                a.setBudget("2024-02",-1)
+            catch error
+                rejected = true
+            end
+            assert rejected and a.month("2024-02").budget == 1299
         finally
             a.close()
             b.close()
@@ -185,6 +199,10 @@ func main(...) as int
             auto page = restored.month("2024-02")
             assert page.entries.length == 2 and page.income-page.expense == 748660
             assert page.conflicts.length == 0
+            assert page.budget == 1299 and page.remaining() == -41
+            restored.setBudget("2024-02",0)
+            assert restored.month("2024-02").budget == 0
+            println("budget OK")
         finally
             restored.close()
         end

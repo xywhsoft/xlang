@@ -89,6 +89,16 @@ end
 
 export func home(ui.Panel p, string month, book.Statement page, int offset, bool graph)
     header(p,"月笺")
+    int style = 0
+    string title = "预算"
+    if page.budget > 0 then
+        title = "可用额"
+        if page.remaining() < 0 then
+            title = "已超支"
+            style = 2
+        end
+    end
+    p.button(title,"budget",p.w-314,13,82,50,0,style)
     p.button("同步","sync",p.w-222,13,86,50)
     p.button("记一笔","add",p.w-126,13,108,50,0,1)
     summary(p,month,page)
@@ -119,6 +129,37 @@ func keypad(ui.Panel p, int x, int y, int width, int height)
     for i in range(keys.length)
         p.button(keys[i],"digit",x+(i%3)*cell,y+int(i/3)*(height+7),cell-8,height,i,3)
     end
+end
+
+export func budget(ui.Panel p, string month, book.Statement page, bool confirming)
+    header(p,"月度预算")
+    p.button("返回","back",p.w-110,14,92,48)
+    int x = int((p.w-444)/2)
+    p.fill(x,99,444,152,0x144A45FF)
+    p.text(month+"    已支出  "+cash.money(page.expense),x+18,109,410,38,ui.white)
+    string caption = "本月还没有预算"
+    c_uint color = 0xA5E3C9FF
+    if page.budget > 0 then
+        int left = page.remaining()
+        caption = "可用  " + cash.money(left)
+        if left < 0 then
+            caption = "超出  " + cash.money(-left)
+            color = 0xFFD2ACFF
+        end
+        int fill = 408
+        if left > 0 then fill = int(408.0*float(page.expense)/float(page.budget)) end
+        p.fill(x+18,210,408,10,0x3D6A60FF)
+        p.fill(x+18,210,fill,10,color)
+    end
+    p.text(caption,x+18,150,408,49,color,1)
+    p.amount.setVisible(1)
+    p.amount.setRect(ui.rect(x,274,350,60))
+    p.button("清空","clear",x+360,274,84,60)
+    keypad(p,x,352,444,53)
+    string clearPlan = "取消预算"
+    if confirming then clearPlan = "确认取消" end
+    p.button(clearPlan,"unset",x,610,179,58,0,2,page.budget>0)
+    p.button("保存本月预算","limit",x+189,610,255,58,0,1)
 end
 
 export func form(ui.Panel p, bool editing, bool income, int category, bool deleting)
