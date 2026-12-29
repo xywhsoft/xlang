@@ -1,0 +1,32 @@
+{
+  "platform": "win_x64",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "trial": "xrt-trial926-windows-20261230.json",
+  "tests": 89,
+  "reference": "xrt-acme926-profile-20261230.json",
+  "profiles": 17,
+  "outputPairs": 36,
+  "replayed": 42,
+  "declared": 43,
+  "recordsBytes": 273326,
+  "scope": "Compact Windows XACME resident profiles checked after removal of build files and again through the joint workload reader. Specialist scratch removal also covered by unit tests, full specialist results separate.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "profiles1220/run.py": "c09afe12d52c9723c8cd288ef7692bb4846c095802d4ee80817f0b3c0367bd16",
+    "profiles1220/pins.json": "d8b957a64a644d1c504cbe2effd4685297e0cb6995751c71d5b66710501251ee",
+    "profiles1220/tests.log": "7caf12a9cffbb9775a33209121281a69fcb7feee624a96e25a675dd4c33e9ab5",
+    "profiles1220/compact1.log": "1109bfa9c1f5998b214c68a5ede9a972976bf458b8791de0aabb1a368dcaa160",
+    "profiles1220/compact1/inputs.json": "34bbf5d18e6397948a05bb3aebf381d87fa712a245d9b1405096b991541960d8",
+    "profiles1220/compact1/joined.json": "e85b29fda5a6138995998b19c73a81b665677d8c84d6f893684570db57704c74",
+    "profiles1220/compact1/records.zip": "62453e4e329ec2d4277b2d8cecd54ff1ed86e2a4e70e34c3df89d152948c98fa",
+    "profiles1220/compact1/report.json": "f80889d3710c00fdf1359308f21f8b71b9c240e9ef38e5278c1e246c5873d391",
+    "profiles1220/compact1/tests.log": "5012b513e3d34633c63eb0832f05214afeed088dd2fd64b32d7468c30af14745",
+    "coverage1213/trial5/providers.json": "c1474f24d6cc630bbe1f7bc36b34e0593df6fa539dc661828fb90b7525befd5f"
+  },
+  "sourceSha256": {
+    "tools/check_xacme_calls.py": "3f443b95b471c257abb794476408180be002bd04efb56ea3dfc75bf870d2afb1",
+    "tools/test_check_xacme_calls.py": "18d9b95a377296c599b686c23be039ca0108f6f9a5af27efce2d4fa04110701c",
+    "tools/check_xrt_workloads.py": "87cb30175b7a6e3a00a9cc3cf7912f31593485d843761fa98484746553ec0f52",
+    "tools/test_check_xrt_workloads.py": "204029da50e85157f0dea2b166f87de35e466013635ff098fd1cc3d16fe355a4"
+  }
+}

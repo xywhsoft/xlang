@@ -6,8 +6,10 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from check_xrt_calls import checked_stage, collect_hits, contract_groups, contract_sources, summarize
 from check_xrt_evidence import join, require
@@ -52,21 +54,28 @@ def suite_report(name, work, xl):
 
 
 def run_suite(name, work, stage, index, xl, timeout):
-    package, script, _, options = SUITES[name]
+    package, script, filename, options = SUITES[name]
     before = suite_inputs(name, stage)
     raw = work / "counters"
     raw.mkdir(parents=True)
     env = dict(os.environ, GCOV_PREFIX=str(raw), GCOV_PREFIX_STRIP="100", GCOV_EXIT_AT_ERROR="1")
     for key in ("XLANG_PACKAGE_PATH", "XLANG_SDK_ROOT", "GCOV_ERROR_FILE"):
         env.pop(key, None)
-    command = [sys.executable, "-B", "-u", ROOT / "tools" / script, "--xl", xl, "--out", work / "run", *options]
-    if name in ("jwt", "mqtt", "store"):
-        command += ["--timeout", str(timeout)]
-    with (work / "runner.log").open("xb") as log:
-        subprocess.run(command, env=env, stdout=log, stderr=subprocess.STDOUT, check=True, cwd=work)
-    require(before == suite_inputs(name, stage), f"{name}: changed during run")
-    require(b"libgcov" not in (work / "runner.log").read_bytes().lower(), f"{name}: gcov warning")
-    report = suite_report(name, work, xl)
+    with TemporaryDirectory(dir=work, prefix="suite-") as scratch:
+        root = Path(scratch)
+        env.update(TMPDIR=scratch, TEMP=scratch, TMP=scratch)
+        command = [sys.executable, "-B", "-u", ROOT / "tools" / script, "--xl", xl, "--out", root / "run", *options]
+        if name in ("jwt", "mqtt", "store"):
+            command += ["--timeout", str(timeout)]
+        with (work / "runner.log").open("xb") as log:
+            subprocess.run(command, env=env, stdout=log, stderr=subprocess.STDOUT, check=True, cwd=root)
+        require(before == suite_inputs(name, stage), f"{name}: changed during run")
+        require(b"libgcov" not in (work / "runner.log").read_bytes().lower(), f"{name}: gcov warning")
+        report = suite_report(name, root, xl)
+        # Replay needs only the original report.
+        (work / "run").mkdir()
+        shutil.copyfile(root / "run" / filename, work / "run" / filename)
+    require(report == suite_report(name, work, xl), f"{name}: saved report changed")
     hits = collect_hits(index["notes"], stage, raw, timeout)
     require(package in hits, f"{name}: no dynamic profile for {package}")
     save(work / "counts.json", dict(inputs=before, reportSha256=report, providers=hits))
@@ -207,7 +216,18 @@ def resident_evidence(evidence, kit, stage, folder, sdk, server, timeout):
                                     for p in package.rglob("*") if p.is_file()}, "different resident XACME package")
     xl = folder / "runtime" / ("xl.exe" if evidence["platform"] == "win_x64" else "xl")
     before = digest(result)
-    summary = check(xl, sdk, folder, timeout, verify_only=True, server=server)
+    if "recordsSha256" in read(result):
+        # The instrumented stage also carries provider-specific files. Use the
+        # original package from the kit with the verified compiler instead.
+        from check_xrt_examples import stage_toolchain
+
+        with TemporaryDirectory(prefix="resident-") as temp:
+            runtime = Path(temp)
+            stage_toolchain(stage / evidence["platform"] / xl.name, runtime)
+            shutil.copytree(package, runtime / "extlibs/xacme")
+            summary = check(runtime / xl.name, sdk, folder, timeout, verify_only=True, server=server)
+    else:
+        summary = check(xl, sdk, folder, timeout, verify_only=True, server=server)
     data = read(result)
     require(before == digest(result) and data["summary"] == summary and recorded == read(inputs)
             and data["inputsSha256"] == digest(inputs), "resident measurements changed during replay")

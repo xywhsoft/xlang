@@ -26,11 +26,30 @@ class ResidentTests(unittest.TestCase):
                              packages={"xacme": {"functions": {"called": {}, "unused": {}}}})
         self.summary = dict(declared=2, observed=1, hits={"called": {"lesson": 2}}, zero=["unused"])
 
-    def replay(self, revision="revision"):
+    @patch("check_xacme_calls.check")
+    @patch("check_xrt_examples.stage_toolchain")
+    def test_compact_replay_uses_kit_and_drops_the_staged_copy(self, stage, check):
+        runtimes = []
+
+        def review(xl, *args, **kwargs):
+            runtimes.append(xl.parent)
+            self.assertEqual((xl.parent / "extlibs/xacme/api-map.json").read_bytes(), b"api")
+            self.assertEqual(xl.name, "xl")
+            self.assertTrue(kwargs["verify_only"])
+            return self.summary
+
+        check.side_effect = review
+        self.assertEqual(self.replay(compact=True)["summary"], self.summary)
+        stage.assert_called_once_with(self.root / "linux_x64/xl", runtimes[0])
+        self.assertFalse(runtimes[0].exists())
+
+    def replay(self, revision="revision", *, compact=False):
         path = self.root / "inputs.json"
         path.write_text(json.dumps(self.inputs), encoding="utf8")
         result = dict(revision=revision, cases={"lesson": {}}, scope="resident",
                       inputsSha256=digest(path), summary=self.summary)
+        if compact:
+            result["recordsSha256"] = "record digest"
         (self.root / "report.json").write_text(json.dumps(result), encoding="utf8")
         return workloads.resident_evidence(self.evidence, self.root, self.root, self.root,
                                            self.root / "sdk", None, 30)
@@ -71,6 +90,60 @@ class ResidentTests(unittest.TestCase):
 
 
 class WorkloadTests(unittest.TestCase):
+    def test_each_specialist_discards_builds_and_preserves_replay_inputs(self):
+        for name, (package, _, filename, _) in workloads.SUITES.items():
+            with self.subTest(name=name), TemporaryDirectory() as temp:
+                root = Path(temp).resolve()
+                xl = root / "xl"
+                xl.write_bytes(b"compiler")
+                work = root / "results"
+                seen = []
+
+                def execute(command, *, cwd, env, **kwargs):
+                    seen.append(cwd)
+                    self.assertEqual(cwd.parent, work)
+                    self.assertEqual({Path(env[k]) for k in ("TMP", "TEMP", "TMPDIR")}, {cwd})
+                    self.assertEqual(Path(env["GCOV_PREFIX"]), work / "counters")
+                    target = command[command.index("--out") + 1]
+                    self.assertEqual(target, cwd / "run")
+                    target.mkdir()
+                    (target / "test.exe").touch()
+                    (cwd / "scratch.o").touch()
+                    (work / "counters/test.gcda").touch()
+                    inputs = {xl.name: digest(xl)}
+                    data = dict(cases=["test"], compiler=digest(xl), host=inputs,
+                                compilerSha256=digest(xl), toolchainSha256=inputs)
+                    (target / filename).write_text(json.dumps(data), encoding="utf8")
+
+                with patch.object(workloads, "suite_inputs", return_value={}), \
+                        patch.object(workloads.subprocess, "run", side_effect=execute), \
+                        patch.object(workloads, "collect_hits", return_value={package: {}}):
+                    workloads.run_suite(name, work, root, {"notes": {}}, xl, 60)
+                self.assertEqual(len(seen), 1)
+                self.assertFalse(seen[0].exists())
+                self.assertEqual([p.name for p in (work / "run").iterdir()], [filename])
+                self.assertTrue((work / "counters/test.gcda").exists())
+                self.assertEqual(json.loads((work / "counts.json").read_bytes())["reportSha256"],
+                                 workloads.suite_report(name, work, xl))
+
+    def test_specialist_cleanup_on_interrupted_or_invalid_run(self):
+        for error in (KeyboardInterrupt, ValueError):
+            with self.subTest(error=error), TemporaryDirectory() as temp:
+                root = Path(temp).resolve()
+                work = root / "evidence"
+
+                def execute(command, *, cwd, **kwargs):
+                    (cwd / "run").mkdir()
+                    (cwd / "run/build.o").touch()
+                    if error is KeyboardInterrupt:
+                        raise KeyboardInterrupt
+                    kwargs["stdout"].write(b"libgcov error")
+
+                with patch.object(workloads, "suite_inputs", return_value={}), \
+                        patch.object(workloads.subprocess, "run", side_effect=execute), self.assertRaises(error):
+                    workloads.run_suite("jwt", work, root, {"notes": {}}, root / "xl", 60)
+                self.assertEqual({p.name for p in work.iterdir()}, {"runner.log", "counters"})
+
     def setUp(self):
         self.rows = {
             "example": self.row(examples={"other": 1}),

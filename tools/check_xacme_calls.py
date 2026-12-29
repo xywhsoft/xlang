@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
 from check_xacme import ROOT, SOURCE_PACKAGE, native_sources
 from check_xacme_offline import CASES, verify_package
@@ -320,30 +321,103 @@ def replay(out, original, timeout):
                 cases=rows, summary=summarize(rows, names))
 
 
+def profile_files(root, programs):
+    """Only outputs and raw counters are needed after the build has been checked."""
+    yield root / "objects/xl6_xacme.gcno"
+    for key in programs:
+        folder = case_folder(root, key)
+        yield folder / "raw/xl6_xacme.gcda"
+        modes = ("jit", "normal", "profiled") if key in (FLOW, READ_ACCOUNT) else ("normal", "profiled")
+        for mode in modes:
+            yield folder / (mode + ".out")
+            yield folder / (mode + ".err")
+
+
+def pack_profiles(root, archive, programs, result):
+    with ZipFile(archive, "x", compression=ZIP_DEFLATED) as records:
+        records.writestr("verified.json", json.dumps(result, sort_keys=True))
+        for path in profile_files(root, programs):
+            key = path.relative_to(root).as_posix()
+            require(digest(path) == result["artifacts"][key], f"changed profile record: {key}")
+            records.write(path, key)
+    result["recordsSha256"] = digest(archive)
+
+
+def verify_profiles(out, original, result, timeout, package):
+    """Verify the retained outputs and repeat gcov without executing any saved program."""
+    archive = out / "records.zip"
+    require(digest(archive) == result["recordsSha256"] and digest(out / "inputs.json") == result["inputsSha256"],
+            "XACME profile archive or input record changed")
+    mapping = read(package / "api-map.json")
+    require(mapping["upstreamRevision"] == result["revision"], "XACME revision changed")
+    names = set(mapping["functions"])
+    rows = {}
+    with TemporaryDirectory(dir=out.parent, prefix="xacme-read-") as temp:
+        root = Path(temp)
+        with ZipFile(archive) as records:
+            paths = {p.relative_to(root).as_posix(): p for p in profile_files(root, original["programs"])}
+            require(sorted(records.namelist()) == sorted([*paths, "verified.json"]),
+                    "unexpected or missing XACME profile records")
+            require(json.loads(records.read("verified.json")) == {k: v for k, v in result.items() if k != "recordsSha256"},
+                    "XACME build receipt changed")
+            for key, path in paths.items():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with records.open(key) as src, path.open("xb") as dst:
+                    shutil.copyfileobj(src, dst)
+                require(digest(path) == result["artifacts"][key], f"changed profile record: {key}")
+        note = root / "objects/xl6_xacme.gcno"
+        notes = {note.stem: dict(package="xacme", file=note.name, sha256=digest(note))}
+        for key, expected in original["programs"].items():
+            folder = case_folder(root, key)
+            if key in (FLOW, READ_ACCOUNT):
+                output(folder / "jit", expected)
+            for mode in ("normal", "profiled"):
+                output(folder / mode, expected)
+            rows[key] = counters(notes, note.parent, folder, names, timeout)
+    require(rows == result["cases"] and summarize(rows, names) == result["summary"],
+            "XACME counters changed")
+
+
+def measure(xl, sdk, out, timeout, original, server):
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        raise FileExistsError(out)
+    with TemporaryDirectory(dir=out.parent, prefix="xacme-build-") as temp:
+        work = Path(temp)
+        save(work / "inputs.json", original)
+        runtime = work / "runtime"
+        stage_toolchain(xl, runtime)
+        package = runtime / "extlibs/xacme"
+        shutil.copytree(xl.parent / "extlibs/xacme", package)
+        objects = build_runtime(sdk, work / "objects", timeout)
+        for key, expected in original["programs"].items():
+            build_program(key, expected, runtime / xl.name, package, sdk, objects, case_folder(work, key), timeout, server)
+        result = replay(work, original, timeout)
+        staged = work / "records"
+        staged.mkdir()
+        pack_profiles(work, staged / "records.zip", original["programs"], result)
+        shutil.copyfile(work / "inputs.json", staged / "inputs.json")
+        require(inputs(xl, sdk, server) == original, "XACME inputs changed during verification")
+        save(staged / "report.json", result)
+        staged.rename(out)
+    return result
+
+
 def check(xl, sdk, out, timeout, verify_only, server=None):
     require(timeout > 0 and not out.is_relative_to(xl.parent) and not out.is_relative_to(sdk)
             and not out.is_relative_to(SOURCE_PACKAGE), "use a separate output directory and a positive timeout")
     require(shutil.which("gcc") and shutil.which("gcov"), "GCC and gcov are required")
     original = inputs(xl, sdk, server)
-    report = out / "report.json"
     if verify_only:
         require(read(out / "inputs.json") == original, "XACME input mismatch")
+        result = read(out / "report.json")
+        if "recordsSha256" in result:
+            verify_profiles(out, original, result, timeout, xl.parent / "extlibs/xacme")
+        else:
+            require(replay(out, original, timeout) == result, "XACME artifacts or counters changed")
+        require(inputs(xl, sdk, server) == original, "XACME inputs changed during verification")
     else:
-        out.mkdir(parents=True, exist_ok=False)
-        save(out / "inputs.json", original)
-        runtime = out / "runtime"
-        stage_toolchain(xl, runtime)
-        package = runtime / "extlibs/xacme"
-        shutil.copytree(xl.parent / "extlibs/xacme", package)
-        objects = build_runtime(sdk, out / "objects", timeout)
-        for key, expected in original["programs"].items():
-            build_program(key, expected, runtime / xl.name, package, sdk, objects, case_folder(out, key), timeout, server)
-    result = replay(out, original, timeout)
-    require(inputs(xl, sdk, server) == original, "XACME inputs changed during verification")
-    if verify_only:
-        require(result == read(report), "XACME artifacts or counters changed")
-    else:
-        save(report, result)
+        result = measure(xl, sdk, out, timeout, original, server)
     return result["summary"]
 
 
@@ -351,7 +425,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", type=Path, required=True, help="CLI with installed extlibs/xacme")
     parser.add_argument("--sdk", type=Path, required=True, help="matching include directory with __xl_runtime")
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True, help="keep inputs, report and replayable counters only")
     parser.add_argument("--xrt", type=Path, help="run the loopback fixture from this XRT checkout (requires cryptography)")
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--verify-only", action="store_true", help="replay the original raw profiles")
@@ -359,7 +433,7 @@ def main():
     try:
         server = args.xrt.resolve() / "tools/acme_mock_server.py" if args.xrt else None
         result = check(args.xl.resolve(), args.sdk.resolve(), args.out.resolve(), args.timeout, args.verify_only, server)
-    except (OSError, ValueError, KeyError, ImportError, subprocess.TimeoutExpired) as exc:
+    except (OSError, ValueError, KeyError, BadZipFile, ImportError, subprocess.TimeoutExpired) as exc:
         parser.exit(1, f"XACME resident coverage failed: {exc}\n")
     print(f"{len(PROGRAMS) + int(bool(server))} programs, {result['observed']}/{result['declared']} XACME functions observed")
 

@@ -55,6 +55,61 @@ class AcmeProfiles(unittest.TestCase):
         self.assertEqual(len(set(stores)), 2)
         self.assertNotIn("XACME_STORE_ROOT", base)
 
+    def test_compact_profiles_omit_binaries_and_check_outputs_and_counters(self):
+        programs = {calls.READ_ACCOUNT: "ready"}
+        original = {"programs": programs}
+        folder = self.root / "report"
+        folder.mkdir()
+        calls.save(folder / "inputs.json", original)
+        calls.save(self.root / "api-map.json", {"functions": {"load": {}}, "upstreamRevision": "rev"})
+        files = {}
+        for p in calls.profile_files(self.root, programs):
+            p.parent.mkdir(exist_ok=True, parents=True)
+            p.write_bytes(b"ready" if p.suffix == ".out" else b"")
+            files[p.relative_to(self.root).as_posix()] = calls.digest(p)
+        (self.root / "program.exe").write_bytes(b"not a record")
+        rows = {calls.READ_ACCOUNT: {"load": 1}}
+        result = dict(artifacts=files, cases=rows, summary=calls.summarize(rows, {"load"}),
+                      revision="rev", inputsSha256=calls.digest(folder / "inputs.json"))
+        archive = folder / "records.zip"
+        calls.pack_profiles(self.root, archive, programs, result)
+        with calls.ZipFile(archive) as records:
+            self.assertEqual(set(records.namelist()), set(files) | {"verified.json"})
+        args = (folder, original, result, 1, self.root)
+        with patch.object(calls, "counters", return_value={"load": 1}) as counters:
+            calls.verify_profiles(*args)
+            counters.assert_called_once()
+            counters.return_value = {"load": 0}
+            with self.assertRaisesRegex(ValueError, "counters changed"):
+                calls.verify_profiles(*args)
+        with self.assertRaisesRegex(ValueError, "revision changed"):
+            calls.verify_profiles(folder, original, dict(result, revision="different"), 1, self.root)
+        changed = dict(result, scope="different")
+        with self.assertRaisesRegex(ValueError, "receipt changed"):
+            calls.verify_profiles(folder, original, changed, 1, self.root)
+        with calls.ZipFile(archive, "a") as records:
+            records.writestr("../outside", "unexpected")
+        with self.assertRaisesRegex(ValueError, "archive or input"):
+            calls.verify_profiles(*args)
+        result["recordsSha256"] = calls.digest(archive)
+        with self.assertRaisesRegex(ValueError, "unexpected or missing"):
+            calls.verify_profiles(*args)
+        self.assertFalse((self.root / "outside").exists())
+        self.assertFalse(list(self.root.glob("xacme-read-*")))
+
+    def test_cancel_build_leaves_no_partial_report_or_workspace(self):
+        out = self.root / "results"
+        xl = self.root / "bin/xl"
+        package = xl.parent / "extlibs/xacme"
+        package.mkdir(parents=True)
+        with patch.object(calls, "stage_toolchain"), \
+                patch.object(calls, "build_runtime", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                calls.measure(xl, self.root / "include", out, 1, {}, None)
+        self.assertFalse(out.exists())
+        self.assertFalse(list(self.root.glob("xacme-build-*")))
+        self.assertTrue(package.is_dir())
+
     def test_runtime_object_names_are_unique(self):
         selected = calls.sources()
         self.assertEqual(selected.count(calls.RESIDENT), 1)
