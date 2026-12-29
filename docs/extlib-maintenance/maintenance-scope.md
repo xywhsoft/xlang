@@ -658,6 +658,12 @@ money、shellwords 的 Windows 与 Linux 检查在退出时清理独占目录。
 
 修复了 money 独立示例脚本的旧路径，C 和 XLang 输出一致。Windows 安装版仍在金额分摊恢复后的比较断言处失败。shellwords 执行 81 项，分配恢复和拆分比较各在两种执行模式下失败。原断言保持不变。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-money-shell-cleanup-20261229.json)
 
+### 旧版 HTTP 客户端头文件兼容
+
+离线 Linux 运行旧版客户端时找不到 xhttp_package.h。客户端改用两套基础包均提供的 xlang_xhttp.h。新的[编译检查](../../dev/extlibs/qualification/check_http_client_headers.py)在临时目录去掉旧头文件，确认基础包保留旧文件时也能发现回归。基础包未改动。
+
+Windows 仅使用各依赖清单声明的模块，分别用两套头文件检查了 11 个源文件和 1 个缓冲区测试。请求、交换、传输、回环 4 项均通过语言检查、JIT、独立构建和运行。Linux 运行结果另行复核。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-http-client-header-20261229.json)
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -801,7 +807,7 @@ money、shellwords 的 Windows 与 Linux 检查在退出时清理独占目录。
 | 扩展库 | 用途 | 起始证据或待核对项 | 本轮进度 |
 | --- | --- | --- | --- |
 | `xhttp.body_file` | 异步文件正文 | 导入失败，第 150 行找不到 AsyncFile.detach。未计为已完成迁移。 | C 入口匹配 c_ulonglong。Windows 与 Linux x64 均通过 3 个文件用例和 3 个所有权用例，持续负载待验。 |
-| `xhttp.client` | 旧 HTTP 客户端 | 导入失败，第 309 行找不到 QueryParams.nativeHandle。新版 xhttp-client 接口需要迁移。 | Windows 两版各 4 项通过，Volc 独立程序已验证 TLS 依赖，Linux 和持续负载待验 |
+| `xhttp.client` | 旧 HTTP 客户端 | 导入失败，第 309 行找不到 QueryParams.nativeHandle。新版 xhttp-client 接口需要迁移。 | Windows 四项通过。两套公开头文件通过编译检查，Linux 客户端运行和持续负载待验。 |
 | `xhttp.multipart` | 分段报文构建和解析 | 可导入，但 boundaries.xl 第 76 行找不到 Buffer.appendRaw。隔离升级已并入 xhttp。 | 已修复长度参数，Windows 两版及 Linux x64 各 2 项通过。 |
 | `xhttp.body` | 正文源与读取器 | 可导入。隔离升级已移除这一独立包，新接口使用 xhttp。 | Windows 两版及 Linux x64 通过正文、二进制拼接和回调释放，Windows 核对 26 个 C 声明。持续负载待验。 |
 | `xhttp.body_async` | 异步正文读取 | 可导入。隔离升级已并入 xhttp。 | Windows 两版及 Linux x64 通过异步读取和独立程序退出检查，持续负载待验。 |

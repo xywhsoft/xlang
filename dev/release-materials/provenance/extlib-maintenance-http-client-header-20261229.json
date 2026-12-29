@@ -1,0 +1,151 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "before": "e08aebfd18e427f26390c4fe54adec8fb7b7efe6058f04a77e013e1d31c6c32d",
+  "after": "0b65dd037602458d0194e1af03b66ab2659f46e994ea40c6cd32b7ca74e88bb4",
+  "file": "release/win_x64/extlibs/xhttp.client/include/xhttp_client_package.h",
+  "guard": "d5de82191fbafe029a8bf04b55f5bca531bb32e48e09265f6b202648c049d0c4",
+  "patch": "f572140c93dd580277c1209c4c846678ab32ff700b750c30252d47aa2959ae55",
+  "changed": [
+    "911c2f901085b86623709bffc63d168b41d710e86d2afaad870c005898b8d2e5",
+    "4259f00f49b161e1a1ad9e804f7193e9d745f9309278738a512de3785c8951ff"
+  ],
+  "winHeaders": {
+    "inputs": "31697312b2e3eb5db67044000b9ddfa1903a8dd6baf3f23d2e71d4cda015530f",
+    "packages": {
+      "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+      "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14",
+      "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+      "xhttp.client": "0b65dd037602458d0194e1af03b66ab2659f46e994ea40c6cd32b7ca74e88bb4",
+      "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+      "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d"
+    },
+    "modules": 42,
+    "compiler": "30aa58f4e1e6c7dac000fc701d54d10dc0932c1701cc7ae6b87d68db38f61113",
+    "units": 12
+  },
+  "linuxHeaders": {
+    "inputs": "ed2f6fff00d9a920cb723302b8f86941c0db32b3d6b0476061e74ae860209d84",
+    "packages": {
+      "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+      "xhttp": "2ecb448a3919a118a13219b8c600d78083e27755950b1b9018ede9b36ecea28c",
+      "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+      "xhttp.client": "0b65dd037602458d0194e1af03b66ab2659f46e994ea40c6cd32b7ca74e88bb4",
+      "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+      "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d"
+    },
+    "modules": 45,
+    "compiler": "30aa58f4e1e6c7dac000fc701d54d10dc0932c1701cc7ae6b87d68db38f61113",
+    "units": 12
+  },
+  "checks": {
+    "candidate": {
+      "seconds": 380.078,
+      "exit": 0,
+      "log": "0e94054d781d2fcba4a794c76958a02bf7a2e739e01f56f720dd43d4cde514a0"
+    },
+    "baseline-linux": {
+      "seconds": 2.172,
+      "exit": 1,
+      "log": "27b051fef655a53bc9e7e4dbc88b5605190b20fadeeda375fee043dd420a6d1a"
+    },
+    "headers-before": {
+      "seconds": 6.078,
+      "exit": 1,
+      "log": "dacd38eda743547440aeae18a84970d8822f2c5192edea365d02fb08ce111c01"
+    },
+    "headers-installed": {
+      "seconds": 12.922,
+      "exit": 0,
+      "log": "b22b9bac4963fa3f07efbc623568df071c04d15f58427a540aaee58e9251631d"
+    },
+    "headers-linux": {
+      "seconds": 11.25,
+      "exit": 0,
+      "log": "b22b9bac4963fa3f07efbc623568df071c04d15f58427a540aaee58e9251631d"
+    },
+    "manifest-win": {
+      "seconds": 123.922,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "manifest-linux": {
+      "seconds": 129.156,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "windows": {
+    "input": {
+      "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+      "xhttp.body_async": "15a869f3844b4ad419ebbd80b1e5917bf416a54353139a0ed37f2e027768f259",
+      "xhttp.body_codec": "cb8dcab4d4e8c6b0542d1860e7073d678041ebd3f79e6d4535a8e856773c2940",
+      "xhttp.body_decode": "79a4e8636451559485f865929db36f752bb1314f43bce86a1430f5cbda127d79",
+      "xhttp.body_file": "c7d36d5f30508faa02d4039dfa3aa6104ff283ef19ea5e904102a049cccb2af7",
+      "xhttp.body_stream": "482368ab7c28358e855168309b03a425b894edcd20ceb5795c1b5176e42ca053",
+      "xhttp.client": "0b65dd037602458d0194e1af03b66ab2659f46e994ea40c6cd32b7ca74e88bb4",
+      "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+      "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+      "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+      "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14"
+    },
+    "compiler": {
+      "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+    },
+    "report": "cbabc33cd916d45bc453951fe9c2bd0b9357130bb1e875cb4354e8daaa194c5f",
+    "stable": true,
+    "results": {
+      "xhttp.client/xhttp_client_request_test": [
+        true,
+        "2cf87d54f1a6f79afd1e01dec05f2b2da18317922fd490489ec6187168136122",
+        {
+          "check": 0,
+          "jit": 0,
+          "build": 0,
+          "exe": 0
+        }
+      ],
+      "xhttp.client/xhttp_client_exchange_test": [
+        true,
+        "faa4dd0674d2a038bba3a9c3a500609cad0c01906aeeb43c6675d4dc575249f0",
+        {
+          "check": 0,
+          "jit": 0,
+          "build": 0,
+          "exe": 0
+        }
+      ],
+      "xhttp.client/xhttp_client_transport_test": [
+        true,
+        "5706d14083dc6cfc76ffdac1814821ac5732cf454e27ed37a6780099a6692a47",
+        {
+          "check": 0,
+          "jit": 0,
+          "build": 0,
+          "exe": 0
+        }
+      ],
+      "xhttp.client/loopback": [
+        true,
+        "b723b30990ffb3557199e94d8761935115b1d9c1b75f95eff4d2a738c62b3637",
+        {
+          "check": 0,
+          "jit": 0,
+          "build": 0,
+          "exe": 0
+        }
+      ]
+    }
+  },
+  "patchFile": "dev/extlibs/http-client-header/package.patch",
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/compat/client/logs",
+  "test": "dev/extlibs/qualification/check_http_client_headers.py",
+  "previousLinuxInputs": "3d7a3fe76d8857ba39e2e834e556c0aecbd19d2447fcfb655b1d5b7bc21381da",
+  "previousLinuxRun": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/compat/linux-transport",
+  "scope": "Patched only the legacy xhttp.client include. Replayed the patch on the original header, then matched the installed tree to the Windows candidate. GCC -std=c11 -Wall -Wextra -Werror -fsyntax-only checked 11 C units and buffer_transfer.c with the transitive package module definitions for each provider. The isolated regression omits the retired xhttp_package.h. No provider changes.",
+  "limits": "Both C header checks ran on the Windows host. The offline Linux CLI exposed the old include failure. No Linux client runtime pass inferred. Compiling the C units outside their declared module set did not work."
+}

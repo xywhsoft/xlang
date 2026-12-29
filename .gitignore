@@ -1020,6 +1020,7 @@
 !/dev/release-materials/provenance/xrt-linux899-group2-20261229.json
 !/dev/release-materials/provenance/xrt-trial904-20261229.json
 !/dev/release-materials/provenance/xrt-pause-download-20261229.json
+!/dev/release-materials/provenance/xrt-runs900-sync-20261229.json
 !/dev/release-materials/provenance/xrt-ws-preview-sync-20261228.json
 !/dev/release-materials/provenance/xrt-upgrade48-sync-20261228.json
 !/dev/release-materials/provenance/xrt-ws-server-protocol-20261228.json
@@ -1120,6 +1121,7 @@
 !/dev/release-materials/provenance/mqtt-redis-retirement-20261226.json
 !/dev/release-materials/provenance/extlib-maintenance-com-memcached-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-text-20261227.json
+!/dev/release-materials/provenance/extlib-maintenance-http-client-header-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-money-shell-cleanup-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-mixed-xml-workspaces-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-http-file-abi-20261229.json

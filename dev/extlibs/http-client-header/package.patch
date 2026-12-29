@@ -1,0 +1,13 @@
+diff --git a/extlibs/xhttp.client/include/xhttp_client_package.h b/extlibs/xhttp.client/include/xhttp_client_package.h
+--- a/extlibs/xhttp.client/include/xhttp_client_package.h
++++ b/extlibs/xhttp.client/include/xhttp_client_package.h
+@@ -77,7 +77,8 @@
+ #include <xruntime.h>
+ #include <xl_extlib_abi.h>
+ 
+-#include "../../xhttp/include/xhttp_package.h"
++/* 当前基础包通过公共单头同时提供 URL、查询串和 Exchange 声明。 */
++#include "../../xhttp/include/xlang_xhttp.h"
+ #include "../../xhttp.protocol/include/xhttp_protocol_package.h"
+ #include "../../xhttp.body/include/xhttp_body_package.h"
+ #include "../../xhttp.multipart/include/xhttp_multipart_package.h"

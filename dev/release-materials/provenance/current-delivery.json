@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localHttpClientHeader": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-http-client-header-20261229.json",
+    "provenanceSha256": "8ade623b5fbccfc99c01ade2d2c5e8289ae2757b86e8772d3c29b3eb08e96a66",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localMoneyShellCleanup": {
     "date": "2026-12-29",
     "platform": "win_x64",
