@@ -640,6 +640,12 @@ Linux x64 上，sysinfo、procps、totp、ical 和 sitemap 均通过原生内存
 
 ical 通过 78 个阶段，覆盖 147 组有效折行、140 组无效折行和 236 个内存分配失败点。sitemap 通过 74 个阶段，包含独立 XML 校验和 40 组换行用例。三次离线验证分别复核 738、718、765 个输入，所有临时镜像均已回收。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-five-linux-20261229.json)
 
+### Linux 文件正文接口的整数类型
+
+xhttp.body_file 在 Linux x64 上通过静态检查，随后在即时运行和构建时因原生声明冲突失败。C 入口的三个参数现与 XLang 的 c_ulonglong 一致，内部计数和公开调用方式不变。[声明对照](../../dev/extlibs/qualification/http_file_abi.h)用 Linux 目标的 Clang 拒绝了原实现，接受了修正版本。按原有正文所有权补丁之后的包内容应用[本次补丁](../../dev/extlibs/http-file-abi/package.patch)。
+
+Windows 和离线 Linux x64 均通过 3 个文件正文用例、3 个所有权用例，涵盖区间读取、提前退出和未交付数据的释放。Linux 首轮另有 8 个兼容包通过 17 项和 2 个协议所有权用例。该轮联合导入、客户端及火山引擎用例因依赖平台不符失败，单独跟踪。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-http-file-abi-20261229.json)
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -782,13 +788,13 @@ ical 通过 78 个阶段，覆盖 147 组有效折行、140 组无效折行和 2
 
 | 扩展库 | 用途 | 起始证据或待核对项 | 本轮进度 |
 | --- | --- | --- | --- |
-| `xhttp.body_file` | 异步文件正文 | 导入失败，第 150 行找不到 AsyncFile.detach。未计为已完成迁移。 | Windows 两版通过文件接管、示例、未读与部分读取退出检查，Linux 和持续负载待验 |
+| `xhttp.body_file` | 异步文件正文 | 导入失败，第 150 行找不到 AsyncFile.detach。未计为已完成迁移。 | C 入口匹配 c_ulonglong。Windows 与 Linux x64 均通过 3 个文件用例和 3 个所有权用例，持续负载待验。 |
 | `xhttp.client` | 旧 HTTP 客户端 | 导入失败，第 309 行找不到 QueryParams.nativeHandle。新版 xhttp-client 接口需要迁移。 | Windows 两版各 4 项通过，Volc 独立程序已验证 TLS 依赖，Linux 和持续负载待验 |
-| `xhttp.multipart` | 分段报文构建和解析 | 可导入，但 boundaries.xl 第 76 行找不到 Buffer.appendRaw。隔离升级已并入 xhttp。 | 已修复长度参数，Windows 两版各 2 项通过，待其他环境复验 |
-| `xhttp.body` | 正文源与读取器 | 可导入。隔离升级已移除这一独立包，新接口使用 xhttp。 | Windows 两版通过正文、二进制拼接、回调释放及 26 个 C 声明核对，Linux 和持续负载待验 |
-| `xhttp.body_async` | 异步正文读取 | 可导入。隔离升级已并入 xhttp。 | Windows 两版通过异步读取和独立程序退出检查，Linux 和持续负载待验 |
-| `xhttp.body_codec` | 正文压缩编解码 | 可导入。隔离升级已并入 xhttp。 | Windows 两版通过编解码和独立程序退出检查，Linux 和持续负载待验 |
-| `xhttp.body_decode` | 正文解码 | 可导入。隔离升级已并入 xhttp。 | Windows 安装版和源码版包内用例通过，待其他环境复验 |
-| `xhttp.body_stream` | 流式正文 | 可导入。隔离升级已并入 xhttp。 | Windows 两版通过流、读取器与数据块退出检查，Linux 和持续负载待验 |
-| `xhttp.form_data` | 表单数据构建和解析 | 可导入。隔离升级已并入 xhttp。 | Windows 安装版和源码版包内用例通过，待其他环境复验 |
-| `xhttp.protocol` | HTTP 标头与协议工具 | 可导入。隔离升级已并入 xhttp。 | Windows 两版通过 6 项、析构计数及 50 个 C 声明核对，Linux 和持续负载待验 |
+| `xhttp.multipart` | 分段报文构建和解析 | 可导入，但 boundaries.xl 第 76 行找不到 Buffer.appendRaw。隔离升级已并入 xhttp。 | 已修复长度参数，Windows 两版及 Linux x64 各 2 项通过。 |
+| `xhttp.body` | 正文源与读取器 | 可导入。隔离升级已移除这一独立包，新接口使用 xhttp。 | Windows 两版及 Linux x64 通过正文、二进制拼接和回调释放，Windows 核对 26 个 C 声明。持续负载待验。 |
+| `xhttp.body_async` | 异步正文读取 | 可导入。隔离升级已并入 xhttp。 | Windows 两版及 Linux x64 通过异步读取和独立程序退出检查，持续负载待验。 |
+| `xhttp.body_codec` | 正文压缩编解码 | 可导入。隔离升级已并入 xhttp。 | Windows 两版及 Linux x64 通过编解码和独立程序退出检查，持续负载待验。 |
+| `xhttp.body_decode` | 正文解码 | 可导入。隔离升级已并入 xhttp。 | Windows 两版及 Linux x64 包内用例通过。 |
+| `xhttp.body_stream` | 流式正文 | 可导入。隔离升级已并入 xhttp。 | Windows 两版及 Linux x64 通过流、读取器与数据块退出检查，持续负载待验。 |
+| `xhttp.form_data` | 表单数据构建和解析 | 可导入。隔离升级已并入 xhttp。 | Windows 两版及 Linux x64 通过 2 个包内用例。 |
+| `xhttp.protocol` | HTTP 标头与协议工具 | 可导入。隔离升级已并入 xhttp。 | Windows 两版及 Linux x64 通过 6 项和析构计数，Windows 核对 50 个 C 声明。持续负载待验。 |

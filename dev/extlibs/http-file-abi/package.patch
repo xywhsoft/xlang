@@ -1,0 +1,11 @@
+--- a/extlibs/xhttp.body_file/src/xlang/xhttp_body_file_native.c
++++ b/extlibs/xhttp.body_file/src/xlang/xhttp_body_file_native.c
+@@ -143,7 +143,7 @@
+ 
+ /* 在独占访问中接管真实的运行时所有者。转移后的所有失败分支负责释放。 */
+ XLANG_XHTTP_BODY_FILE_EXPORT void* xhttp_body_file_adopt_owner(
+-	xvalue* object, uint64 offset, uint64 length, uint64 readSize)
++	xvalue* object, unsigned long long offset, unsigned long long length, unsigned long long readSize)
+ {
+ 	static const xhttpbodyops ops = {xhttpFileOpen, xhttpFileDrop};
+ 	if (object == NULL || readSize == 0 || readSize > (uint64)SIZE_MAX) {
