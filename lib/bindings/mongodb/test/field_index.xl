@@ -1,0 +1,35 @@
+import mongodb
+
+func main(...)
+    auto empty = mongodb.FieldIndex(mongodb.Document(), 0)
+    assert empty.length() == 0 and empty.indexOf("") == -1
+    empty.close()
+
+    auto doc = mongodb.Document()
+    doc.appendInt32("", 9)
+    doc.appendInt64("件", 4000000001)
+    doc.appendString("name", "盒\0子")
+    doc.appendString("Name", "")
+    doc.appendInt32("件", -2)
+    doc.appendNull("end")
+    auto fields = mongodb.FieldIndex(doc, 6)
+    doc.appendInt32("件", 99)
+    doc.close()
+
+    assert fields.length() == 6
+    assert fields.keyAt(0) == "" and fields.indexOf("") == 0
+    assert fields.integerAt(0) == 9 and fields.kindAt(0) == mongodb.BSON_TYPE_INT32
+    assert fields.indexOf("name") == 2 and fields.indexOf("NAME") == -1
+    assert fields.utf8ByteLengthAt(3) == 0 and fields.stringAt(3) == ""
+    assert fields.kindAt(5) == mongodb.BSON_TYPE_NULL and fields.keyAt(5) == "end"
+    assert fields.indexOf("件", 5) == -1 and fields.indexOf("", 6) == -1
+    assert fields.indexOf("件") == 1 and fields.indexOf("件", 1) == 1
+    assert fields.indexOf("件", 2) == 4 and fields.integerAt(4) == -2
+    assert fields.keyAt(1) == "件" and fields.integerAt(1) == 4000000001
+    assert fields.utf8ByteLengthAt(2) == 7
+    string saved = fields.stringAt(2)
+    fields.close()
+    fields.close()
+    assert saved == "盒\0子"
+    println("MongoDB repeated field positions and snapshots ok")
+end

@@ -1,0 +1,38 @@
+import mongodb
+
+func compareTime(mongodb.FieldIndex fields, int position, mongodb.Fields field)
+    auto seconds, micros = fields.timevalAt(position)
+    auto whole, fraction = field.asTimeval()
+    assert fields.dateTimeAt(position) == field.asDateTime()
+    assert seconds == whole and micros == fraction
+end
+
+func main(...)
+    auto doc = mongodb.Document()
+    doc.appendDouble("weight", -3.125)
+    doc.appendBool("full", true)
+    doc.appendCode("rule", "return 4")
+    doc.appendObjectId("job", "6553f1000011223344556677")
+    doc.appendDecimal128("a", "-1234567890.0007")
+    doc.appendDecimal128("b", "197.50")
+    doc.appendDateTime("early", -1234)
+    doc.appendDateTime("future", 4102444800123)
+    doc.appendDateTime("max", 9223372036854775807)
+    doc.appendDateTime("min", -9223372036854775807 - 1)
+    auto fields = mongodb.FieldIndex(doc)
+    assert fields.doubleAt(0) == -3.125 and fields.boolAt(1)
+    assert fields.codeAt(2) == "return 4"
+    auto job = fields.idAt(3)
+    string amount = fields.decimal128At(4)
+    assert fields.decimal128At(5) == "197.50"
+    compareTime(fields, 9, doc.requireField("min"))
+    compareTime(fields, 6, doc.requireField("early"))
+    compareTime(fields, 8, doc.requireField("max"))
+    compareTime(fields, 7, doc.requireField("future"))
+    fields.close()
+    doc.close()
+    assert amount == "-1234567890.0007"
+    assert job.toHex() == "6553f1000011223344556677"
+    job.close()
+    println("MongoDB indexed BSON values and time ranges ok")
+end

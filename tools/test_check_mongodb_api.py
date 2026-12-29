@@ -1,11 +1,39 @@
 """Distinguish direct xlang declarations, SDK imports and unconfirmed entries."""
 import unittest
 
-from check_mongodb_api import (ENDIAN_READERS, ID_LIST_READERS, catalog_evidence, signature,
-                               vector_inline_paths, verify_endian_readers, verify_id_list)
+from check_mongodb_api import (ENDIAN_READERS, ID_LIST_READERS, INDEX_READERS, catalog_evidence,
+                               signature, vector_inline_paths, verify_endian_readers, verify_id_list,
+                               verify_index_readers)
 
 
 class FieldRangesTest(unittest.TestCase):
+    def test_index_result(self):
+        args = '_Bson source, int64 limit'
+        attrs = '@c_const(0) @c_outputs(-1,2)'
+        self.assertEqual(signature(attrs, args, '(c_int,point)'), 'int (*)(const bson_t*, int64_t, void**)')
+        for invalid in (attrs.replace('-1,2', '-1,1'), attrs.replace('@c_const(0)', '')):
+            with self.assertRaises(ValueError):
+                signature(invalid, args, '(c_int,point)')
+        with self.assertRaises(ValueError):
+            signature(attrs, args.replace('int64', 'c_int'), '(c_int,point)')
+
+    def test_index_inline_edges(self):
+        paths = {}
+        for name, entries in INDEX_READERS.items():
+            helper = f'bson_iter_{name}_unsafe'
+            tail = ['index_seek', helper] if name == 'type' else [helper]
+            paths[helper] = ['xl_bson_index_' + min(entries), *tail]
+        self.assertEqual(len(paths), 13)
+        verify_index_readers(paths)
+        for name in paths:
+            with self.assertRaisesRegex(ValueError, name):
+                verify_index_readers({**paths, name: ['xl_bson_type', name]})
+            with self.assertRaisesRegex(ValueError, name):
+                verify_index_readers({k: v for k, v in paths.items() if k != name})
+        del paths['bson_iter_type_unsafe'][1]
+        with self.assertRaisesRegex(ValueError, 'bson_iter_type_unsafe'):
+            verify_index_readers(paths)
+
     def test_id_list_output(self):
         args = 'bytes packed, bool hex'
         attrs = '@c_bytes_view(0) @c_outputs(-1,2)'

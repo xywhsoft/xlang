@@ -73,6 +73,11 @@ def signature(attributes, inputs, result):
               params[:-2] not in (['const char*'], ['const char*', 'int', 'const char*', 'int64_t', 'double'])
               or params[-2:] != ['char*', 'size_t']):
             raise ValueError('Invalid BSON string buffer arguments')
+    if result == '(c_int,point)' and params[:1] == ['const bson_t*']:
+        if params != ['const bson_t*', 'int64_t'] or '@c_outputs(-1,2)' not in attributes:
+            raise ValueError('Invalid BSON field index output')
+        params.append('void**')
+        result = 'c_int'
     if result == '(c_int,point)' and params[:1] == ['xbytesview']:
         if params != ['xbytesview', 'bool'] or '@c_outputs(-1,2)' not in attributes:
             raise ValueError('Invalid packed ObjectId result')
@@ -246,6 +251,32 @@ def verify_id_list(paths):
     for helper, roots in ID_LIST_READERS.items():
         if paths.get(helper) not in ([root, helper] for root in roots):
             raise ValueError(f'Invalid ObjectId list path to {helper}')
+
+
+# Only the type reader goes through the common iterator positioning guard.
+INDEX_READERS = {
+    'type': {'kind', 'key', 'integer', 'double', 'bool', 'date', 'parts', 'utf8_size', 'text', 'oid', 'decimal'},
+    'key': {'key'},
+    'int32': {'integer'},
+    'int64': {'date', 'integer', 'parts'},
+    'double': {'double'},
+    'bool': {'bool'},
+    'utf8_len': {'utf8_size'},
+    'utf8': {'text'},
+    'code': {'text'},
+    'oid': {'oid'},
+    'decimal128': {'decimal'},
+    'time_t': {'parts'},
+    'timeval': {'parts'},
+}
+
+
+def verify_index_readers(paths):
+    for name, entries in INDEX_READERS.items():
+        helper = f'bson_iter_{name}_unsafe'
+        tail = ['index_seek', helper] if name == 'type' else [helper]
+        if paths.get(helper) not in ([f'xl_bson_index_{entry}', *tail] for entry in entries):
+            raise ValueError(f'Invalid field index path to {helper}')
 
 
 def verify_endian_readers(paths):
@@ -587,6 +618,13 @@ def main():
                 raise ValueError('Incomplete ObjectId list declarations')
             targets.update(ID_LIST_READERS)
             roots.update(id_readers)
+        indexed = 'src/field_index.xl' in sources
+        if indexed:
+            index_readers = {f'xl_bson_index_{name}' for name in INDEX_READERS['type']}
+            if not index_readers <= checked - direct:
+                raise ValueError('Incomplete BSON field index declarations')
+            targets.update(f'bson_iter_{name}_unsafe' for name in INDEX_READERS)
+            roots.update(index_readers)
         paths = inline_call_paths(cmd, numeric_source, roots & (checked - direct), targets & pending)
         if set(paths) != targets:
             raise ValueError(f'Missing inline BSON numeric paths: {sorted(targets - paths.keys())}')
@@ -594,6 +632,8 @@ def main():
             verify_endian_readers(paths)
         if id_readers & checked:
             verify_id_list(paths)
+        if indexed:
+            verify_index_readers(paths)
         report['numericImports'] = sorted(required)
         report['numericInlineEvidence'] = {
             'scope': 'Separate unoptimized build of mongodb_bson.c. Local calls are not DLL imports.',

@@ -385,7 +385,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.28.0', 'libusb': '2.21.1', 'pdf': '2.21.0', 'rabbitmq': '2.20.1',
                         'sciter': '2.45.1', 'webview': '2.17.0', 'mysql': '2.40.0', 'glad': '2.1.7',
-                        'imgui': '2.42.0', 'mongodb': '2.74.0', 'jieba': '2.21.0'}
+                        'imgui': '2.42.0', 'mongodb': '2.75.0', 'jieba': '2.21.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.19.0' if glad_profile == 'compatibility' else
                                     '2.7.6' if len(glad_extensions) == 619 else
@@ -447,7 +447,7 @@ def main():
         bson_spec = f'native/libbson2{mongo_suffix}'
         manifest['links'].append(bson_spec)
         manifest['loadlibs'].append(bson_spec)
-        manifest['artifact']['xlSources'].extend(('src/uri.xl', 'src/cursor.xl', 'src/utf8.xl', 'src/numbers.xl', 'src/object_id.xl', 'src/document.xl', 'src/gridfs.xl', 'src/grid_store.xl',
+        manifest['artifact']['xlSources'].extend(('src/uri.xl', 'src/cursor.xl', 'src/utf8.xl', 'src/numbers.xl', 'src/object_id.xl', 'src/document.xl', 'src/field_index.xl', 'src/gridfs.xl', 'src/grid_store.xl',
                                                   'src/bulk.xl', 'src/batch.xl', 'src/buffer.xl', 'src/projection.xl',
                                                   'src/policy.xl', 'src/streams.xl', 'src/socket.xl',
                                                   'src/socket_stream.xl',
@@ -493,6 +493,8 @@ def main():
                                               'test/binary_bounds.xl', 'examples/sensor_packet.xl',
                                               'test/id_list.xl', 'test/id_order.xl',
                                               'test/id_list_errors.xl', 'examples/resume_labels.xl',
+                                              'test/field_index.xl', 'test/indexed_scalars.xl',
+                                              'test/field_index_errors.xl', 'examples/reconcile_scans.xl',
                                               'test/client_reset.xl', 'test/session_reset.xl',
                                               'test/reset_during_transaction.xl', 'examples/worker_snapshot.xl',
                                               'test/file_streams.xl', 'test/file_stream_errors.xl',

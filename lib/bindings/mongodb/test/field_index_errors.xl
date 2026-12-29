@@ -1,0 +1,84 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document("{\"a\":1,\"child\":{},\"b\":[1]}")
+    int caught = 0
+    try
+        auto over = mongodb.FieldIndex(doc, 2)
+    catch ValueError err
+        caught += 1
+    end
+    try
+        auto invalid = mongodb.FieldIndex(doc, -1)
+    catch ValueError err
+        caught += 1
+    end
+    auto fields = mongodb.FieldIndex(doc, 3)
+    doc.close()
+    try
+        auto closed = mongodb.FieldIndex(doc)
+    catch RuntimeError err
+        caught += 1
+    end
+    try
+        fields.keyAt(-1)
+    catch ValueError err
+        caught += 1
+    end
+    try
+        fields.kindAt(3)
+    catch ValueError err
+        caught += 1
+    end
+    try
+        fields.integerAt(4294967296)
+    catch ValueError err
+        caught += 1
+    end
+    try
+        fields.indexOf("a\0b")
+    catch ValueError err
+        caught += 1
+    end
+    try
+        fields.indexOf("a", 4)
+    catch ValueError err
+        caught += 1
+    end
+    try
+        fields.indexOf("a", -1)
+    catch ValueError err
+        caught += 1
+    end
+    try
+        fields.integerAt(1)
+    catch ValueError err
+        caught += 1
+    end
+    try
+        fields.stringAt(2)
+    catch ValueError err
+        caught += 1
+    end
+    try
+        fields.dateTimeAt(0)
+    catch ValueError err
+        caught += 1
+    end
+    assert fields.kindAt(1) == mongodb.BSON_TYPE_DOCUMENT
+    assert fields.kindAt(2) == mongodb.BSON_TYPE_ARRAY
+    assert fields.integerAt(0) == 1
+    fields.close()
+    try
+        fields.indexOf("a")
+    catch RuntimeError err
+        caught += 1
+    end
+    try
+        fields.boolAt(0)
+    catch RuntimeError err
+        caught += 1
+    end
+    assert caught == 14
+    println("MongoDB field index guards and recovery ok")
+end

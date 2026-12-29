@@ -1259,6 +1259,190 @@ API bson_t *xl_bson_array_take(bson_array_builder_t *builder)
     return copy;
 }
 
+// A field index owns one immutable wire image. Store only offsets and key
+// lengths learned by walking it, never offsets supplied by a caller.
+typedef struct {
+    uint32_t offset, key_size;
+} XlBsonSlot;
+
+typedef struct {
+    uint32_t count, length;
+    char decimal[BSON_DECIMAL128_STRING];
+    XlBsonSlot slots[];
+} XlBsonIndex;
+
+static uint8_t *index_wire(XlBsonIndex *index)
+{
+    return (uint8_t *)index + sizeof(*index) + index->count * sizeof(XlBsonSlot);
+}
+
+// 1 = success, 0 = invalid top level, -1 = allocation, -2 = field limit.
+API int xl_bson_index_new(const bson_t *source, int64_t limit, void **out)
+{
+    if (!out) return 0;
+    *out = NULL;
+    if (!source || source->len < 5 || source->len > INT_MAX || limit < 0) return 0;
+    bson_iter_t it;
+    if (!bson_iter_init(&it, source)) return 0;
+    uint32_t count = 0, end = 4;
+    while (bson_iter_next(&it)) {
+        if (count >= limit) return -2;
+        ++count;
+        end = it.next_off;
+    }
+    // A failed iterator advance can also mean truncation or an early EOD.
+    const uint8_t *bytes = bson_get_data(source);
+    if (end != source->len - 1 || bytes[end]) return 0;
+    if (count > (SIZE_MAX - sizeof(XlBsonIndex) - source->len) / sizeof(XlBsonSlot)) return -1;
+    XlBsonIndex *index = calloc(1, sizeof(*index) + count * sizeof(XlBsonSlot) + source->len);
+    if (!index) return -1;
+    index->count = count;
+    index->length = source->len;
+    uint8_t *wire = index_wire(index);
+    memcpy(wire, bytes, source->len);
+    if (!bson_iter_init_from_data(&it, wire, index->length)) goto fail;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (!bson_iter_next(&it)) goto fail;
+        index->slots[i] = (XlBsonSlot){bson_iter_offset(&it), bson_iter_key_len(&it)};
+    }
+    if (it.next_off != index->length - 1) goto fail;
+    *out = index;
+    return 1;
+fail:
+    free(index);
+    return 0;
+}
+
+API void xl_bson_index_close(void *handle) { free(handle); }
+
+API int64_t xl_bson_index_count(void *handle)
+{
+    return handle ? ((XlBsonIndex *)handle)->count : 0;
+}
+
+// Only positioned iterators reach the inline accessors. The native type
+// check is independent of the ValueError checks on the xlang side.
+static bson_type_t index_seek(void *handle, int64_t position, bson_iter_t *it)
+{
+    XlBsonIndex *index = handle;
+    if (!index || position < 0 || position >= index->count) return BSON_TYPE_EOD;
+    XlBsonSlot slot = index->slots[position];
+    if (!bson_iter_init_from_data_at_offset(it, index_wire(index), index->length,
+                                             slot.offset, slot.key_size)) return BSON_TYPE_EOD;
+    return bson_iter_type_unsafe(it);
+}
+
+API unsigned int xl_bson_index_kind(void *handle, int64_t position)
+{
+    bson_iter_t it;
+    return index_seek(handle, position, &it);
+}
+
+API const char *xl_bson_index_key(void *handle, int64_t position)
+{
+    bson_iter_t it;
+    return index_seek(handle, position, &it) ? bson_iter_key_unsafe(&it) : NULL;
+}
+
+API int64_t xl_bson_index_find(void *handle, const char *key, int64_t start)
+{
+    XlBsonIndex *index = handle;
+    if (!index || !key || start < 0) return -1;
+    size_t length = strlen(key);
+    const uint8_t *wire = index_wire(index);
+    for (int64_t i = start; i < index->count; ++i) {
+        XlBsonSlot slot = index->slots[i];
+        if (length == slot.key_size && !memcmp(wire + slot.offset + 1, key, length)) return i;
+    }
+    return -1;
+}
+
+API int64_t xl_bson_index_integer(void *handle, int64_t position)
+{
+    bson_iter_t it;
+    switch (index_seek(handle, position, &it)) {
+    case BSON_TYPE_INT32: return bson_iter_int32_unsafe(&it);
+    case BSON_TYPE_INT64: return bson_iter_int64_unsafe(&it);
+    default: return 0;
+    }
+}
+
+API double xl_bson_index_double(void *handle, int64_t position)
+{
+    bson_iter_t it;
+    return index_seek(handle, position, &it) == BSON_TYPE_DOUBLE ? bson_iter_double_unsafe(&it) : 0;
+}
+
+API bool xl_bson_index_bool(void *handle, int64_t position)
+{
+    bson_iter_t it;
+    return index_seek(handle, position, &it) == BSON_TYPE_BOOL && bson_iter_bool_unsafe(&it);
+}
+
+API int64_t xl_bson_index_date(void *handle, int64_t position)
+{
+    bson_iter_t it;
+    return index_seek(handle, position, &it) == BSON_TYPE_DATE_TIME ? bson_iter_int64_unsafe(&it) : 0;
+}
+
+API void xl_bson_index_parts(void *handle, int64_t position, int64_t *seconds, int64_t *micros)
+{
+    bson_iter_t it;
+    *seconds = *micros = 0;
+    if (index_seek(handle, position, &it) != BSON_TYPE_DATE_TIME) return;
+    *seconds = (int64_t)bson_iter_time_t_unsafe(&it);
+    // The Windows SDK's timeval uses 32-bit long even on x64.
+    if (*seconds < LONG_MIN || *seconds > LONG_MAX) {
+        *micros = (bson_iter_int64_unsafe(&it) % 1000) * 1000;
+        return;
+    }
+    struct timeval tv;
+    bson_iter_timeval_unsafe(&it, &tv);
+    *micros = tv.tv_usec;
+}
+
+API int64_t xl_bson_index_utf8_size(void *handle, int64_t position)
+{
+    bson_iter_t it;
+    if (index_seek(handle, position, &it) != BSON_TYPE_UTF8) return -1;
+    return bson_iter_utf8_len_unsafe(&it);
+}
+
+API xstrview xl_bson_index_text(void *handle, int64_t position)
+{
+    bson_iter_t it;
+    size_t size;
+    uint32_t length;
+    const char *text;
+    switch (index_seek(handle, position, &it)) {
+    case BSON_TYPE_UTF8:
+        text = bson_iter_utf8_unsafe(&it, &size);
+        return (xstrview){text, size};
+    case BSON_TYPE_CODE:
+        text = bson_iter_code_unsafe(&it, &length);
+        return (xstrview){text, length};
+    default: return (xstrview){0};
+    }
+}
+
+API xbytesview xl_bson_index_oid(void *handle, int64_t position)
+{
+    bson_iter_t it;
+    if (index_seek(handle, position, &it) != BSON_TYPE_OID) return (xbytesview){0};
+    return (xbytesview){bson_iter_oid_unsafe(&it)->bytes, 12};
+}
+
+API const char *xl_bson_index_decimal(void *handle, int64_t position)
+{
+    bson_iter_t it;
+    if (index_seek(handle, position, &it) != BSON_TYPE_DECIMAL128) return NULL;
+    bson_decimal128_t value;
+    bson_iter_decimal128_unsafe(&it, &value);
+    char *text = ((XlBsonIndex *)handle)->decimal;
+    bson_decimal128_to_string(&value, text);
+    return text;
+}
+
 /* A snapshot allows independent iteration after a document is mutated or
  * released. The first member has the exact address required by bson_iter_*. */
 typedef struct {

@@ -1,0 +1,38 @@
+import mongodb
+
+// An offline scanner appends one delta per pass, including corrections.
+// Read the original BSON in order without converting repeated keys to a map.
+func reconcile(mongodb.FieldIndex fields)
+    string carton = fields.stringAt(fields.indexOf("carton"))
+    int64 pending = fields.integerAt(fields.indexOf("expected"))
+    int scans = 0
+    int position = fields.indexOf("scan")
+    while position >= 0
+        pending -= fields.integerAt(position)
+        scans += 1
+        position = fields.indexOf("scan", position + 1)
+    end
+    if pending > 0 then
+        println("Carton " + carton + " short by " + string(pending) + " units after " + string(scans) + " scans")
+    elseif pending < 0 then
+        println("Carton " + carton + " overfilled")
+    else
+        println("Carton " + carton + " ready")
+    end
+end
+
+func main(...)
+    auto record = mongodb.Document()
+    record.appendString("carton", "B17")
+    record.appendInt32("scan", 12)
+    record.appendInt64("expected", 24)
+    record.appendInt32("scan", 10)
+    record.appendInt32("scan", -1)
+    auto fields = mongodb.FieldIndex(record)
+    record.close()
+    try
+        reconcile(fields)
+    finally
+        fields.close()
+    end
+end

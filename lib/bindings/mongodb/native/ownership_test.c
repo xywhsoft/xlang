@@ -441,8 +441,103 @@ static void test_transferred_descriptors(void)
 #include <unistd.h>
 #endif
 
-/* Self-contained firstBatch, no server or socket. Run before starting
- * pooled monitor threads. Only the child resets the inherited client. */
+static void test_field_index(void)
+{
+    void *index = &index;
+    bson_t doc = BSON_INITIALIZER;
+    assert(!xl_bson_index_new(NULL, 1, &index) && !index);
+    assert(!xl_bson_index_new(&doc, -1, &index) && !index);
+    assert(xl_bson_index_new(&doc, 0, &index) == 1);
+    assert(xl_bson_index_count(index) == 0);
+    assert(xl_bson_index_find(index, "", 0) == -1);
+    xl_bson_index_close(index);
+    bson_destroy(&doc);
+
+    // Bad Boolean, missing UTF-8 terminator and a premature end marker.
+    const uint8_t corrupt[][14] = {
+        {9,0,0,0, BSON_TYPE_BOOL, 'b',0, 2,0},
+        {14,0,0,0, BSON_TYPE_UTF8, 's',0, 2,0,0,0, 'a','b',0},
+        {8,0,0,0, 0,0,0,0}
+    };
+    for (size_t i = 0; i < 3; ++i) {
+        assert(bson_init_static(&doc, corrupt[i], corrupt[i][0]));
+        assert(!xl_bson_index_new(&doc, 10, &index) && !index);
+        bson_destroy(&doc);
+    }
+
+    bson_oid_t oid;
+    bson_oid_init_from_string(&oid, "6553f1000011223344556677");
+    bson_decimal128_t decimal;
+    assert(bson_decimal128_from_string("-1200.007500", &decimal));
+    const int64_t dates[] = {INT64_MIN, -4102444800001LL, -1001, -1, 0, 999, 4102444800123LL, INT64_MAX};
+    for (int n = 0; n < 256; ++n) {
+        bson_init(&doc);
+        char data[256];
+        for (int j = 0; j < n; ++j) data[j] = (j % 5) ? 'a' : 0;
+        data[n] = 0;
+        assert(BSON_APPEND_INT32(&doc, "", INT32_MIN + n));
+        assert(bson_append_utf8(&doc, "s", -1, data, n));
+        assert(BSON_APPEND_INT64(&doc, "", INT64_MAX - n));
+        assert(BSON_APPEND_DOUBLE(&doc, "d", (n - 100) * 0.125));
+        assert(BSON_APPEND_BOOL(&doc, "b", n % 2));
+        assert(BSON_APPEND_DATE_TIME(&doc, "t", dates[n % 8]));
+        assert(BSON_APPEND_OID(&doc, "id", &oid));
+        assert(BSON_APPEND_CODE(&doc, "rule", "return 4"));
+        assert(BSON_APPEND_DECIMAL128(&doc, "amount", &decimal));
+        assert(BSON_APPEND_NULL(&doc, "skip"));
+        assert(xl_bson_index_new(&doc, 9, &index) == -2 && !index);
+        fail_next = 1;
+        assert(xl_bson_index_new(&doc, 10, &index) == -1 && !index && !fail_next);
+        assert(xl_bson_index_new(&doc, 10, &index) == 1 && index);
+        assert(xl_bson_index_count(index) == 10);
+        assert(xl_bson_index_find(index, "", 0) == 0 && xl_bson_index_find(index, "", 1) == 2);
+        assert(xl_bson_index_find(index, "d", 4) == -1 && xl_bson_index_find(index, "d", -1) == -1);
+        assert(!xl_bson_index_key(index, -1) && !xl_bson_index_kind(index, INT64_MAX));
+        bson_iter_t it;
+        assert(bson_iter_init(&it, &doc));
+        int i = 0;
+        while (bson_iter_next(&it)) {
+            assert(xl_bson_index_kind(index, i) == (unsigned)bson_iter_type(&it));
+            assert(!strcmp(xl_bson_index_key(index, i), bson_iter_key(&it)));
+            if (i == 0) assert(xl_bson_index_integer(index, i) == bson_iter_int32(&it));
+            if (i == 1 || i == 7) {
+                uint32_t len;
+                const char *value = i == 1 ? bson_iter_utf8(&it, &len) : bson_iter_code(&it, &len);
+                xstrview text = xl_bson_index_text(index, i);
+                assert(text.Size == len && !memcmp(text.Data, value, len));
+                if (i == 1) assert(xl_bson_index_utf8_size(index, i) == n);
+            }
+            if (i == 2) assert(xl_bson_index_integer(index, i) == bson_iter_int64(&it));
+            if (i == 3) assert(xl_bson_index_double(index, i) == bson_iter_double(&it));
+            if (i == 4) assert(xl_bson_index_bool(index, i) == bson_iter_bool(&it));
+            if (i == 5) {
+                int64_t sec, micro, expected;
+                int fraction;
+                xl_bson_index_parts(index, i, &sec, &micro);
+                xl_bson_timeval(&it, &expected, &fraction);
+                assert(sec == expected && micro == fraction);
+                assert(xl_bson_index_date(index, i) == bson_iter_date_time(&it));
+            }
+            if (i == 6) {
+                xbytesview bytes = xl_bson_index_oid(index, i);
+                assert(bytes.Size == 12 && !memcmp(bytes.Data, bson_iter_oid(&it)->bytes, 12));
+            }
+            if (i == 8) assert(!strcmp(xl_bson_index_decimal(index, i), "-1200.007500"));
+            ++i;
+        }
+        assert(i == 10);
+        bson_destroy(&doc);
+        assert(xl_bson_index_integer(index, 2) == INT64_MAX - n);
+        assert(xl_bson_index_text(index, 1).Size == (size_t)n);
+        assert(!xl_bson_index_integer(index, 9) && !xl_bson_index_double(index, 9));
+        assert(!xl_bson_index_bool(index, 9) && !xl_bson_index_date(index, 9));
+        assert(!xl_bson_index_text(index, 9).Data && xl_bson_index_utf8_size(index, 9) == -1);
+        assert(!xl_bson_index_oid(index, 9).Data && !xl_bson_index_decimal(index, 9));
+        xl_bson_index_close(index);
+    }
+    puts("MongoDB indexed field comparisons and allocator recovery ok");
+}
+
 static void test_id_list(void)
 {
     uint8_t wire[1 + 257 * 12] = {0};
@@ -608,6 +703,8 @@ static void test_cursor_target(void)
     puts("MongoDB cursor targets and independent clones ok");
 }
 
+/* Self-contained firstBatch, no server or socket. Run before starting
+ * pooled monitor threads. Only the child resets the inherited client. */
 static void test_process_reset(void)
 {
     assert(mongo_initialize());
@@ -923,6 +1020,10 @@ static void test_buffer_ownership(void)
 #ifdef XL_MONGO_TEST_POOL_ONLY
 int main(int argc, char **argv)
 {
+    if (argc == 2 && !strcmp(argv[1], "--field-index")) {
+        test_field_index();
+        return 0;
+    }
     if (argc == 2 && !strcmp(argv[1], "--id-list")) {
         test_id_list();
         return 0;
@@ -2171,6 +2272,7 @@ int mongo_test_ownership(void)
     test_uri_ownership();
     test_driver_settings();
     test_server_api_ownership();
+    test_field_index();
     test_id_list();
     test_binary_numbers();
     test_cursor_target();

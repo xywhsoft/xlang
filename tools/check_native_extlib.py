@@ -339,6 +339,11 @@ def main():
                           'test/key_byte_errors.xl': 'MongoDB invalid field spans preserve cursor ok',
                           'test/text_ranges.xl': 'MongoDB bounded regex and decimal input ok',
                           'examples/scan_lot.xl': 'Lot 0042 price 12.50'})
+        if 'test/field_index.xl' in metadata['coverage']['tests']:
+            cases.update({'test/field_index.xl': 'MongoDB repeated field positions and snapshots ok',
+                          'test/indexed_scalars.xl': 'MongoDB indexed BSON values and time ranges ok',
+                          'test/field_index_errors.xl': 'MongoDB field index guards and recovery ok',
+                          'examples/reconcile_scans.xl': 'Carton B17 short by 3 units after 3 scans'})
         if 'test/id_list.xl' in metadata['coverage']['tests']:
             cases.update({'test/id_list.xl': 'MongoDB packed ObjectId fields and snapshots ok',
                           'test/id_order.xl': 'MongoDB first match and sorted bounds ok',

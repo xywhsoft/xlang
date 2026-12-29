@@ -5,6 +5,37 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 按位置反复读取 BSON
+
+[装箱复核](examples/reconcile_scans.xl)从离线扫描仪的原始 BSON 中读取多次扫描和冲销。
+每个 `scan` 都有自己的位置。这里使用重复键演示旧格式的导入。向 MongoDB 写新数据时可用数组表示多次扫描。
+
+```xlang
+auto fields = mongodb.FieldIndex(record, 500)
+record.close()
+int first = fields.indexOf("scan")
+if first >= 0 then
+    println(fields.integerAt(first))
+    int second = fields.indexOf("scan", first + 1)
+    if second >= 0 then println(fields.integerAt(second)) end
+end
+fields.close()
+```
+
+- `FieldIndex(document, maxFields=1048576)` 复制一份 BSON，另用每个顶层字段 8 字节记录位置。
+  创建时顺序读两遍。空文档可以设置上限为零。负上限、超过上限或无法解析顶层字段时抛出 `ValueError`。
+  构造成功后可以修改或关闭原文档。
+- `length()` 计入重复字段。`keyAt(i)` 和 `kindAt(i)` 按原顺序访问，位置从零开始。
+  `indexOf(key, start=0)` 从指定位置开始逐个比较，区分大小写。找不到返回 -1。
+  允许从末尾 `length()` 开始空查找。键中不能有零字节。
+- `integerAt` 接受 Int32 和 Int64，返回 Int64。`boolAt`、`doubleAt`、`idAt`、`decimal128At`
+  按对应类型读取。ObjectId 和十进制字符串是独立副本。`stringAt` 和 `utf8ByteLengthAt` 保留
+  UTF-8 值中的零字节。`codeAt` 只读无作用域的代码文本。
+- `dateTimeAt` 返回有符号毫秒。`timevalAt` 返回秒和微秒，按驱动向零截断。
+  例如 -1234 毫秒返回 -1 秒和 -234000 微秒。跨过 Windows 的 32 位秒数范围时仍保留完整秒数。
+- 类型不匹配和越界时抛出 `ValueError`。关闭后再读抛出 `RuntimeError`。嵌套文档和数组只在顶层
+  列出键和类型，需要深入读取时使用 `Fields.children()`。索引不支持写入，也不提供并发访问保证。
+
 ## 一批 ObjectId 的位置和时间
 
 [标签续打](examples/resume_labels.xl)从有序清单中的第一条待打印记录开始。一个包裹可以有多个

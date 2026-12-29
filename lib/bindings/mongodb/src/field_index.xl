@@ -1,0 +1,113 @@
+extern "xl_bson_index_new" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_outputs(-1,2) func _indexNew(_Bson source, int64 limit) as (c_int,point)
+extern "xl_bson_index_close" @header("mongodb_binding_abi.h") @no_raise func _indexClose(point data)
+extern "xl_bson_index_count" @header("mongodb_binding_abi.h") @no_raise func _indexCount(point data) as int64
+extern "xl_bson_index_kind" @header("mongodb_binding_abi.h") @no_raise func _indexKind(point data, int64 position) as c_uint
+extern "xl_bson_index_key" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _indexKey(point data, int64 position) as string
+extern "xl_bson_index_find" @header("mongodb_binding_abi.h") @no_raise func _indexFind(point data, string key, int64 start) as int64
+extern "xl_bson_index_integer" @header("mongodb_binding_abi.h") @no_raise func _indexInteger(point data, int64 position) as int64
+extern "xl_bson_index_double" @header("mongodb_binding_abi.h") @no_raise func _indexDouble(point data, int64 position) as c_double
+extern "xl_bson_index_bool" @header("mongodb_binding_abi.h") @no_raise func _indexBool(point data, int64 position) as bool
+extern "xl_bson_index_date" @header("mongodb_binding_abi.h") @no_raise func _indexDate(point data, int64 position) as int64
+extern "xl_bson_index_parts" @header("mongodb_binding_abi.h") @no_raise @c_outputs(2,3) func _indexParts(point data, int64 position) as (int64,int64)
+extern "xl_bson_index_utf8_size" @header("mongodb_binding_abi.h") @no_raise func _indexUtf8Size(point data, int64 position) as int64
+extern "xl_bson_index_text" @header("mongodb_binding_abi.h") @no_raise @c_result("text_view") func _indexText(point data, int64 position) as string
+extern "xl_bson_index_oid" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _indexOid(point data, int64 position) as bytes
+extern "xl_bson_index_decimal" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _indexDecimal(point data, int64 position) as string
+
+// Read-only, zero-based positions in the original field order, including duplicate keys.
+export class FieldIndex
+    private point data
+
+    create(Document source, int maxFields=1048576)
+        if maxFields < 0 then throw ValueError "Negative BSON field limit" end
+        auto status, index = _indexNew(_Bson(source.nativeHandle()), int64(maxFields))
+        if status == -2 then throw ValueError "BSON field limit exceeded" end
+        if status == 0 then throw ValueError "Invalid top-level BSON fields" end
+        if status < 0 then throw RuntimeError "Cannot allocate a BSON field index" end
+        self.data = index
+    end
+
+    destroy()
+        _indexClose(self.data)
+    end
+
+    func close()
+        _indexClose(self.data)
+        self.data = null
+    end
+
+    private func checked() as point
+        if self.data == null then throw RuntimeError "BSON field index is closed" end
+        return self.data
+    end
+
+    func length() as int
+        return int(_indexCount(self.checked()))
+    end
+
+    func kindAt(int index) as c_uint
+        auto kind = _indexKind(self.checked(), int64(index))
+        if kind == BSON_TYPE_EOD then throw ValueError "BSON field index out of range" end
+        return kind
+    end
+
+    private func require(int index, c_uint expected, c_uint alternate=BSON_TYPE_EOD) as point
+        auto kind = self.kindAt(index)
+        if kind != expected and kind != alternate then throw ValueError "Unexpected indexed BSON field type" end
+        return self.checked()
+    end
+
+    func keyAt(int index) as string
+        self.kindAt(index)
+        return _indexKey(self.checked(), int64(index))
+    end
+
+    // Inclusive starting position. A start at length() is an empty search.
+    func indexOf(string key, int start=0) as int
+        auto data = self.checked()
+        if start < 0 or start > _indexCount(data) then throw ValueError "Invalid BSON search position" end
+        _validate(key)
+        return int(_indexFind(data, key, int64(start)))
+    end
+
+    func integerAt(int index) as int64
+        return _indexInteger(self.require(index, BSON_TYPE_INT32, BSON_TYPE_INT64), int64(index))
+    end
+
+    func doubleAt(int index) as c_double
+        return _indexDouble(self.require(index, BSON_TYPE_DOUBLE), int64(index))
+    end
+
+    func boolAt(int index) as bool
+        return _indexBool(self.require(index, BSON_TYPE_BOOL), int64(index))
+    end
+
+    func dateTimeAt(int index) as int64
+        return _indexDate(self.require(index, BSON_TYPE_DATE_TIME), int64(index))
+    end
+
+    func timevalAt(int index) as (int64,c_int)
+        auto seconds, micros = _indexParts(self.require(index, BSON_TYPE_DATE_TIME), int64(index))
+        return seconds, c_int(micros)
+    end
+
+    func utf8ByteLengthAt(int index) as int
+        return int(_indexUtf8Size(self.require(index, BSON_TYPE_UTF8), int64(index)))
+    end
+
+    func stringAt(int index) as string
+        return _indexText(self.require(index, BSON_TYPE_UTF8), int64(index))
+    end
+
+    func codeAt(int index) as string
+        return _indexText(self.require(index, BSON_TYPE_CODE), int64(index))
+    end
+
+    func idAt(int index) as ObjectId
+        return ObjectId(_indexOid(self.require(index, BSON_TYPE_OID), int64(index)))
+    end
+
+    func decimal128At(int index) as string
+        return _indexDecimal(self.require(index, BSON_TYPE_DECIMAL128), int64(index))
+    end
+end
