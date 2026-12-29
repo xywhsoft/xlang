@@ -1,0 +1,1905 @@
+{
+  "schema": "xlang-extlib-parity-windows-owned-pipes-v1",
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "baseRevision": "5f477c293056207345919bfbeb6dd86d623d2f65",
+  "distribution": {
+    "published": false,
+    "installedRuntimeModified": false
+  },
+  "scope": "Windows x64. The 227 main programs include 67 examples. Native and focused tests are listed separately.",
+  "packages": {
+    "mongodb": {
+      "version": "2.65.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/mg265b/mongodb",
+      "receipts": {
+        "mg265b-main.json": "7d7d051f7f66e89f7d6eca85ac601ac21934db1479bf1ebbb81166fb7dda55aa"
+      },
+      "files": 257,
+      "manifest": "a2399f3eaf5c4979a3308ad0c370f84123c468799f09f8a3b662f26949c12941",
+      "treeSha256": "d4072f551b7748721a05fa7f933c5e5c828e996a6153a580d20300bdbf0487e0",
+      "treeFiles": 263,
+      "suiteCases": 227,
+      "examples": [
+        "examples/aggregate.xl",
+        "examples/api_profile.xl",
+        "examples/batch_relay.xl",
+        "examples/bson.xl",
+        "examples/bson_batches.xl",
+        "examples/bulk_inventory.xl",
+        "examples/catalog_budget.xl",
+        "examples/check_import.xl",
+        "examples/checkout_policy.xl",
+        "examples/claim_job.xl",
+        "examples/command_latency.xl",
+        "examples/command_logs.xl",
+        "examples/database_inventory.xl",
+        "examples/demand_vector.xl",
+        "examples/dispatch_archive.xl",
+        "examples/dispatch_label.xl",
+        "examples/dispatch_packet.xl",
+        "examples/dispatch_probe.xl",
+        "examples/dispatch_ready.xl",
+        "examples/handoff_delay.xl",
+        "examples/handover.xl",
+        "examples/import_fallback.xl",
+        "examples/import_window.xl",
+        "examples/inspect_carton.xl",
+        "examples/inspection_fields.xl",
+        "examples/label_scan.xl",
+        "examples/last_manifest.xl",
+        "examples/merge_scans.xl",
+        "examples/order_balance.xl",
+        "examples/pack_orders.xl",
+        "examples/packing_lane.xl",
+        "examples/packing_slip.xl",
+        "examples/parcel_buffer.xl",
+        "examples/pick_list.xl",
+        "examples/query.xl",
+        "examples/receive_pipe.xl",
+        "examples/receiving.xl",
+        "examples/reconcile_stock.xl",
+        "examples/replica_report.xl",
+        "examples/reprice_order.xl",
+        "examples/reprint_ticket.xl",
+        "examples/restock.xl",
+        "examples/resume_import.xl",
+        "examples/retire_labels.xl",
+        "examples/retry_budget.xl",
+        "examples/retry_review.xl",
+        "examples/role_audit.xl",
+        "examples/scale_alerts.xl",
+        "examples/scale_slots.xl",
+        "examples/scan_batch.xl",
+        "examples/scan_counter.xl",
+        "examples/scan_dispatches.xl",
+        "examples/scan_labels.xl",
+        "examples/scan_lot.xl",
+        "examples/scan_relay.xl",
+        "examples/scanner_health.xl",
+        "examples/scanner_startup.xl",
+        "examples/server_probe.xl",
+        "examples/shelf_code.xl",
+        "examples/shelf_preview.xl",
+        "examples/shift_handoff.xl",
+        "examples/shipment_page.xl",
+        "examples/shipping_labels.xl",
+        "examples/stable_health.xl",
+        "examples/stock_audit.xl",
+        "examples/stock_feed.xl",
+        "examples/warehouse_uri.xl"
+      ],
+      "revision": "5f477c293056207345919bfbeb6dd86d623d2f65",
+      "frozenFiles": 283,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/mg265b.gz",
+        "sha256": "3a6ebac8fc99a45473c714143dedf6b89189f75602df23df996efe4cbc97bc54"
+      },
+      "sample": "examples/scan_dispatches.xl",
+      "qualification": {
+        "receipt": {
+          "package": "mongodb",
+          "platform": "win_x64",
+          "backend_version": "MongoDB C Driver 2.5.10",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+            "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+            "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+          },
+          "manifest_sha256": "a2399f3eaf5c4979a3308ad0c370f84123c468799f09f8a3b662f26949c12941",
+          "native_sha256": {
+            "libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+            "libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+            "xlang_mongodb.dll": "8b48ccd1cc8478480d9a5a923fc0bdf5df29eeee5ce3fdba27bb2a20c87fe8e2"
+          },
+          "resource_sha256": {},
+          "fixture_sha256": {},
+          "source_sha256": {
+            "src/array_builder.xl": "8e749f6509ac15890f0599bbeac68996dcade8a3a4e9988fbbd07df0391aeccc",
+            "src/batch.xl": "e983a4f38feb72741e4a573ee4a90a712c097fbbe7b37c41a2d62d2498c965e8",
+            "src/buffer.xl": "d80d87fb3e066b48860d3caf092e63883b475e4d2f3f90dbdef233b51c4c4efc",
+            "src/bulk.xl": "f54e466f1d4b15e33783e938d71c972508196447dbe967c57527abcda5a84b22",
+            "src/classic_log.xl": "994f0dd9f078d19b2ae779de161a00c41095332e6d27a0cefa3222c0357abbff",
+            "src/cursor.xl": "be1a21b0c35e2140b6af45a4df415af2616d211c295eff92b0c2d931ef3ebf84",
+            "src/document.xl": "3f5db77094ca4e2af1e2be3d85d31985593381bbda4ca5dab2e5463f8b356c90",
+            "src/grid_store.xl": "2d8732734dce725cb5f41e0989697c3352ea44ad7510c7532a2c04e697ffec52",
+            "src/gridfs.xl": "ea9337ae48e539fa9b639c998479557cb3d7dedd235eb760965b95008c304049",
+            "src/modify.xl": "12fc402c36b5a3450bafb93a000d763e94d2e3f887b3732eed7c7550c2c84265",
+            "src/mongodb.xl": "e6c19e306c1a1093da5d14276c9c34961d4ef6248866de70c0f628b2b4f554e0",
+            "src/monitor.xl": "ab545983f3819717bd83227a9acd26ff3d48816d227e62bc93c57af3f95638b7",
+            "src/namespace.xl": "c4e806f771ec2759d75e699d700a0a986e3fc47be6ede5cc7e69e41f8ced6794",
+            "src/numbers.xl": "47137d7fd17344590ee38b88c20574ba599bc70cfd19778205ebbf5f6c1124ec",
+            "src/object_id.xl": "6823aff3bde09a36d0ceeb89ae184dc5e354aa5ac433d36ce3472e28339c18a3",
+            "src/policy.xl": "503a8a183a53d7e2c1f63bcf904f28c77aab9fd3729f63e0d727aa7262b41eca",
+            "src/projection.xl": "c1c7fa85ea484fa29cd35e32a45fa53213c9cda324cf4e5533b01b600b1bcbfb",
+            "src/server_api.xl": "1f68be03fd17e34176af2249b0b73849bef74ced12931be4eb0763d71b052ef7",
+            "src/session.xl": "7731e29140f9e74eb96bf83ddfd00628cc6844a53c2925c6edafb352cd4515c3",
+            "src/socket.xl": "6c6f6a7b3e9616ae9bfe388c108b81f717974f83a727e5bc4a8c13f6d30a872b",
+            "src/socket_stream.xl": "54db233faf1c01b5773568c013b30a5fceac48b66fd2ec371fceb0738623cdbe",
+            "src/streams.xl": "3ae2ce91174bac783872d3b32a8cd47e021243c6691119372e3b093b739f3c71",
+            "src/structured_log.xl": "7bca003a1793210d7b771189dc52f42b81573f2b8d5d0fcaeb4db5eb7273ef66",
+            "src/uri.xl": "3132b11c2d8f4026020cb8618a59513011854389922096661eb332212f905490",
+            "src/utf8.xl": "25deee80f48580fdd76c8d3f7f7f37a145bf453e28ba08d56a2c3107776c61eb",
+            "src/vector.xl": "db905ed9bdd713b522619e1d70ba48b44cf6f60b8b86e5f138be7cbfacb914bc",
+            "examples/query.xl": "47a2902fd1bea78461d9a845e2d5e606b67fafb9bf2b8e9ca7ae25cadb15ae1c",
+            "test/integration.xl": "dac0def6c2b4325b2a8d511ead7a0712904f1fadd5ab0da13211b9b3862055a5",
+            "examples/aggregate.xl": "1a9dd7778cfaeaabc96d906ae60cf614426aa9f0c910347441043752f7e35930",
+            "test/crud.xl": "7cb4a74ec660fa8cab0cf6f2bd2be0275062d7286f8797170eb1175958b4b832",
+            "test/pool.xl": "e1e401ff376c68010f8365d5b818d12d7ea24b7e38baee40ca4a8697a2d604c4",
+            "test/cursors.xl": "133bcee31a945c7f1b4e3903132e9fc97a62813e4c6f02fda9c5e586bb425081",
+            "examples/bson.xl": "7e6bda0327f53a76f5f590e465e25bf8e7b20536a9e48a3114da8d2d8ecd77b1",
+            "test/bson.xl": "36a100e8c70703bd4e6ae489e016d68cc4b16741e411393a47ea814a332e3bf0",
+            "test/documents.xl": "e9cb1b56e2f79e31b5cfa0d722293add69f9b0d1d8289c0db047778986729147",
+            "test/gridfs.xl": "b8c0a260c5c370b05979c03039dccdd8a33093b56df1c18dbcbb0b0971d0108e",
+            "test/lifetime.xl": "60b897384340a7d05d4e2888b919113ee2402619355054e11ba17a95916e510d",
+            "test/pool_wait.xl": "dbb4d559fd74f6c9b9001633cbd59e527747ad22e416bc2c73ab608958609a12",
+            "test/pool_wait_errors.xl": "cc31c5d5bacf20903932529623f655ec5109e9b819563021048728f7ee4c04e6",
+            "examples/packing_lane.xl": "ff181378d570d6d5364c5145b16c7b1e9ad6c27ee5f70a1d5665550a019a0ec2",
+            "examples/bulk_inventory.xl": "6f87a749f52925ca87f1397e95b6db97349a4bf9e1aacad2710049d17df48a57",
+            "test/bulk.xl": "bd8eaf315d27a4212bd43d4b116691e3a15eb4a14aafb7fd407e648cce4b518f",
+            "test/bulk_errors.xl": "f8c2011aa3116251f0160789bccd1e276b21909d6574919958f2fb4aac08f096",
+            "test/bulk_sessions.xl": "b0fb0513093af4a5e85ecfa0ce32d590c09acf5ee769d20de93acad56a4043e0",
+            "examples/replica_report.xl": "cf30144cbaa05310b38c4a0034ba37411fdca251f26033ca9734bb0a1391fe51",
+            "test/policy.xl": "8ab353d947007432f37d0916931457a79b0a2cce53c796f6284a10a1126e0c47",
+            "test/pool_policy.xl": "eeb5a9eea971dba43df488825db92527710e57a7b649186afe180a6100fc39ce",
+            "test/servers.xl": "a6fee63cc4ca73c575ef93f52b06cc0d0684a6e5dfdab1074f425cc2a24916f6",
+            "test/write_concern.xl": "8baec5b2d7010a7dc43810df56aa356b6dd8fc02154d2f79c37c8c30366fa0d7",
+            "test/error_labels.xl": "8f25ccf60a43f5d0e58d3eb3de809fbbfec12db3814efc22e08fe2a0b533481f",
+            "test/reply_labels.xl": "13eb2e3a5f5c2988684a886c825a15967903b9ce0f54070de86a44ad6f840c5c",
+            "examples/retry_review.xl": "934dd6c61e713548552b9912fcb14da5d44d59756bcd560828c5c089e3e2e96d",
+            "test/key_bytes.xl": "d8f30fe153c43f9c77314ab5c0588e5f29e3519eb2ec4a4871b80abf9ab82c0e",
+            "test/key_byte_errors.xl": "a5611b515daf6092678b8dc81520d93469b7a5a954d493202dbe65255102deed",
+            "test/text_ranges.xl": "d6e3350ad1634d305e8d93aecc6b60244f016951dc75db5d577bbb1fc0614721",
+            "examples/scan_lot.xl": "21e3f07999b48b7218717eaefdd336e9675b84129c8af1d053caec79b34424ec",
+            "test/bson_owned_pipe.xl": "0ebed33aa103a10f1c8e0888fb5f79c403368e4ccb99179911f15baf04877d0b",
+            "test/json_owned_pipe.xl": "a6aa4420462e3565213e9ae62dc22a09b8acc1434bde9c464cceeaed142c284b",
+            "examples/scan_dispatches.xl": "9f2107719de9e8edfa5da576240be72914fd5d8fdf3114948e8d868832140563",
+            "test/bson_pipe.xl": "590b4dd087850a6cb73ff0d2ab251517361aeb02624cfa12efc9a4ffe769e781",
+            "test/json_pipe.xl": "3c970cd11dce3b66595d1398a0042d0e3088040bd462cfc489272448cd6cc76a",
+            "examples/receive_pipe.xl": "5bec8c32a1c05ef1c90c45c18481ccc952749a658c7488a437096ea4c6589334",
+            "test/buffer.xl": "ba664120595feae87812e772fc35c9a6c6fa7f0bb463834b8fa1eff1cc47b961",
+            "test/buffer_errors.xl": "c9eab09db993469c6f6d40ef00395cd39b27dd6436520a1e067cd54f4b8a3c11",
+            "examples/parcel_buffer.xl": "87d5ae33248051b198db2eed214cd8a8d711f45b50063a6cf0f32b6c266e4a54",
+            "test/batch.xl": "b0198fbd80eae8912d85e7226836f5ca8c49621f203cbf37606f8ee823b142de",
+            "test/batch_errors.xl": "907e4f7e47ef353f4b3751a5a21412f58d5bc9f716ab6522dc0ce2ad4d135ba6",
+            "test/insert_batch.xl": "2d86ea3a433914e74c71c8e521342dd3c3386f98beb6593910a5b252347d3e96",
+            "examples/scan_batch.xl": "bfbcf28d0856310d95f2f3aa9f667fc6a2d0555d2c9d6ad0b788709f7f182005",
+            "test/extract.xl": "c4bb797ee41f48263ca09f6d2d591c0a99875b1cb390ecd7e241c4d2b6c5e1df",
+            "test/extract_errors.xl": "f0c8745e96c3ec11ba3f2419341a631d92ee73e1a2afd81ebf23eccfa7f5bac5",
+            "examples/handover.xl": "46f6e6af74f26d19c5d33acffd99bc72d125c9f190904c12d95c3340e20b0208",
+            "test/indexed_array.xl": "042fa88c8b3912e1180deae2d6e5587bb0e895cbb20bd426df033d214468e85d",
+            "test/indexed_array_errors.xl": "3546a2b9e99a33de8e88443f9b0d30d775a635824e45d33baaf9102edc49fe05",
+            "examples/scale_slots.xl": "76e5b93c73f05da1bacd9dc09719e541ab6a851869d1c8e2e1c513369e20bb56",
+            "test/replace_document.xl": "41b4bcedd6dc4f0d70a98642f35a328667c54078509305d066ad26f47b8bbd70",
+            "test/replace_errors.xl": "7e24ec58102f9aa4fa335700eb456aa72763dba2d4d177c227e0cfa2e3d08206",
+            "examples/last_manifest.xl": "1361fefc41a1fe773f5cd8a7e55cf251ae79c026e20b3c6f73ae3bb8229f94ca",
+            "test/ascii_integer.xl": "2f1526130972e2ff174a998854430d4bde61b1acc0c2f9a58b5c82777bbd5e61",
+            "test/bson_capacity.xl": "b1064d052744a9138987e81c70ee21979a4dbc00dc679b2cde8a281098625226",
+            "examples/scan_counter.xl": "98f97724cfb9968af68d56face1dd0eccad97db7f4234268839d5ed958761801",
+            "test/process_handshake.xl": "b80e1c16c7d2d3aa3b7262e655d57f25eb5d1a9b75bb90afeeea731e411f8400",
+            "test/handshake_errors.xl": "9a2be4b3513c44f468647a78a43ae9fceaff6388e72a5124a94fec2ccda18f9b",
+            "examples/scanner_startup.xl": "dbb57826e0eeae0cd2c18576b7ba2a51497a0a0656a3bd678bcff56f3817058b",
+            "test/append_fields.xl": "e817950773355261e18e82ba221a608b405a8e598f594a1aba70789c3eb65dfa",
+            "test/append_fields_errors.xl": "ad797fc645937adf3a12fd14dcdfc6cc4c46f9222b1a91c379b076186b7b3758",
+            "examples/inspection_fields.xl": "3eb6c76c0c564ab4f7a06fc0c9640a5de68f3baaed848f3e01f0ab446465d0aa",
+            "test/cstring_text.xl": "c861bcade0a8ac769dce618acfe3152233611fc9106893160b891121774c40a3",
+            "test/cstring_errors.xl": "fdec23a4f20bbeb470c5fb5c97a44e31563c2cf744c6319ad138bbaa88370082",
+            "examples/shelf_code.xl": "3e29cb76bc47e4727639c571ff53ca8a75587ca6e136cf2fb5d1c8081aa22541",
+            "test/reader_open.xl": "7f9e448e4f3847865bcba3730d0c22c51bd17c49206377c23d48ea07bdcb8c93",
+            "test/reader_open_errors.xl": "b23833c55feb76b54469429af21f4263011b4f8c626c628ff624dcf2e7d51ec0",
+            "examples/import_fallback.xl": "c40ddc2f4161f6a839f7c669f2e59b1fb9cf2364188a355c78036b5b1804ae74",
+            "test/api_defaults.xl": "d5e1ba4e624c3fd38dd99eddcd5c54a9a8bec25e59e4354be306a42b5cde8f9d",
+            "examples/api_profile.xl": "238ef6622c70d374d2d785dcd349c57c9a371d9a86646a98b5ed4afc0e4e0318",
+            "test/driver_waits.xl": "24268beb4ce971e68cfb4b110600b88e759f7d241b33a030bd69eb159780df43",
+            "test/driver_wait_errors.xl": "c1c47e396383e6c8fa7ccbb7ee161a84c784607dafa87bdea107e996774ac682",
+            "examples/retry_budget.xl": "e7dcc4f69f16b4d43a0dbc0bbfd3109e62e6fcdccedfd3a497bf536c06299c3a",
+            "test/socket_timeout.xl": "572704bebfce435f8a409020316567ff410ac17c83bbd29b2cbcbc33a9f958bc",
+            "test/socket_timeout_errors.xl": "55560e365bb9a028140f46fc19615945ece8eb8830a08a2bb9f676be9b65288e",
+            "examples/dispatch_probe.xl": "e33c9e76bb1c347c167b4f271b15c21026758936d48bcb759ade61f05a965fc1",
+            "test/wire_transfer.xl": "95fa972a0b195943d7b9fcda2cec08543b817d7f033626e33c2f6dbe6b811587",
+            "test/wire_guards.xl": "9c0a7480fe9bf1b3a8ccc3e951880d57cf549ca4291f077561a86d3e0177a505",
+            "examples/dispatch_packet.xl": "fae8437d00b59e5ee14917a122553613638c88dc77b55faae9d6713597d0c4ac",
+            "test/classic_logs.xl": "2459bd0ca041811b21898e1bfe5f924fe720bfa974e547d2e61b4b580627e6fb",
+            "test/classic_log_errors.xl": "788a4f0a2441cc97179d15b1b6cc70c4a70bc805c5567b43ab1dd3b6a1940b3b",
+            "examples/scale_alerts.xl": "9a75b6728009f0d859e7261136b0e7093ee1d7e6d6fcb9dd61e51d8c88ebe8a1",
+            "test/net_streams.xl": "e031bd6fd0d3b76f07d1ce29fb72d1f01b1434fb6a497139c4a5d65c74b375f7",
+            "test/net_stream_errors.xl": "0f0a2bdcc65d3d27cdafef7a0b94349b649c32d6c5dd9f8784bd841af4b5f8e1",
+            "examples/batch_relay.xl": "03b2a22d4124f08a60db8167da09808c12569bdcd9dcc4c92549bb68efc51009",
+            "test/sockets.xl": "6b887efcc1fb00218855eb8acb72465e50dadb7bcf3acac3afe4fad1b0201897",
+            "test/socket_errors.xl": "0992ee3fc6d1e6b2c7ccbdd0d0b0fc90881628ee82e6ad4d4d663d8afa446c22",
+            "examples/scan_relay.xl": "565ce3b09ce49f0d44853f02b3b65a19b72cbadaa8fc416d452dfb666146b471",
+            "test/file_streams.xl": "1b7ca7d856db915155e6703cf47070191dd9e573a2c3a092726e4531bed78baa",
+            "test/file_stream_errors.xl": "b1596a9dd6fbe92c103839524352f4344dd6ec32d33827d02b2a37959195e42e",
+            "examples/merge_scans.xl": "6be3a4df34bd686b1b261435377a3c6df15bd2a17c402eed9da7421618fde3e3",
+            "test/binary_writers.xl": "62e56585989a1ad8d033ff138678c74ba356623bd904ee1eabf5c85612060492",
+            "test/binary_rollback.xl": "ccf75e4e1c959fa70bb32d98ca9a492c13e87d8f48ddcda8b4a0f688e9010f44",
+            "examples/label_scan.xl": "57361b02c17264e58da533d414ba3249c7a5fb2822c7df13b3558d25055cf431",
+            "test/nested_writers.xl": "07b209be6cb73de6f94c3f1c1e68f7b844e1f1e3aa175eb128957e9070778dfb",
+            "test/nested_rollback.xl": "fcccaa21931fcec4a7e06959b51ff5560eb144f4ed8e1a18b84a45ee14cb3937",
+            "examples/pick_list.xl": "e038703498b5dc3e850469880b5b651033b5af9f705e31bfbc0caf7983bd5034",
+            "test/bson_files.xl": "3e3e2332cb34b8c893686a521264735cee5c7f133a2e307f3042a3284bdd1f89",
+            "test/bson_file_errors.xl": "c18084314bf3a645ce1081310c1aca152b9b5b3259e809541d498b7d3ea0c032",
+            "examples/resume_import.xl": "fa085ec6495d87788f99a6e9477a2d804811db9580ab4d5a8a613b12d8e7c9a8",
+            "test/projection.xl": "6bc1bf021fce3afe4888875e0eb9b67fdb175a3bb1829ea4651f3dc07eafb19e",
+            "test/projection_errors.xl": "e29e6d72df6e9cbe1aa7054d844c43a335b698829b36e3feed4601fa16609829",
+            "examples/dispatch_label.xl": "cbb029015f80a9329a2d6bd06f3287e3810852e5815c6e9983ff5e6f7fa2db8c",
+            "test/reader_switch.xl": "4c737ec90b7f7339adf3520c9d95f0a6028dfdd17d22a5d73ecd9ad926fe2f4b",
+            "test/reader_switch_errors.xl": "215b8e97738d38f32a369785563ba923970818010f3835a31341f118e0964f08",
+            "examples/shift_handoff.xl": "95a90ca32201128256c1a9b264d5c7f402111e8458332adc5d871d33cfd9f895",
+            "examples/bson_batches.xl": "d0711b369d0bffb5a3c3c011942cec84354e3bba741b19dc2adfd53f6dbdfc9c",
+            "test/bson_streams.xl": "1b7725c025a109dc3384291b7dbe1816406c0ef17c102579d7d519ea028694c1",
+            "test/bson_stream_errors.xl": "8686201fa2b708b4634ea356b9b67988a372e5b9eca1e3fe18441f204f92b1e1",
+            "test/client_commands.xl": "3a84afa7f49772f55a5b3a0ff37686e807af24e2b9446a44d913051e8b07a382",
+            "test/client_command_errors.xl": "2a9d3e2fce072f9635d41db88976239b60171b7f5cba335176160a85dc41c892",
+            "examples/server_probe.xl": "65c35f2395256c9a779915b9d40cd5bc878a0aa750897649e89c68e88df0fe39",
+            "test/client_command_session.xl": "208f00d9861a18791708f693c4d15a54bec7871377676e1a442be74c9362ecb6",
+            "test/log_options.xl": "a815aa757a83f650d1d06f8c1272353f5ac731c0d898ba487f814be00ddb8ad4",
+            "test/logs.xl": "0bd88c30cfab71ab177f4b1f89cc66df7192071449781f8bde594a78ef9d4428",
+            "test/log_pool.xl": "805ed878984f2e27af6992d77780532a7daaf1c69c19e86fe9e640f7300fa537",
+            "examples/command_logs.xl": "9e0c981b45b2b6840d2c41c4d3e68755160acb318eb0fffaae1654cdba82b3d2",
+            "test/topology_policy.xl": "8375644c767f4f0ee13dc5f78bbad8ee36c26f40a628c6552d61f86af0490ec0",
+            "test/topology_pool.xl": "ab525849f38978fd65ddf49bf4a31e61914c498e67c19b399ba5717a9230880c",
+            "test/topology_errors.xl": "cd06b6da5476ddf60935c43a73fc58dbc421450b1aeb6672d319b4eec6f2fe1f",
+            "examples/dispatch_ready.xl": "7d9e3ec3f4560fde6f43755bd25cbf465b3944d3694ae0d8bbe560041d93645c",
+            "examples/command_latency.xl": "41d6768b198b8849f654ea82a6dbec93080127824636ad7b03bcc010ecc455e9",
+            "test/monitor.xl": "39398f1773bbd40dd91c94cd149359e8e1dc879f14590b6f4455ab75e09ac275",
+            "test/monitor_pool.xl": "004f0cb56a93baba327df307acdf651a22c0d35be8c67391fade178f600fe4df",
+            "test/monitor_lifetime.xl": "4f960d96f940a30b720e66ebab27ea2ae2c7029e766ce4b1d57f5045afdfcd02",
+            "test/vectors.xl": "37ef25e1760e9e8f137d702d13e403d30f0fc9b3302124b0b47bf448a1a7d89d",
+            "test/vector_arrays.xl": "5b9c43eaa2e63ede59e20679fc636bdad95fb3d6cbe0b7aff09455eded28ee45",
+            "test/vector_errors.xl": "c25012b605cf1aa07a6941f73daae49394cb07922dfda23f0b9bf4952fe269bf",
+            "examples/demand_vector.xl": "c82fb87c67fcbe24583c4af6579697a8332a73ae83c3d65912d5cb9299cd6a4c",
+            "examples/order_balance.xl": "823c444bc0b741d916ef5ec38219f1e0fadeb1b3fa0d32253a76529be649635b",
+            "test/nested_fields.xl": "80c6006057a647189d7e82d133549d506f5008f0a378cfc7a40f008babe7be28",
+            "test/field_search.xl": "3015b1a8daefe679151e1a1a17ce74695550d16532de2fc499266a41ef45db60",
+            "examples/reprice_order.xl": "644cf69e79d548c05ab0545a7bf5d162d3ed798956d4bba059d03650090d6c98",
+            "test/overwrite.xl": "490e28a355b66488388eb074f57d5c42e73965d0c04e2e77199b5972d22d8d44",
+            "test/overwrite_errors.xl": "2c3db85707c76258c09ec288b6cc4c60066a149354804997cb6ff95f921c5155",
+            "examples/checkout_policy.xl": "8bef37bdd34cfc3afcbc07d47eca46a447571eec64b20a020328f5e1809711db",
+            "test/session_options.xl": "85aba3578480403ac17a3be284b68414a837bbb3362d027db0c63a88c09e9439",
+            "test/field_coercion.xl": "4c1cbfac697eb4810a448c98df255f978fce901b7af35cebe787d7f8da7b6168",
+            "test/bson_compare.xl": "cdd2efebd6e540fc1a47b09f4e3e672ba6a439eba7e14f16d6f122b9b5fd7e39",
+            "examples/scan_labels.xl": "7e0870cb4f84d5cfa4d9587f74a98c27157cddf53b60e7cacaec862d1d5b9f7c",
+            "test/database_visits.xl": "3294f6ecd867adcde57c4ecd1303b5ade944b257b2d127972462e6fd8e1bac94",
+            "test/database_visit_errors.xl": "07744db711f9c645a65ea4fd2be20df7fc3a709852923b7c2b51bb7244f93a33",
+            "examples/catalog_budget.xl": "447b2e4dc7fb7c4b0dbfbda67ed41b0e872064a9a7d661e304e53f9e8167199b",
+            "test/client_databases.xl": "e4b85fc656e412abe5c072b6209a8d177a0f2762c30876f7a11190d2e153983a",
+            "test/client_database_errors.xl": "07b60a78c63669ea711384f0afe59dc31a9d0050cd7d04b3aabc1909eb1fc195",
+            "examples/database_inventory.xl": "522f994abefdcf62c5790ab689f150aa836921c5c935b7e368a3c472eca00597",
+            "test/array_builder.xl": "2d0a78093905878f8a7794dcc057ea16c2eeea48e8b51afae0cc1c95f101700b",
+            "test/array_builder_errors.xl": "8734ac8f7e2950914d6814ac3ae9cd99ad4ec2fa44eca58f10a901cc699d38c7",
+            "examples/pack_orders.xl": "09b0126a890b7ca0b0c8e23de12afbe5662fdbbcc120bfa50cfb7d2f8ede983b",
+            "test/visit.xl": "90d9f5fcad4bb4710871927a177da6c9204a4fc2ba09bbc3d4f9850e3007d2cd",
+            "test/visit_lifetime.xl": "c9c0d23b05054cea202c740460c641459acf6b7d24871b2a7f7c81720d35ae76",
+            "examples/inspect_carton.xl": "751ac649d4ea3f45c1b27ecebfc9c4faf7130918d4ea27e330badb635074ddcc",
+            "test/object_id.xl": "87ca0dce52d65edb9a9740a6ed13b945294565a3e538d8ab223e8a48ebf9054f",
+            "test/object_id_errors.xl": "33250e906ab320593bf3b74e6ac656ed064d72a3bd45c1c82b1e886584a90cba",
+            "examples/import_window.xl": "d225aa427256e8f5238e7631dea7bc52cd164c63e83a4f8fd700df5422773e2e",
+            "test/validation.xl": "44b12bcb3f49ec0716798b363771e9e97936e3dd0330fe210bb9738fbc96315f",
+            "test/json_options.xl": "12fe10121ed99b6445aaccdf8847dd4581a07cfc897cbe0df4c40b72ebd0a9ea",
+            "examples/check_import.xl": "3b260dd38be753b4c45139d02ac6ea7758dc23e275b1a6f81164cc301b4346fe",
+            "test/uri_options.xl": "020670f33334be25a32fe38ccdd05920629565e56415c372e695a8c155a47fa3",
+            "test/uri_lifetime.xl": "fea5b13a2a57a0ce70772413e6226028a15de1f17c16e5080c1b76247a348336",
+            "test/uri_errors.xl": "cc479a387bc0ea8c16fc24a7c8b4c8c62a8ee37f83c44ebe8a1eaa6fb0a34496",
+            "test/uri_clients.xl": "0b8d8bea89a9bfa8e9f6bf68b026ef68cfff358f8b2d7b42a6f96b99af7c4511",
+            "examples/warehouse_uri.xl": "8d21e16aa92b13616672a57f100c09c245c8ac190d6148117de8aa8a1a8e1af1",
+            "test/copy_excluding.xl": "f7627a524cc49ebaa4c80c79c96a68aa29481679807b298f6c630a9dea3494f6",
+            "test/copy_lifetime.xl": "1a4c1e5a0d6724e6229d82a27d5707458b9232be42793bf277d7256718de88f0",
+            "examples/packing_slip.xl": "056dad19b4b7ea43cf076f1573a135589d63b21dd24b32f94002c9ab00f5bd64",
+            "test/utf8_values.xl": "6a4eaf98f520e45a84a5527f615fbd2f304a0eff7cc4400039015db90ea3fd3e",
+            "test/utf8_errors.xl": "c30bb92c021803bb2b11b03fdfdeedbdf73b8c6c36989da3d7d1553c884550b7",
+            "examples/shelf_preview.xl": "020796aed472f5467ebfa7866b4fc0b69e6c8586f8b23b90da053160250ed5a7",
+            "test/time_parts.xl": "27544cc0e86cf6553cc6f4ff7bee31ee42c1b4bd5c18920789c1e37e139e8c22",
+            "test/time_errors.xl": "e37d39433bd07896a459049fbe53fa5d1026f56cc7dc708fa4c3695a2b8fd073",
+            "examples/handoff_delay.xl": "cd48b94116d9e0144522b4dccc051028bbd08bb01390b0fb46310409cd040619",
+            "test/driver_settings.xl": "6f71e85229bcae1011c4ef1f39d033eb58528434eac4d8ce48542531e894e2b6",
+            "test/driver_errors.xl": "8624259f8151b5d729025eb181beb567b62af16cb2d7f2a58b7139e3f9f75c5d",
+            "examples/scanner_health.xl": "f15d0b362f94435d592569c022393800ccaf4dc1b8beca4b365e76cd33c07c2a",
+            "test/server_api.xl": "136a076f8877be4a2aefa028bec0f5a3f940bfc26054553f0aec70a7938fc29b",
+            "test/library_versions.xl": "5b55b859f413de46a3e90599435d5ba3004cae20b2069dee22dbb072b4331c7c",
+            "test/api_commands.xl": "d0ddaebc0c4c3d6a1d988f2eb0ce363123041738ac909ff729bdff197ea69081",
+            "examples/stable_health.xl": "927bb652281079afd56b5d7e03eab6eb26db737fc848004b5b1e6d8c4e1c9613",
+            "test/user_inputs.xl": "9c9b30dd5caff818a2be72fefb9f92df5db21638212519047e2397171e488e6b",
+            "test/isolated_users.xl": "ae5d40a355b2829f494d1b8a4301c33a201eaa90090ccd62489bfbc4d4dc5e13",
+            "examples/role_audit.xl": "d0a21e963d0b820e54a90cfde07e3f8a9b0ec930f1cb36a90366215116b054a9",
+            "test/write_flags.xl": "74f2a065171c03828cdcdd43b6a7597931761408331d12dd5e90cac7642f139d",
+            "test/write_flag_errors.xl": "68aae2a7b5dc9f9bf6257b69f6607960e9442ded4c88aafbb50282fdd372d937",
+            "examples/retire_labels.xl": "fbe1a386d2589df1990a4b081e309651ae480d568a1d5236c1b8b8894398e45f",
+            "test/collection_bulk.xl": "ad8cc4a3e5042908b8ec7b39f5583539d5f17dcd4db248df9f95d5964813657a",
+            "test/collection_bulk_errors.xl": "c0208048f7c1aa0565d030d5af90d0111cb05f24edd7fc57809d69590ef7257c",
+            "test/collection_bulk_session.xl": "bc84c0788972e04a6fd3b498870752c209a26094667be525d947940de4a99dc8",
+            "examples/reconcile_stock.xl": "1d5aa0cf46c8bc338cf21533d6bb1a6282eb3f15cd7e02130985e99d3abb2511",
+            "test/json_reader.xl": "0812dab84b419e7f62f995eb376390109203de4ddef38ae829e6334949b1efb3",
+            "test/json_errors.xl": "219c9f8bc419ffb5c098f3322d50b4f207254132a0152e3c1bbff8f7e70ea5d4",
+            "test/json_files.xl": "3bfa109a7af352401d62a46902bf574b7cd34180c22f95d7e6038588532c404f",
+            "examples/receiving.xl": "3c54502734f184728765e6d7d71bae3ebf8f034bcd8fb938f7d1548ccb8cf63f",
+            "test/grid_store.xl": "4f009a67d4d88e6d68f16af368e743ae156e3d61880ee056eccdea2f6f39c1a2",
+            "test/grid_list.xl": "980f35caec7e39ae32f85c99638d751d46551dc94d5417ed6fb526c6d4f32835",
+            "test/grid_copy.xl": "839ea33f8b1b35c784e9020d963253acf6cb9299009a5ba0d34fa51fa621b019",
+            "test/grid_store_errors.xl": "292e7509a39a69b84a3600bbb71ffcdd2c6c87af8b9f0da641bda4c579af3e9f",
+            "test/grid_drop.xl": "c0d76a67e96a3d92e6303f53b38d081df93242c6ee8bc71ce0e98dc5f78a91f9",
+            "examples/reprint_ticket.xl": "b8c22491bf9283b441e182b82a69c55797fdd3a04d5a479ca9ddd4cf7142f2a8",
+            "test/gridfs_transfer.xl": "1eecf68284f41ef727403c572fce21f8200445579d5bf8f65ea3263c78525292",
+            "test/gridfs_transfer_errors.xl": "d2d0b53cefce27e933f4ba6abd55c526c2cef80beb82cbdae9a109af664da5fd",
+            "examples/dispatch_archive.xl": "520b47f2aef1229a7aba5f1df2913079fb63aa7b48c83aa131c7cb11174e2660",
+            "test/gridfs_ids.xl": "cfa7cdbd46a04a25088817a2cba87cff1bf3eade95ddede791b9ebe0d4f3932e",
+            "test/gridfs_conflicts.xl": "5513e58f86ea9b0ad2f800961d5b9b6e53bddb0191afaed7b50aa59334f10ddf",
+            "examples/shipping_labels.xl": "29ee43c125bb624d70612f7856e494befa104fe7f5e39aa260f0f4d069e01735",
+            "examples/claim_job.xl": "30f712668b8edf339013f512929bf16d6ba368eb2f005820f3114f1a587d8b48",
+            "test/modify_options.xl": "1aae2531dea3b0c55b18b34c0118c3ff3ab6f63461840fa3d2f1a592f7ee1524",
+            "test/modify.xl": "2ab29340b6d1c451cf58881ae0fa5b5dd1a2fe2fdac3cf3504573a11aaa15a57",
+            "examples/stock_audit.xl": "8f39d78cac368f3697d406722a1c4332cf43cdc5f497129dde62cf1a2bcc23b2",
+            "test/namespace_policy.xl": "bfdec0da38054948438a41ec5dd3305aafc617130c8cea7a164dcb25e866d06e",
+            "test/namespace_indexes.xl": "e13de34eb0f8ac8193128fabb6de0be7988c05df9f71b70bd9a33fae5e472f2f",
+            "test/namespace_crud.xl": "4c07946cbb0e74a9a993463623a21906e63a828b33716c1d7e0333518f1c5d11",
+            "test/namespace_lifetime.xl": "abe6c9b2de1cdfc85a6acb2b3cde5343b594a0721f8d209d2bb3090facbd4e8c",
+            "test/sessions.xl": "1ddf00a53669c44e03a2f92ae9f93b4a1315a18161e73c05932b3ef87909d03b",
+            "test/changes.xl": "b41be1a084e5c5b800922eaeec79d16c917496d85fee14e79c3fe07a58119d03",
+            "test/cluster_changes.xl": "7b8d6207488e27cd515ff10bc55196b9a94fcc9469fb5a54a0fffcd1fffd38ad",
+            "test/cluster_change_errors.xl": "f427e80855a0b066e013847be054132b245bac3f7aa011e13ee8fe77921eca36",
+            "test/cluster_change_pool.xl": "7b70dadd19bc302b4e3129f744e3d6c764082829b0d1c131ffbb5a8d19caffac",
+            "examples/stock_feed.xl": "185b9077bd4451f0678dcf51b3d67cae4a14ea733e8873881d0c07a2e8dc234c",
+            "test/session_times.xl": "7741686856bb50d8775ace44a025a6c1834df4ddfdd27fade43bd95fd1e66f8e",
+            "test/transaction_options.xl": "f21ec8fc575dec77a48fe33ad0b36bb8a38ddc536e5ca62fa462466a260443ae",
+            "test/cursor_settings.xl": "c2a547dc558ad6bcac255c1c6f5dd60ce9c207361bc11a6426ddcbd29bab513e",
+            "test/cursor_reply.xl": "a509a43cf5d80ef684099808cbbb99f20938c426c947a5892162023082f44a49",
+            "test/cursor_errors.xl": "d24abf503cc8cbb39d3c9af758a1daaa59661bbbbab3ac78274ee6936f98aa64",
+            "examples/shipment_page.xl": "46375329390177537a0e9e568f1000b23cb8d391620b68ad44a8d7826a5fcd1c",
+            "test/transaction_retry.xl": "b97e2753987b5807bedc77de99a49e1fa7ba0d41fa3c49e5f27faf376b8a02f9",
+            "test/transaction_callback.xl": "1d902b6fb48a37658ba240ac8afdb403b498a6f37712e1152f38e5123e52250f",
+            "examples/restock.xl": "f0cc07265ebe3b24728407b1a084cc586ebf703e3194522e65e3cc625197c849"
+          },
+          "results": [
+            {
+              "case": "examples/query.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/aggregate.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/crud.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pool.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/cursors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/bson.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bson.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/documents.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/gridfs.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pool_wait.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pool_wait_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/packing_lane.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/bulk_inventory.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bulk.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bulk_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bulk_sessions.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/replica_report.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/policy.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pool_policy.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/servers.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/write_concern.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/error_labels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/reply_labels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/retry_review.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/key_bytes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/key_byte_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/text_ranges.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scan_lot.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bson_owned_pipe.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/json_owned_pipe.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scan_dispatches.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bson_pipe.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/json_pipe.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/receive_pipe.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/buffer.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/buffer_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/parcel_buffer.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/batch.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/batch_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/insert_batch.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scan_batch.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/extract.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/extract_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/handover.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/indexed_array.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/indexed_array_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scale_slots.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/replace_document.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/replace_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/last_manifest.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/ascii_integer.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bson_capacity.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scan_counter.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/process_handshake.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/handshake_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scanner_startup.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/append_fields.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/append_fields_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/inspection_fields.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/cstring_text.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/cstring_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shelf_code.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/reader_open.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/reader_open_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/import_fallback.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/api_defaults.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/api_profile.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/driver_waits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/driver_wait_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/retry_budget.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/socket_timeout.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/socket_timeout_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_probe.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/wire_transfer.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/wire_guards.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_packet.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/classic_logs.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/classic_log_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scale_alerts.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/net_streams.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/net_stream_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/batch_relay.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/sockets.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/socket_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scan_relay.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/file_streams.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/file_stream_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/merge_scans.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/binary_writers.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/binary_rollback.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/label_scan.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/nested_writers.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/nested_rollback.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/pick_list.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bson_files.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bson_file_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/resume_import.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/projection.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/projection_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_label.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/reader_switch.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/reader_switch_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shift_handoff.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/bson_batches.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bson_streams.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bson_stream_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/client_commands.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/client_command_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/server_probe.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/client_command_session.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/log_options.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/logs.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/log_pool.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/command_logs.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/topology_policy.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/topology_pool.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/topology_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_ready.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/command_latency.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/monitor.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/monitor_pool.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/monitor_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/vectors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/vector_arrays.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/vector_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/demand_vector.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/order_balance.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/nested_fields.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/field_search.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/reprice_order.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/overwrite.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/overwrite_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/checkout_policy.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/session_options.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/field_coercion.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bson_compare.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scan_labels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/database_visits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/database_visit_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/catalog_budget.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/client_databases.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/client_database_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/database_inventory.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/array_builder.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/array_builder_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/pack_orders.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/visit.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/visit_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/inspect_carton.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/object_id.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/object_id_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/import_window.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/validation.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/json_options.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/check_import.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/uri_options.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/uri_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/uri_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/uri_clients.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/warehouse_uri.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/copy_excluding.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/copy_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/packing_slip.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/utf8_values.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/utf8_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shelf_preview.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/time_parts.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/time_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/handoff_delay.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/driver_settings.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/driver_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scanner_health.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/server_api.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/library_versions.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/api_commands.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stable_health.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/user_inputs.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/isolated_users.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/role_audit.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/write_flags.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/write_flag_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/retire_labels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/collection_bulk.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/collection_bulk_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/collection_bulk_session.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/reconcile_stock.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/json_reader.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/json_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/json_files.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/receiving.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/grid_store.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/grid_list.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/grid_copy.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/grid_store_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/grid_drop.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/reprint_ticket.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/gridfs_transfer.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/gridfs_transfer_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_archive.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/gridfs_ids.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/gridfs_conflicts.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shipping_labels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/claim_job.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/modify_options.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/modify.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_audit.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/namespace_policy.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/namespace_indexes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/namespace_crud.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/namespace_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/sessions.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/changes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/cluster_changes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/cluster_change_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/cluster_change_pool.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_feed.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/session_times.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/transaction_options.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/cursor_settings.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/cursor_reply.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/cursor_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shipment_page.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/transaction_retry.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/transaction_callback.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/restock.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ],
+          "header_sha256": {
+            "include/mongodb_binding_abi.h": "134f3318716a0f454c52f1a5dc7f33f1dd9ee4e01806703d25787404a134dbf6"
+          }
+        },
+        "native": {
+          "-O1": {
+            "exe": "123580f11c0f6e7d0197d110a1b8926152f3eec42d58e865bd0bc4f2625aacf7",
+            "log": "c4d12551a77bd664ae9c0cf1ea64d758ee78246798105db973f07de77f4325ce",
+            "tests": "e63312d890d9e877a594d160616f4f7fdcf48a27d0d8f6fee75dd68fe4b3095f",
+            "binding": "23be700527899b1861f5b6a8a4d62c529a240eff3377ef12a52fef566d954814",
+            "projection": "d3859779b0b5876b761ea4a7c518f60fa1fe5ec4ee71f39ae250dbcf7a55929c",
+            "stream": "c1190b619dfb31737e84a030736d6cca383ed83023515d2c77945ca09b98db69",
+            "driver": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+            "bson": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525"
+          },
+          "-O2": {
+            "exe": "a1bfa75d0f702a50451b5cdd853962d7f8e10e8e75313226662e78f144599ddc",
+            "log": "c4d12551a77bd664ae9c0cf1ea64d758ee78246798105db973f07de77f4325ce",
+            "tests": "e63312d890d9e877a594d160616f4f7fdcf48a27d0d8f6fee75dd68fe4b3095f",
+            "binding": "23be700527899b1861f5b6a8a4d62c529a240eff3377ef12a52fef566d954814",
+            "projection": "d3859779b0b5876b761ea4a7c518f60fa1fe5ec4ee71f39ae250dbcf7a55929c",
+            "stream": "c1190b619dfb31737e84a030736d6cca383ed83023515d2c77945ca09b98db69",
+            "driver": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+            "bson": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525"
+          }
+        },
+        "readers": {
+          "O1": {
+            "source": "e63312d890d9e877a594d160616f4f7fdcf48a27d0d8f6fee75dd68fe4b3095f",
+            "binary": "123580f11c0f6e7d0197d110a1b8926152f3eec42d58e865bd0bc4f2625aacf7",
+            "output": "9ec6362515b8f8e2dbece9bc5f220e20f277e6aaf859d01c6d1179327a46f27b",
+            "libbson": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+            "libmongoc": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a"
+          },
+          "O2": {
+            "source": "e63312d890d9e877a594d160616f4f7fdcf48a27d0d8f6fee75dd68fe4b3095f",
+            "binary": "a1bfa75d0f702a50451b5cdd853962d7f8e10e8e75313226662e78f144599ddc",
+            "output": "9ec6362515b8f8e2dbece9bc5f220e20f277e6aaf859d01c6d1179327a46f27b",
+            "libbson": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+            "libmongoc": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a"
+          }
+        },
+        "dispatchWeightTests": {
+          "jit:negative": {
+            "log": "1a2fbd6a68a5a6ad9c3489547d10673cbe4d54da03207caa03508994f69e8347",
+            "matched": true,
+            "code": 1
+          },
+          "jit:fraction": {
+            "log": "3882ff9712d93c10f1ec3c789d88ce4f8c9e5cea8119bfb191295ea1e2111d2d",
+            "matched": true,
+            "code": 1
+          },
+          "jit:overflow": {
+            "log": "1a2fbd6a68a5a6ad9c3489547d10673cbe4d54da03207caa03508994f69e8347",
+            "matched": true,
+            "code": 1
+          },
+          "jit:top": {
+            "log": "c1781b45d7e61599b14c27b150d9ce880718b3281aa7274f398295b19dee3d7c",
+            "matched": true,
+            "code": 0
+          },
+          "aot:negative": {
+            "log": "1a2fbd6a68a5a6ad9c3489547d10673cbe4d54da03207caa03508994f69e8347",
+            "matched": true,
+            "code": 1
+          },
+          "aot:fraction": {
+            "log": "3882ff9712d93c10f1ec3c789d88ce4f8c9e5cea8119bfb191295ea1e2111d2d",
+            "matched": true,
+            "code": 1
+          },
+          "aot:overflow": {
+            "log": "1a2fbd6a68a5a6ad9c3489547d10673cbe4d54da03207caa03508994f69e8347",
+            "matched": true,
+            "code": 1
+          },
+          "aot:top": {
+            "log": "c1781b45d7e61599b14c27b150d9ce880718b3281aa7274f398295b19dee3d7c",
+            "matched": true,
+            "code": 0
+          }
+        },
+        "focused": {
+          "test/bson_owned_pipe.xl": {
+            "source": "0ebed33aa103a10f1c8e0888fb5f79c403368e4ccb99179911f15baf04877d0b",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "56ed3a301437e3b0b1808a2ebf1feb6a571fb539acab7fd5f0e087eec7c8ba94",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "56ed3a301437e3b0b1808a2ebf1feb6a571fb539acab7fd5f0e087eec7c8ba94",
+            "exe": "1c841efeaa479f00f14a4e0f0ce6387bc208737f0882d302b3efaa08ba3679a6"
+          },
+          "test/json_owned_pipe.xl": {
+            "source": "a6aa4420462e3565213e9ae62dc22a09b8acc1434bde9c464cceeaed142c284b",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "d44583c430b1630d9f066d4b6ba728ca0308a5c9444e93f3e6fb2c3dde8e60aa",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "d44583c430b1630d9f066d4b6ba728ca0308a5c9444e93f3e6fb2c3dde8e60aa",
+            "exe": "2dd241996e13e81f0a2b783f577cb05a31090376f215685ed24316c121713637"
+          },
+          "examples/scan_dispatches.xl": {
+            "source": "9f2107719de9e8edfa5da576240be72914fd5d8fdf3114948e8d868832140563",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "d8062e650edf6fb61542a8f2a90e11760697815cd3f1c9543ce69e468613fb9b",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "d8062e650edf6fb61542a8f2a90e11760697815cd3f1c9543ce69e468613fb9b",
+            "exe": "965425e2c7b16bc957056bcfe50bb131d901780cd4f4f9cd1663b68cc24a3dc9"
+          },
+          "test/bson_pipe.xl": {
+            "source": "590b4dd087850a6cb73ff0d2ab251517361aeb02624cfa12efc9a4ffe769e781",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "8ddf43a28a5f560145e270d08d715ac49c1706bc417e31960a1d650ca71366fd",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "8ddf43a28a5f560145e270d08d715ac49c1706bc417e31960a1d650ca71366fd",
+            "exe": "ce1860c955b33c2bb90fabcc2ab7883c25b33333dcce34a9bd285d806092b2eb"
+          },
+          "test/json_pipe.xl": {
+            "source": "3c970cd11dce3b66595d1398a0042d0e3088040bd462cfc489272448cd6cc76a",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "797791279ca712d09c6f26021888fceb02e238e4bdc9c08097504176039d53be",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "797791279ca712d09c6f26021888fceb02e238e4bdc9c08097504176039d53be",
+            "exe": "da4c802ecf2c2eb959ff207b8da5eed2ecbcf6aba9d1cb4a2557e2091a44f1bb"
+          }
+        },
+        "review": {
+          "catalogNames": 1121,
+          "directOrNative": 881,
+          "inlinePaths": 61,
+          "reviewNames": 179,
+          "counts": {
+            "bconConstructionAndContext": 1,
+            "checkedVariant": 19,
+            "clientLifecycleAndHooks": 2,
+            "cursorAlias": 2,
+            "memoryAssertionsAndEndian": 13,
+            "oidcCallbacks": 18,
+            "relatedOperation": 9,
+            "sdkOptionOff": 105,
+            "tlsStreamsAndOptions": 7,
+            "utilityFunctions": 3
+          }
+        }
+      },
+      "behavior": [
+        "Both descriptor constructors assume ownership only after successful setup. A private duplicate avoids crossing Windows C runtimes. Closing an unread reader releases both descriptors. Existing fromFd readers continue to borrow the original.",
+        "The example checked 2 packages weighing 1250 grams and 1 held package. JIT and AOT separately rejected negative weight, fractional weight and sum overflow, and accepted the exact int64 maximum.",
+        "Native tests used two optimization levels and verified descriptor closure, constructor rollback and a same-input SDK file reader comparison. Test utilities were removed after verification. Their build and run digests were retained."
+      ],
+      "howToRepeat": "Stage the locked 2.5.10 package. Run check_native_extlib.py mongodb against an isolated server. Compile native/ownership_test.c with XL_MONGO_TEST_POOL_ONLY, run --readers and repeat with O1 and O2.",
+      "limitations": [
+        "No Windows SDK descriptor is passed across CRT boundaries. Linux direct descriptor behavior and the Linux main suite await execution."
+      ]
+    }
+  },
+  "localFilesSha256": {
+    "E:/xlang-ext15-20261221/continuation25/mg265b-frozen.json": "40d6685e63ace465c5b6f333053bd85a02a7f2d0d99dac78349b5dfc92559423",
+    "E:/xlang-ext15-20261221/continuation25/mg265b-main.json": "7d7d051f7f66e89f7d6eca85ac601ac21934db1479bf1ebbb81166fb7dda55aa",
+    "E:/xlang-ext15-20261221/continuation25/mongo244/client265b/native.json": "8d788115b91b689a2de9f8f6d3d694f0e8c981ba4e8121bddfc19ec321830ea5",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/mongo265/mg265b-api.json": "cfc5d9f0b5d68b5725fb13190d68da3276284b3273905e875bd6bbbfbecf57cc",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/mongo265/mg265b-review.json": "cbbd13e77c94fa9df38daef98158cbdac3e8fb6201e1c8b38a5fc6805d851b4b",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/mongo265/quick/final1/proof.json": "823841e7ec994571ebc1b62f9ea5cbfaceb3d0fabee106b07c0b11f0f571378b",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/mongo265/quick/own2/proof.json": "20b2d5fa1965c84ac71abdd14271429b6680926307d363caf40319e9097d9815",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/mongo265/quick/weight-checks.json": "20247a8bced97160e78296f4cc38b534bf7ef216bfe8156b7bb7916c584e67b2",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/ext15/mongo265/quick/staged2.log": "34c6b3da346cc34df59fd1e14e7abba56340d260ed5ea77108f4466f8599e2e4",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/mongo265.json": "7b5e4abe103089b8f03d1838e73f8d4b5792e1ba41894f64694b5e374cd6ccdb"
+  }
+}

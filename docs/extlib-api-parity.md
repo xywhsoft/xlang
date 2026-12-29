@@ -8,6 +8,16 @@
 回调以及资源的拥有和借用关系。逐项记录平台和验收状态。包的原生符号可见
 和 xlang 可调用是两项证据。硬件、外部服务和 GUI 的验收需用相应的实际夹具。
 
+## 2026-12-29 进度
+
+### Windows x64 MongoDB 管道描述符的所有权
+
+[MongoDB 2.65.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-owned-pipes-20261229.json)覆盖 227 个主程序，含 67 个范例。静态检查、JIT 和独立 AOT 均通过。[发货单汇总](../lib/bindings/mongodb/examples/scan_dispatches.xl)接管标准输入，统计待发货的两件包裹共 1,250 克，另有一件暂缓。
+
+两个优化级别的原生测试检查了构造失败时的所有权、未读即关闭，以及同一文件的 SDK 读取结果。另测负数、小数、累计溢出和 64 位整数上限。Windows 未将调用方的文件描述符直接传入驱动 DLL，Linux 运行待验证。
+
+[第 169 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-169.json)完成两轮静态检查，共 497 个范例。15 个库的 305 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,459 项，含 489 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 168 轮逐文件相同。3 个跨库程序另行验证。
+
 ## 2026-12-28 进度
 
 ### Sciter 2.43.1 两套引擎的编译检查
