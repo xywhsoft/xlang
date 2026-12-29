@@ -1,0 +1,52 @@
+{
+  "schema": "xlang-extlib-verification-storage-v1",
+  "date": "2026-12-29",
+  "published": false,
+  "releaseModified": false,
+  "ledgerRoot": "E:/xlang-ext15-20261221/verification-records-20261229",
+  "builds": [
+    {
+      "before": "E:/xlang-ext15-20261221/jb214blegacy",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/jb214blegacy",
+      "ledger": "jb214blegacy.json",
+      "ledgerSha256": "f8e5988b4b3d5ff742292d1bb9c8be7fba876b7a98211521b670b9f52ef43e03",
+      "removedFiles": 111,
+      "binaryBytes": 109529088,
+      "stagingCopies": 2,
+      "copyBytes": 5934561
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/jb215blegacy",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/jb215blegacy",
+      "ledger": "jb215blegacy.json",
+      "ledgerSha256": "c791579f2b4169be7d1c7ef1a5515d98ba07f2975d24355ee1980de9dde4329d",
+      "removedFiles": 120,
+      "binaryBytes": 118606848,
+      "stagingCopies": 2,
+      "copyBytes": 5938582
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/jb216blegacy",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/jb216blegacy",
+      "ledger": "jb216blegacy.json",
+      "ledgerSha256": "d8662a303d0dedc8cb4da06fd5fa8aa8d0cc882b906be333212a3e68bf7bfaa4",
+      "removedFiles": 129,
+      "binaryBytes": 136131072,
+      "stagingCopies": 2,
+      "copyBytes": 5947588
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/jb217blegacy",
+      "records": "E:/xlang-ext15-20261221/verification-records-20261229/jb217blegacy",
+      "ledger": "jb217blegacy.json",
+      "ledgerSha256": "8e230442f1cfcb152b7e4997374488e8c058c858958af163c5cb1bed1b43bc51",
+      "removedFiles": 135,
+      "binaryBytes": 142267392,
+      "stagingCopies": 2,
+      "copyBytes": 5954352
+    }
+  ],
+  "verification": [
+    "Compared 37, 40, 43 and 45 standalone programs in each of three locations per run. Every old program referenced the Jieba extension and matched its two working copies. Kept all six small UTF-8 fixtures. Verified the eight temporary DLLs against the five corresponding Windows candidate versions 2.13 through 2.17. No historical test was rerun or changed."
+  ]
+}
