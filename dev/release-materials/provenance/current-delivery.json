@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localNetrcTomlCleanup": {
+    "date": "2026-12-29",
+    "platform": "win_x64+linux_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-netrc-toml-cleanup-20261229.json",
+    "provenanceSha256": "0b151a45cd3dfc0f588ac43026c5293a7eb19bc46df4787c41f21d98b6b37c1e",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localHttpClientHeader": {
     "date": "2026-12-29",
     "platform": "win_x64",

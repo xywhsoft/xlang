@@ -1,0 +1,264 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64+linux_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "before": {
+    "netrc": "e98345979d01040e591e6972ae6d1b3c275d6b0081e96c28e44afd69209c30a0",
+    "toml": "a9861a34e2061a68fc944c82e8846e1aaa8956bf33a6d09ed15ac835da2df3fa"
+  },
+  "after": {
+    "netrc": "7020a12262918119243f0208794510a70fc896d818518310257c37d4a7296f66",
+    "toml": "72cfb3742e61393d89e00490a221e425934431301848677b4a338f01ce003f72"
+  },
+  "portable": {
+    "before": "b4ee69fd2e9bb7dcfbe2e8c85ce7c56a34e8fe75386938b163192b6f91588107",
+    "after": "5ace44cae22a90382fbdb002b48b2851e6e912db4ddd282e949c675b36066a36",
+    "earlierPatch": {
+      "dev/extlibs/toml/package.patch": "28961b201a4773e1f82caeacd6f2769b6d99454e14be4921d10369f372f808f2"
+    },
+    "files": {
+      "extlibs/toml/README.md": "5a2c94aff7b3b95e1fe8ec31a94bd6781839b39229229168efe4d7e7527dcf7c",
+      "extlibs/toml/xlang.package.json": "449bdfaa7d82c7a6a80115024800bbffc9b4dc5bd7b871f69bfbeae07b8355cf",
+      "extlibs/toml/xrt_toml_writer.c": "4af294343bfb5df0d185224a125478f8b638f96f78dd28ac6002eaf638642528",
+      "extlibs/toml/test/check.ps1": "dc7334f6808a2305a16db68bd0049c2b47a7d6027c68318129f702c66afc23ab",
+      "extlibs/toml/test/check.sh": "0b6f098310b30c7127ae93e46916adc2b424e47d95efa2e53b8d70b31eb4c7c7",
+      "extlibs/toml/toml_read.h": "b5a6162c1cb6256262b4653369a1ed22acaf9e193b46dc366154356529dec973",
+      "extlibs/toml/toml_writer_xl.c": "90cc89fb68d6555252decb51f199c365818df1767569e17b165c2175fc22fc51",
+      "extlibs/toml/test/language_writer.xl": "82be840201b2b3f4a20b381b2e8e4580657c3257fef348ab3e55189e0f78824c",
+      "extlibs/toml/test/check_conformance.sh": "03c70bec53f9ac0d4a02d444a69e4b4851d52744ac09c17299ba09e97a5781ae",
+      "extlibs/toml/test/check_xlang.sh": "4cceb7c4461d3a99e6e79644b2882f5f31cfeeb1fdbed2c66c313a8da83d99ff",
+      "extlibs/toml/test/conformance_syntax.c": "a8803c50d9aba65f4ceac409a0d9b474146c19e59924e526298e2bd4f8ea0570",
+      "extlibs/toml/test/check_conformance.py": "63a4600ceb7f22a9ad6dc605370e8810c46e4adaf9bc159cc483389f49013ab5"
+    }
+  },
+  "changed": {
+    "extlibs/netrc/test/check.ps1": [
+      "b1ceead7bbb95cffd403ede893462d8d7157db0e57cd68ff192faf0a59721b13",
+      "8918692264efb045f876f7ace5f5e4a03a325eb62b4939bf84c2fa48a159c5de"
+    ],
+    "extlibs/toml/test/check.ps1": [
+      "5a0d342d04dca4885c415c31040eaf14cb4c37758ac2a436c98ea187ced17903",
+      "dc7334f6808a2305a16db68bd0049c2b47a7d6027c68318129f702c66afc23ab"
+    ],
+    "extlibs/netrc/test/check.sh": [
+      "7d10360bd35e85e02501e6141b147d1bf22c380fc9bbe0ef5de64ffed1fa12e5",
+      "791c4739f7133e45a7db7c6fcf4583e3a22db158c0bc9be165ed87d8875384a3"
+    ],
+    "extlibs/toml/test/check.sh": [
+      "bd11df17580f92ac503c6b45e9d829a9a99483793aacf411d78bde15d8e83542",
+      "0b6f098310b30c7127ae93e46916adc2b424e47d95efa2e53b8d70b31eb4c7c7"
+    ],
+    "extlibs/toml/test/check_conformance.sh": [
+      "57fd8d78886232927b58c1c3e8358df69f1018e76aaaf19679e94077f4e0b93b",
+      "03c70bec53f9ac0d4a02d444a69e4b4851d52744ac09c17299ba09e97a5781ae"
+    ],
+    "extlibs/toml/test/check_xlang.sh": [
+      "a88ddfdd8db4e52a8e061ade9c787402cabc3f9ccde1308c8ef9db803dd470ee",
+      "4cceb7c4461d3a99e6e79644b2882f5f31cfeeb1fdbed2c66c313a8da83d99ff"
+    ],
+    "extlibs/toml/test/conformance_syntax.c": [
+      "00052c9d1d7dcd872c75474842c12d7a51fd4ab1d40d5d50fd574cd17cf7d452",
+      "a8803c50d9aba65f4ceac409a0d9b474146c19e59924e526298e2bd4f8ea0570"
+    ],
+    "extlibs/toml/test/check_conformance.py": [
+      "11315f6f1a88a901dd4004b7fae01066867254656fced2daa2660da0f1426a73",
+      "63a4600ceb7f22a9ad6dc605370e8810c46e4adaf9bc159cc483389f49013ab5"
+    ]
+  },
+  "patch": "009044c98a2d86df9f31800e01bd327b4fc9fa552e28997341dfc9131b47e383",
+  "extendedTimeout": {
+    "source": "dc7334f6808a2305a16db68bd0049c2b47a7d6027c68318129f702c66afc23ab",
+    "temporary": "e0c8a5012102582d6d1a29a2700782f25308ac3bce278233acc06c84596ac15f",
+    "root": "9e9e10256192fb4464e228172c2b1b5f1946410d2d813e05837ace47d05ed1f7",
+    "change": "Only default command timeout 120 to 600s. Same compiler, sources and assertions."
+  },
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "test/cases/extlib_netrc.xl": "e475cab405d639dcd83cf48111b52b21ad38246daf02a24b0cd9f4ab58adbe05",
+    "release/win_x64/examples/extlibs/data_format/netrc.xl": "a80e62cc41921fb82f9e09e4ea00544f771d568db905e43cc019244d82b7782e",
+    "release/win_x64/examples/extlibs/data_format/netrc_c.c": "cc869a8af9d0019185367dc93997fd318086360ec797ae924074f94cd6059d6b",
+    "test/cases/extlib_toml.xl": "c8d9cd4fd7313603486b4781d7e02f68d5ea015b325ccf3076e21f68b630e101",
+    "release/win_x64/examples/extlibs/data_format/toml.xl": "a67bf70da7163805a1042394ce8d037bf5eced9354ffca9145433fcaa7b9b26a",
+    "release/win_x64/examples/extlibs/data_format/toml_c.c": "44e18167d11be0d208296d2edd0763a89eb251c35005f03203945697019d2dad"
+  },
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/netrc-toml/logs",
+  "linux": {
+    "manifest": "6f927d2ddfc6907501c71d691ff3444786b0d26f1fe8bdb0dba4dce1819c8d64",
+    "verifier": "3352377d90386a08f68a97d0a93c2de2cf5d136b1e5dd8341074f1559db2cdca",
+    "inputs": 750,
+    "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/netrc-toml/linux",
+    "fixture": "c6bf8a7f79c995ebba7f056e5587b6f48147406f2753ee9bbac6a9608d8560f3",
+    "test": "Offline x64, local corpus generator before the 13 additional Windows cases. check_conformance.sh passed all three examples. check_xlang.sh failed on the original dictionary equality assertion (boundaries.xl:63). Both cleaned their work directories. Both compiler failures propagated exit 43 and cleaned. Linux netrc passed its full 94 phases with longer per-step limits under TCG, including native sanitizer tests, bilingual JIT and AOT. The full Linux TOML gate also failed at boundaries.xl:63 (phase 83). Both full gates cleaned their work directories. All 750 pinned inputs matched on exit. The two temporary boot files were removed.",
+    "netrc": {
+      "exit": 0,
+      "phases": 94,
+      "report": "130284b443eec8696564930e0860af67ed984cd0d77f8654954e3d6f550202e5",
+      "tree": "7020a12262918119243f0208794510a70fc896d818518310257c37d4a7296f66"
+    },
+    "toml": {
+      "exit": 1,
+      "phases": 83,
+      "report": "3940b6157e667bf99e3f4a4c9dfe86bdee2c4238cd9711a783adb5443fd5fae3",
+      "tree": "72cfb3742e61393d89e00490a221e425934431301848677b4a338f01ce003f72"
+    },
+    "initrd": "9de04e411f16dcefa38a768d09569056940d4ae554af58ae44786dec81393ad2",
+    "log": "362b0615b92ea6ec963bde20400d46be29073beed59cd86887492cc63b58f9d1",
+    "start": "2026-12-29 14:50:54.082794",
+    "end": "2026-12-29 15:55:00.801377",
+    "guestExit": 1,
+    "launcher": "e44325d07700d046c23f40d6367b0de7c9451e006bab12e63ffc1bbde67965dd",
+    "finalPinned": 750,
+    "binaries": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    }
+  },
+  "windows": {
+    "candidate1-netrc": {
+      "seconds": 596.297,
+      "exit": 0,
+      "log": "46731e87f76f87fa661893987937c6127adeb3af50a00c36d6b1f75f98de1878",
+      "report": "8f4a5f5a470cdf8f21ca0c44840418c2cc08f681eff17ef03b64764dbdb9f45f",
+      "checks": 94,
+      "failed": []
+    },
+    "candidate1-fail-netrc": {
+      "seconds": 16.078,
+      "exit": 1,
+      "log": "ef212a833e7e06d50e7eeea15152785f9685d9fbff74e2293c8e9803f7061519",
+      "report": "32ab580dda7b13d3e4d57e963a56ae15dec5f1da019fee8586b7c0c11c1b9ca9",
+      "checks": 1,
+      "failed": [
+        "compiler version"
+      ]
+    },
+    "candidate1-toml": {
+      "seconds": 566.641,
+      "exit": 1,
+      "log": "26141eb9c3771ab84c42810da66a06bb87e76439fd5ce03a25026d31284a3823",
+      "report": "103eb9d1c71b7bec44a61206077bfcc8890dfff64ebec2541ee039deaf7bf9a4",
+      "checks": 81,
+      "failed": [
+        "release/win_x64/extlibs/toml/test/boundaries.xl complete JIT"
+      ]
+    },
+    "candidate1-fail-toml": {
+      "seconds": 24.094,
+      "exit": 1,
+      "log": "871a1a6481c5fc2d30099f0be823470cc4da3b3dbde3bbaaae99f97850a9d8ce",
+      "report": "fc738727352a4511ddd54211c5e43f3f22186a5b09542a06e5f021e8377a4eae",
+      "checks": 1,
+      "failed": [
+        "compiler version"
+      ]
+    },
+    "installed-netrc": {
+      "seconds": 770.125,
+      "exit": 0,
+      "log": "79c54dc77451eead508dde33c3e4399deca68459b2e21f18684dca799b8c5967",
+      "report": "95e7c5b2870a0a0c7a78c31d26e7fddbacecdf06ca6aaf9adbe655b0221133e7",
+      "checks": 94,
+      "failed": []
+    },
+    "installed-fail-netrc": {
+      "seconds": 29.328,
+      "exit": 1,
+      "log": "d720a757713cd083e4264aac958729314fd3294ab6e4245964d47ebfb55fd353",
+      "report": "36c7f6f761a47ba57a6469222bf082d3ea09b9d688836714fcaff8418ab68ad1",
+      "checks": 1,
+      "failed": [
+        "compiler version"
+      ]
+    },
+    "extended-toml": {
+      "seconds": 1281.437,
+      "exit": 1,
+      "log": "fd651640f9f018632d07989c2e99b6a223a0a339dab34b0f4127346b89e8d520",
+      "report": "b7824ddc09acd4127be0ba4b848a28ca25db5b88ed7be0ac6de2732adfc8b76d",
+      "checks": 81,
+      "failed": [
+        "release/win_x64/extlibs/toml/test/boundaries.xl complete JIT"
+      ]
+    },
+    "installed-fail-toml": {
+      "seconds": 27.188,
+      "exit": 1,
+      "log": "02988f28e23c596cc7928a035e7d8b31d344f6c761968d3b63cf472db1464a8d",
+      "report": "e53b6b3d99807ad1c9fcedb68a200490eb9e18ac26b7e850c90582cc68f37144",
+      "checks": 1,
+      "failed": [
+        "compiler version"
+      ]
+    },
+    "installed-toml": {
+      "seconds": 241.453,
+      "exit": 1,
+      "log": "0df361d26392f8f115f3b8ab31d8b62b29c777620fa0cae5a6f4cec00f99eb06",
+      "report": "13351227d9a9ec9d73c21c2b153b922571e5486d74d86772ef070c7dcc8bc969",
+      "checks": 9,
+      "failed": [
+        "manifest-only XRT and native bridge compile"
+      ],
+      "failure": "manifest-only XRT and native bridge compile: timeout exit=1\n\n"
+    },
+    "retry-toml": {
+      "seconds": 296.875,
+      "exit": 1,
+      "log": "33c4c508177730f76fa0e1c3c051ace7d055252cc110b9f1818540ce9f183d29",
+      "report": "22074106e257b4706e921104223904cc7fb9f72446d378f503d0979c2f2f891a",
+      "checks": 11,
+      "failed": [
+        "selected XRT compile"
+      ],
+      "failure": "selected XRT compile: timeout exit=1\n\n"
+    },
+    "syntax3-build": {
+      "seconds": 38.391,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "syntax3-probe": {
+      "seconds": 16.25,
+      "exit": 0,
+      "log": "962447ff7d3033e5649a3e31d518a6b0cb3098ef439952040ec1f135fdf14232"
+    },
+    "installed-syntax-build": {
+      "seconds": 36.328,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "installed-syntax-probe": {
+      "seconds": 12.719,
+      "exit": 0,
+      "log": "962447ff7d3033e5649a3e31d518a6b0cb3098ef439952040ec1f135fdf14232"
+    },
+    "empty": {
+      "seconds": 1.438,
+      "exit": 0,
+      "log": "4c68458975777bd47c5026d893056c014eb532fe10a3129c39e857c64c9644b8"
+    },
+    "names": {
+      "seconds": 0.906,
+      "exit": 1,
+      "log": "624045038f52fc5272a4a36874ce3d7d03f83ed8012c74c7a5cc025c75e3555d"
+    }
+  },
+  "patchFile": "dev/extlibs/netrc-toml-cleanup/package.patch",
+  "patchVerification": "git -c core.autocrlf=false apply in isolated platform root. Restored the missing check.ps1 UTF-8 BOM on a private copy of the previous portable TOML package, replayed the earlier writer patch and checked the entire installed tree before synchronizing. Both updated locks reproduced the new portable tree with the unchanged _tomlc17 dependency.",
+  "scope": "netrc and toml guard changes plus TOML conformance coverage. Candidate package gates used the script changes before refining the optional conformance checker and native probe. The final Windows TOML gate hit the default 120 second limit twice in two different compilation steps. The longer rerun in an isolated copy changed only the default process limit to 600 seconds. Syntax fixture uses its own small corpus, not a complete upstream suite.",
+  "fixture": "dev/extlibs/qualification/check_toml_conformance.py",
+  "fixtureSha256": "909c70cd540fe4a2a117891b0c68934468f1581ad9273d1c3d20b508837fd7eb",
+  "dependency": "f474a417d79c15b1f482426dc4a3b64062a6bf807fc9b6866ad86811d2ebc74e",
+  "cleanup": "Windows compiler-error probes and real runs left only adjacent reports and an untouched sibling file before summaries and cleanup. The Linux tests use isolated mock data.",
+  "limits": "TOML dictionary comparison on the installed CLI remains a blocker. No assertion bypass or platform upgrade."
+}

@@ -1,0 +1,330 @@
+diff --git a/extlibs/netrc/test/check.ps1 b/extlibs/netrc/test/check.ps1
+--- a/extlibs/netrc/test/check.ps1
++++ b/extlibs/netrc/test/check.ps1
+@@ -1,11 +1,11 @@
+-﻿param([switch]$SkipAot)
++﻿param([switch]$SkipAot, [string]$WorkRoot='')
+ 
+ $ErrorActionPreference = 'Stop'
+ $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+ $pkg = Join-Path $root 'release/win_x64/extlibs/netrc'
+-$workRoot = Join-Path $root 'build/test/netrc_guard'
+-$work = Join-Path $workRoot ('run_' + [guid]::NewGuid().ToString('N'))
+-[IO.Directory]::CreateDirectory($work) | Out-Null
++if(!$WorkRoot){$WorkRoot=[IO.Path]::GetTempPath()}
++$workRoot=[IO.Path]::GetFullPath($WorkRoot)
++$work=Join-Path $workRoot ('xlang-netrc-'+[guid]::NewGuid().ToString('N'))
+ $compiler = if ($env:CC) { $env:CC } else { 'gcc' }
+ $command = Get-Command $compiler -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+ $gcc = if ($command) { $command.Source } else { $compiler }
+@@ -17,7 +17,7 @@
+ $utf8 = [Text.UTF8Encoding]::new($false)
+ $checks = [Collections.Generic.List[object]]::new()
+ $hashes = [ordered]@{}
+-$environment = @{XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs'; PYTHONDONTWRITEBYTECODE='1'}
++$environment = @{XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs'; PYTHONDONTWRITEBYTECODE='1';TEMP=$work;TMP=$work;TMPDIR=$work}
+ $flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/netrc')
+ $links = @('-lWs2_32','-lAdvapi32','-lIphlpapi','-lm')
+ $outcome = 'failed'
+@@ -40,8 +40,10 @@
+     Write-Host "[netrc] ${name}: PASS"
+     return Normalize $result.stdout
+ }
++if(Test-Path -LiteralPath $work){throw "Work directory already exists: $work"}
+ Push-Location $root
+ try {
++    [void][IO.Directory]::CreateDirectory($work)
+     $null=Run 'compiler version' $gcc @('--version')
+     $cc1=Run 'compiler frontend' $gcc @('-print-prog-name=cc1')
+     $hashes[$cc1]=(Get-FileHash -LiteralPath $cc1).Hash
+@@ -151,16 +153,22 @@
+     $failure=$_.Exception.Message
+     throw
+ } finally {
+-    Pop-Location
+-    $changed=@($hashes.Keys|Where-Object{!(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -cne $hashes[$_]})
+-    $changed+=@(InputPaths|Where-Object{!$hashes.Contains($_)})
+-    if ($changed.Count) { $outcome='invalid-input-change' }
+-    [IO.File]::WriteAllText(($work+'.json'),([ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;
+-        aotSkipped=[bool]$SkipAot;inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}|ConvertTo-Json -Depth 8),$utf8)
+-    Write-Host "[netrc] report: $work.json"
+-    $base=[IO.Path]::GetFullPath($workRoot).TrimEnd('\','/')+[IO.Path]::DirectorySeparatorChar
+-    $resolved=[IO.Path]::GetFullPath($work)
+-    if (!$resolved.StartsWith($base,[StringComparison]::OrdinalIgnoreCase)) { throw 'Netrc work path escaped build/test' }
+-    if ($outcome -eq 'passed') { Remove-Item -LiteralPath $resolved -Recurse -Force }
+-    if ($changed.Count) { throw 'Netrc inputs changed during gate' }
++    try {
++        Pop-Location
++        $changed=@($hashes.Keys|Where-Object{!(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -cne $hashes[$_]})
++        $changed+=@(InputPaths|Where-Object{!$hashes.Contains($_)})
++        if ($changed.Count) { $outcome='invalid-input-change' }
++        [IO.File]::WriteAllText(($work+'.json'),([ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;
++            aotSkipped=[bool]$SkipAot;inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}|ConvertTo-Json -Depth 8),$utf8)
++        Write-Host "[netrc] report: $work.json"
++        if ($changed.Count) { throw 'Netrc inputs changed during gate' }
++    } finally {
++        if(Test-Path -LiteralPath $work){
++            $item=Get-Item -LiteralPath $work -Force
++            $parent=(Get-Item -LiteralPath $workRoot -Force).FullName
++            if(!$item.PSIsContainer -or $item.Parent.FullName.TrimEnd('\','/') -ne $parent.TrimEnd('\','/') -or
++               ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw "Unsafe work directory: $work"}
++            Remove-Item -LiteralPath $item.FullName -Recurse -Force
++        }
++    }
+ }
+diff --git a/extlibs/netrc/test/check.sh b/extlibs/netrc/test/check.sh
+--- a/extlibs/netrc/test/check.sh
++++ b/extlibs/netrc/test/check.sh
+@@ -3,7 +3,6 @@
+ 
+ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+ cd "$root"
+-work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-netrc-XXXXXX")
+ cc=${CC:-gcc}; python=${PYTHON:-python3}
+ cc_path=$(command -v "$cc" || true); python_path=$(command -v "$python" || true)
+ sequence=0
+@@ -16,21 +15,28 @@
+ }
+ cleanup() {
+     result=$?
+-    trap - EXIT
++    trap - EXIT ERR
+     set +e
+-    cd "$root" || exit 125
++    cd "$root" || { rm -rf -- "$work"; exit 125; }
+     mapfile -d '' after < <(input_paths | sort -zu)
+     sha256sum "${after[@]}" > "$work/inputs.after.sha256"
+     if ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
+     printf 'exit=%s\nphases=%s\n' "$result" "$sequence" > "$work.report.txt"
+     if [[ -f "$work/commands.log" ]]; then cat "$work/commands.log" >> "$work.report.txt"; fi
+     cp -- "$work/inputs.before.sha256" "$work.inputs.sha256"
+-    if ((result == 0)); then rm -rf -- "$work" || result=$?
+-    else printf '[netrc] FAIL exit=%s artifacts=%s\n' "$result" "$work" >&2; fi
++    if [[ -s "$work/failure.txt" ]]; then cat "$work/failure.txt" >> "$work.report.txt"; fi
++    if ((result != 0)); then printf '[netrc] FAIL exit=%s\n' "$result" >&2; fi
++    rm -rf -- "$work" || result=125
+     printf '[netrc] report: %s.report.txt\n' "$work"
+     exit "$result"
+ }
++work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-netrc-XXXXXX")
++readonly work
+ trap cleanup EXIT
++trap 'exit 129' HUP
++trap 'exit 130' INT
++trap 'exit 143' TERM
++export TMPDIR="$work" TMP="$work" TEMP="$work"
+ trap 'printf "exit=%s line=%s command=%s\n" "$?" "$LINENO" "$BASH_COMMAND" > "$work/failure.txt"' ERR
+ mapfile -d '' inputs < <(input_paths | sort -zu)
+ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+diff --git a/extlibs/toml/test/check.ps1 b/extlibs/toml/test/check.ps1
+--- a/extlibs/toml/test/check.ps1
++++ b/extlibs/toml/test/check.ps1
+@@ -1,10 +1,10 @@
+-﻿param([switch]$SkipAot)
++﻿param([switch]$SkipAot, [string]$WorkRoot='')
+ $ErrorActionPreference='Stop'
+ $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+ $pkg=Join-Path $root 'release/win_x64/extlibs/toml'
+-$workRoot=Join-Path $root 'build/test/toml_guard'
+-$work=Join-Path $workRoot ('run_'+[guid]::NewGuid().ToString('N'))
+-[IO.Directory]::CreateDirectory($work)|Out-Null
++if(!$WorkRoot){$WorkRoot=[IO.Path]::GetTempPath()}
++$workRoot=[IO.Path]::GetFullPath($WorkRoot)
++$work=Join-Path $workRoot ('xlang-toml-'+[guid]::NewGuid().ToString('N'))
+ $compiler=if($env:CC){$env:CC}else{'gcc'}
+ $command=Get-Command $compiler -CommandType Application -ErrorAction SilentlyContinue|Select-Object -First 1
+ $gcc=if($command){$command.Source}else{$compiler}
+@@ -16,7 +16,7 @@
+ $utf8=[Text.UTF8Encoding]::new($false)
+ $checks=[Collections.Generic.List[object]]::new()
+ $hashes=[ordered]@{}
+-$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs';PYTHONDONTWRITEBYTECODE='1'}
++$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs';PYTHONDONTWRITEBYTECODE='1';TEMP=$work;TMP=$work;TMPDIR=$work}
+ $flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/toml')
+ $links=@('-lWs2_32','-lAdvapi32','-lm')
+ $outcome='failed'; $failure=''
+@@ -45,8 +45,10 @@
+     $null=Run "$name independent calendar oracle" $python @('release/win_x64/extlibs/toml/test/check_calendar_records.py',$path)
+     return $text
+ }
++if(Test-Path -LiteralPath $work){throw "Work directory already exists: $work"}
+ Push-Location $root
+ try {
++    [void][IO.Directory]::CreateDirectory($work)
+     $null=Run 'compiler version' $gcc @('--version')
+     $null=Run 'Python tomllib' $python @('-c','import sys,tomllib; print(sys.version)')
+     $manifest=Get-Content -LiteralPath (Join-Path $pkg 'xlang.package.json') -Raw|ConvertFrom-Json
+@@ -152,16 +154,22 @@
+     $null=Run 'Python file interop' $python @('release/win_x64/extlibs/toml/test/check_external.py',$cFile,$xlFile)
+     $outcome='passed'
+ } catch {$failure=$_.Exception.Message;throw} finally {
+-    Pop-Location
+-    $changed=@($hashes.Keys|Where-Object{!(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -cne $hashes[$_]})
+-    $changed+=@(InputPaths|Where-Object{!$hashes.Contains($_)})
+-    if($changed.Count){$outcome='invalid-input-change'}
+-    [IO.File]::WriteAllText(($work+'.json'),([ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;
+-        aotSkipped=[bool]$SkipAot;inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}|ConvertTo-Json -Depth 8),$utf8)
+-    Write-Host "[toml] report: $work.json"
+-    $base=[IO.Path]::GetFullPath($workRoot).TrimEnd('\','/')+[IO.Path]::DirectorySeparatorChar
+-    $resolved=[IO.Path]::GetFullPath($work)
+-    if(!$resolved.StartsWith($base,[StringComparison]::OrdinalIgnoreCase)){throw 'TOML work path escaped build/test'}
+-    if($outcome -eq 'passed'){Remove-Item -LiteralPath $resolved -Recurse -Force}
+-    if($changed.Count){throw 'TOML inputs changed during gate'}
++    try {
++        Pop-Location
++        $changed=@($hashes.Keys|Where-Object{!(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -cne $hashes[$_]})
++        $changed+=@(InputPaths|Where-Object{!$hashes.Contains($_)})
++        if($changed.Count){$outcome='invalid-input-change'}
++        [IO.File]::WriteAllText(($work+'.json'),([ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;
++            aotSkipped=[bool]$SkipAot;inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}|ConvertTo-Json -Depth 8),$utf8)
++        Write-Host "[toml] report: $work.json"
++        if($changed.Count){throw 'TOML inputs changed during gate'}
++    } finally {
++        if(Test-Path -LiteralPath $work){
++            $item=Get-Item -LiteralPath $work -Force
++            $parent=(Get-Item -LiteralPath $workRoot -Force).FullName
++            if(!$item.PSIsContainer -or $item.Parent.FullName.TrimEnd('\','/') -ne $parent.TrimEnd('\','/') -or
++               ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw "Unsafe work directory: $work"}
++            Remove-Item -LiteralPath $item.FullName -Recurse -Force
++        }
++    }
+ }
+diff --git a/extlibs/toml/test/check.sh b/extlibs/toml/test/check.sh
+--- a/extlibs/toml/test/check.sh
++++ b/extlibs/toml/test/check.sh
+@@ -2,7 +2,6 @@
+ set -euo pipefail
+ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+ cd "$root"
+-work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-toml-XXXXXX")
+ cc=${CC:-gcc}; python=${PYTHON:-python3}
+ cc_path=$(command -v "$cc" || true); python_path=$(command -v "$python" || true)
+ sequence=0
+@@ -15,19 +14,26 @@
+ }
+ cleanup() {
+     result=$?; trap - EXIT; set +e
+-    cd "$root" || exit 125
++    cd "$root" || { rm -rf -- "$work"; exit 125; }
+     mapfile -d '' after < <(input_paths | sort -zu)
+     sha256sum "${after[@]}" > "$work/inputs.after.sha256"
+     if ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
+     printf 'exit=%s\nphases=%s\n' "$result" "$sequence" > "$work.report.txt"
+     if [[ -f "$work/commands.log" ]]; then cat "$work/commands.log" >> "$work.report.txt"; fi
+     cp -- "$work/inputs.before.sha256" "$work.inputs.sha256"
+-    if ((result == 0)); then rm -rf -- "$work" || result=$?
+-    else printf '[toml] FAIL exit=%s artifacts=%s\n' "$result" "$work" >&2; fi
++    if [[ -s "$work/failure.txt" ]]; then cat "$work/failure.txt" >> "$work.report.txt"; fi
++    if ((result != 0)); then printf '[toml] FAIL exit=%s\n' "$result" >&2; fi
++    rm -rf -- "$work" || result=125
+     printf '[toml] report: %s.report.txt\n' "$work"
+     exit "$result"
+ }
++work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-toml-XXXXXX")
++readonly work
+ trap cleanup EXIT
++trap 'exit 129' HUP
++trap 'exit 130' INT
++trap 'exit 143' TERM
++export TMPDIR="$work" TMP="$work" TEMP="$work"
+ trap 'printf "exit=%s line=%s command=%s\n" "$?" "$LINENO" "$BASH_COMMAND" > "$work/failure.txt"' ERR
+ mapfile -d '' inputs < <(input_paths | sort -zu)
+ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+diff --git a/extlibs/toml/test/check_conformance.py b/extlibs/toml/test/check_conformance.py
+--- a/extlibs/toml/test/check_conformance.py
++++ b/extlibs/toml/test/check_conformance.py
+@@ -32,7 +32,8 @@
+     if isinstance(value, list):
+         return [expected_value(item) for item in value]
+     if isinstance(value, dict):
+-        if set(value) == {"type", "value"}:
++        # Plain tables may also have exactly these keys. Their entries are typed nodes.
++        if set(value) == {"type", "value"} and isinstance(value["type"], str):
+             kind, text = value["type"], value["value"]
+             readers = {
+                 "bool": lambda s: s == "true",
+@@ -96,6 +97,8 @@
+                     value_failures.append((relative, str(error)))
+         except subprocess.TimeoutExpired:
+             syntax_failures.append((relative, "timeout", ""))
++    if valid + invalid == 0:
++        raise SystemExit("no TOML test cases in files-toml-1.0.0")
+     print(f"TOML 1.0 syntax: {valid} valid, {invalid} invalid, "
+           f"{len(syntax_failures)} mismatches; "
+           f"reference: {len(reference_failures)} mismatches; "
+diff --git a/extlibs/toml/test/check_conformance.sh b/extlibs/toml/test/check_conformance.sh
+--- a/extlibs/toml/test/check_conformance.sh
++++ b/extlibs/toml/test/check_conformance.sh
+@@ -6,13 +6,14 @@
+     exit 2
+ fi
+ corpus=$(realpath -- "$1")
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-toml-conformance-XXXXXX")
+ trap 'rm -rf -- "$work"' EXIT
++export TMPDIR="$work" TEMP="$work" TMP="$work"
+ cd "$root"
+ 
+ "${CC:-gcc}" -std=c11 -D_GNU_SOURCE -DXRT_IMPLEMENTATION -O0 \
+     -Wall -Wextra -Werror -Ilib/xrt \
+-    release/extlibs/toml/test/conformance_syntax.c \
++    release/linux_x64/extlibs/toml/test/conformance_syntax.c \
+     -lm -ldl -pthread -o "$work/probe"
+-python3 release/extlibs/toml/test/check_conformance.py "$work/probe" "$corpus"
++python3 release/linux_x64/extlibs/toml/test/check_conformance.py "$work/probe" "$corpus"
+diff --git a/extlibs/toml/test/check_xlang.sh b/extlibs/toml/test/check_xlang.sh
+--- a/extlibs/toml/test/check_xlang.sh
++++ b/extlibs/toml/test/check_xlang.sh
+@@ -9,29 +9,31 @@
+     exit 2
+ fi
+ 
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
+-cd "$root/release"
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
++cd "$root/release/linux_x64"
++export XLANG_PACKAGE_PATH="$PWD/extlibs"
+ if [[ ! -x ./xl ]]; then
+-    printf 'build Linux release/xl before running this gate\n' >&2
++    printf 'build Linux release/linux_x64/xl before running this gate\n' >&2
+     exit 1
+ fi
+ 
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-toml-xl-XXXXXX")
+ trap 'rm -rf -- "$work"' EXIT
++export TMPDIR="$work" TEMP="$work" TMP="$work"
+ 
+-./xl run ../test/cases/extlib_toml.xl
++./xl run ../../test/cases/extlib_toml.xl
+ ./xl run extlibs/toml/test/boundaries.xl
+ ./xl run extlibs/toml/test/allocations.xl
+-./xl run examples/extlibs/toml.xl > "$work/xlang.txt"
+-./xl run examples/extlibs/toml_c.c > "$work/c.txt"
++./xl run examples/extlibs/data_format/toml.xl > "$work/xlang.txt"
++./xl run examples/extlibs/data_format/toml_c.c > "$work/c.txt"
+ diff -u "$work/c.txt" "$work/xlang.txt"
+ 
+ if ! command -v python3 >/dev/null || ! python3 -c 'import tomllib' >/dev/null 2>&1; then
+     printf 'Python 3.11+ with tomllib is required for the TOML format gate\n' >&2
+     exit 1
+ fi
+-./xl run examples/extlibs/toml.xl -- "$work/xlang.toml" > "$work/xlang_file.txt"
+-./xl run examples/extlibs/toml_c.c -- "$work/c.toml" > "$work/c_file.txt"
++./xl run examples/extlibs/data_format/toml.xl -- "$work/xlang.toml" > "$work/xlang_file.txt"
++./xl run examples/extlibs/data_format/toml_c.c -- "$work/c.toml" > "$work/c_file.txt"
+ diff -u "$work/c_file.txt" "$work/xlang_file.txt"
+ python3 extlibs/toml/test/check_external.py "$work/c.toml" "$work/xlang.toml"
+ 
+diff --git a/extlibs/toml/test/conformance_syntax.c b/extlibs/toml/test/conformance_syntax.c
+--- a/extlibs/toml/test/conformance_syntax.c
++++ b/extlibs/toml/test/conformance_syntax.c
+@@ -1,7 +1,5 @@
+ /* 检查 TOML 语法；可选输出解析后的写回结果，供独立解析器比对。 */
+-#define XRT_MODULE_ALL
+-#include "xrt.h"
+-#include "../include/xrt_toml.h"
++#include "../xrt_toml_internal.h"
+ 
+ #include <stdio.h>
+ #include <string.h>

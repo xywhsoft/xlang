@@ -409,3 +409,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/http-file-abi/package.patch -text -whitespace
 /dev/extlibs/money-shell-cleanup/package.patch -text -whitespace
 /dev/extlibs/http-client-header/package.patch -text -whitespace
+/dev/extlibs/netrc-toml-cleanup/package.patch -text -whitespace
