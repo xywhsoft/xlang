@@ -622,7 +622,87 @@ func checkReaderMatches()
     assert rejected
 end
 
+// Absolute name searches do not move the shared sequential cursor.
+func checkReaderFind()
+    auto source = xhttp.QueryParams.parse("x=skip&%74ag=A%00%FF&tag&Tag=z&tag=&%FF=%FE&=ok")
+    auto reader = xhttp.QueryParamsSnapshot.open(source)
+    auto alias = reader
+    source.close()
+    auto output = Buffer(b"ok")
+    try
+        assert reader.seek(c_size(3))
+        assert alias.indexOf("tag") == 1 and reader.indexOf(b"tag", 2) == 2
+        assert alias.indexOf("Tag") == 3 and reader.indexOf("tag", 3) == 4
+        assert reader.indexOf(b"\xff") == 5 and alias.indexOf("") == 6
+        assert reader.indexOf("absent") == -1 and alias.indexOf(b"tag", 7) == -1
+        auto short = reader.findValueInto("tag", output)
+        assert short.Found and short.HasValue and not short.Written
+        assert short.ValueBytes == 3 and short.Next == 0 and output.toBytes() == b"ok"
+        assert alias.position == 3 and output.resize(3)
+        auto first = alias.findValueInto(b"tag", output, short.Next)
+        assert first.Written and first.HasValue and first.Next == 2
+        assert output.toBytes() == b"A\x00\xff"
+        auto flag = reader.findValueInto("tag", output, first.Next)
+        assert flag.Written and not flag.HasValue and flag.Next == 3 and flag.ValueBytes == 0
+        auto empty = alias.findValueInto(b"tag", output, flag.Next)
+        assert empty.Written and empty.HasValue and empty.Next == 5 and empty.ValueBytes == 0
+        auto missing = alias.findValueInto("tag", output, empty.Next)
+        assert not missing.Found and not missing.Written and missing.Next == empty.Next
+        assert output.toBytes() == b"A\x00\xff" and reader.position == 3
+        auto raw = reader.findValueInto(b"\xff", output)
+        assert raw.Written and raw.ValueBytes == 1 and raw.Next == 6
+        assert output.toBytes() == b"\xfe\x00\xff" and reader.position == 3
+
+        assert reader.seek(reader.count)
+        auto last = alias.findValueInto("", output)
+        assert last.Written and last.Next == reader.count and last.ValueBytes == 2
+        assert alias.indexOf("tag") == 1 and reader.position == reader.count
+        assert output.toBytes() == b"ok\xff"
+        int errors = 0
+        try
+            alias.indexOf("tag", -1)
+        catch Error
+            errors += 1
+        end
+        try
+            reader.indexOf(b"tag", 8)
+        catch Error
+            errors += 1
+        end
+        try
+            alias.findValueInto("tag", output, c_size(8))
+        catch Error
+            errors += 1
+        end
+        assert errors == 3 and alias.position == reader.count and output.toBytes() == b"ok\xff"
+        auto updated = xhttp.QueryParams.parse("tag=new")
+        try
+            alias.replaceFrom(updated)
+        finally
+            updated.close()
+        end
+        assert reader.indexOf("tag") == 0 and reader.indexOf(b"\xff") == -1
+        auto current = reader.findValueInto(b"tag", output)
+        assert current.Written and output.toBytes() == b"new" and reader.position == 0
+    finally
+        reader.close()
+    end
+    int rejected = 0
+    try
+        alias.indexOf("tag")
+    catch Error
+        rejected += 1
+    end
+    try
+        alias.findValueInto(b"tag", output)
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 2 and output.toBytes() == b"new"
+end
+
 func main(...) as int
+    checkReaderFind()
     checkReaderMatches()
     checkReaderReplacement()
     checkSnapshotReader()

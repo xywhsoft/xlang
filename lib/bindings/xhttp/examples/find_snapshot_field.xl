@@ -1,0 +1,41 @@
+// 主流程读到 page 时，临时查找两个 tag。查完继续读原来的字段。
+import xhttp
+
+func snapshot() as xhttp.QueryParamsSnapshot
+    auto query = xhttp.QueryParams.parse("tag=red&page=1&tag=green")
+    try
+        return xhttp.QueryParamsSnapshot.open(query)
+    finally
+        query.close()
+    end
+end
+
+func main(...) as int
+    auto fields = snapshot()
+    try
+        assert fields.seek(c_size(1))
+        auto value = Buffer()
+        assert value.resize(3)
+        auto first = fields.findValueInto("tag", value)
+        assert first.Written and first.HasValue and first.ValueBytes == 3
+        println(value.text())
+
+        // 第二个值更长。空间不足时保留旧内容，按返回的长度扩容后再试。
+        auto next = fields.findValueInto("tag", value, first.Next)
+        assert next.Found and not next.Written and next.Next == first.Next
+        assert value.text() == "red" and value.resize(int(next.ValueBytes))
+        auto second = fields.findValueInto("tag", value, next.Next)
+        assert second.Written and second.HasValue and second.ValueBytes == 5
+        println(value.text())
+
+        // 只想知道位置时，无需提取值。
+        assert fields.indexOf(b"tag", int(first.Next)) == 2
+        assert fields.position == 1
+        auto state, name, text = fields.peekText()
+        assert state == xhttp.XQUERY_NEXT_ITEM
+        println(name ?? "", text ?? "")
+    finally
+        fields.close()
+    end
+    return 0
+end

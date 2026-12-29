@@ -403,6 +403,49 @@ func measureReaderMatch(xhttp.QueryParams input, bool native, bool raw, int coun
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
+// Compare repeated searches in an existing snapshot with a private C clone.
+// Creation and the output buffer are outside the measured interval.
+func measureReaderFind(xhttp.QueryParams input, bool native, bool values, int count)
+    auto copy = input.clone()
+    auto fields = xhttp.QueryParamsSnapshot.open(input)
+    assert fields.seek(c_size(2))
+    auto output = Buffer(5)
+    assert output.resize(5)
+    auto before = heap()
+    auto start = now()
+    if native then
+        if values then
+            assert valueReference(copy, output, c_size(count))
+        else
+            assert indexReference(copy, c_size(count))
+        end
+    elseif values then
+        for i in range(count)
+            auto first = fields.findValueInto("fruit", output)
+            assert first.Written and first.HasValue and first.Next == 1
+            assert valueCheck(output, first.ValueBytes, first.Next)
+            auto second = fields.findValueInto("fruit", output, first.Next)
+            assert second.Written and second.HasValue and second.Next == 4
+            assert valueCheck(output, second.ValueBytes, second.Next)
+            auto last = fields.findValueInto("fruit", output, second.Next)
+            assert not last.Found
+        end
+    else
+        for i in range(count)
+            int first = fields.indexOf(b"fruit")
+            assert first == 0
+            int second = fields.indexOf(b"fruit", first + 1)
+            assert second == 3 and fields.indexOf(b"fruit", second + 1) == -1
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    assert fields.position == 2
+    fields.close()
+    copy.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
@@ -418,11 +461,16 @@ func main(...) as int
     bool reader = args[3] == "reader_new" or args[3] == "reader_seek"
     bool refill = args[3] == "reader_refill"
     bool compareReader = args[3] == "reader_match" or args[3] == "reader_match_bytes"
-    assert compareReader or refill or reader or value or reuse or buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
+    bool findReader = args[3] == "reader_index" or args[3] == "reader_value"
+    assert findReader or compareReader or refill or reader or value or reuse or buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
     auto input = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear")
     bool native = args[1] == "c"
     bool snapshot = args[3] == "snapshot"
-    if compareReader then
+    if findReader then
+        bool readValues = args[3] == "reader_value"
+        measureReaderFind(input, native, readValues, 1)
+        measureReaderFind(input, native, readValues, int(args[2]))
+    elseif compareReader then
         bool raw = args[3] == "reader_match_bytes"
         measureReaderMatch(input, native, raw, 1)
         measureReaderMatch(input, native, raw, int(args[2]))

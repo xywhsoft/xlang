@@ -162,7 +162,13 @@ class PairedBenchTests(unittest.TestCase):
         from check_xhttp_query_bench import WORKLOADS
         current = bench.workload_catalog(4)
         latest = bench.workload_catalog(6)
-        self.assertEqual(set(latest["xhttp"].scenarios), set(WORKLOADS["query"]))
+        searches = ("reader_index", "reader_value")
+        current_search = bench.workload_catalog(11)
+        before_search = bench.workload_catalog(10)
+        self.assertEqual({k for k in current_search if current_search[k] != before_search[k]}, {"xhttp"})
+        self.assertEqual(set(current_search["xhttp"].scenarios), set(WORKLOADS["query"]))
+        self.assertEqual(latest["xhttp"], before_search["xhttp"])
+        self.assertEqual(latest["xhttp"].scenarios + searches, current_search["xhttp"].scenarios)
         previous = bench.workload_catalog(5)
         self.assertEqual({k for k in latest if latest[k] != previous[k]}, {"xhttp"})
         self.assertEqual(previous["xhttp"], current["xhttp"])
@@ -176,7 +182,7 @@ class PairedBenchTests(unittest.TestCase):
             self.assertEqual(old.scenarios + extra, current["xhttp"].scenarios)
         query = bench.BINDINGS / "xhttp/bench/query.xl"
         program = query.read_text(encoding="utf8")
-        for name in extra + matches:
+        for name in extra + matches + searches:
             self.assertIn(f'args[3] == "{name}"', program)
 
     def test_frozen_route_suite_preserves_earlier_server_workloads(self):

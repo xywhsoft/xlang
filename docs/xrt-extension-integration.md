@@ -6,7 +6,7 @@
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
-仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 916 个独立程序。新增[选择响应存储方式](../lib/bindings/xhttp-server/examples/choose_response_storage.xl)、[检查路由容量](../lib/bindings/xhttp-server/examples/route_budget.xl)、[先发预加载提示](../lib/bindings/xhttp-server/examples/send_early_hints.xl)、[在中间件中检查单位](../lib/bindings/xhttp-server/examples/check_units_in_middleware.xl)、[按请求选择是否重试](../lib/bindings/xhttp-client/examples/choose_retry_per_request.xl)、[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
+仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 917 个独立程序。新增[在查询快照中按名查找](../lib/bindings/xhttp/examples/find_snapshot_field.xl)、[选择响应存储方式](../lib/bindings/xhttp-server/examples/choose_response_storage.xl)、[检查路由容量](../lib/bindings/xhttp-server/examples/route_budget.xl)、[先发预加载提示](../lib/bindings/xhttp-server/examples/send_early_hints.xl)、[在中间件中检查单位](../lib/bindings/xhttp-server/examples/check_units_in_middleware.xl)、[按请求选择是否重试](../lib/bindings/xhttp-client/examples/choose_retry_per_request.xl)、[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
 
 ### 选择试用版本
 
@@ -10277,3 +10277,20 @@ Windows 类型检查、JIT、静态编译、独立运行和 4 次复跑通过。
 三条路径分别保留不可变字节、移交 `Buffer` 的存储和提交包含完整报文的 `HttpBody`。移交成功后，缓冲区的别名可以重新写入。客户端核对三次收到的完整报文，正文中间包含一个零字节。输出为 `ref take body`。
 
 Windows 类型检查、JIT、独立编译、运行和 4 次复跑通过。插桩记录到三种提交入口各一次。在 911 版 SDK 的临时副本中将每次接收限制到 1 字节，JIT 和独立程序结果相同。另有 85 项工具测试通过。主线目录共 916 个独立程序和 12 个辅助文件，Linux 运行另行验收。
+
+## 2026-12-29 从查询快照中按名称查找字段
+
+[读取同名字段](../lib/bindings/xhttp/examples/find_snapshot_field.xl) · [接口说明](../lib/bindings/xhttp/README.md) · [Windows 验收记录](../dev/release-materials/provenance/xrt-query-reader-search-20261229.json)
+
+`QueryParamsSnapshot.indexOf` 返回字段位置，`findValueInto` 将值写入已有缓冲区。两者都接受字符串和字节键，可以继续查找同名项，不移动顺序读取位置。示例查找两个 `tag`，空间不足时扩容重试，然后继续读取先前定位的 `page`。输出依次为 `red`、`green` 和 `page 1`。
+
+Windows 通过 6 个程序的检查、JIT、独立构建及 24 次额外运行。新例、快照契约和分配失败测试另验源码包、静态和动态链接。137 项工具测试通过。主线 917 个程序和 12 个辅助文件，Linux 运行另行记录。
+
+性能清单第 11 版在第 10 版的 242 组基础上新增 4 组。下表只列新测结果，每组 7 对，分别比较一次调用和预热后的 128 次循环。每轮命中两次、未命中一次，快照和缓冲区在计时前准备。28 对样本的首次和热循环均未记录 XRT 分配或重分配。耗时仍高于手写 C。
+
+| 操作 | 链接 | C 热调用中位数（微秒） | xlang 热调用中位数（微秒） |
+| --- | --- | ---: | ---: |
+| 按字节键定位 | 静态 | 0.0781 | 1.2930 |
+| 按字节键定位 | 动态 | 0.0781 | 1.3633 |
+| 按文本键读值 | 静态 | 0.1273 | 7.8758 |
+| 按文本键读值 | 动态 | 0.1273 | 7.6328 |

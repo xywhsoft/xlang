@@ -125,6 +125,11 @@ export extern "XL6XhttpQuerySnapshot*" class QueryParamsSnapshot @header("xlang_
     extern "xl6XhttpQuerySnapshotPosition" @no_raise @c_const(0) get position() as c_size
     extern "xl6XhttpQuerySnapshotSeek" @no_raise func seek(c_size index) as bool
     extern "xl6XhttpQuerySnapshotReplaceFrom" @no_raise @c_const(1) @c_result("bool_status") func replaceFrom(QueryParams source)
+    // Search from an absolute offset without changing the shared cursor.
+    extern "xl6XhttpQuerySnapshotIndexOf" @no_raise @c_const(0) @c_text_view(0) func indexOf(string name, int start=0) as int
+    extern "xl6XhttpQuerySnapshotIndexOfBytes" @no_raise @c_const(0) @c_bytes_view(0) func indexOf(bytes name, int start=0) as int
+    extern "xl6XhttpQuerySnapshotValueInto" @no_raise @c_const(0) @c_text_view(0) @c_span(1,"void*","size_t") @c_output(5,1) func findValueInto(string name, Buffer output, c_size start=0) as QueryValueInfo
+    extern "xl6XhttpQuerySnapshotValueIntoBytes" @no_raise @c_const(0) @c_bytes_view(0) @c_span(1,"void*","size_t") @c_output(5,1) func findValueInto(bytes name, Buffer output, c_size start=0) as QueryValueInfo
     // Compare a decoded field at an absolute index. The cursor stays in place.
     extern "xl6XhttpQuerySnapshotMatchBare" @no_raise @c_const(0) @c_text_view(1) func matchesAt(int index, string name) as bool
     extern "xl6XhttpQuerySnapshotMatchValue" @no_raise @c_const(0) @c_text_view(1) @c_text_view(2) func matchesAt(int index, string name, string value) as bool

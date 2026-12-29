@@ -357,6 +357,32 @@ static inline bool xl6XhttpQuerySnapshotReplaceFrom(XL6XhttpQuerySnapshot* snaps
     return xl6XhttpQueryParamsReplaceFrom(snapshot->params, source);
 }
 
+/* Absolute lookups use the private clone. Only the caller's search offset
+   can advance. The sequential reader keeps its position even on a retry. */
+static inline int64 xl6XhttpQuerySnapshotIndexOf(const XL6XhttpQuerySnapshot* snapshot,
+    xstrview name, int64 start)
+{
+    return xl6XhttpQueryIndexOf(snapshot->params, name, start);
+}
+
+static inline int64 xl6XhttpQuerySnapshotIndexOfBytes(const XL6XhttpQuerySnapshot* snapshot,
+    xbytesview name, int64 start)
+{
+    return xl6XhttpQueryIndexOfBytes(snapshot->params, name, start);
+}
+
+static inline int xl6XhttpQuerySnapshotValueInto(const XL6XhttpQuerySnapshot* snapshot,
+    xstrview name, void* output, size_t capacity, size_t start, XL6XhttpQueryValueInfo* info)
+{
+    return xl6XhttpQueryValueInto(snapshot->params, name, output, capacity, start, info);
+}
+
+static inline int xl6XhttpQuerySnapshotValueIntoBytes(const XL6XhttpQuerySnapshot* snapshot,
+    xbytesview name, void* output, size_t capacity, size_t start, XL6XhttpQueryValueInfo* info)
+{
+    return xl6XhttpQueryValueIntoBytes(snapshot->params, name, output, capacity, start, info);
+}
+
 /* Compare in the private clone without advancing or exporting a field view. */
 static inline bool xl6XhttpQuerySnapshotMatchBare(const XL6XhttpQuerySnapshot* snapshot,
     int64 index, xstrview name)

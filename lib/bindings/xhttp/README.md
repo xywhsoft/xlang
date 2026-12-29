@@ -58,6 +58,13 @@
 
 只需要判断已保存的字段时，可用 `fields.matchesAt(2, "flag")` 或 `fields.matchesAt(1, b"data", b"\x00\xff")`。索引从零开始，和当前游标无关。比较成功、失败或抛出异常时都保留游标。即使已读到末尾，仍能比较之前的字段。与原查询的 `matchesAt` 一样，裸键与空值不同，越界抛出 `IndexError`。包含非 UTF-8 字节时用字节形式，文本形式会抛出 `ValueError`。
 
+[按名称查找快照字段](examples/find_snapshot_field.xl) 在顺序读取途中查找两个同名的 `tag`，输出 `red`、`green` 和 `page 1`。原查询关闭后仍能查找。两个方法都从指定的绝对位置开始搜索，默认从 0 开始，区分大小写，接受字符串或原始字节，均不改变 `position`。
+
+- `indexOf(name, start)` 返回匹配位置，未找到时返回 -1。查下一个同名字段时从上次位置加 1 开始。起点可以等于字段数，越界会报错。
+- `findValueInto(name, output, start)` 只把值写入 `Buffer`。先检查 `Found` 和 `Written`。空间不足时保留原内容和起点，用 `ValueBytes` 调整缓冲区长度后重试。成功后用 `Next` 继续。只读取前 `ValueBytes` 个字节，长度为 0 时用 `HasValue` 区分 `tag=` 和 `tag`。
+
+在源码仓库用 `tools/check_xhttp_query_bench.py --workload query` 做对照。`reader_index` 按字节键查找两个位置，`reader_value` 按文本键把两个值写入同一缓冲区。两项都检查第三次查找未命中，快照创建和缓冲区准备在计时区间之外。
+
 [更新游标快照](examples/refresh_query_snapshot.xl)时，调用已有快照的 `fields.replaceFrom(query)`。快照复制新字段并将读取位置移回开头，所有引用都能看到此次更新。只想重读同一批数据时，用 `seek(0)` 即可。快照保留创建时的容量限制，空间足够时可复用存储。若复制过程中遇到容量限制或分配失败，会抛出错误并清空快照，游标归零，可以再次尝试。源查询不会被改写。
 
 [反复更新同一个备份](examples/reuse_query_snapshot.xl)时，可先创建一次 `saved = xhttp.QueryParams.createEmpty()`，每次用 `saved.replaceFrom(query)` 保存独立副本。复制保留字段顺序、重复键、原始字节、无等号项与显式空值。关闭或清空原查询不会影响结果。目标容器沿用自己的大小限制，可预先调用 `saved.reserve(query.count, query.bytes)`。源和目标为同一对象时保持原样。
