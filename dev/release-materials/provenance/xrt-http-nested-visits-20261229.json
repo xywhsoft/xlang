@@ -1,0 +1,379 @@
+{
+  "scope": "XHTTP-Server route visits on Windows x64. No networking or WebSocket handshake. Same frozen routes and capture value in the timed loop. Uses the 901 trial providers.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "trial": "xrt-stage901-sync-20261229.json",
+  "toolchain": {
+    "extlibsSha256": "3869258761b81cf5f1ae685cde69bd91c3de03c413251273edcd1fd5514b580c",
+    "toolchain": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+      "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+      "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+      "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227"
+    }
+  },
+  "results": {
+    "compilerSha256": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "testSha256": "d4f0c232ddeede9c02afc04c112358ae29e1e619fb0b223b549d39d30451ea26",
+    "moduleSourceSha256": "e736116dcf887ce6d3f24eefca72ab05c77cd5b96f515d90c104bac90e37d1f5",
+    "harnessSha256": "b4038f3eb127e85355e815d395f4dfde502965025e1fb850916740a7628ec3ad",
+    "variants": {
+      "static": {
+        "imports": [
+          "msvcrt.dll",
+          "ucrtbase.dll",
+          "kernel32.dll",
+          "ws2_32.dll"
+        ],
+        "imageSha256": "52872a30c59d3e1991784fad89f78777e8ba0d07835467ef76ff9124594ebade",
+        "inputsSha256": "f05103e82fd966608b4e45768dc02fc005f9ce272e462cf235b434b11c032fef",
+        "providerSha256": "633742baf8fd729e0ffcefd43b129bf3f94ec4c2daceb906a2e0682cfd202245",
+        "output": [
+          "xhttp-server invalid paths, capacity, method views and allocation retry passed",
+          "xhttp-server invalid paths, capacity, method views and allocation retry passed",
+          "shared consumer and selected providers physically unloaded"
+        ],
+        "dependencySha256": {
+          "xhttp": "b419c379f79b5b7e884bd93798a57fe4d3c92c25a76f5a1e764fce671b2a3bcf"
+        }
+      },
+      "dynamic": {
+        "imports": [
+          "msvcrt.dll",
+          "xhttp_server_native.dll",
+          "xhttp_native.dll",
+          "kernel32.dll",
+          "ws2_32.dll",
+          "ucrtbase.dll"
+        ],
+        "imageSha256": "ccd94bb235ec4c4275e1112586649795fd9bab0fe24fbae807a2d00e6f0cacd2",
+        "inputsSha256": "97606619b179107e019103dcc10b0984c909b051992bd61fcb4e8f3c381331e7",
+        "providerSha256": "3b34bdf7c6b5b44679b25f384f1c44a4991b6f4e1d6e5e5cf1e6be69c0243155",
+        "output": [
+          "xhttp-server invalid paths, capacity, method views and allocation retry passed",
+          "xhttp-server invalid paths, capacity, method views and allocation retry passed",
+          "shared consumer and selected providers physically unloaded"
+        ],
+        "dependencySha256": {
+          "xhttp": "95fcb44cb59bebbee94c13fbeeaad368718c5e7b39349163314654451c12231f"
+        }
+      }
+    }
+  },
+  "pairs": 7,
+  "warm": 128,
+  "processes": 112,
+  "generatedCallsPerImage": {
+    "direct": 4,
+    "closure": 9
+  },
+  "measurements": {
+    "static/dispatch": {
+      "c": {
+        "samples": 7,
+        "medianMicroseconds": 0.2484371179889422,
+        "microsecondsRange": [
+          0.20468769434955902,
+          0.2679689714568667
+        ],
+        "medianAllocations": 0.0,
+        "allocationRange": [
+          0.0,
+          0.0
+        ],
+        "medianReallocations": 0.0
+      },
+      "xlang": {
+        "samples": 7,
+        "medianMicroseconds": 3.0070309549046215,
+        "microsecondsRange": [
+          2.5765625650819857,
+          3.351562554598786
+        ],
+        "medianAllocations": 0.0,
+        "allocationRange": [
+          0.0,
+          0.0
+        ],
+        "medianReallocations": 0.0
+      }
+    },
+    "static/named": {
+      "c": {
+        "samples": 7,
+        "medianMicroseconds": 0.25468762032687664,
+        "microsecondsRange": [
+          0.2023434717557393,
+          0.2656252036103979
+        ],
+        "medianAllocations": 0.0,
+        "allocationRange": [
+          0.0,
+          0.0
+        ],
+        "medianReallocations": 0.0
+      },
+      "xlang": {
+        "samples": 7,
+        "medianMicroseconds": 2.260156634292798,
+        "microsecondsRange": [
+          2.029687493632082,
+          2.48437527261558
+        ],
+        "medianAllocations": 0.0,
+        "allocationRange": [
+          0.0,
+          0.0
+        ],
+        "medianReallocations": 0.0
+      }
+    },
+    "static/nested": {
+      "c": {
+        "samples": 7,
+        "medianMicroseconds": 0.2523433977330569,
+        "microsecondsRange": [
+          0.20703146219602786,
+          0.25859390007099137
+        ],
+        "medianAllocations": 0.0,
+        "allocationRange": [
+          0.0,
+          0.0
+        ],
+        "medianReallocations": 0.0
+      },
+      "xlang": {
+        "samples": 7,
+        "medianMicroseconds": 3.8546872929146048,
+        "microsecondsRange": [
+          3.1726558518130332,
+          4.250781330483733
+        ],
+        "medianAllocations": 0.0,
+        "allocationRange": [
+          0.0,
+          0.0
+        ],
+        "medianReallocations": 0.0
+      }
+    },
+    "static/copied": {
+      "c": {
+        "samples": 7,
+        "medianMicroseconds": 0.25625013222452253,
+        "microsecondsRange": [
+          0.21171899788896553,
+          0.27343730835127644
+        ],
+        "medianAllocations": 0.0,
+        "allocationRange": [
+          0.0,
+          0.0
+        ],
+        "medianReallocations": 0.0
+      },
+      "xlang": {
+        "samples": 7,
+        "medianMicroseconds": 4.231249931763159,
+        "microsecondsRange": [
+          4.0921877371147275,
+          4.43671842731419
+        ],
+        "medianAllocations": 1.0,
+        "allocationRange": [
+          1.0,
+          1.0
+        ],
+        "medianReallocations": 0.0
+      }
+    },
+    "dynamic/dispatch": {
+      "c": {
+        "samples": 7,
+        "medianMicroseconds": 0.2523438524804078,
+        "microsecondsRange": [
+          0.20312472770456225,
+          0.2984374987136107
+        ],
+        "medianAllocations": 0.0,
+        "allocationRange": [
+          0.0,
+          0.0
+        ],
+        "medianReallocations": 0.0
+      },
+      "xlang": {
+        "samples": 7,
+        "medianMicroseconds": 3.0929686545277946,
+        "microsecondsRange": [
+          2.721094006119529,
+          3.2117191040015314
+        ],
+        "medianAllocations": 0.0,
+        "allocationRange": [
+          0.0,
+          0.0
+        ],
+        "medianReallocations": 0.0
+      }
+    },
+    "dynamic/named": {
+      "c": {
+        "samples": 7,
+        "medianMicroseconds": 0.23984375729924068,
+        "microsecondsRange": [
+          0.23359370970865712,
+          0.2625001798151061
+        ],
+        "medianAllocations": 0.0,
+        "allocationRange": [
+          0.0,
+          0.0
+        ],
+        "medianReallocations": 0.0
+      },
+      "xlang": {
+        "samples": 7,
+        "medianMicroseconds": 2.4062501324806362,
+        "microsecondsRange": [
+          2.0085935830138624,
+          2.6570310183160473
+        ],
+        "medianAllocations": 0.0,
+        "allocationRange": [
+          0.0,
+          0.0
+        ],
+        "medianReallocations": 0.0
+      }
+    },
+    "dynamic/nested": {
+      "c": {
+        "samples": 7,
+        "medianMicroseconds": 0.24296832634718157,
+        "microsecondsRange": [
+          0.19687468011397868,
+          0.2570313881733455
+        ],
+        "medianAllocations": 0.0,
+        "allocationRange": [
+          0.0,
+          0.0
+        ],
+        "medianReallocations": 0.0
+      },
+      "xlang": {
+        "samples": 7,
+        "medianMicroseconds": 3.8312500691972673,
+        "microsecondsRange": [
+          3.5781249607680365,
+          3.8906250665604603
+        ],
+        "medianAllocations": 0.0,
+        "allocationRange": [
+          0.0,
+          0.0
+        ],
+        "medianReallocations": 0.0
+      }
+    },
+    "dynamic/copied": {
+      "c": {
+        "samples": 7,
+        "medianMicroseconds": 0.24921882868511602,
+        "microsecondsRange": [
+          0.22187532522366382,
+          0.26875022740568966
+        ],
+        "medianAllocations": 0.0,
+        "allocationRange": [
+          0.0,
+          0.0
+        ],
+        "medianReallocations": 0.0
+      },
+      "xlang": {
+        "samples": 7,
+        "medianMicroseconds": 4.071875082445331,
+        "microsecondsRange": [
+          3.571875367924804,
+          4.2820311136893
+        ],
+        "medianAllocations": 1.0,
+        "allocationRange": [
+          1.0,
+          1.0
+        ],
+        "medianReallocations": 0.0
+      }
+    }
+  },
+  "notes": [
+    "Static and dynamic XRT allocation and reallocation counts checked on every cold and warm pair. The bytes copy costs one additional allocation per call.",
+    "Contract and README sample passed check, JIT and standalone execution. First shared validation rejected checkout line endings. Retried against byte-identical package sources with the same test, both modules called twice and unloaded.",
+    "These focused comparisons are not counted in the 210-group report. Linux is tracked separately."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "route765/probe.py": "5d51cab633ab6a863bf5ed9577e7e15f8220600d4f0d07aba62e6ef24f562725",
+    "route765/shared.py": "826e39403707c60b3afee599e7f1e843ec3d164eb9e7e28a6d4f9693f4626628",
+    "route765/test1.log": "60606bd9faf77e2b34e2c707f98b7c1409a823fc371031dbc26ec42eb57107f4",
+    "route765/test1.err": "f2a7e12b3c876250f6104c9526c6fbc14ea22bcb396f57cd3d7522c22cadffd1",
+    "route765/book.xl": "e2d76757fceb5a52884337bf48fea81e5d7f2af446edba8b738d6a9e52787dde",
+    "route765/speed1.log": "d2dcbb9616c405508723d5353f8a6f312a0befbd647a2c03ccc6221d1bb18aeb",
+    "route765/speed1/results.json": "c8174a4d0b4ea17e23f5912c62527c053f18138339e35b2d2c6afeed78be8661",
+    "route765/shared2.log": "0518e546ddf9bcaa87e721f93d01a5252ed3afc5a9432efcd5f8eaf902d87301",
+    "route765/shared2/shared/report.json": "6d8586e770e0a95c61aafe55e88cda0c3763004f1dcb5fa5c006ef2706de75bb",
+    "route765/shared2/shared/consumer.xl": "e736116dcf887ce6d3f24eefca72ab05c77cd5b96f515d90c104bac90e37d1f5",
+    "trial746/sdk.json": "3e7eb2a3eaadddc8a83fcb13ef9544aa715e396c32e5ca913637049de0295be8",
+    "route765/src/lib/bindings/xhttp-server/bench/index_reference.c": "518cd994189e415a1b1e18c36bc5f8b3124df174c81fe7412216bec639561d7c",
+    "route765/src/lib/bindings/xhttp-server/bench/index_reference.h": "0f34284d62fdb4eda70bdcefc7990c553d430e43adbec22d018ce5ce94f3a64a",
+    "route765/test1/book/aot.out": "8bd22e47df7fdb86fead08fe1e4a1a432ce7f0196e95df35f809bde8569dc7f5",
+    "route765/test1/book/build.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "route765/test1/book/check.out": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+    "route765/test1/book/jit.out": "8bd22e47df7fdb86fead08fe1e4a1a432ce7f0196e95df35f809bde8569dc7f5",
+    "route765/test1/book/inputs.json": "97a666598ce63692ba0e4ad395af0b7a30e40ba3fa609b7f3e87b004236c2db6",
+    "route765/test1/book/example.exe": "6c68ecbffbc51da98caa066154ce13e85f2b7a97257d07fa26e63112009d73c2",
+    "route765/test1/nested/aot.out": "6c3d9e61462ccde2560c51643bc17f0bcd65c99f990a8442f4d287a0a88c61f5",
+    "route765/test1/nested/build.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "route765/test1/nested/check.out": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+    "route765/test1/nested/jit.out": "6c3d9e61462ccde2560c51643bc17f0bcd65c99f990a8442f4d287a0a88c61f5",
+    "route765/test1/nested/inputs.json": "4d32020d44a6f952a97599b3f03e204b0873a7e8d5fac0e8354cbdf0b8e979bc",
+    "route765/test1/nested/example.exe": "400794f2d1b4086079e3468057a8f7f783169bc90f98fae993cadf675cccd921",
+    "route765/shared2/shared/static/consumer.dll": "52872a30c59d3e1991784fad89f78777e8ba0d07835467ef76ff9124594ebade",
+    "route765/shared2/shared/static/inputs.json": "f05103e82fd966608b4e45768dc02fc005f9ce272e462cf235b434b11c032fef",
+    "route765/speed1/static/generated.c": "1055b8f5318d3c1ff455333120162ace7701c0cdf468dc8fc0ac5b63be56618b",
+    "route765/speed1/static/route_visit-bench.exe": "6b71667fd2e5b37d8826df787d06b06a65e7e78660050558c5ac624e7c10b777",
+    "route765/speed1/static/inputs.json": "53bffd2fd75193f2c34bd1fadff9a7eadc27e700347ac61b83405b77da124a9b",
+    "route765/speed1/static/dispatch/report.json": "ce4c17bdfc30f4fd673c854fa5a1274d4e0f102ece862033adcc871da0c03490",
+    "route765/speed1/static/dispatch/samples.jsonl": "b76e7ca36f12cc64af735fc79ca599bf95a53dab5e9e923bb8b6cb06873ced72",
+    "route765/speed1/static/named/report.json": "f707eb9eed3fe3a4f1c30ccaca65665734ff2c8371fb29b1bf81185d66c2609e",
+    "route765/speed1/static/named/samples.jsonl": "ae54c0acef5ff3fcb89223e858021ea8268676ad4e98362e03783e51849ad1c6",
+    "route765/speed1/static/nested/report.json": "6f9b0f6bfc3a5d27d1a63036907d2d33307ad90e4303ff7065a0b0c22d6f7e30",
+    "route765/speed1/static/nested/samples.jsonl": "5d574fe2e30d361c737ab932f7c5b40cdf84dad0825a46c5c98a4c6b931b2e44",
+    "route765/speed1/static/copied/report.json": "d7c728b543b15c7195978fc4272b50ca391402e014b15066673323fd95d0fdc0",
+    "route765/speed1/static/copied/samples.jsonl": "123ee589b74a4100d73ba3c7fe7d41f38cd28225c57805271b407cd898c50ec6",
+    "route765/shared2/shared/dynamic/consumer.dll": "ccd94bb235ec4c4275e1112586649795fd9bab0fe24fbae807a2d00e6f0cacd2",
+    "route765/shared2/shared/dynamic/inputs.json": "97606619b179107e019103dcc10b0984c909b051992bd61fcb4e8f3c381331e7",
+    "route765/speed1/dynamic/generated.c": "1055b8f5318d3c1ff455333120162ace7701c0cdf468dc8fc0ac5b63be56618b",
+    "route765/speed1/dynamic/route_visit-bench.exe": "228318d2586446c0d2ab400d85742420cf4efef1a5569906b0420cdc12c5d67d",
+    "route765/speed1/dynamic/inputs.json": "ac7e2626718043247025bda9e4a0df2c82d6e832d72a9b77a11101ec2a46d74d",
+    "route765/speed1/dynamic/dispatch/report.json": "15aa84e8674241a32535a7dd50f1f59d1a1d1c8fe6a509e0ccc57a0a99c8b6ae",
+    "route765/speed1/dynamic/dispatch/samples.jsonl": "b20cf645d9451922418abe59d997ba59562fe57bea733d1b6599bcd7eb0f3a5e",
+    "route765/speed1/dynamic/named/report.json": "6e92b7444ce95bba555f34f3ccf3c641edd10fd775dcdf047a83e0c94692486c",
+    "route765/speed1/dynamic/named/samples.jsonl": "2a31cf0729252666f180767512b0d27a2bea358f4e34472d5162db05c651788c",
+    "route765/speed1/dynamic/nested/report.json": "f9900f61451c7b046d4e6bf64ac950fbefb189be8f47b7794a2c03542153157f",
+    "route765/speed1/dynamic/nested/samples.jsonl": "f161e674d5ce1a937cfe16d2ef10de44d486077a54f374284739ed70a2d605f5",
+    "route765/speed1/dynamic/copied/report.json": "748b09c210432b1f85c8eab7cfb0255c448d3af58e8787a37f86a339dcb4218b",
+    "route765/speed1/dynamic/copied/samples.jsonl": "48873bf6507fa26f9d917cb533d7480e82d7c95abdf52cedddbebf7305813c48"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/test/route_input_contract.xl": "d4f0c232ddeede9c02afc04c112358ae29e1e619fb0b223b549d39d30451ea26",
+    "lib/bindings/xhttp-server/bench/index_workload.xl": "79dd00c5f05c25f64ffc50fbefcddf93230e376f04901c2c19ebdf1ac5892ad0",
+    "lib/bindings/xhttp-server/README.md": "8b64909d9a96361dfe5805516302da5062338133d07a0b3218bf51b17d1c972b",
+    "tools/check_xhttp_server_bench.py": "e9a24c817762618a8ea96cb747e2621e975a2ed59fb03ff25ce06786083968cf",
+    "dev/extlibs/portable.lock.json": "d7856bf81b810e3bfc62fc3f7b8e1ccf698b090c63a6b8820efd45d9d1758e74"
+  }
+}

@@ -32,6 +32,37 @@
 
 `params.withParam(name, visit)` 找到参数后同步调用一次访问函数，返回 `true`。否则返回 `false` 并跳过访问。回调中的 `part.size` 是值的字节数，`part.equals(value)` 直接比较。访问 `part.name` 或 `part.value` 时才复制对应的字节。内层回调结束后 `part` 就失效，即便外层的 `params` 仍可使用。
 
+在重复查询的路径中，可以把不依赖外部变量的检查写成具名函数，直接传给 `visit` 和 `withParam`。例如下面的代码检查 `/books/{id}` 捕获的编号。两个回调都在当前调用内结束。
+
+```xl
+import "xhttp-server" as http
+
+func checkId(http.HttpRouteParam part)
+    assert part.equals("42")
+end
+
+func checkBook(http.HttpRouteParams params)
+    assert params.withParam("id", checkId)
+end
+
+func main(...) as int
+    auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
+    try
+        routes.add("GET", "/books/{id}", c_size(10))
+        routes.freeze()
+        auto status, count, flags, tag = routes.visit("HEAD", "/books/42", c_size(1), checkBook)
+        assert status == http.XHTTP_ROUTER_MATCH and count == 1
+        assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK and tag == 10
+        println("matched", int(tag))
+    finally
+        routes.close()
+    end
+    return 0
+end
+```
+
+`tools/check_xhttp_server_bench.py --workload route_visit` 在同一张冻结路由表上分别测量预先保存的闭包、直接比较、嵌套访问和复制后比较。C 端都取出 `id` 并与 `42` 比较。测试在内存中执行，不包含网络收发或 WebSocket 握手。
+
 `routes.probe(method, path)` 只返回状态、捕获数量、标志和路由编号，适合按编号分发、统计或预查。没有参数的命中返回 `XHTTP_ROUTER_MATCH`。有参数的命中返回 `XHTTP_ROUTER_MORE`，编号和标志仍有效。要读取参数时，按返回的数量再调用 `lookup` 并传入访问函数。404 和 405 分别对应 `XHTTP_ROUTER_NOT_FOUND` 和 `XHTTP_ROUTER_METHOD_NOT_ALLOWED`，此时三个数值为零。零也是合法的路由编号，判断命中要看状态。非法路径、非法方法、尚未冻结或已关闭的索引会抛错。
 
 `HttpRoute.lookup(pattern, path, capacity, visit)` 和 `routes.methods(path, capacity, visit)` 返回状态及数量。`routes.lookup(method, path, capacity, visit)` 还返回标志、注册的方法、模板和路由编号。`tag` 仅用作不透明的 `c_size` 编号，默认值为 0。它不持有语言对象。标志可区分 `XHTTP_ROUTER_HEAD_FALLBACK` 和 `XHTTP_ROUTER_ANY_METHOD`。

@@ -84,6 +84,51 @@ func allocation(http.HttpRouter routes)
     assert more == http.XHTTP_ROUTER_MATCH and total == 2
 end
 
+func rejectId(http.HttpRouteParam part)
+    assert part.size == c_size(2) and part.equals("42")
+    throw RuntimeError "rejected id"
+end
+
+func readId(http.HttpRouteParam part)
+    assert part.equals("42") and not part.equals("24")
+end
+
+func readCapture(http.HttpRouteParams params)
+    assert not params.withParam("absent", rejectId)
+    bool caught = false
+    try
+        params.withParam("id", rejectId)
+    catch RuntimeError failure
+        assert failure.message == "rejected id"
+        caught = true
+    end
+    // The inner visitor has exited. The enclosing capture is still valid.
+    assert caught and params.matches("id", "42")
+    assert params.withParam("id", readId)
+    throw RuntimeError "outer visitor"
+end
+
+func namedVisits(http.HttpRouter routes)
+    for attempt in range(3)
+        bool caught = false
+        try
+            auto s, count, flags, tag = routes.visit("HEAD", "/files/42", c_size(1), readCapture)
+        catch RuntimeError failure
+            assert failure.message == "outer visitor"
+            caught = true
+        end
+        assert caught
+        // Repeat the visit with a closure that captures local state.
+        int calls = 0
+        auto ok, n, options, value = routes.visit("GET", "/files/42", c_size(1),
+            func(http.HttpRouteParams params)
+                assert params.withParam("id", readId)
+                calls += 1
+            end)
+        assert ok == http.XHTTP_ROUTER_MATCH and n == 1 and calls == 1
+    end
+end
+
 func methods()
     auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
     auto saved = Saved()
@@ -98,6 +143,7 @@ func methods()
         assert rejected
         routes.freeze()
         allocation(routes)
+        namedVisits(routes)
         auto bad, empty = routes.tryMethods("/files/42?test", c_size(2), noMethods)
         assert bad == http.XHTTP_ROUTER_ERROR and empty == 0
         auto invalid, zero = routes.tryMethodsBytes(b"/files/%", c_size(2), noMethods)

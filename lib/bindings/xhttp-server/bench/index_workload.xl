@@ -13,6 +13,9 @@ const int DISPATCH = 9
 const int TEMPLATE = 10
 const int INVALID = 11
 const int COMPARE_METHODS = 12
+const int NAMED = 13
+const int NESTED = 14
+const int COPIED = 15
 
 extern "IndexHeap" struct Heap @header("index_reference.h")
     uint64 Allocations
@@ -62,13 +65,29 @@ func nativeBatch(int task, point index, c_int n)
         assert cLookup(index, n)
     elseif task == PROBE then
         assert cProbe(index, n)
-    elseif task == DISPATCH then
+    elseif task == DISPATCH or task == NAMED or task == NESTED or task == COPIED then
         assert cDispatch(index, n)
     elseif task == CAPTURE or task == MATCHES or task == VISIT then
         assert cCapture(index, n)
     else
         assert (task == METHODS or task == COMPARE_METHODS) and cMethods(index, n)
     end
+end
+
+func matchId(http.HttpRouteParams params)
+    assert params.matches("id", "42")
+end
+
+func checkId(http.HttpRouteParam part)
+    assert part.equals("42")
+end
+
+func visitId(http.HttpRouteParams params)
+    assert params.withParam("id", checkId)
+end
+
+func copyId(http.HttpRouteParams params)
+    assert (params.value("id") ?? b"") == b"42"
 end
 
 func languageBatch(string getMethod, string headMethod, string routePattern, string path, string missing,
@@ -122,6 +141,24 @@ func languageBatch(string getMethod, string headMethod, string routePattern, str
             assert s == http.XHTTP_ROUTER_MATCH and count == c_size(1)
             assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK and tag == c_size(10)
         end
+    elseif task == NAMED then
+        for i in range(n)
+            auto s, count, flags, tag = index.visit(headMethod, path, c_size(1), matchId)
+            assert s == http.XHTTP_ROUTER_MATCH and count == c_size(1)
+            assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK and tag == c_size(10)
+        end
+    elseif task == NESTED then
+        for i in range(n)
+            auto s, count, flags, tag = index.visit(headMethod, path, c_size(1), visitId)
+            assert s == http.XHTTP_ROUTER_MATCH and count == c_size(1)
+            assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK and tag == c_size(10)
+        end
+    elseif task == COPIED then
+        for i in range(n)
+            auto s, count, flags, tag = index.visit(headMethod, path, c_size(1), copyId)
+            assert s == http.XHTTP_ROUTER_MATCH and count == c_size(1)
+            assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK and tag == c_size(10)
+        end
     elseif task == CAPTURE or task == MATCHES or task == VISIT then
         for i in range(n)
             auto s, count, flags, method, pattern, tag = index.lookup(headMethod, path, c_size(1), readId)
@@ -170,6 +207,9 @@ func selectTask(string name) as int
     if name == "matches" then return MATCHES end
     if name == "visit" then return VISIT end
     if name == "dispatch" then return DISPATCH end
+    if name == "named" then return NAMED end
+    if name == "nested" then return NESTED end
+    if name == "copied" then return COPIED end
     if name == "methods" then return METHODS end
     if name == "template" then return TEMPLATE end
     if name == "invalid" then return INVALID end
