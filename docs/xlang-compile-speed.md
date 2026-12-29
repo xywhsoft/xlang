@@ -229,6 +229,8 @@ python -B tools/check_xhttp_native.py --xl $xl --out "$out/http"
 python -B tools/benchmark_xlang_compile.py --baseline $env:XL_BASELINE --candidate $xl --release release/win_x64 --out "$out/timings" --rounds 4 --actions build run
 ```
 
+XRT 和 XHTTP 两项检查各自使用新的输出目录。XRT 对象选择检查会在临时目录中复制待测编译器，让 `--save-temps` 生成的文件与日常使用的 SDK 隔离。XHTTP 在每个链接方式完成后立即删除本次独立程序、输入清单和复制的动态库。两项检查成功后分别只写入 `profiles.json` 和 `report.json`，失败时也回收临时文件。已有输出目录会被保留，请另选新路径。
+
 基准需要 `examples` 下的标准库、游戏和 XUI 示例，以及 XACME 的 `test/basic.xl` 和 XHTTP 的 `examples/derive_origin_from_url.xl`。也可通过 `--cases hello json acme http xge game checkbox` 选择其中一部分。用 `--cases xui_shared checkbox xge game --actions check build` 复测本轮的大型扩展库用例。建议将计时和大规模回归分开运行。新进程能排除进程内缓存复用，操作系统的文件缓存仍然生效。
 
 本次使用同一套 SDK、命令行程序和运行库，单独还原优化前的编译器逻辑及 XHTTP 源码适配方式。对照中没有混入 XGE 版本升级。验收记录的 `evidenceRoot` 下保存了 `before` 和 `current` 两套匹配的工具链，`serial-pairs/results.json` 记录独立计时，`matched-pairs/results.json` 记录与其他测试并行时的结果。需要重现本轮计时时，把 `--release` 和 `--candidate` 分别指向 `current` 和 `current/xl.exe`。

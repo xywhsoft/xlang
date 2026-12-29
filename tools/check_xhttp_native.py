@@ -1,11 +1,13 @@
 """Verify xhttp native choices with the real compiler and standalone loaders."""
 
 import argparse
+from contextlib import contextmanager
 from functools import partial
 import json
 import os
 from pathlib import Path
 import shutil
+from tempfile import TemporaryDirectory
 
 from check_xhttp_url import CHUNKED_EXAMPLE_OUTPUT, PACKAGE
 from check_xhttp_url import STREAM_EXAMPLES
@@ -15,11 +17,21 @@ from check_xjwt import binary_imports, run, sha256
 ENGINE_NAMES = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 
 
+@contextmanager
+def workspace(parent):
+    """Keep JIT writes, compiler scratch and copied providers private to one mode."""
+    with TemporaryDirectory(dir=parent, prefix="xhttp-") as scratch:
+        env = dict(os.environ, TEMP=scratch, TMP=scratch, TMPDIR=scratch)
+        env.pop("XLANG_PACKAGE_PATH", None)
+        env.pop("XLANG_SDK_ROOT", None)
+        yield Path(scratch), env
+
+
 def check(xl, out, timeout, selected=None):
-    out.mkdir(parents=True)
+    if out.exists():
+        raise FileExistsError(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
     windows = os.name == "nt"
-    env = dict(os.environ)
-    env.pop("XLANG_PACKAGE_PATH", None)
     package = xl.parent / "extlibs/xhttp"
     manifest = json.loads((package / "xlang.package.json").read_bytes())
     provider = (package / manifest["loadlibs"][0]).resolve()
@@ -43,7 +55,9 @@ def check(xl, out, timeout, selected=None):
     includes = ["--inc-path", test, "--inc-path", package / "include"]
     execute = partial(run, timeout=timeout)
     engine = xl.parent / ("xlc.dll" if windows else "libxlc.so")
-    report = {"compiler": execute([xl, "--version"], out, env), "xlSha256": sha256(xl),
+    with workspace(out.parent) as (directory, env):
+        version = execute([xl, "--version"], directory, env)
+    report = {"compiler": version, "xlSha256": sha256(xl),
               "compilerSha256": sha256(engine),
               "nativeArtifacts": {path.name: sha256(path) for path in products},
               "cases": {}}
@@ -245,45 +259,45 @@ def check(xl, out, timeout, selected=None):
         case = {"jit": {}, "standalone": {}}
         report["cases"][name] = case
         for mode in ("auto", "dynamic"):
-            case["jit"][mode] = execute([xl, "run", source, *helpers, *includes, "--native-linkage", mode],
-                                        out, env, expected)
+            with workspace(out.parent) as (directory, env):
+                case["jit"][mode] = execute([xl, "run", source, *helpers, *includes, "--native-linkage", mode],
+                                            directory, env, expected)
         modes = ("dynamic",) if name == "host-contract" else ("auto", "static", "dynamic")
         for mode in modes:
-            directory = out / name / mode
-            directory.mkdir(parents=True)
-            binary = directory / ("check.exe" if windows else "check")
-            inputs = directory / "inputs.json"
-            execute([xl, "build", source, *helpers, *includes, "--native-linkage", mode,
-                     "--input-report", inputs, "-o", binary], directory, env)
-            compiled = json.loads(inputs.read_bytes())
-            dependency = provider if mode == "dynamic" else archive
-            if not compiled["complete"] or compiled.get("XLANG_PACKAGE_PATH") or not any(
-                    Path(item["path"]).resolve() == dependency and item.get("sha256", "").lower() == sha256(dependency)
-                    for item in compiled["files"]):
-                raise ValueError(f"{name} {mode} did not use the matched xhttp artifact")
-            if adapters in products:
-                files = {Path(entry["path"]).resolve(): entry.get("sha256", "").lower()
-                         for entry in compiled["files"]}
-                if (mode == "dynamic") != (adapters in files) or (
-                        mode == "dynamic" and files[adapters] != sha256(adapters)):
-                    raise ValueError(f"{name} {mode} selected an incorrect adapter archive")
-                if any(p.suffix == ".c" and p.parent == (package / "native").resolve() for p in files):
-                    raise ValueError(f"{name} {mode} recompiled xhttp adapters")
-            imports = binary_imports(binary, directory, env, execute)
-            if ENGINE_NAMES.intersection(item.lower() for item in imports) or (provider.name in imports) != (mode == "dynamic"):
-                raise ValueError(f"{name} {mode} has unexpected imports {imports}")
-            active = dict(env)
-            if mode == "dynamic":
-                shutil.copy2(provider, directory / provider.name)
-                if not windows:
-                    active["LD_LIBRARY_PATH"] = str(directory)
-            case["standalone"][mode] = {"inputsSha256": sha256(inputs), "binarySha256": sha256(binary),
-                                        "imports": imports, "stdout": execute([binary], directory, active, expected)}
+            with workspace(out.parent) as (directory, env):
+                binary = directory / ("check.exe" if windows else "check")
+                inputs = directory / "inputs.json"
+                execute([xl, "build", source, *helpers, *includes, "--native-linkage", mode,
+                         "--input-report", inputs, "-o", binary], directory, env)
+                compiled = json.loads(inputs.read_bytes())
+                dependency = provider if mode == "dynamic" else archive
+                if not compiled["complete"] or compiled.get("XLANG_PACKAGE_PATH") or not any(
+                        Path(item["path"]).resolve() == dependency and item.get("sha256", "").lower() == sha256(dependency)
+                        for item in compiled["files"]):
+                    raise ValueError(f"{name} {mode} did not use the matched xhttp artifact")
+                if adapters in products:
+                    files = {Path(entry["path"]).resolve(): entry.get("sha256", "").lower()
+                             for entry in compiled["files"]}
+                    if (mode == "dynamic") != (adapters in files) or (
+                            mode == "dynamic" and files[adapters] != sha256(adapters)):
+                        raise ValueError(f"{name} {mode} selected an incorrect adapter archive")
+                    if any(p.suffix == ".c" and p.parent == (package / "native").resolve() for p in files):
+                        raise ValueError(f"{name} {mode} recompiled xhttp adapters")
+                imports = binary_imports(binary, directory, env, execute)
+                if ENGINE_NAMES.intersection(item.lower() for item in imports) or (provider.name in imports) != (mode == "dynamic"):
+                    raise ValueError(f"{name} {mode} has unexpected imports {imports}")
+                if mode == "dynamic":
+                    shutil.copy2(provider, directory / provider.name)
+                    if not windows:
+                        env["LD_LIBRARY_PATH"] = str(directory)
+                case["standalone"][mode] = {"inputsSha256": sha256(inputs), "binarySha256": sha256(binary),
+                                            "imports": imports, "stdout": execute([binary], directory, env, expected)}
         print(f"xhttp {name} qualified", flush=True)
     if (report["xlSha256"] != sha256(xl) or report["compilerSha256"] != sha256(engine)
             or any(report["nativeArtifacts"][path.name] != sha256(path) for path in products)):
         raise ValueError("compiler or xhttp package changed during qualification")
     report["fullSuite"] = len(report["cases"]) == len(cases)
+    out.mkdir()
     (out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 
