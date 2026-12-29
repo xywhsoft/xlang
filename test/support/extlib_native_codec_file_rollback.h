@@ -21,6 +21,7 @@
 #include "xruntime.h"
 #include <stdio.h>
 #include <string.h>
+#include "extlib_codec_rollback_cleanup.h"
 
 typedef struct {
     xvalue *Reply;
@@ -138,12 +139,13 @@ int main(int argc, char **argv) {
     passed = failures == 0 && faults != 0;
     if (passed && (!xrtFileDelete(source) || !xrtFileDelete(packed) || !xrtDirRemove(root))) goto setup_failed;
     printf(NATIVE_CODEC_NAME " %s rollback: %u cases, %u real OOM, %u failures\n", closed ? "closed" : "open", cases, faults, failures);
-    if (!passed) fprintf(stderr, NATIVE_CODEC_NAME " rollback artifacts: %s\n", root);
+    if (!passed) rollback_cleanup_failure(root, NATIVE_CODEC_PREFIX, "source.packed");
     xrtValueRelease(callback); xrtCallableUnref(callable); xrtValueRelease(state.Reply); xrtFree(root);
     return passed ? 0 : 1;
 setup_failed:
     xrtMemDebugFailClear();
-    fprintf(stderr, NATIVE_CODEC_NAME " rollback setup failed: %s (%s)\n", root ? root : "(none)", xrtErrorMessage(xrtGetError()));
+    fprintf(stderr, NATIVE_CODEC_NAME " rollback setup failed: %s\n", xrtErrorMessage(xrtGetError()));
+    rollback_cleanup_failure(root, NATIVE_CODEC_PREFIX, "source.packed");
     xrtValueRelease(callback); xrtCallableUnref(callable); xrtValueRelease(state.Reply); xrtFree(root);
     return 2;
 }

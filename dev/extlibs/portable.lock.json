@@ -87,7 +87,7 @@
       "notices": [
         "LICENSE"
       ],
-      "sha256": "a95ace470ea2084e2c2c90f9a5d54b2fc9286cb8f36fa5132e8e89e967f7b064",
+      "sha256": "6af6faca74e52298b419b09545c7963d9c2dd60aa4328da02d37dac7f8bc8583",
       "version": "1.0.0"
     },
     "bson": {
@@ -109,7 +109,7 @@
         }
       ],
       "notices": [],
-      "sha256": "99fd98a0ade1a75351eac3d7013e6dfbe239a3a018f13751f52ae3c21cc5cce9",
+      "sha256": "15a40d1295c5d021c8cd58ee6453dc2ccc9f1a48400390b150fde63fb826c62a",
       "version": "1.0.0"
     },
     "canbus": {
@@ -214,7 +214,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "74eb57097428a45a8a1ca02d92872e0b0e0205eb0519b68e7fcbf3f03b41c1d9",
+      "sha256": "2078c347c4b39e68615da9045bbafe5199d6c178ff0746d005d66924300aa8e8",
       "version": "1.0.0"
     },
     "html5": {
@@ -266,7 +266,7 @@
         "VENDOR.md",
         "third_party/LICENSE"
       ],
-      "sha256": "9fdcf4b8c2213d4660bc06a6a34885188d9e70ef88b335ae8b091524fc95aa9e",
+      "sha256": "ef2f41c35300a45dd348a5c3314bd05ba9e48da89480ce424d6cbd7e44cb44e9",
       "version": "1.0.0"
     },
     "lzma": {

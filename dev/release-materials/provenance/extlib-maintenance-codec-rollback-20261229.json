@@ -1,0 +1,400 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "before": {
+    "brotli": "16d4d9c64baeb73e2156eb0b4907b95ed921016d57927d99b42855ae3f5d0696",
+    "bz2": "d86afa41b1572f4aa04ad9020774258f05e9344c7d1ff73f2b773fb376288ad4",
+    "lz4": "07c97984bc59d1b82f0eddfc78b97bc39210c6d9d5087d866148e5e4e4131ecf",
+    "gzip": "da04c84285f13a899f8280dd7193d9c5aecebc4f3b54692d8030eef1106d3a34"
+  },
+  "after": {
+    "brotli": "e72473b36b0b4a1627cc8d5311153c9ad1d9ad1f22119321caccd2224981a808",
+    "bz2": "d207461ca2c7fe72fdb789d5fb91b3527adfcfe0014a56bb4ec4c4ce7d8aaf07",
+    "lz4": "512dd6b1292d2ed19af4798c5fac8e552f3aef3b898444eaf4607508f67a57dd",
+    "gzip": "11258f640ac7402e2c96646a6867196eab31bbb36dcb7ba65a12dfc8215c5bea"
+  },
+  "portable": {
+    "brotli": {
+      "before": "a95ace470ea2084e2c2c90f9a5d54b2fc9286cb8f36fa5132e8e89e967f7b064",
+      "after": "6af6faca74e52298b419b09545c7963d9c2dd60aa4328da02d37dac7f8bc8583"
+    },
+    "bz2": {
+      "before": "99fd98a0ade1a75351eac3d7013e6dfbe239a3a018f13751f52ae3c21cc5cce9",
+      "after": "15a40d1295c5d021c8cd58ee6453dc2ccc9f1a48400390b150fde63fb826c62a"
+    },
+    "lz4": {
+      "before": "9fdcf4b8c2213d4660bc06a6a34885188d9e70ef88b335ae8b091524fc95aa9e",
+      "after": "ef2f41c35300a45dd348a5c3314bd05ba9e48da89480ce424d6cbd7e44cb44e9"
+    },
+    "gzip": {
+      "before": "74eb57097428a45a8a1ca02d92872e0b0e0205eb0519b68e7fcbf3f03b41c1d9",
+      "after": "2078c347c4b39e68615da9045bbafe5199d6c178ff0746d005d66924300aa8e8"
+    }
+  },
+  "changed": {
+    "extlibs/brotli/xrt_brotli_file.c": [
+      "e91173b352bbc93c303465c45243718ef5661558e8390f8adef5351a61294071",
+      "92683419c9955597a0d93314849e4fb6add6bf9245c7e304656ce7ca47c66cb6"
+    ],
+    "extlibs/bz2/xrt_bz2_file.c": [
+      "a59d599eda631fbf8716ee2b4cca49d1c2b1e334dad2b75bb08380afc2938bfd",
+      "058c06d8e0413edfbe036b86585aba9430e14b102e963280bf99f20eb0301366"
+    ],
+    "extlibs/lz4/xrt_lz4_file.c": [
+      "79ca924b5a97a6de950b761b5582d305d53c30b540216f59b30ea3324decc1dc",
+      "a39468f9f60521276ea8d067d9bfd6e88b3673e375dfe5cfdc01a61d13ac7aec"
+    ],
+    "extlibs/gzip/gzip_native.c": [
+      "941566fd211dc498c515cb4026bd141db3ffc9fe5c14ba213bb007b664d02077",
+      "40ce0dc62599c8c459f7331fd37275c4389609c7604f94c4bef3da344c7231a5"
+    ]
+  },
+  "patches": {
+    "dev/extlibs/static-native-leaves/package.patch": "bd1cbadc831001417a87f0312275372786bb9f36ab56b69631dea832b11fd84a",
+    "dev/extlibs/codec-rollback/package.patch": "89294fa9d9059d4a3245722f1337bc31fd452bd9a88e0ea172176ff57214a7a1"
+  },
+  "support": {
+    "test/support/extlib_codec_file_rollback.h": "dc2fdced4fa5538dfaddafd2f0191ec05f6261ee85cbbefee89105485e9fb391",
+    "test/support/extlib_native_codec_file_rollback.h": "c112f2de952877ad4aebccd3fd25fb679017294d062c12a9b83c638ca24885f9",
+    "test/support/extlib_codec_rollback_cleanup.h": "1e277fdf383aaaac3bbeaf870383ada38ec1799970130e4fe33d068eddde6b53"
+  },
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "logs": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/compression/logs",
+  "reproduction": {
+    "brotli": {
+      "originalFixture": {
+        "exit": 1,
+        "log": "3d28f842f7f4d08601f6a6a89fb7ff3d8fb353513a1f839e0d17da648494d4dd",
+        "extra": 9,
+        "fail": 2
+      },
+      "closedCases": 16,
+      "openCases": 8,
+      "regression": {
+        "original": {
+          "exit": 1,
+          "log": "9af3c7dbd243d562e948c67fb45b186e44c67391d45c15cccab18698e0000263",
+          "extra": 0,
+          "fail": 2
+        },
+        "closed": {
+          "exit": 0,
+          "log": "776308f4b82e3f2ffe93addf063ad929c609b65d041626d73fa4aec117be8c3d",
+          "extra": 0,
+          "fail": 0
+        },
+        "open": {
+          "exit": 0,
+          "log": "33aa4c3ec34d25fe4f62423ceda53060c1fc231baeddb51676779c8fddfc0094",
+          "extra": 0,
+          "fail": 0
+        }
+      }
+    },
+    "bz2": {
+      "originalFixture": {
+        "exit": 1,
+        "log": "5534dde2f86cf197ea8a87d3a4ee3d6dca4a7653bbab71b37fd0f52ab835db2c",
+        "extra": 9,
+        "fail": 2
+      },
+      "closedCases": 16,
+      "openCases": 8,
+      "regression": {
+        "original": {
+          "exit": 1,
+          "log": "3f4afac942604ab59de9d62834589d443e3672195effce01ad76ef377a2d9d98",
+          "extra": 0,
+          "fail": 2
+        },
+        "closed": {
+          "exit": 0,
+          "log": "a2d6333a317d81a6489a70f92e2e607a1fcc50181f9a50b1a2d1e0a2c890fb16",
+          "extra": 0,
+          "fail": 0
+        },
+        "open": {
+          "exit": 0,
+          "log": "9cde4e96dddc392053c9afd8718705ba5159ceae227e9fffa74ce02a11508b1a",
+          "extra": 0,
+          "fail": 0
+        },
+        "files": {
+          "exit": 0,
+          "log": "82c49ebfea157d953599418c24eaa0c1def05548f464b589dfc7a07184362065",
+          "extra": 0,
+          "fail": 0
+        }
+      }
+    },
+    "lz4": {
+      "originalFixture": {
+        "exit": 1,
+        "log": "54dd3c57daff42699cc347dbe616603ba6b44c3acd266929414302b11e397179",
+        "extra": 9,
+        "fail": 2
+      },
+      "closedCases": 16,
+      "openCases": 8,
+      "regression": {
+        "original": {
+          "exit": 1,
+          "log": "e08472d9299b673096fb3c90449ff5de292ca15c582e1b69f16dc8cda8420364",
+          "extra": 0,
+          "fail": 2
+        },
+        "closed": {
+          "exit": 0,
+          "log": "5421c19638f8244ba954cb32cf2de561775317ff2d4c3d3abe43ae78eda568dd",
+          "extra": 0,
+          "fail": 0
+        },
+        "open": {
+          "exit": 0,
+          "log": "25cecd5ab0cfbe2ff18ac8530fd5f13cf7278fe44c2e93e1e2cccb58999939bb",
+          "extra": 0,
+          "fail": 0
+        },
+        "files": {
+          "exit": 0,
+          "log": "3e7cf0b0dee0095dc1e65c3f444a79e81f00ddd0bf4e3799bfd0bae13892eab3",
+          "extra": 0,
+          "fail": 0
+        }
+      }
+    },
+    "gzip": {
+      "originalFixture": {
+        "exit": 1,
+        "log": "94ca9231f13eea3c558a912d14661c8864776615cce14a5eeb72349223bc7d46",
+        "extra": 9,
+        "fail": 2
+      },
+      "closedCases": 16,
+      "openCases": 96,
+      "regression": {
+        "original": {
+          "exit": 1,
+          "log": "c877ffa8ef57ffbe9b33f1ada617e5cb2f253ca4e03d7aedae2984a989840696",
+          "extra": 0,
+          "fail": 2
+        },
+        "closed": {
+          "exit": 0,
+          "log": "a7af930f23372c5874450dd704d77a1b604c87f64e2e6e6aa3526ca25f25a4a6",
+          "extra": 0,
+          "fail": 0
+        },
+        "open": {
+          "exit": 0,
+          "log": "aa39e99c1e10883e8428cd32853c37ddc9926b8a262dba7210f01eb9d0bcd422",
+          "extra": 0,
+          "fail": 0
+        }
+      }
+    }
+  },
+  "installed": {
+    "brotli": {
+      "fixture": "test/cases/extlib_brotli_progress.xl",
+      "sha256": "12844917dc5a97db74806d7bbd87ae62c19f0cfb25033d9d8c4eaa055f1b2857",
+      "progress": {
+        "check": {
+          "seconds": 1.25,
+          "exit": 0,
+          "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+        },
+        "jit": {
+          "seconds": 18.266,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "build": {
+          "seconds": 12.891,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "exe": {
+          "seconds": 5.766,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "bz2": {
+      "fixture": "test/cases/extlib_bz2_progress.xl",
+      "sha256": "572899b41ab1c14529d71fbab15046a527e52d191c7e68472a11f56315ee7943",
+      "progress": {
+        "check": {
+          "seconds": 1.062,
+          "exit": 0,
+          "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+        },
+        "jit": {
+          "seconds": 4.422,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "build": {
+          "seconds": 7.468,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "exe": {
+          "seconds": 2.063,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "closed": {
+        "seconds": 1.391,
+        "exit": 0,
+        "log": "a2d6333a317d81a6489a70f92e2e607a1fcc50181f9a50b1a2d1e0a2c890fb16"
+      },
+      "transactions": {
+        "jit": {
+          "seconds": 12.265,
+          "exit": 0,
+          "log": "c1c3328e39773bda60122dec3af41dfcebdb2dee387195fe54362c95b8d19909"
+        },
+        "build": {
+          "seconds": 27.875,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "exe": {
+          "seconds": 8.422,
+          "exit": 0,
+          "log": "c1c3328e39773bda60122dec3af41dfcebdb2dee387195fe54362c95b8d19909"
+        }
+      },
+      "fixtureProtection": {
+        "old": {
+          "seconds": 1.109,
+          "exit": 1,
+          "log": "3f4afac942604ab59de9d62834589d443e3672195effce01ad76ef377a2d9d98"
+        },
+        "fixed": {
+          "seconds": 1.719,
+          "exit": 0,
+          "log": "a2d6333a317d81a6489a70f92e2e607a1fcc50181f9a50b1a2d1e0a2c890fb16"
+        },
+        "specified": {
+          "seconds": 1.546,
+          "exit": 0,
+          "log": "a2d6333a317d81a6489a70f92e2e607a1fcc50181f9a50b1a2d1e0a2c890fb16"
+        },
+        "keep": {
+          "seconds": 1.36,
+          "exit": 2,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "lz4": {
+      "fixture": "test/cases/extlib_lz4_progress.xl",
+      "sha256": "2de89deb0b9cdf205166305562ae5bfdd42d153bb646a09ddb824d809e02793e",
+      "progress": {
+        "check": {
+          "seconds": 1.922,
+          "exit": 0,
+          "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+        },
+        "jit": {
+          "seconds": 18.938,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "build": {
+          "seconds": 16.921,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "exe": {
+          "seconds": 2.141,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "closed": {
+        "seconds": 1.063,
+        "exit": 0,
+        "log": "5421c19638f8244ba954cb32cf2de561775317ff2d4c3d3abe43ae78eda568dd"
+      },
+      "transactions": {
+        "jit": {
+          "seconds": 0.844,
+          "exit": 0,
+          "log": "789e16134e61d9f1365bf4e7d48b36647943e8941ce8886437a8893cc3f3e27e"
+        },
+        "build": {
+          "seconds": 24.203,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "exe": {
+          "seconds": 0.547,
+          "exit": 0,
+          "log": "789e16134e61d9f1365bf4e7d48b36647943e8941ce8886437a8893cc3f3e27e"
+        }
+      },
+      "fixtureProtection": {
+        "old": {
+          "seconds": 1.266,
+          "exit": 1,
+          "log": "e08472d9299b673096fb3c90449ff5de292ca15c582e1b69f16dc8cda8420364"
+        },
+        "fixed": {
+          "seconds": 0.75,
+          "exit": 0,
+          "log": "5421c19638f8244ba954cb32cf2de561775317ff2d4c3d3abe43ae78eda568dd"
+        },
+        "specified": {
+          "seconds": 1.375,
+          "exit": 0,
+          "log": "5421c19638f8244ba954cb32cf2de561775317ff2d4c3d3abe43ae78eda568dd"
+        },
+        "keep": {
+          "seconds": 1.218,
+          "exit": 2,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "gzip": {
+      "fixture": "test/cases/extlib_gzip_progress.xl",
+      "sha256": "63fd7075c3057322f126855ea93c46f740766f19974db775c07d8dcb906efd60",
+      "progress": {
+        "check": {
+          "seconds": 1.562,
+          "exit": 0,
+          "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+        },
+        "jit": {
+          "seconds": 5.094,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "build": {
+          "seconds": 5.485,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "exe": {
+          "seconds": 2.437,
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    }
+  },
+  "gcc": "30aa58f4e1e6c7dac000fc701d54d10dc0932c1701cc7ae6b87d68db38f61113",
+  "portableReplay": "Apply the four xlang.package.json hunks from static-native-leaves to the old portable packages, then codec-rollback. Both locks assembled. Full package digests match installed copies.",
+  "limits": "Windows file transactions. No Linux rerun of these four, no whole-package or compiler qualification. M2 and M3 tracked separately."
+}

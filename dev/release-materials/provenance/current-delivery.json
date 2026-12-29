@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localCodecRollback": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-codec-rollback-20261229.json",
+    "provenanceSha256": "b78a398b0a97341c9d044145ea27a4ea9a80a81922bb01eb3769d0062b430a16",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localCsvRollback": {
     "date": "2026-12-29",
     "platform": "win_x64",

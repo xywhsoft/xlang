@@ -1,6 +1,7 @@
 /* 文件编解码器的双故障夹具；只复用测试逻辑，调用仍展开为各包公开 C API。 */
 #include <stdio.h>
 #include <string.h>
+#include "extlib_codec_rollback_cleanup.h"
 
 typedef struct { unsigned Budget, Calls; bool FinalOnly, Armed; } rollback_state;
 
@@ -111,9 +112,14 @@ int main(int argc, char** argv)
     bool passed = true;
     if (!xrtMemDebugEnabled() || !xrtMemDebugFailAfter(UINT64_MAX)) return 2;
     xrtMemDebugFailClear();
-    if (argc == 1) ownedRoot = xrtDirTemp(NULL, "xlang-" CODEC_TEST_NAME "-rollback-", NULL);
-    root = argc == 2 ? argv[1] : ownedRoot;
-    if (root == NULL || strlen(root) > 900u || !xrtDirCreateAll(root)) goto setup_failed;
+    if (argc == 1) {
+        ownedRoot = xrtDirTemp(NULL, "xlang-" CODEC_TEST_NAME "-rollback-", NULL);
+        root = ownedRoot;
+    } else {
+        if (argc != 2 || strlen(argv[1]) > 900u || xrtPathExists(argv[1]) || !xrtDirCreate(argv[1])) return 2;
+        root = argv[1];
+    }
+    if (root == NULL || strlen(root) > 900u) goto setup_failed;
     (void)snprintf(source, sizeof(source), "%s/source.bin", root);
     (void)snprintf(packed, sizeof(packed), "%s/source." CODEC_TEST_NAME, root);
 #if CODEC_TEST_CLOSED
@@ -128,11 +134,15 @@ int main(int argc, char** argv)
         passed &= rollback_case(root, source, packed, i);
     if (passed) passed = xrtFileDelete(source) && xrtFileDelete(packed) && xrtDirRemove(root);
     if (passed) puts(CODEC_TEST_NAME " rollback double failure: PASS");
-    else fprintf(stderr, CODEC_TEST_NAME " rollback: failed artifacts=%s\n", root);
+    else {
+        fputs(CODEC_TEST_NAME " rollback failed\n", stderr);
+        rollback_cleanup_failure(root, CODEC_TEST_PREFIX, "source." CODEC_TEST_NAME);
+    }
     xrtFree(ownedRoot);
     return passed ? 0 : 1;
 setup_failed:
-    fprintf(stderr, CODEC_TEST_NAME " rollback: setup failed artifacts=%s\n", root ? root : "(no directory)");
+    fputs(CODEC_TEST_NAME " rollback setup failed\n", stderr);
+    rollback_cleanup_failure(root, CODEC_TEST_PREFIX, "source." CODEC_TEST_NAME);
     xrtFree(ownedRoot);
     return 2;
 }

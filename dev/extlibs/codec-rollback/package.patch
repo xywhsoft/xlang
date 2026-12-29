@@ -1,0 +1,180 @@
+diff --git a/extlibs/brotli/xrt_brotli_file.c b/extlibs/brotli/xrt_brotli_file.c
+--- a/extlibs/brotli/xrt_brotli_file.c
++++ b/extlibs/brotli/xrt_brotli_file.c
+@@ -14,6 +14,10 @@
+     xreader* reader = NULL;
+     xwriter* writer = NULL;
+     xfile file = NULL, transaction = NULL;
++#if defined(_WIN32) || defined(_WIN64)
++    xfile rollback = NULL;
++    bool verified = false;
++#endif
+     str directory = NULL, temporary = NULL;
+     xrtbrotlierror error;
+     xerror* saved;
+@@ -41,6 +45,17 @@
+     file = xrtFileTemp(directory[0] != 0 ? directory : ".", ".xrt-brotli-", ".tmp", &temporary);
+     if (file == NULL) goto cleanup;
+     transaction = file; /* 仅借用到 Writer/文件关闭，不增加引用或重复关闭。 */
++#if defined(_WIN32) || defined(_WIN64)
++    /* 关闭写流后改名仍可能失败。提前核对并保留同一文件的句柄，回滚无需再分配路径。 */
++    {
++        xfileinfo original, held;
++        rollback = xrtOpen(temporary, XFILE_READ | XFILE_NOFOLLOW);
++        if (rollback == NULL || !xrtFileStat(file, &original) || !xrtFileStat(rollback, &held) ||
++            (original.Available & held.Available & XFILE_INFO_IDENTITY) == 0 ||
++            original.Device != held.Device || original.Identity != held.Identity) goto cleanup;
++        verified = true;
++    }
++#endif
+     writer = xrtWriterTakeFile(&file);
+     if (writer == NULL) goto cleanup;
+     ok = compress ? xrtBrotliCompressStream(reader, writer, options, progress, user, &error) :
+@@ -61,6 +76,12 @@
+     if (reader != NULL && !xrtReaderDestroy(reader) && ok) { ok = false; saved = xrtTakeError(); }
+     xrtClearError();
+     if (ok && !xrtPathRename(temporary, destination, overwrite)) { ok = false; saved = xrtTakeError(); }
++#if defined(_WIN32) || defined(_WIN64)
++    if (rollback != NULL) {
++        if (!ok && !removed && verified) removed = xrtFileDeleteOpen(rollback, temporary);
++        (void)xrtClose(rollback);
++    }
++#endif
+     if (!ok && temporary != NULL && !removed) (void)xrtFileDelete(temporary);
+     xrtClearError();
+     if (saved != NULL) xrtSetErrorTake(saved);
+diff --git a/extlibs/bz2/xrt_bz2_file.c b/extlibs/bz2/xrt_bz2_file.c
+--- a/extlibs/bz2/xrt_bz2_file.c
++++ b/extlibs/bz2/xrt_bz2_file.c
+@@ -13,6 +13,10 @@
+     xreader* reader = NULL;
+     xwriter* writer = NULL;
+     xfile file = NULL, transaction = NULL;
++#if defined(_WIN32) || defined(_WIN64)
++    xfile rollback = NULL;
++    bool verified = false;
++#endif
+     str directory = NULL, temporary = NULL;
+     xerror* saved;
+     bool ok = false, removed = false;
+@@ -38,6 +42,17 @@
+     file = xrtFileTemp(directory[0] != 0 ? directory : ".", ".xrt-bz2-", ".tmp", &temporary);
+     if (file == NULL) goto cleanup;
+     transaction = file; /* 仅借用，生命周期仍由下方的 Writer/文件清理负责。 */
++#if defined(_WIN32) || defined(_WIN64)
++    /* 关闭写流后改名仍可能失败。提前核对并保留同一文件的句柄，回滚无需再分配路径。 */
++    {
++        xfileinfo original, held;
++        rollback = xrtOpen(temporary, XFILE_READ | XFILE_NOFOLLOW);
++        if (rollback == NULL || !xrtFileStat(file, &original) || !xrtFileStat(rollback, &held) ||
++            (original.Available & held.Available & XFILE_INFO_IDENTITY) == 0 ||
++            original.Device != held.Device || original.Identity != held.Identity) goto cleanup;
++        verified = true;
++    }
++#endif
+     writer = xrtWriterTakeFile(&file);
+     if (writer == NULL) goto cleanup;
+     ok = compress ? xrtBz2CompressStream(reader, writer, options, progress, user, NULL) :
+@@ -58,6 +73,12 @@
+     if (reader != NULL && !xrtReaderDestroy(reader) && ok) { ok = false; saved = xrtTakeError(); }
+     xrtClearError();
+     if (ok && !xrtPathRename(temporary, destination, overwrite)) { ok = false; saved = xrtTakeError(); }
++#if defined(_WIN32) || defined(_WIN64)
++    if (rollback != NULL) {
++        if (!ok && !removed && verified) removed = xrtFileDeleteOpen(rollback, temporary);
++        (void)xrtClose(rollback);
++    }
++#endif
+     if (!ok && temporary != NULL && !removed) (void)xrtFileDelete(temporary);
+     xrtClearError();
+     if (saved != NULL) {
+diff --git a/extlibs/gzip/gzip_native.c b/extlibs/gzip/gzip_native.c
+--- a/extlibs/gzip/gzip_native.c
++++ b/extlibs/gzip/gzip_native.c
+@@ -48,6 +48,10 @@
+     xreader* reader = NULL;
+     xwriter* writer = NULL;
+     xfile file = NULL;
++#if defined(_WIN32) || defined(_WIN64)
++    xfile rollback = NULL;
++    bool verified = false;
++#endif
+     xfile transaction = NULL;
+     str directory = NULL, temporary = NULL;
+     xerror* saved;
+@@ -81,6 +85,17 @@
+     file = xrtFileTemp(directory[0] != 0 ? directory : ".", ".xrt-gzip-", ".tmp", &temporary);
+     if (file == NULL) goto cleanup;
+     transaction = file; /* 只借用；关闭仍属于原来的 file/writer。 */
++#if defined(_WIN32) || defined(_WIN64)
++    /* 关闭写流后改名仍可能失败。提前核对并保留同一文件的句柄，回滚无需再分配路径。 */
++    {
++        xfileinfo original, held;
++        rollback = xrtOpen(temporary, XFILE_READ | XFILE_NOFOLLOW);
++        if (rollback == NULL || !xrtFileStat(file, &original) || !xrtFileStat(rollback, &held) ||
++            (original.Available & held.Available & XFILE_INFO_IDENTITY) == 0 ||
++            original.Device != held.Device || original.Identity != held.Identity) goto cleanup;
++        verified = true;
++    }
++#endif
+     writer = xrtWriterTakeFile(&file);
+     if (writer == NULL) goto cleanup;
+     ok = compress ? xrtGzipCompressStream(reader, writer, options,
+@@ -103,6 +118,12 @@
+     if (reader != NULL && !xrtReaderDestroy(reader) && ok) { ok = false; saved = xrtTakeError(); }
+     xrtClearError();
+     if (ok && !xrtPathRename(temporary, destination, overwrite)) { ok = false; saved = xrtTakeError(); }
++#if defined(_WIN32) || defined(_WIN64)
++    if (rollback != NULL) {
++        if (!ok && !removed && verified) removed = xrtFileDeleteOpen(rollback, temporary);
++        (void)xrtClose(rollback);
++    }
++#endif
+     if (!ok && temporary != NULL && !removed) (void)xrtFileDelete(temporary);
+     xrtClearError();
+     if (saved != NULL) {
+diff --git a/extlibs/lz4/xrt_lz4_file.c b/extlibs/lz4/xrt_lz4_file.c
+--- a/extlibs/lz4/xrt_lz4_file.c
++++ b/extlibs/lz4/xrt_lz4_file.c
+@@ -13,6 +13,10 @@
+     xreader* reader = NULL;
+     xwriter* writer = NULL;
+     xfile file = NULL, transaction = NULL;
++#if defined(_WIN32) || defined(_WIN64)
++    xfile rollback = NULL;
++    bool verified = false;
++#endif
+     str directory = NULL, temporary = NULL;
+     xerror* saved;
+     bool ok = false, removed = false;
+@@ -38,6 +42,17 @@
+     file = xrtFileTemp(directory[0] != 0 ? directory : ".", ".xrt-lz4-", ".tmp", &temporary);
+     if (file == NULL) goto cleanup;
+     transaction = file; /* 借用至 Writer/文件关闭，不额外持有或关闭。 */
++#if defined(_WIN32) || defined(_WIN64)
++    /* 关闭写流后改名仍可能失败。提前核对并保留同一文件的句柄，回滚无需再分配路径。 */
++    {
++        xfileinfo original, held;
++        rollback = xrtOpen(temporary, XFILE_READ | XFILE_NOFOLLOW);
++        if (rollback == NULL || !xrtFileStat(file, &original) || !xrtFileStat(rollback, &held) ||
++            (original.Available & held.Available & XFILE_INFO_IDENTITY) == 0 ||
++            original.Device != held.Device || original.Identity != held.Identity) goto cleanup;
++        verified = true;
++    }
++#endif
+     writer = xrtWriterTakeFile(&file);
+     if (writer == NULL) goto cleanup;
+     ok = compress ? xrtLz4CompressStream(reader, writer, options, progress, user, NULL) :
+@@ -58,6 +73,12 @@
+     if (reader != NULL && !xrtReaderDestroy(reader) && ok) { ok = false; saved = xrtTakeError(); }
+     xrtClearError();
+     if (ok && !xrtPathRename(temporary, destination, overwrite)) { ok = false; saved = xrtTakeError(); }
++#if defined(_WIN32) || defined(_WIN64)
++    if (rollback != NULL) {
++        if (!ok && !removed && verified) removed = xrtFileDeleteOpen(rollback, temporary);
++        (void)xrtClose(rollback);
++    }
++#endif
+     if (!ok && temporary != NULL && !removed) (void)xrtFileDelete(temporary);
+     xrtClearError();
+     if (saved != NULL) {

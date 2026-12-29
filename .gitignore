@@ -1028,6 +1028,7 @@
 !/dev/release-materials/provenance/xrt-https-ticket-20261229.json
 !/dev/release-materials/provenance/xrt-work-local-catalog-20261229.json
 !/dev/release-materials/provenance/xrt-work-stdio-count-20261229.json
+!/dev/release-materials/provenance/xrt-runs901-r2-20261229.json
 !/dev/release-materials/provenance/xrt-ws-preview-sync-20261228.json
 !/dev/release-materials/provenance/xrt-upgrade48-sync-20261228.json
 !/dev/release-materials/provenance/xrt-ws-server-protocol-20261228.json
@@ -1128,6 +1129,7 @@
 !/dev/release-materials/provenance/mqtt-redis-retirement-20261226.json
 !/dev/release-materials/provenance/extlib-maintenance-com-memcached-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-text-20261227.json
+!/dev/release-materials/provenance/extlib-maintenance-codec-rollback-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-csv-rollback-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-netrc-toml-cleanup-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-http-client-header-20261229.json
