@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 YAML 别名行尾注释
+
+[YAML 2.72.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-alias-scanner-20261230.json)包含 220 个主程序，其中 73 个是范例，另有 5 项绑定、常量和原生检查。[站点通知](../lib/bindings/yaml/examples/route_exceptions.xl)从共用取件时间的两个站点中选出需要打电话确认的一站。启用注释解析后，别名可单独保留行尾说明，写出再读回也能取到。
+
+8 个专项程序均通过静态检查、JIT 和独立 AOT。对锁定的 0.9.6 扫描器生成构建副本，归档与解压文件保持原样。O1、O2 两种优化级别下分别注入普通别名与逗号后注释的句柄分配失败，确认流返回错误、停止读取，新解析器可正常读回。Linux 运行待验。
+
+[第 194 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261230-194.json)完成两轮静态检查，共 521 个范例。15 个库的 325 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,551 项，含 513 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 193 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MySQL 归档文件和轮转
 
 [MySQL 2.40.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-binlog-archive-20261230.json)覆盖 137 个主程序，含 42 个范例。[归档检查器](../lib/bindings/mysql/examples/archive_commits.xl)每次读取一条事件，通过全文件校验后才输出 XID 数和最后一个 XID 的结束偏移。文件名与 64 位轮转位置作为独立数据返回。
