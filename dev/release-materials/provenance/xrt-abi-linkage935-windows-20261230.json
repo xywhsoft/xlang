@@ -1,0 +1,76 @@
+{
+  "platform": "win_x64",
+  "trial": "xrt-trial935-windows-20261230.json",
+  "bindingsRevision": "519fb067ee700648833b44eb22c68fac54d66e3d",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "sdkSha256": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+  "checked": {
+    "functions": 3352,
+    "inline": 42,
+    "callbacks": 118,
+    "callbackFields": 85,
+    "records": 1190,
+    "aliases": 161,
+    "enumerators": 2372,
+    "macros": 704,
+    "fields": 5375
+  },
+  "constants": {
+    "matched": 3073,
+    "missing": 0,
+    "functionMacros": 3,
+    "otherExports": 274
+  },
+  "providerFunctions": 3307,
+  "routes": {
+    "declared": 3352,
+    "paths": 3296,
+    "shared": 4,
+    "equivalent": 9,
+    "resident": 43,
+    "untraced": 0
+  },
+  "identity": {
+    "target": "x86_64-w64-mingw32",
+    "compiler": "gcc (GCC) 15.2.0",
+    "inputsSha256": {
+      "abi": "0fa48902a5788d1f878c92620f703f128033728269d0e39500577b376a448b14",
+      "paths": "b0161b0615f26daa34dcb16914ebecd8fb1f37a7ca3e8d032eb623b84f820add",
+      "kit": "8a4f376d6a4748b3834f786433d32670615152b8445e869787d4464320f8ee1f",
+      "files": "cdf4857053f5e3d4b088ea06d76bdfbf5b8c3d06874002ff08536f35c7ab4154",
+      "inventory": "a9967415d434ffb4bb1cf303ca2f04f5afced5d2c95f2570907eaa4f181cfa14"
+    },
+    "archiveSha256": "c2045fbd3dc26c2192c85d7c3483bbedda7dded62ad85fa9b9fd2e9f442561d5"
+  },
+  "packages": 25,
+  "helperTests": 54,
+  "checks": {
+    "dynamicJit": 25,
+    "standalone": 50,
+    "sharedConsumers": 50,
+    "callsPerConsumer": 2,
+    "physicallyUnloaded": 50,
+    "distinctImages": 100,
+    "constantAssertionsPerMode": 3073
+  },
+  "unchangedFiles": 2020,
+  "scope": "Windows 935, one starter per package for runtime linkage. Language constants and verified routes cover the whole audited inventory. No performance or complete execution claim.",
+  "inventoryReplay": "The ABI run used the declaration inventory verbatim from Git.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trial1292/trial1/inputs.json": "cdf4857053f5e3d4b088ea06d76bdfbf5b8c3d06874002ff08536f35c7ab4154",
+    "trial1292/trial1/kit.json": "8a4f376d6a4748b3834f786433d32670615152b8445e869787d4464320f8ee1f",
+    "trial1292/trial1/report.json": "508f37cc36028706807d43e9f5c82d00432781655133f768bcac353f2aa9266e",
+    "trial1292/inspectexact.py": "f35357c7d47bd0a949162547e7f26c46c475cc9760129357f83b013fe5254f80",
+    "trial1292/audit1.log": "4869e95d8e22b733dbe7ccd773b2f4e1e6ba8aec35a4dcb1f295a2f3112bdae8",
+    "trial1292/audit1/abi.json": "0fa48902a5788d1f878c92620f703f128033728269d0e39500577b376a448b14",
+    "trial1292/audit1/paths.json": "b0161b0615f26daa34dcb16914ebecd8fb1f37a7ca3e8d032eb623b84f820add",
+    "trial1292/audit1/inputs.json": "9366e9fa1ead06d1de8caae5dbd44754ea90615a2976d1b6263628a206d76c21",
+    "native1299/check1.log": "620d2c15dde786235c1efe4dc6d5e33cb4f9178468c04f5948da18fad4a64ef5",
+    "native1299/native.py": "84d01a9c4de307e803a5554046e1870b7f4d2c8dd18135664dd7f334fec02d73",
+    "native1299/check1/summary.json": "9ab7804fb1abc1d03c4552f5ea28fa84bdab7dcbc274c0fa2e6a43ad07a911a9",
+    "native1299/check1/shared/report.json": "b53d1ed69969a374be50033c9ba46f14d0d637b54ddb6af3686d151735e60a7e",
+    "native1299/check1/standalone/report.json": "ab9df54adf09e2a8feae24f5c75a56d2bb29344823cf87b190268f36050a69f6",
+    "native1273/check1/standalone/report.json": "9425b51bc180b6907aa1d8975bde8daaa6cd802db6f014cfc5207e962a003534"
+  }
+}

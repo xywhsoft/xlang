@@ -11375,3 +11375,9 @@ python tools/check_xrt_platforms.py --windows "$root/trial1246/audit2" --windows
 选取 1,807 个教程中的 57 个，均通过且没有跳过。另通过 6 个 HTTP 应用、4 个 HTTP C 用例和 8 个 MQTT、Redis 用例。演练前后核对了现用工具链、扩展和范例目录的摘要。验证副本已删除。
 
 现用 SDK 的 XRT 头文件与候选包不匹配，运行库还缺少 `xl6AcmeProviderIndexV1`、`xl6ForeignNetDeferViewsV1`、`xl6NetRefFromBytesV1`。另外保留了原环境 `xge_shape_ex` 要求 `_xge_native` 2.0、实际已有 3.0 的依赖冲突记录。本次未原地安装或发布。
+
+## 2026-12-30 Windows 935 版接口与模块卸载
+
+[验收记录](../dev/release-materials/provenance/xrt-abi-linkage935-windows-20261230.json)核对了 25 个包的 3,352 个函数、118 种回调、1,190 种记录和 5,375 个字段。3,073 个常量分别通过 JIT 和独立程序断言。声明清单逐字节匹配仓库记录。与 934 版对照，所选原生库和入门程序输出保持一致。
+
+每包选一个入门程序。25 次动态 JIT、50 个独立程序和 50 个共享模块通过，静态与动态各一套。每个共享模块都调用两次，输出与对应独立程序一致，再确认已实际卸载。复核 100 个不同产物的摘要，2,020 个安装文件未变化。54 项工具测试通过，临时编译、解压目录均已清理。
