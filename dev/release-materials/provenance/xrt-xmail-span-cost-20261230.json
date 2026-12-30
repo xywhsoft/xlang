@@ -1,0 +1,280 @@
+{
+  "platform": "win_x64",
+  "kitSha256": "e770223d2a1930948b84d6273836ebe9954aa6e43b3509c644d7aa15cf0325a3",
+  "tests": 131,
+  "pairedRegressionScenarios": 11,
+  "processes": 144,
+  "first": 1,
+  "allocations": 0,
+  "reallocations": 0,
+  "warm": 512,
+  "methods": [
+    "bytes-view",
+    "bytes-span",
+    "buffer-read",
+    "buffer-write",
+    "part-info",
+    "part-into"
+  ],
+  "sources": {
+    "mail_span_cost.xl": "af714aef57a8cbb1acfed7ff3660efdeafc4866c81fa8325792e2feb79fc8771",
+    "mail_span_reference.c": "623c8b4d054a9e757e61de91e70cee199164e6d68b92b5a68ffa4b5cafd0215c",
+    "mail_span_cost.h": "ae5293b91c94ced4c5fef8254518d88ab40230cd392a482b0526c861bddd869d"
+  },
+  "modes": {
+    "dynamic": {
+      "imageSha256": "516c3a46c900f267b640fadb4d70d0542fe244b6a62d21e50bba1826665bab36",
+      "inputsSha256": "5efb66a1213ee95a1cd4319301f9a21ac7411973457e20a9723c1d44371e2f91",
+      "imports": [
+        "msvcrt.dll",
+        "xmail_native.dll",
+        "kernel32.dll",
+        "SHELL32.dll",
+        "ws2_32.dll",
+        "IPHLPAPI.dll",
+        "ucrtbase.dll"
+      ],
+      "compilerSha256": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+      "linkage": "dynamic",
+      "measurements": {
+        "bytes-view": {
+          "first": {
+            "samples": 12,
+            "medianMicroseconds": 2.0999978005420417,
+            "microsecondsRange": [
+              1.7999991541728377,
+              5.500005499925464
+            ]
+          },
+          "warm": {
+            "samples": 12,
+            "medianMicroseconds": 0.11796874588299033,
+            "microsecondsRange": [
+              0.10761718272078724,
+              0.13535155574118107
+            ]
+          }
+        },
+        "bytes-span": {
+          "first": {
+            "samples": 12,
+            "medianMicroseconds": 2.249998942716047,
+            "microsecondsRange": [
+              1.6999983927235007,
+              2.5999979698099196
+            ]
+          },
+          "warm": {
+            "samples": 12,
+            "medianMicroseconds": 0.19824219066322257,
+            "microsecondsRange": [
+              0.16484374043557182,
+              0.20781249077117536
+            ]
+          }
+        },
+        "buffer-read": {
+          "first": {
+            "samples": 12,
+            "medianMicroseconds": 6.100002792663872,
+            "microsecondsRange": [
+              5.500005499925464,
+              13.700002455152571
+            ]
+          },
+          "warm": {
+            "samples": 12,
+            "medianMicroseconds": 1.3601562471876605,
+            "microsecondsRange": [
+              1.2632812484980604,
+              1.4166015631644768
+            ]
+          }
+        },
+        "buffer-write": {
+          "first": {
+            "samples": 12,
+            "medianMicroseconds": 5.799996870337054,
+            "microsecondsRange": [
+              5.30000397702679,
+              7.699993147980422
+            ]
+          },
+          "warm": {
+            "samples": 12,
+            "medianMicroseconds": 1.3923828134920768,
+            "microsecondsRange": [
+              1.246093745521648,
+              1.8638671832604814
+            ]
+          }
+        },
+        "part-info": {
+          "first": {
+            "samples": 12,
+            "medianMicroseconds": 16.20000330149196,
+            "microsecondsRange": [
+              13.899996702093631,
+              42.30000195093453
+            ]
+          },
+          "warm": {
+            "samples": 12,
+            "medianMicroseconds": 0.579199216588222,
+            "microsecondsRange": [
+              0.5369140581024112,
+              1.1169921947384864
+            ]
+          }
+        },
+        "part-into": {
+          "first": {
+            "samples": 12,
+            "medianMicroseconds": 18.900002032751217,
+            "microsecondsRange": [
+              16.70000347075984,
+              21.400002879090607
+            ]
+          },
+          "warm": {
+            "samples": 12,
+            "medianMicroseconds": 1.8283203147007043,
+            "microsecondsRange": [
+              1.6404296871996848,
+              2.0023437485860995
+            ]
+          }
+        }
+      }
+    },
+    "static": {
+      "imageSha256": "ed5338429aaa677a515694a77d60f487a472c32bcb8bb128ccad929b5c7ba0fe",
+      "inputsSha256": "8628e7c7939fbe933943ed8b9a4cabcbff76e8483c454e5e9dd382c2e43a9a94",
+      "imports": [
+        "msvcrt.dll",
+        "kernel32.dll",
+        "SHELL32.dll",
+        "ucrtbase.dll"
+      ],
+      "compilerSha256": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+      "linkage": "static",
+      "measurements": {
+        "bytes-view": {
+          "first": {
+            "samples": 12,
+            "medianMicroseconds": 0.7500020728912205,
+            "microsecondsRange": [
+              0.5999972927384079,
+              1.400003384333104
+            ]
+          },
+          "warm": {
+            "samples": 12,
+            "medianMicroseconds": 0.11416015865961526,
+            "microsecondsRange": [
+              0.10644531300840754,
+              0.12128906234920578
+            ]
+          }
+        },
+        "bytes-span": {
+          "first": {
+            "samples": 12,
+            "medianMicroseconds": 2.2999993234407157,
+            "microsecondsRange": [
+              1.8999999156221747,
+              11.900003300979733
+            ]
+          },
+          "warm": {
+            "samples": 12,
+            "medianMicroseconds": 0.1810546876868102,
+            "microsecondsRange": [
+              0.17324218504199962,
+              0.19023437403120624
+            ]
+          }
+        },
+        "buffer-read": {
+          "first": {
+            "samples": 12,
+            "medianMicroseconds": 4.749999789055437,
+            "microsecondsRange": [
+              3.9000005926936865,
+              6.000002031214535
+            ]
+          },
+          "warm": {
+            "samples": 12,
+            "medianMicroseconds": 1.3361328115024662,
+            "microsecondsRange": [
+              1.1062499964964445,
+              1.452343752816887
+            ]
+          }
+        },
+        "buffer-write": {
+          "first": {
+            "samples": 12,
+            "medianMicroseconds": 6.199996278155595,
+            "microsecondsRange": [
+              5.800000508315861,
+              14.800003555137664
+            ]
+          },
+          "warm": {
+            "samples": 12,
+            "medianMicroseconds": 1.404589852427307,
+            "microsecondsRange": [
+              1.252734378454079,
+              1.511914049956431
+            ]
+          }
+        },
+        "part-info": {
+          "first": {
+            "samples": 12,
+            "medianMicroseconds": 6.249996658880264,
+            "microsecondsRange": [
+              5.599998985417187,
+              7.700000423938036
+            ]
+          },
+          "warm": {
+            "samples": 12,
+            "medianMicroseconds": 0.5671874987456249,
+            "microsecondsRange": [
+              0.45273436910520104,
+              0.5900390647184395
+            ]
+          }
+        },
+        "part-into": {
+          "first": {
+            "samples": 12,
+            "medianMicroseconds": 10.200001270277426,
+            "microsecondsRange": [
+              9.700001101009548,
+              12.500000593718141
+            ]
+          },
+          "warm": {
+            "samples": 12,
+            "medianMicroseconds": 1.8835937467542863,
+            "microsecondsRange": [
+              1.777343740627657,
+              2.0800781186380846
+            ]
+          }
+        }
+      }
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "span1262/probe3/probe.json": "0edd9c2003a15cb56f026c829454ef15aab55265d4d15ccc420b2c53f88220ec",
+    "span1262/probe3.log": "2877b1d573e25e83bc262c981bbf5208725d733b18145c08600758fd71e55161",
+    "span1262/tests1.log": "8bba4910e5b8fb97e0da9b86d6ca36b6a9c3e092807f0dca193c027035eaff9b",
+    "trial1256/trial1/artifact.json": "6ca4173363c89a9ef3df9b3e099e7fc3ccff2a8ac36e920e50f268b00777da19"
+  }
+}

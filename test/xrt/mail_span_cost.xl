@@ -1,0 +1,67 @@
+import "xmail" as mail
+
+extern "MailHeap" struct Heap @header("mail_span_cost.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xmailBenchHeap" @header("mail_span_cost.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+extern "xmailProbePlain" @header("mail_span_cost.h") @no_raise @c_span(0,"const void*","size_t") @c_bytes_view(1) @c_bytes_view(2) func readSpan(Buffer target, bytes source, bytes boundary) as bool
+extern "xmailProbePlain" @header("mail_span_cost.h") @no_raise @c_span(0,"const void*","size_t") @c_bytes_view(1) @c_bytes_view(2) func readBytes(bytes target, bytes source, bytes boundary) as bool
+extern "xmailProbeView" @header("mail_span_cost.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_bytes_view(2) func readView(bytes target, bytes source, bytes boundary) as bool
+extern "xmailProbeWrite" @header("mail_span_cost.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_bytes_view(2) func writeSpan(Buffer target, bytes source, bytes boundary) as bool
+
+func sample(int method, int count, Buffer target, bytes data, bytes source, bytes boundary)
+    auto before = heap()
+    auto start = now()
+    if method == 0 then
+        for i in range(count)
+            assert readView(data, source, boundary)
+        end
+    elseif method == 1 then
+        for i in range(count)
+            assert readBytes(data, source, boundary)
+        end
+    elseif method == 2 then
+        for i in range(count)
+            assert readSpan(target, source, boundary)
+        end
+    elseif method == 3 then
+        for i in range(count)
+            assert writeSpan(target, source, boundary)
+        end
+    elseif method == 4 then
+        for i in range(count)
+            auto info = mail.messagePartInfo(source, boundary, c_size(1), c_size(2))
+            assert info.Status == mail.XMAIL_NEXT_ITEM and info.BodyBytes == 3
+        end
+    else
+        for i in range(count)
+            auto info = mail.messagePartBodyInto(target, source, boundary, c_size(1), c_size(2))
+            assert info.Status == mail.XMAIL_NEXT_ITEM and info.BodyBytes == 3
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    if method == 3 or method == 5 then
+        assert target.hex() == "74776fff"
+    else
+        assert target.hex() == "ffffffff"
+    end
+    println(method, count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    int method = int(args[1])
+    assert method >= 0 and method < 6
+    bytes source = b"X-Tag: alpha\r\nX-Tag: beta\r\n\r\n--m\r\n\r\none\r\n--m\r\n\r\ntwo\r\n--m--\r\n"
+    bytes boundary = b"m"
+    auto target = Buffer.fromHex("ffffffff")
+    auto data = target.toBytes()
+    sample(method, 1, target, data, source, boundary)
+    sample(method, 512, target, data, source, boundary)
+    return 0
+end

@@ -94,8 +94,8 @@ def collect_samples(raw, image, env, pairs, warm, args, sample_delay_ms):
             print(json.dumps(dict(pair=pair, kind=kind, args=command[1:], stdout=stdout)), file=stream, flush=True)
 
 
-def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference, peers, scenarios,
-                      xhttp_build=None, sample_delay_ms=0):
+def build_installed(xl, out, workload, mode, *, source, reference, peers, xhttp_build=None, temp=None):
+    """Build and check one standalone benchmark image, including the selected providers."""
     packages = xl.parent / "extlibs"
     if "xhttp-server" in peers:
         check_server_adapters(packages, xhttp_build)
@@ -108,6 +108,8 @@ def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference
     providers = {name: artifacts(packages / name) for name in peers}
     out.mkdir(parents=True)
     env = dict(os.environ)
+    if temp is not None:
+        env.update(TEMP=str(temp), TMP=str(temp), TMPDIR=str(temp))
     env.pop("XLANG_PACKAGE_PATH", None)
     env.pop("XLANG_SDK_ROOT", None)
     image = out / (workload + ("-bench.exe" if os.name == "nt" else "-bench"))
@@ -132,8 +134,15 @@ def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference
             shutil.copy2(files["dynamic"], out)
         if os.name != "nt":
             env["LD_LIBRARY_PATH"] = str(out)
-    common = {"imageSha256": sha256(image), "inputsSha256": sha256(inputs), "imports": imports,
-              "compilerSha256": sha256(xl), "linkage": mode, "pairs": pairs, "warm": warm}
+    return image, env, {"imageSha256": sha256(image), "inputsSha256": sha256(inputs), "imports": imports,
+                        "compilerSha256": sha256(xl), "linkage": mode}
+
+
+def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference, peers, scenarios,
+                      xhttp_build=None, sample_delay_ms=0):
+    image, env, common = build_installed(xl, out, workload, mode, source=source, reference=reference,
+                                         peers=peers, xhttp_build=xhttp_build)
+    common.update(pairs=pairs, warm=warm)
     if sample_delay_ms:
         common["sampleDelayMs"] = sample_delay_ms
     for scenario in scenarios:

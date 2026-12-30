@@ -11103,3 +11103,14 @@ HTTP、HTTP C、MQTT 和 Redis 配套程序及旧包兼容测试现在逐例创�
 $root = 'D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803'
 python tools/check_xrt_platforms.py --windows "$root/trial1231/audit1" --windows-kit "$root/trial1231/trial1" --linux "$root/pass25e-564" --linux-kit "$root/portable1232/trial1"
 ```
+
+## 2026-12-30 XMAIL 缓冲区借用对照
+
+使用含有 `messagePartBodyInto` 的 933 版解压目录，运行 `python tools/check_xmail_span_cost.py --xl <xl的完整路径> --report span.json`。每种链接方式都在同一份独立程序上轮换六个操作，每个操作分别出现在六个位置，正反各一轮。每个进程记首次调用和随后 512 次的总耗时。命令检查方法编号、实际次数、XRT 分配计数和输出，包括缓冲区尾部的哨兵字节。临时程序在每个链接模式结束时清理。
+
+| Windows 热调用中位数，微秒/次 | bytes 视图 | bytes 只读跨度 | Buffer 只读 | Buffer 写入 | 分段信息 | 分段正文写入 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 动态链接 | 0.118 | 0.198 | 1.360 | 1.392 | 0.579 | 1.828 |
+| 静态链接 | 0.114 | 0.181 | 1.336 | 1.405 | 0.567 | 1.884 |
+
+144 个进程的计时区间内均未新增 XRT 分配或重分配。`bytes` 和 `Buffer` 以相同的只读指针和长度签名调用同一个 C 函数时，差值约 1.16 微秒，说明即使去掉 MIME 解析，借用路径仍有耗时。这里没有拆分句柄、引用计数和执行上下文各自的成本。计时随宿主负载变化，不设固定耗时门槛。另跑过 11 组原有邮件消息对照与 131 项回归测试。[记录及原始采样摘要](../dev/release-materials/provenance/xrt-xmail-span-cost-20261230.json)。
