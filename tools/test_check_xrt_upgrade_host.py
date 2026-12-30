@@ -131,6 +131,26 @@ class HostRequirementsTests(unittest.TestCase):
         compiler.remove(direct)
         self.assertEqual(self.check()["synchronousCallbackSymbols"], [legacy])
 
+    def test_view_reads_require_a_matched_runtime_only_for_new_compilers(self):
+        library = self.sdk / ("xlc.dll" if os.name == "nt" else "libxlc.so")
+        library.write_bytes(b"compiler")
+        extract = "xl6ArrayExtractForeignViewV1"
+        read = "xl6ArrayReadForeignViewV1"
+        compiler = [extract]
+        runtime = ["common", "static", "dynamic", extract]
+        self.exports.side_effect = lambda path, *_: compiler if path == library else runtime
+        self.assertNotIn("arrayReadSymbols", self.check())
+        compiler.append(read)
+        with self.assertRaisesRegex(ValueError, "missing compiler array read exports " + read):
+            self.check()
+        runtime.append(read)
+        host = self.check()
+        self.assertEqual(host["arrayReadSymbols"], [read])
+        self.assertNotIn(read, host["runtimeSymbols"])
+        self.assertEqual(host["synchronousCallbackSymbols"], [])
+        compiler.remove(read)
+        self.assertNotIn("arrayReadSymbols", self.check())
+
     def test_reject_unreadable_or_changed_compiler_library(self):
         library = self.sdk / ("xlc.dll" if os.name == "nt" else "libxlc.so")
         library.write_bytes(b"compiler")

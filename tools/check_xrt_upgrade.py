@@ -115,11 +115,11 @@ def acme_runtime_symbols(root, artifact):
     return symbols
 
 
-def compiler_callbacks(sdk):
-    """The generated adapter calls these entries, outside the package manifests."""
+def compiler_requirements(sdk):
+    """Track generated calls separately from package manifest dependencies."""
     name = "xlc.dll" if os.name == "nt" else "libxlc.so"
     if not (sdk / name).is_file():
-        return None, []
+        return None, [], []
     library = member(sdk, name)
     before = digest(library)
     exports = set(exports_from_binary(library, sdk, os.environ.copy()))
@@ -130,7 +130,8 @@ def compiler_callbacks(sdk):
     # Keep matched older pairs usable. A compiler without the direct
     # entry still lowers all synchronous functions to closure calls.
     entries = ("xl6SyncCallbackBeginV1", "xl6SyncCallbackBeginDirectV1")
-    return before, [key for key in entries if key in exports]
+    reads = ("xl6ArrayReadForeignViewV1",)
+    return before, [key for key in entries if key in exports], [key for key in reads if key in exports]
 
 
 def check_host(sdk, packages, names, native_sdks):
@@ -143,7 +144,7 @@ def check_host(sdk, packages, names, native_sdks):
     exports = set(exports_from_binary(library, sdk, os.environ.copy()))
     if not exports:
         raise ValueError(f"cannot read runtime exports from {library}")
-    compiler_hash, callbacks = compiler_callbacks(sdk)
+    compiler_hash, callbacks, reads = compiler_requirements(sdk)
     required = {}
     incompatible = set(native_sdks) - set(names)
     native_count = 0
@@ -182,6 +183,9 @@ def check_host(sdk, packages, names, native_sdks):
     missing = set(callbacks) - exports
     if missing:
         errors.append("missing compiler callback exports " + ", ".join(sorted(missing)))
+    missing = set(reads) - exports
+    if missing:
+        errors.append("missing compiler array read exports " + ", ".join(sorted(missing)))
     if incompatible:
         errors.append("native SDK or platform mismatch, restage " + ", ".join(sorted(incompatible)))
     if digest(library) != before or digest(header) != header_hash:
@@ -190,7 +194,8 @@ def check_host(sdk, packages, names, native_sdks):
         raise ValueError(f"{library} " + " / ".join(errors))
     return dict(platform=platform, librarySha256=before, sdkXrtHeaderSha256=header_hash,
                 compilerLibrarySha256=compiler_hash, synchronousCallbackSymbols=callbacks,
-                nativePackages=native_count, runtimeSymbols={k: sorted(v) for k, v in sorted(required.items())})
+                nativePackages=native_count, runtimeSymbols={k: sorted(v) for k, v in sorted(required.items())},
+                **({"arrayReadSymbols": reads} if reads else {}))
 
 
 def check_kit_host(xl, kit, out):
