@@ -133,17 +133,28 @@ func main(...) as int
     cancelled(first, issue)
     firstPeer.close()
 
-    // After the transport has finished, the native receive error wins the race.
+    // A completed future can carry the cancellation or its interrupted receive.
     auto settled = startOne(client, request, issue)
     auto reading = listener.accept(5000)
     receiveRequest(reading)
     assert settled.cancel()
     ready(settled)
-    auto failed = settled.wait(issue)
-    receiveFailure(failed, issue)
-    failed.close()
-    settled.close()
+    cancelled(settled, issue)
     reading.close()
+
+    // Without cancellation, a peer closing before the headers must report EOF.
+    auto disconnected = startOne(client, request, issue)
+    auto silent = listener.accept(5000)
+    receiveRequest(silent)
+    silent.close()
+    ready(disconnected)
+    auto failed = disconnected.wait(issue)
+    assert failed.response == null and failed.result == m.XLLM_RESULT_ERROR
+    assert issue.code == m.XLLM_ERROR_NETWORK and issue.message == "model request failed"
+    assert issue.transportStatus == 1 and issue.diagnosticTransportPhase == "headers"
+    assert issue.diagnosticTransportError == "unexpected_eof" and failed.transportMessage() == null
+    failed.close()
+    disconnected.close()
 
     auto abandoned = startOne(client, request, issue)
     auto idle = listener.accept(5000)

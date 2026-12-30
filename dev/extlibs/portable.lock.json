@@ -699,7 +699,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "0f8b7166593d45440f0f398f08185873577fefec38da82016a627f489d9d1468",
+      "sha256": "8a0cb3b7ad98de861a92f17389d1ba8f372c957e775645c1eceaa01fc9b5a40f",
       "version": "4.0.0"
     },
     "xllm-session": {
