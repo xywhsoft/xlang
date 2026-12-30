@@ -17,7 +17,7 @@
 | 在 Windows 命令行运行 | [933 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1256/trial1/xlang-xrt25-windows-x64-933.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1256/trial1/xrt25-933.html) | 25 个包联合导入，945 份源码全部通过检查。35 个包内程序和 14 个下载副本通过 JIT 和独立运行 |
 | 在 Windows IDE 中编辑范例 | [930 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/lessons) | [39 个 IDE 任务通过](#2026-12-30-windows-930-版-ide-验证)，覆盖 25 个包。可试改路由顺序、字段值和子智能体配置 |
 | 在两个平台对照同一份源码 | [Linux 933](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1257/trial1/xlang-xrt25-linux-x64-933.tar.gz) · [Windows 933](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1256/trial1/xlang-xrt25-windows-x64-933.zip) | 两端 945 份范例源码逐字节一致。[Linux 930 版的 38 个程序通过](#2026-12-30-linux-930-版代表程序) |
-| 查看 Windows 完整运行记录 | [930 版](#2026-12-30-windows-930-版完整运行) | 930 个程序全部通过 JIT、静态编译和独立运行 |
+| 查看 Windows 完整运行记录 | [932 版](#2026-12-30-windows-932-版完整运行) | 932 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 932](#2026-12-30-windows-932-的-266-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/table1259/view1/compare.html) | 266 组中有 189 组首次和热调用均逐对一致。可查看 85 个场景的相关用法 |
 | 核对函数调用来源 | [Windows 926 版](#2026-12-30-windows-926-版逐函数调用复核) | 24 个动态库命中 3,298 条声明，常驻组件、共享实现和等价入口单列 |
 
@@ -11158,3 +11158,11 @@ python tools/check_xrt_platforms.py --windows "$root/trial1231/audit1" --windows
 在 Linux x64 虚拟机中用 930 版工具链和原生库验证[复用邮件头缓冲区](../lib/bindings/xmail/examples/reuse_header_buffer.xl)。两次读取同名字段分别得到 5 字节和 3 字节，能区分空字段和缺少字段。范例、缓冲区边界及消息位置测试均在自动、静态与动态链接设置下通过 JIT 和独立编译，9 次构建合计运行 27 次。
 
 [Linux 原始记录与摘要](../dev/release-materials/provenance/xrt-mail-header-value-linux-20261230.json)和 [Windows 对照](../dev/release-materials/provenance/xrt-mail-header-value-windows-20261230.json)使用相同的测试源码。两种链接方式分别运行 3 组，每组 7 对进程。首次和连续 128 次调用中，定位字段和写入已有缓冲区均未新增 XRT 分配或扩容。取回独立键值的写法每次产生 5 次 XRT 分配。两端的分配结果相同，虚拟机耗时只作为原始测量保留。
+
+## 2026-12-30 Windows 932 版完整运行
+
+[逐包数量和摘要](../dev/release-materials/provenance/xrt-runs932-windows-20261230.json) · [逐条结果](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1246/full1/cases/report.json)
+
+从已核对的归档重新解压，25 个包的 932 个程序全部通过 JIT 和静态编译后的独立运行，共 1,864 次输出检查。每个程序重新编译，932 个产物摘要各不相同。12 个辅助源码文件单独计数。结束后复核原目录和归档，逐程序的编译目录均已清理。
+
+与 930 版共有的 930 个程序输出一致。原有两份绑定文件更新，其他共有的 xlang 源文件未变。新增程序分别验证邮件头缓冲区复用和按有效长度读取 MQTT 载荷。
