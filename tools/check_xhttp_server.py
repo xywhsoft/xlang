@@ -9,6 +9,7 @@ from check_xhttp_client import BINDINGS, verify
 from check_xhttp_policy import artifacts
 from check_xhttp_server_surface import ADAPTERS
 from check_xjwt import sha256
+from check_xrt_shared_consumer import verify as verify_shared
 
 
 EXAMPLES = {
@@ -170,20 +171,33 @@ CONTRACTS = {
 }
 
 
+def check(xl, out, source, timeout, *, xhttp_build=None, indexed_only=False):
+    if not source:
+        check_server_adapters(xl.parent / "extlibs", xhttp_build)
+    case = "indexed_handoff"
+    verify(xl, out, source, timeout,
+           source_root=BINDINGS / "xhttp-server", peers=("xhttp", "xhttp-server"),
+           contracts={case: CONTRACTS[case]} if indexed_only else CONTRACTS,
+           examples={} if indexed_only else EXAMPLES, check_binding=not indexed_only)
+    if not source:
+        # A caught bounds error can leak into the exported function's error
+        # scope even when main printed success. Check the caller's return value.
+        verify_shared(xl, out / "shared-indexed", "xhttp-server", case, CONTRACTS[case])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--xhttp-build", type=Path, help="stage_xhttp_native build.json for precompiled adapters")
     parser.add_argument("--source", action="store_true")
+    parser.add_argument("--indexed-handoff", action="store_true",
+                        help="only test connection slots and caught bounds errors, including installed shared consumers")
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
     try:
-        if not args.source:
-            check_server_adapters(args.xl.resolve().parent / "extlibs", args.xhttp_build)
-        verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
-               source_root=BINDINGS / "xhttp-server", peers=("xhttp", "xhttp-server"),
-               contracts=CONTRACTS, examples=EXAMPLES)
+        check(args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
+              xhttp_build=args.xhttp_build, indexed_only=args.indexed_handoff)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xhttp-server verification failed: {error}\n")
     print(args.out / "report.json")

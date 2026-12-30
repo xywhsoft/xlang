@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from check_xhttp_server import ADAPTERS, check_server_adapters
+from check_xhttp_server import ADAPTERS, CONTRACTS, check, check_server_adapters
 from check_xjwt import sha256
 
 
@@ -117,6 +117,29 @@ class ServerAdapterTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     check_server_adapters(self.root, self.build)
                 path.write_bytes(before)
+
+
+class ServerHandoffTests(unittest.TestCase):
+    def test_installed_run_requires_success_in_the_shared_caller(self):
+        for indexed_only in (True, False):
+            with self.subTest(indexed_only=indexed_only), patch("check_xhttp_server.check_server_adapters"), \
+                    patch("check_xhttp_server.verify") as programs, patch("check_xhttp_server.verify_shared") as shared:
+                shared.side_effect = RuntimeError("export returned zero")
+                with self.assertRaisesRegex(RuntimeError, "export returned zero"):
+                    check(Path("xl"), Path("out"), False, 120, indexed_only=indexed_only)
+                case = "indexed_handoff"
+                options = programs.call_args.kwargs
+                self.assertEqual(options["contracts"], {case: CONTRACTS[case]} if indexed_only else CONTRACTS)
+                self.assertEqual(bool(options["examples"]), not indexed_only)
+                self.assertEqual(options["check_binding"], not indexed_only)
+                shared.assert_called_once_with(Path("xl"), Path("out/shared-indexed"), "xhttp-server",
+                                               case, CONTRACTS[case])
+
+    def test_source_run_does_not_require_an_installed_module(self):
+        with patch("check_xhttp_server.verify") as programs, patch("check_xhttp_server.verify_shared") as shared:
+            check(Path("xl"), Path("out"), True, 120, indexed_only=True)
+            self.assertEqual(set(programs.call_args.kwargs["contracts"]), {"indexed_handoff"})
+            shared.assert_not_called()
 
 
 if __name__ == "__main__":

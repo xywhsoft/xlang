@@ -1,0 +1,86 @@
+{
+  "scope": "Regression control before the caught-error fix. Windows 935 original SDK vs first indexed builds on Windows and Linux x86-64 QEMU. Fixed builds are checked separately.",
+  "test": "b54a7e387127f5f46d515d9c223b4c43462d4a3a54e39e7933443d8045666bf0",
+  "unitTests": 87,
+  "originalWin935": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "7124ccfccd1ce3f4ddeee90ed4cfed816590925dc07435ec516b8b766a955217",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34"
+  },
+  "originalShared": {
+    "static": {
+      "imports": [
+        "msvcrt.dll",
+        "ucrtbase.dll",
+        "kernel32.dll",
+        "ws2_32.dll"
+      ],
+      "imageSha256": "a7f6e70227a92778e507edb0cff82d208d5f6b70ab5759e413270a442252223c",
+      "inputsSha256": "34c37d1c869ba431d0eaf7d5ba6e304ffc3ed244f3b1d16944b5766f66cc26ff",
+      "providerSha256": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+      "output": [
+        "xhttp-server indexed handoff and independent slot lifetime passed",
+        "xhttp-server indexed handoff and independent slot lifetime passed",
+        "shared consumer and selected providers physically unloaded"
+      ],
+      "dependencySha256": {
+        "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+      }
+    },
+    "dynamic": {
+      "imports": [
+        "msvcrt.dll",
+        "xhttp_server_native.dll",
+        "xhttp_native.dll",
+        "kernel32.dll",
+        "ws2_32.dll",
+        "ucrtbase.dll"
+      ],
+      "imageSha256": "0261e5679d321564b4aa49be46b98698e7523430b8ac92b9a294a7fab95aadf9",
+      "inputsSha256": "e148f932c4b2c34297c43c408bd9b9ca6b5e50558edff2e5fea27cac0b63d055",
+      "providerSha256": "5b1c4c1c2beef1560dd331934250f1208af033b00db610753ad49d9b2fae1142",
+      "output": [
+        "xhttp-server indexed handoff and independent slot lifetime passed",
+        "xhttp-server indexed handoff and independent slot lifetime passed",
+        "shared consumer and selected providers physically unloaded"
+      ],
+      "dependencySha256": {
+        "xhttp": "0e3d1b06e27aed820dc5740ed783257f19c47622e4c7f40336251af0a0e900f7"
+      }
+    }
+  },
+  "brokenWindows": {
+    "xl.exe": "1f02799b3156cb6c06980ca2e15da019814628ec9f9c329bb3dd7e7b4854f52c",
+    "xlc.dll": "b26c6769d7f088667e6e7b941d8f32cdad4842bc165e9a9d452070c004308669",
+    "xl.dll": "ddafbc327fe81f8194d9a89922a3ebb695e5b40397c71f0cd9d0c514ef5bed9c"
+  },
+  "brokenLinux": {
+    "sequence": "78124b09c88b8f6e0d0a6f2bedaf49a98b4b6f43dd366dd33d9d1599455044f8",
+    "libxl.so": "36c3d9d5212f9b0b1f876c00ebc8e785938f26f87afb7fc10341309434ad5f67",
+    "libxlc.so": "68c3afd77fdf65d706237d10e063a322eb30a9c749c3ee8a17283804d0a60b9b",
+    "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+  },
+  "unexpectedSuccessLine": "xhttp-server indexed handoff and independent slot lifetime passed",
+  "step": 1,
+  "actualReturn": 0,
+  "expectedReturn": 22604,
+  "exception": "RangeError",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "scope1338/tests.py": "2919912529ee2d12b8963445c2040d807dba3ef1871c1c987341a908aa838cc0",
+    "scope1338/tests1.log": "ab76977dd9b42221c791a5ff8671a8dcc08aaf4663c3ed26b5e4d98e47be07fd",
+    "scope1338/scope.py": "8627b10b774b706be6b4f0e7d684b2c04272331551de31f11c2fbf4f2bb01c8f",
+    "pass25e-587/guest.py": "b99164f7603cf104edbba868c92b2611419c862f8aa3ea02d76334af96ab95b3",
+    "pass25e-587/report.json": "d3eabeed414c91f1a8032759d6d85c0cea6918db80687a3f212fb86aa98b171a",
+    "pass25e-587/vm.log": "d7469c90f7b839e6a654e7eff0d75fe5d29f0cde3a80f4fce48c9e4d0cee5c26",
+    "pass25e-587/check1.err": "8cfb634bf7fcb62767142b981b76641709020ece17205ebf329bf0e60b4e19d1",
+    "scope1338/old1/cases.json": "49d3a63f5c2961e811684b54a00070b14cef6ae0fd46c3dc95a7c955e4dbcabe",
+    "scope1338/old1/runner.log": "5e08c37d293ae65b848adca837a93c9b55d7300a83d0874b73728d73d1dad8cc",
+    "scope1338/old1/shared.json": "43b9f72734e07401c90271820ae97a4c36438ac08c732615f6140ae249ad6495",
+    "scope1338/old1/tools.json": "7047e2f24c0e668431d1a636af1dd5f411db53f7de890f079b3b91d7274732ac",
+    "scope1338/bad1/cases.json": "e84d2c8e795cdb191d3f67f4cd0403a18776384fe1ce38649570cb81759142ac",
+    "scope1338/bad1/failure.json": "6487e41cb948e5db515de12f3af6739e6f4412c86eb339dde8cf09c3fdfab77f",
+    "scope1338/bad1/runner.log": "3c96f416cce847bec779c098704997c2c91c105b78d72c820b4fab8935af82a9",
+    "scope1338/bad1/tools.json": "c4fc23d12e1eb5284480fac83d545661d6822fcd6cc999b25ca30a4e2003de2a"
+  }
+}

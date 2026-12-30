@@ -11545,3 +11545,15 @@ python -B tools/check_xhttp_fragments.py --xl "$SDK"/xl.exe --package xhttp-clie
 `verify_login_nonce.xl` 会用 XJWT 在本机签发示例令牌。934 版计数专项中的动态独立程序缺少 `xjwt_native.dll`，以 `0xC0000135` 退出。现在按范例检查额外的静态或动态库输入，核实导入表后只向需要它的动态程序复制依赖。如果其他用例意外导入 XJWT，验证会失败。
 
 在 Windows 935 版 SDK 临时副本上复测，25 个用例通过 74 次 JIT 和 73 次独立执行，登录示例输出 `verified reader-7` 和 `already used true`。另通过两种链接下的回环测试，以及 10 个共享模块用例各两种链接，每个模块调用两次并确认物理卸载。工具测试 36 项通过。计数专项独立记录。
+
+## 2026-12-30 让 XHTTP-Server 常规验证检查共享模块的返回值
+
+[验证入口](../tools/check_xhttp_server.py) · [两个系统上的失败对照](../dev/release-materials/provenance/xrt-indexed-handoff-shared-gate-20261230.json)
+
+将 `XL` 设为配套的 `xl.exe` 或 `xl` 路径，用以下命令单跑连接槽回归。省略 `--indexed-handoff` 时，完整的已装包测试也会检查共享模块。源码模式只运行源码用例。验证后可保留 `report.json`、`shared-indexed/report.json` 或失败记录，再清理本次临时目录。
+
+```sh
+python -B tools/check_xhttp_server.py --xl "$XL" --out "$TEMP"/handoff --indexed-handoff
+```
+
+原版 Windows 935 在自动、静态、动态模式下通过 JIT 和独立程序检查，两种共享模块各调用两次并完成卸载。首次引入数组视图直接读取的构建在 Windows 上也通过前六次运行，但在静态共享模块的第一次调用失败。Linux QEMU 用同一用例复现。两端都先打印成功，再报 `RangeError`，调用方收到 0，预期为 22604。保留失败样本，修复后的验收另记。相关工具测试 87 项通过。
