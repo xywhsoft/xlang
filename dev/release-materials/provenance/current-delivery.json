@@ -866,6 +866,15 @@
     "xrtRevision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",
     "externalPublishPerformed": false
   },
+  "localXrtRefreshWin64": {
+    "date": "2026-12-31",
+    "platform": "win_x64",
+    "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+    "version": "2.1.0",
+    "provenance": "dev/release-materials/provenance/xrt-refresh-20261231.json",
+    "provenanceSha256": "26840464f8eb397509c8a76c54877ad6797f5320c5f97d2febf34fd8ec8c11b5",
+    "externalPublishPerformed": false
+  },
   "localXrtCompiler": {
     "date": "2026-12-17",
     "revision": "cf0573f965b6b836d25bdbe43e543fcbe6e1dfca",

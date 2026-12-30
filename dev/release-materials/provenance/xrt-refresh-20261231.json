@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "date": "2026-12-31",
+  "platform": "win_x64",
+  "version": "2.1.0",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "sourceCommits": [
+    "3f0bd74f8090f61cb4bbbaca9254a11f8045972b",
+    "21802c70681060f81a19a2450550eade107b6b69",
+    "4072217b7a1ca61dacfb05616d118992d89c4aa2"
+  ],
+  "coreSnapshot": "lib/xrt/upstream.json",
+  "sourceSha256": "1ac31ca5667f09b8f19c9fdace697a7b9d3b904e663c7beec5d18a47ce4da29b",
+  "localPatches": [
+    {
+      "path": "dev/extlibs/pkcs-oid/xrt-source.patch",
+      "sha256": "7A9CDAD532DAE3A97341883BFAB5A534AA52703D2ACC7507C6AE3F0E5E9BAD0D"
+    }
+  ],
+  "changedCoreSections": [
+    "src/asn1/der.c"
+  ],
+  "declarationsMatchUpstream": true,
+  "xruntimeMatchesUpstream": true,
+  "packageSnapshot": "dev/extlibs/xrt-integration/upstream.json",
+  "changedVendorHeaders": [
+    "xllm",
+    "xllm-session",
+    "xwork"
+  ],
+  "build": {
+    "script": "build_dll.bat",
+    "rebuilt": [
+      "xl.dll",
+      "xlc.dll"
+    ],
+    "launcherUnchanged": true
+  },
+  "verification": {
+    "coreApis": 3578,
+    "xruntimeApis": 469,
+    "sourcePackages": 25,
+    "regeneratedPackageHeaders": 50,
+    "bindingFunctions": {
+      "xllm": 78,
+      "xllm-session": 93,
+      "xwork": 217
+    },
+    "unmappedFunctions": 0,
+    "sdkSourceCount": 573,
+    "headerIncludeOrders": 3,
+    "snapshotGuardChecks": 12,
+    "nativeInputTests": 7,
+    "modelBindingTests": 22,
+    "workBindingTests": 21,
+    "upstreamModelAndSessionTests": 8,
+    "derTest": "asn1_der",
+    "pkcsOidChecksPerMode": 133,
+    "pkcsOidModes": [
+      "source",
+      "xl.dll"
+    ],
+    "jitAndStandalone": [
+      "stream_failure_contract",
+      "compact_pressure",
+      "strategy_plan",
+      "errors",
+      "oid_errors",
+      "stdlib_channel_future",
+      "stdlib_special_collections",
+      "cgen_channel",
+      "cgen_typed_container_functions",
+      "stdlib_set_recipes",
+      "stdlib_channel_deadlines"
+    ],
+    "existingFailuresComparedInJitAndStandalone": [
+      "cgen_future_task_wait.xl:37 expects AsyncError for a thrown string. Both CLI versions return Error.",
+      "stdlib_future_receivers.xl: both CLI versions fail to compile the call to xl6DeadlineRemainingMillisecondsV1."
+    ],
+    "bindingFixtures": "Six package digests checked against 4072217b7. The first four tests were also run with this isolated source set."
+  },
+  "sha256": {
+    "release/win_x64/include/__xl_compiler/include/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6",
+    "release/win_x64/include/__xl_compiler/include/xrt_decl.h": "4aeee0f85ba65843969221415dc0b0bd41447f81fd5fdb7be99eed50fb98fb11",
+    "release/win_x64/include/__xl_compiler/include/xruntime_decl.h": "3650ee34a618fdfc269c6f7f4ba2b6a7c44d125544e3eb86f863905b8fb1e0ba",
+    "release/win_x64/include/__xl_compiler/lib/xrt/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6",
+    "release/win_x64/include/__xl_compiler/src/runtime/xl6_sync_callback.h": "780321f50c165d1523cd80f982472feef6d283d129798494e0cc0a39b367eea5",
+    "release/win_x64/include/__xl_compiler/src/runtime/xl6_xacme_abi.h": "db75b42d84ad2237ba050e58838144a4baccd07ec3fd1d31b7702c63ccc270e2",
+    "release/win_x64/include/__xl_runtime/xl6_sync_callback.h": "780321f50c165d1523cd80f982472feef6d283d129798494e0cc0a39b367eea5",
+    "release/win_x64/include/__xl_runtime/xl6_xacme_abi.h": "db75b42d84ad2237ba050e58838144a4baccd07ec3fd1d31b7702c63ccc270e2",
+    "release/win_x64/include/__xl_runtime/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6",
+    "release/win_x64/include/__xl_runtime/xrt_decl.h": "4aeee0f85ba65843969221415dc0b0bd41447f81fd5fdb7be99eed50fb98fb11",
+    "release/win_x64/include/__xl_runtime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "release/win_x64/include/__xl_runtime/xruntime_decl.h": "3650ee34a618fdfc269c6f7f4ba2b6a7c44d125544e3eb86f863905b8fb1e0ba",
+    "release/win_x64/include/__xl_runtime/xruntime_features.h": "35ff6ab5bc4d7b5dcf5773efc2ffa4e9857aa48fb169c17683d3afdf15051372",
+    "release/win_x64/include/xl6_sync_callback.h": "780321f50c165d1523cd80f982472feef6d283d129798494e0cc0a39b367eea5",
+    "release/win_x64/include/xl6_xacme_abi.h": "db75b42d84ad2237ba050e58838144a4baccd07ec3fd1d31b7702c63ccc270e2",
+    "release/win_x64/include/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6",
+    "release/win_x64/include/xrt_decl.h": "4aeee0f85ba65843969221415dc0b0bd41447f81fd5fdb7be99eed50fb98fb11",
+    "release/win_x64/include/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "release/win_x64/include/xruntime_decl.h": "3650ee34a618fdfc269c6f7f4ba2b6a7c44d125544e3eb86f863905b8fb1e0ba",
+    "release/win_x64/include/xruntime_features.h": "35ff6ab5bc4d7b5dcf5773efc2ffa4e9857aa48fb169c17683d3afdf15051372",
+    "release/win_x64/xl.def": "858e4b737c37da2d7db5af1faa9223dfd320683152d7c2069db4326ed2033f3c",
+    "release/win_x64/xl.dll": "53590ccdd072cb4e26d3a7b64b59ab5554b2ac581ebdb362e7ff8382d1abf5e8",
+    "release/win_x64/xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "release/win_x64/xlc.def": "e3fe8bba3cc1bfe3f5652172bdd1ff7d6b57ff43cd78846c6a7d1420e06e0139",
+    "release/win_x64/xlc.dll": "b9153cd3d3043ff2dc8de1c108f667ce00a428e451c30e8c41ac86494858dc2e"
+  },
+  "scope": "Local Windows x64 SDK and DLL refresh. Binding tests used the repository source packages. No Linux or Android runtime or native package archives were built.",
+  "externalPublishPerformed": false
+}
