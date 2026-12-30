@@ -165,6 +165,30 @@ class PairedBenchTests(unittest.TestCase):
                 for file in (program.source + ".xl", program.reference + ".c"):
                     self.assertTrue((root / file).is_file(), (name, file))
 
+    def test_connection_relay_preserves_earlier_programs_and_matching_slot_state(self):
+        import check_xhttp_server_bench as driver
+
+        previous = bench.workload_catalog(17)
+        current = bench.workload_catalog(18)
+        self.assertEqual({key for key in current if current[key] != previous[key]}, {"xhttp-server"})
+        old = previous["xhttp-server"]
+        server = current["xhttp-server"]
+        self.assertEqual(bench.replace(server, additional=server.additional[:-1]), old)
+        relay = server.additional[-1]
+        self.assertEqual(relay, bench.Case("relay_workload", driver.WORKLOADS["relay"],
+                                          "relay_reference", ("xhttp",)))
+        for version in range(1, 18):
+            for case in bench.workload_catalog(version)["xhttp-server"].programs():
+                self.assertTrue(set(relay.scenarios).isdisjoint(case.scenarios))
+        for mode, other in (("static", "dynamic"), ("dynamic", "static")):
+            prefix = f"xhttp-server/{mode}/"
+            for state in ("publish", "occupied"):
+                key, target = prefix + state, prefix + "local-" + state
+                partial = {key: {}, f"xhttp-server/{other}/local-{state}": {}}
+                self.assertNotIn(key, bench.related_cases(partial))
+                partial[target] = {}
+                self.assertEqual(bench.related_cases(partial)[key]["key"], target)
+
     def test_route_parameter_copy_has_a_versioned_reference(self):
         import check_xhttp_server_bench as driver
 

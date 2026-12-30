@@ -11331,3 +11331,13 @@ python tools/check_xrt_platforms.py --windows "$root/trial1246/audit2" --windows
 固定主线提交 `00e0331e7`，按公开编译器驱动的清单和编译选项构建 1,531 个编译单元。Windows 上的 13 个用例均能生成降低后的 IR，此前报循环资源清理错误的 7 个用例还通过了 JIT 运行。回归程序依次走返回和异常路径，输出 `finally visits 1212`。原先直接在 `finally` 中遍历槽数组的对照程序已通过 IR、C 和头文件生成。转交范例实际输出 `first 0` 和 `second 0`。
 
 本次使用独立源码驱动、本机运行库和 934 版扩展目录，替换其中的 `src/wire.xl` 和 `native/wire.c`。这两个文件和转交范例已逐字节对照 935 版。该检查未替换已安装的编译器，也未将修复计入试用包内的编译器。
+
+## 2026-12-30 统一对照清单第 18 版
+
+[Windows XHTTP-Server 报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/manifest1295/relay1/measure.html) · [验证记录](../dev/release-materials/provenance/xrt-relay-workload18-windows-20261230.json) · [连接转交范例](../lib/bindings/xhttp-server/examples/relay_connection.xl)
+
+第 18 版在两种链接方式下各增加四个场景，清单共 61 个程序、278 组场景。935 版这次只测 XHTTP-Server。50 组场景各运行 7 对，共 700 个独立进程，30 组在首次和连续调用中分配与扩容次数都逐对一致。
+
+`publish` 测量向空槽发布，`occupied` 测量向已占用槽重复发布。两者都在循环内用下标取槽，xlang 每次比分别对应的 C 实现多一次分配。报告可以跳转到 `local-publish` 和 `local-occupied`，这两组把取槽放在计时和分配统计之前，直接传入手头已有的槽，分配次数与 C 一致。前两组对整批计时，后两组逐次计时，两种计时结果不能直接相减。
+
+86 项工具测试通过。分别重放 934 版 270 组旧记录和本次 50 组新记录，分配差异明细和离线报告与各自原件一致。

@@ -32,7 +32,7 @@ class Case:
 
 HTTP = ("xhttp", "xhttp-policy", "xhttp-client")
 WS = (*HTTP, "xws", "xws-client")
-WORKLOAD_VERSION = 17
+WORKLOAD_VERSION = 18
 SUBAGENT_READS = ("subagent-row", "subagent-policy", "subagent-literal", "subagent-reuse")
 QUERY_INDEXED = ("reader_flags", "reader_at")
 QUERY_SEARCHES = ("reader_index", "reader_value")
@@ -61,7 +61,9 @@ CASES = {
                                           ("lifecycle", "validate", "miss", "lookup", "probe", "capture",
                                            "matches", "visit", "dispatch", "methods", "template", "invalid",
                                            "compare-methods", "named", "nested", "copied", "scoped", "into"),
-                                          "index_reference", ("xhttp",)),)),
+                                          "index_reference", ("xhttp",)),
+                                     Case("relay_workload", ("publish", "occupied", "local-publish", "local-occupied"),
+                                          "relay_reference", ("xhttp",)))),
     "ximap": Case("wire", ("reply", "buffer"), dependencies=("xmail",)),
     "xjwt": Case("workload", ("verify", "header")),
     "xllm": Case("workload", ("text", "message", "messageReset", "messageResetText")),
@@ -98,6 +100,10 @@ def workload_catalog(version):
     if type(version) is not int or not 1 <= version <= WORKLOAD_VERSION:
         raise ValueError(f"unknown XRT workload version {version}")
     catalog = CASES.copy()
+    if version < 18:
+        server = catalog["xhttp-server"]
+        index, _ = server.additional
+        catalog["xhttp-server"] = replace(server, additional=(index,))
     if version < 17:
         server = catalog["xhttp-server"]
         index, = server.additional
@@ -529,6 +535,10 @@ RELATED = {
                  "两组都读取两字节参数。计时包含结果检查，C 端分别写入缓冲区和直接比较。"),
         "copied": ("named", "只比较路径段可用 params.matches。在回调结束后保留原始字节时仍需复制。"),
         "nested": ("named", "只比较值可直接调用 matches。要查看参数长度等属性时用 withParam。"),
+        "publish": ("local-publish", "向空槽发布连接引用。已有目标槽时可以直接调用 retainInto。"
+                    "本地变量组把数组取值移到计时和分配统计之外，每次调用单独计时。"),
+        "occupied": ("local-occupied", "目标槽已占用时，retainInto 返回 false 并保留原引用。"
+                     "本地变量组单独测量每次拒绝，不计从数组取得目标槽的成本。"),
         "retain": ("state", "已有有效引用且只需连接状态时可直接读 state。跨生命周期使用仍需保留引用。"),
     },
     "xllm": {

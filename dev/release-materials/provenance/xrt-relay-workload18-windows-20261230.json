@@ -1,0 +1,576 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "workloadVersion": 18,
+  "catalogSize": 278,
+  "programs": 61,
+  "trialSha256": "c2045fbd3dc26c2192c85d7c3483bbedda7dded62ad85fa9b9fd2e9f442561d5",
+  "sourceRevision": "519fb067ee700648833b44eb22c68fac54d66e3d",
+  "tests": {
+    "tests": 86,
+    "skipped": 0,
+    "files": {
+      "tools/check_xrt_bench.py": "9abf7ca9ccf28725df59e99f6a151f51d9b5cec12c50425d99b8cdb4aa81deec",
+      "tools/test_check_xrt_bench.py": "4abc7c23ce60165c32f6ab3be07212195d23ef15d64d151494011f05579aa5ea"
+    }
+  },
+  "priorReplay": {
+    "trial": "xrt-bench-934-windows-20261230.json",
+    "version": 17,
+    "scenarios": 270,
+    "matching": 193,
+    "matchedHtmlAndPairs": true
+  },
+  "runs": 700,
+  "pairs": 7,
+  "warm": 128,
+  "scenarios": 50,
+  "allMatch": 30,
+  "mismatched": [
+    "xhttp-server/dynamic/capture",
+    "xhttp-server/dynamic/copied",
+    "xhttp-server/dynamic/lifecycle",
+    "xhttp-server/dynamic/lookup",
+    "xhttp-server/dynamic/matches",
+    "xhttp-server/dynamic/methods",
+    "xhttp-server/dynamic/occupied",
+    "xhttp-server/dynamic/publish",
+    "xhttp-server/dynamic/retain",
+    "xhttp-server/dynamic/visit",
+    "xhttp-server/static/capture",
+    "xhttp-server/static/copied",
+    "xhttp-server/static/lifecycle",
+    "xhttp-server/static/lookup",
+    "xhttp-server/static/matches",
+    "xhttp-server/static/methods",
+    "xhttp-server/static/occupied",
+    "xhttp-server/static/publish",
+    "xhttp-server/static/retain",
+    "xhttp-server/static/visit"
+  ],
+  "relay": {
+    "static": {
+      "publish": {
+        "cold": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.200001522898674,
+            "microsecondsRange": [
+              0.200001522898674,
+              0.300002284348011
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 12.399999832268804,
+            "microsecondsRange": [
+              11.000003723893315,
+              16.800004232209176
+            ],
+            "medianAllocations": 1.0,
+            "allocationRange": [
+              1.0,
+              1.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "warm": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.04765621497426764,
+            "microsecondsRange": [
+              0.04296873612474883,
+              0.05156249471838237
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 6.327343783141259,
+            "microsecondsRange": [
+              6.082812490149081,
+              6.662500027232454
+            ],
+            "medianAllocations": 1.0,
+            "allocationRange": [
+              1.0,
+              1.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "occupied": {
+        "cold": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.200001522898674,
+            "microsecondsRange": [
+              0.19999424694105983,
+              0.300002284348011
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 12.90000363951549,
+            "microsecondsRange": [
+              10.80000220099464,
+              16.199999663513154
+            ],
+            "medianAllocations": 1.0,
+            "allocationRange": [
+              1.0,
+              1.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "warm": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.0617187652096618,
+            "microsecondsRange": [
+              0.057031286360142985,
+              0.06796869911340764
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 6.183593711739377,
+            "microsecondsRange": [
+              5.66718750860673,
+              7.546874996933184
+            ],
+            "medianAllocations": 1.0,
+            "allocationRange": [
+              1.0,
+              1.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "local-publish": {
+        "cold": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.200001522898674,
+            "microsecondsRange": [
+              0.19999424694105983,
+              0.300002284348011
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 1.5999976312741637,
+            "microsecondsRange": [
+              1.500004145782441,
+              2.0000006770715117
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "warm": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.09296866210206645,
+            "microsecondsRange": [
+              0.0882812400959665,
+              0.09531260047879186
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 0.9476561331211997,
+            "microsecondsRange": [
+              0.8828126283333404,
+              1.0101561542796844
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "local-occupied": {
+        "cold": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.200001522898674,
+            "microsecondsRange": [
+              0.19999424694105983,
+              0.29999500839039683
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 1.3999961083754897,
+            "microsecondsRange": [
+              1.300002622883767,
+              1.8999999156221747
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "warm": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.11328131677146303,
+            "microsecondsRange": [
+              0.1046873876475729,
+              0.1179688524644007
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 1.0195313393523975,
+            "microsecondsRange": [
+              0.8960936952462362,
+              1.5414061067531293
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      }
+    },
+    "dynamic": {
+      "publish": {
+        "cold": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.300002284348011,
+            "microsecondsRange": [
+              0.29999500839039683,
+              0.500003807246685
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 11.199997970834374,
+            "microsecondsRange": [
+              10.000003385357559,
+              14.60000203223899
+            ],
+            "medianAllocations": 1.0,
+            "allocationRange": [
+              1.0,
+              1.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "warm": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.053906262564851204,
+            "microsecondsRange": [
+              0.045312503971217666,
+              0.43203124278079486
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 6.491406224995444,
+            "microsecondsRange": [
+              5.939062475590617,
+              8.842187526170164
+            ],
+            "medianAllocations": 1.0,
+            "allocationRange": [
+              1.0,
+              1.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "occupied": {
+        "cold": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.300002284348011,
+            "microsecondsRange": [
+              0.200001522898674,
+              0.500003807246685
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 10.700001439545304,
+            "microsecondsRange": [
+              10.200004908256233,
+              11.500000255182385
+            ],
+            "medianAllocations": 1.0,
+            "allocationRange": [
+              1.0,
+              1.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "warm": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.07187503570094123,
+            "microsecondsRange": [
+              0.058593741414370015,
+              0.10078127843371476
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 6.498437528534851,
+            "microsecondsRange": [
+              6.281250023221219,
+              6.649218789789302
+            ],
+            "medianAllocations": 1.0,
+            "allocationRange": [
+              1.0,
+              1.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "local-publish": {
+        "cold": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.300002284348011,
+            "microsecondsRange": [
+              0.200001522898674,
+              0.5999972927384079
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 1.5999976312741637,
+            "microsecondsRange": [
+              1.4999968698248267,
+              2.3000029614195228
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "warm": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.09218734930982464,
+            "microsecondsRange": [
+              0.0890625528882083,
+              0.09843756743066479
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 1.059374881151598,
+            "microsecondsRange": [
+              0.9578120057085471,
+              18.132031414097582
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "local-occupied": {
+        "cold": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.300002284348011,
+            "microsecondsRange": [
+              0.29999500839039683,
+              0.400003045797348
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 1.5999976312741637,
+            "microsecondsRange": [
+              1.300002622883767,
+              2.2000021999701858
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "warm": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.12812489558200468,
+            "microsecondsRange": [
+              0.10781280934679671,
+              0.14453149788096198
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 1.0570313406788046,
+            "microsecondsRange": [
+              0.8679688221491233,
+              1.2265626310181688
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      }
+    }
+  },
+  "scope": "XHTTP-Server only, 935 kit. Indexed groups time a batch including slot lookup. Local groups exclude lookup and time each call separately. Matching allocation counts do not demonstrate timing parity.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "manifest1295/measure.py": "8f10aab6c57671ac6ed60e8f3e80d2dc2e8b63ca5aab1c3b584e5667c49b5372",
+    "manifest1295/replay.py": "d3265e1285faa6aa681bf2bb32620ef1ceb3259721dbdb06b22ac3a53f6b325a",
+    "manifest1295/review.py": "1f4512ccfb1d094f8d04fbfbc21f2beef6dc0404fdf9c8011780a04b75e81653",
+    "manifest1295/relay1.log": "c12db2f68bcc4225d07fac4e69ca2d49d54ea54c7029706c23f8f501845f89a1",
+    "manifest1295/old1.log": "e6885f604b5e32543fd6e6b4d4cca1652f2a1e747a0b40e7138484f3f67277b4",
+    "manifest1295/unit2.log": "277f65b3319705a9281671da4e0f613eb58e24515a1c6b2fc161fc4a424da71b",
+    "manifest1295/relay1/measure.html": "c5f044b21bfe22d551abba287f5b52c8805a76e38692f4f178cb43fb7202a995",
+    "manifest1295/relay1/measure.json": "0273df841f6ca1ec3ae429a38210893bc933d4475d28ac94ed9da2babadf1895",
+    "manifest1295/relay1/records.zip": "2a27034f3a4dc48713db9836f14a1973088335c7f7634300ae53958c6e874250",
+    "manifest1295/relay1/replay.html": "c5f044b21bfe22d551abba287f5b52c8805a76e38692f4f178cb43fb7202a995",
+    "manifest1295/relay1/replay.json": "0273df841f6ca1ec3ae429a38210893bc933d4475d28ac94ed9da2babadf1895",
+    "manifest1295/relay1/report.json": "48d59218997c0a74079124503ad40abbb32a64bb9cab486ae7cb2bb24f30eb41",
+    "manifest1295/relay1/source.json": "3fc338202084b330205e05f37b80b06bf0fd0162de19e37a763904655fff4438",
+    "manifest1295/old1/pinned.json": "35ffc3284903acb6b5bd6d18093a3999a00bb5017dd20cb0765988ea44be63d0",
+    "manifest1295/old1/replay.html": "bc69b306a26b88c91a9a425373c680bf1f26da9316f52eb6354aee69286b0771",
+    "manifest1295/old1/replay.json": "e7fb7f96b2cac2fe26eed30e59ab6531151b7228a48a8ab1c22e00e9a61ce12a",
+    "manifest1295/old1/replay.log": "d3f54eeabb718379689b1873748a6aa7e3953a08b6f15b5ec0e1fb485306f1a9",
+    "manifest1295/unit2/tests.log": "a9662841be4acfdabaec9c33d23df85c22941e1c7a76ee2c4dd8949bd05b7846",
+    "manifest1295/unit2/versions.json": "4ef121ab38aeb3f73b811a7872a38fa3b2a2a01315bc47fad681e1d1da8259ef"
+  }
+}
