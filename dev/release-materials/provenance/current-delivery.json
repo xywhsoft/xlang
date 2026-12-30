@@ -684,6 +684,15 @@
     "externalPublishPerformed": false
   },
   "localXgeXuiSync": {
+    "date": "2026-12-31",
+    "configuration": "Release",
+    "platform": "win_x64",
+    "xgeRevision": "3aa84781891f906f81849d9d102fe8c4bd083535",
+    "provenance": "dev/release-materials/provenance/xge-xui-3aa84781-20261231.json",
+    "provenanceSha256": "ab4dd463817acdfba99277e8c65b749072f47b0ee9e3f1053cf8d82df7e7ab19",
+    "externalPublishPerformed": false
+  },
+  "localXgeXuiSync20261220": {
     "date": "2026-12-20",
     "configuration": "Release",
     "platform": "win_x64",
