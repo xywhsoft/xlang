@@ -14,7 +14,7 @@ XWORK 的新范例[按生成步骤限制草稿重试](../lib/bindings/xwork/exam
 
 ## 当前候选进度
 
-[Windows 938 第二版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/kit2/xlang-xrt25-windows-x64-938-r2.zip) · [938 版离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html) · [接口和试运行记录](../dev/release-materials/provenance/xrt-938-windows-r2-20261231.json) · [首包记录](../dev/release-materials/provenance/xrt-938-windows-kit-20261231.json)
+[Windows 938 第二版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/kit2/xlang-xrt25-windows-x64-938-r2.zip) · [938 版离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html) · [接口和试运行记录](../dev/release-materials/provenance/xrt-938-windows-r2-20261231.json) · [938 个程序运行记录](../dev/release-materials/provenance/xrt-938-windows-programs-20261231.json) · [首包记录](../dev/release-materials/provenance/xrt-938-windows-kit-20261231.json)
 
 Windows x64 第二版候选使用 XRT `6c39a9ab` 和本次更新的 DLL。已核对压缩包内 2,022 个文件，938 个独立程序和 12 份辅助源码均与当前范例一致。另含 48 个练习和 7 个迁移示例。XACME 使用常驻组件，其他 24 个包同时提供动态库和静态归档。
 
@@ -23,6 +23,8 @@ Windows x64 第二版候选使用 XRT `6c39a9ab` 和本次更新的 DLL。已核
 第二版补齐了首包遗漏的 `XLLM_SSE_SERVER_DRAFT` 和 `XLLM_SSE_TOOL_DRAFT`。在包根目录运行 `.\xl.exe run extlibs/xllm/examples/classify_stream_failure.xl`，可看到中断与明确拒绝两种结果。[15 个错误场景](../lib/bindings/xllm/test/stream_failure_contract.xl)覆盖文本与工具草稿、配额不足、拒绝和不完整响应。测试检查每次只发起一次请求。草稿标记本身不授予自动重试权限。
 
 25 个包的 3,078 项常量断言全部通过 JIT 与独立运行。3,353 个函数声明均可追溯到实现，其中 3,297 项有调用路径、4 项共享实现、9 项有等效实现、43 项由常驻组件提供。此项核对覆盖映射关系，各函数的行为和性能须另行验证。
+
+Windows 第二版的 938 个程序都通过了 JIT 和独立程序运行，输出逐项与手册中的预期一致。共核对 938 个不同的程序映像，其中 XACME 的 9 个范例使用常驻组件，其余 929 个程序的输入均能追溯到对应包的静态归档。与 937 版共有的程序输出全部保持一致。
 
 离线手册可以按包筛选范例、搜索接口声明，也可只看每个包的首个示例。已从生成后的页面逐一解出 938 个源码下载包，核对文件内容。其中 120 个含多个文件，下载后请保留相对位置。[手册验收记录](../dev/release-materials/provenance/xrt-938-browser-20261231.json)列出了比 937 版新增的 17 条声明。
 
