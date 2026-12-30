@@ -165,6 +165,27 @@ class PairedBenchTests(unittest.TestCase):
                 for file in (program.source + ".xl", program.reference + ".c"):
                     self.assertTrue((root / file).is_file(), (name, file))
 
+    def test_route_parameter_copy_has_a_versioned_reference(self):
+        import check_xhttp_server_bench as driver
+
+        previous = bench.workload_catalog(16)
+        current = bench.workload_catalog(17)
+        self.assertEqual({name for name in current if previous[name] != current[name]}, {"xhttp-server"})
+        server, index = current["xhttp-server"].programs()
+        old, earlier = previous["xhttp-server"].programs()
+        self.assertEqual(bench.replace(server, additional=old.additional), old)
+        self.assertEqual(index.scenarios, earlier.scenarios + ("into",))
+        self.assertEqual(driver.WORKLOADS["route_copy"], ("copied", "into"))
+        for version in range(1, 17):
+            for case in bench.workload_catalog(version)["xhttp-server"].programs():
+                self.assertNotIn("into", case.scenarios)
+        for mode in ("static", "dynamic"):
+            prefix = f"xhttp-server/{mode}/"
+            keys = {prefix + name: {} for name in index.scenarios}
+            self.assertEqual(bench.related_cases(keys)[prefix + "into"]["key"], prefix + "copied")
+            del keys[prefix + "copied"]
+            self.assertNotIn(prefix + "into", bench.related_cases(keys))
+
     def test_part_body_copy_preserves_older_mail_benchmarks(self):
         import check_xmail_bench as mail
 

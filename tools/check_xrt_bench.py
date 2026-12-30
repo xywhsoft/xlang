@@ -32,7 +32,7 @@ class Case:
 
 HTTP = ("xhttp", "xhttp-policy", "xhttp-client")
 WS = (*HTTP, "xws", "xws-client")
-WORKLOAD_VERSION = 16
+WORKLOAD_VERSION = 17
 SUBAGENT_READS = ("subagent-row", "subagent-policy", "subagent-literal", "subagent-reuse")
 QUERY_INDEXED = ("reader_flags", "reader_at")
 QUERY_SEARCHES = ("reader_index", "reader_value")
@@ -60,7 +60,7 @@ CASES = {
                          additional=(Case("index_workload",
                                           ("lifecycle", "validate", "miss", "lookup", "probe", "capture",
                                            "matches", "visit", "dispatch", "methods", "template", "invalid",
-                                           "compare-methods", "named", "nested", "copied", "scoped"),
+                                           "compare-methods", "named", "nested", "copied", "scoped", "into"),
                                           "index_reference", ("xhttp",)),)),
     "ximap": Case("wire", ("reply", "buffer"), dependencies=("xmail",)),
     "xjwt": Case("workload", ("verify", "header")),
@@ -98,6 +98,11 @@ def workload_catalog(version):
     if type(version) is not int or not 1 <= version <= WORKLOAD_VERSION:
         raise ValueError(f"unknown XRT workload version {version}")
     catalog = CASES.copy()
+    if version < 17:
+        server = catalog["xhttp-server"]
+        index, = server.additional
+        older = replace(index, scenarios=tuple(name for name in index.scenarios if name != "into"))
+        catalog["xhttp-server"] = replace(server, additional=(older,))
     if version < 16:
         mail = catalog["xmail"]
         catalog["xmail"] = replace(mail, scenarios=tuple(k for k in mail.scenarios if k != "part-into"))
@@ -520,6 +525,8 @@ RELATED = {
         "methods": ("compare-methods", "只检查允许的方法时可以用 methods.matches，按字节区分大小写。"),
         "dispatch": ("named", "没有外部状态时，可直接传入具名函数。本组把闭包的创建放在计时之前。"),
         "lifecycle": ("scoped", "临时索引可用 HttpRouter.scoped 在回调内注册和查询路由。回调结束后索引失效。"),
+        "into": ("copied", "保留参数时，可用 valueInto 写入预先准备的缓冲区，或用 value 取得独立字节串。"
+                 "两组都读取两字节参数。计时包含结果检查，C 端分别写入缓冲区和直接比较。"),
         "copied": ("named", "只比较路径段可用 params.matches。在回调结束后保留原始字节时仍需复制。"),
         "nested": ("named", "只比较值可直接调用 matches。要查看参数长度等属性时用 withParam。"),
         "retain": ("state", "已有有效引用且只需连接状态时可直接读 state。跨生命周期使用仍需保留引用。"),

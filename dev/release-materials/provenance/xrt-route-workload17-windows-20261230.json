@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "workloadVersion": 17,
+  "catalogSize": 270,
+  "trialOverlay": "xrt-server-route-copy-windows-20261230.json",
+  "sourceRevision": "975f82ec1ac2e83545e470de63180f59f9c68aaf",
+  "tests": {
+    "files": {
+      "tools/check_xrt_bench.py": "b8f48d62d5528eadf794c71d57dc350fddf5acd3e6e3a566bae2e66e4dfecf8c",
+      "tools/test_check_xrt_progress.py": "ac37013745b6b54c6cb7922188a5fcd4ba130fc3d7fd2db770c170520e3c51a9",
+      "tools/test_check_xrt_bench.py": "e2cc816977f80d2e894c183753bfbeb1fc2190c9d562c49f8a60ee846f0fe27e"
+    },
+    "tests": 179,
+    "skipped": 0
+  },
+  "runs": 588,
+  "pairs": 7,
+  "warm": 128,
+  "scenarios": 42,
+  "allMatch": 26,
+  "mismatched": [
+    "xhttp-server/dynamic/capture",
+    "xhttp-server/dynamic/copied",
+    "xhttp-server/dynamic/lifecycle",
+    "xhttp-server/dynamic/lookup",
+    "xhttp-server/dynamic/matches",
+    "xhttp-server/dynamic/methods",
+    "xhttp-server/dynamic/retain",
+    "xhttp-server/dynamic/visit",
+    "xhttp-server/static/capture",
+    "xhttp-server/static/copied",
+    "xhttp-server/static/lifecycle",
+    "xhttp-server/static/lookup",
+    "xhttp-server/static/matches",
+    "xhttp-server/static/methods",
+    "xhttp-server/static/retain",
+    "xhttp-server/static/visit"
+  ],
+  "routeInto": {
+    "static": {
+      "cold": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 30.29999788850546,
+          "microsecondsRange": [
+            27.29999687289819,
+            50.70000042906031
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 43.40000305091962,
+          "microsecondsRange": [
+            38.60000288113952,
+            58.90000466024503
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "warm": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.28671877316810424,
+          "microsecondsRange": [
+            0.2765625026768248,
+            0.29765624276478775
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 7.727343700025813,
+          "microsecondsRange": [
+            7.3031249598898285,
+            8.145312449414632
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "dynamic": {
+      "cold": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 30.399998649954796,
+          "microsecondsRange": [
+            25.9000007645227,
+            46.59999831346795
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 51.899995014537126,
+          "microsecondsRange": [
+            48.20000322069973,
+            53.90000296756625
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "warm": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.2601562414383807,
+          "microsecondsRange": [
+            0.235156221606303,
+            0.2796874696286977
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 7.386718721136276,
+          "microsecondsRange": [
+            6.932812482318695,
+            8.039843748974818
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    }
+  },
+  "scope": "XHTTP-Server only, 933 trial with updated inline header and binding. Equivalent counts do not imply timing equivalence. No whole-catalog measurement claim.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "workloads1267/tests.json": "b322fed2d4494382e7b2e69f7eaf5941caec426daa172a26de27dbcba58bfa9b",
+    "workloads1267/verify.py": "33506bf24568e3a95ad1a111209f7f66c2d49827f1042d9a591fc4c8d12f2709",
+    "workloads1267/route2.log": "3630ce0b49d3ec0aa2b2601d1a244fd5f203c5651546791796dbbd8273ee9e80",
+    "workloads1267/route2/measure.html": "d4dd45481460024ced5df3b47dd6437be59b3d291fccd4a0de6599787c1dacad",
+    "workloads1267/route2/measure.json": "f36331ea9b98197eb224d5e29b2b816399521285a3d6d6e06cd9b21cbf7b24d4",
+    "workloads1267/route2/records.zip": "d785ddcea2bf2f18ab41e8f77fc1584c770c7c08164c9aa5e2ecb1e6b6bbd9f4",
+    "workloads1267/route2/replay.html": "d4dd45481460024ced5df3b47dd6437be59b3d291fccd4a0de6599787c1dacad",
+    "workloads1267/route2/replay.json": "f36331ea9b98197eb224d5e29b2b816399521285a3d6d6e06cd9b21cbf7b24d4",
+    "workloads1267/route2/report.json": "94a3c46bbf2cc1ba893ddda143e4b28575ab38cd32c773ebe84f80bf8386af61",
+    "workloads1267/route2/source.json": "cafb720b3209529b3da6de7cb6a72ba64e29ddc7d79ca77368a77369273564d0"
+  }
+}

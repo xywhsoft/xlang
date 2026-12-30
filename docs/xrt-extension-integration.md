@@ -11144,3 +11144,11 @@ python tools/check_xrt_platforms.py --windows "$root/trial1231/audit1" --windows
 在 Linux x64 虚拟机内解压 930 版试用包，核对全部文件后替换 XMQTT 的语言声明与内联头。输入为两次复用的接收缓冲区。[教学程序](../lib/bindings/xmqtt/examples/read_publish_prefix.xl)第一次读取 10 字节报文，载荷含零字节和 255。第二次只让解析器看前 8 字节，输出 42，尾部旧数据不参与解析。
 
 教学程序、有效长度边界和原有分配失败恢复测试都在自动、静态和动态三种链接设置下通过 JIT 和独立编译。9 次构建各运行 3 次，27 次输出符合预期。载荷定位和复制分别按两种链接方式各跑 7 对。每对比较首次和连续 128 次调用，共 56 个进程。与 [Windows](../dev/release-materials/provenance/xrt-mqtt-prefix-windows-20261230.json) 一致，计时区内手写 C 和 xlang 均未新增 XRT 分配或扩容。[Linux 记录](../dev/release-materials/provenance/xrt-mqtt-prefix-linux-20261230.json)保留虚拟机原始耗时，不能用它估算实体机速度。
+
+## 2026-12-30 统一对照清单第 17 版
+
+[Windows XHTTP-Server 报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/workloads1267/route2/measure.html) · [验证记录](../dev/release-materials/provenance/xrt-route-workload17-windows-20261230.json)
+
+新增路由参数写入已有缓冲区的两种链接方式，总计 270 组场景。第 1 至 16 版仍按原清单复核。在报告里从 `into` 可以跳到 `copied`，对比保留两字节参数时两种写法的分配与耗时。
+
+本轮只测 XHTTP-Server。42 组场景各运行 7 对，共 588 个独立进程。26 组首次和热调用的分配与扩容次数都逐对一致，包含新增的两组。其余 16 组涉及捕获参数、索引创建、方法列表和保留引用等操作。重放原始记录得到相同的分配明细和 HTML。179 项工具测试通过。

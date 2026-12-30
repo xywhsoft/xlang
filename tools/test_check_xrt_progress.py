@@ -178,6 +178,12 @@ class ProgressTests(unittest.TestCase):
             f"{package}/{mode}/{case}" for mode in ("static", "dynamic")
             for package, case in (("xmail", "header-into"), ("xmqtt", "prefix_range"), ("xmqtt", "prefix_into"))})
 
+    def test_route_parameter_copy_measures_both_linkages(self):
+        before = progress.benchmark_workloads({"workloadVersion": 16})
+        current = progress.benchmark_workloads({"workloadVersion": 17})
+        self.assertEqual(len(current), 270)
+        self.assertEqual(current - before, {"xhttp-server/static/into", "xhttp-server/dynamic/into"})
+
     def test_raw_part_body_requires_two_more_measurements(self):
         before = progress.benchmark_workloads({"workloadVersion": 15})
         current = progress.benchmark_workloads({"workloadVersion": 16})
