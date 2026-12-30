@@ -87,15 +87,22 @@ int main(int argc, char **argv)
     assert(bare && gtk_handle(bare));
     assert(!has_document_host(bare) && !set_html(bare, "<html/>"));
     close_window(bare);
-    for (int i = 0; i < 2; ++i) {
+    // Do not show the host or iterate the GTK event loop before closing.
+    for (int i = 0; i < 4; ++i) {
         auto *preview = static_cast<Window *>(open_gtk_widget(argv[1], 220, 80));
         assert(preview && attach_gtk_preview(preview) && !attach_gtk_preview(preview));
         auto *top = gtk_widget_get_toplevel(static_cast<GtkWidget *>(gtk_handle(preview)));
         assert(GTK_IS_WINDOW(top) && !gtk_widget_get_visible(top));
         int destroyed = 0;
         g_signal_connect(top, "destroy", G_CALLBACK(observe_destroy), &destroyed);
-        assert(set_html(preview, "<html><body>Preview</body></html>"));
-        if (i) gtk_widget_destroy(top);
+        constexpr char html[] = "<html><body>Preview</body></html>";
+        if (i < 2) {
+            assert(set_html(preview, html));
+        } else {
+            assert(window_load_html(preview, html, sizeof(html) - 1, nullptr, 0, false) == HV_OK);
+        }
+        assert(!gtk_widget_get_visible(top));
+        if (i & 1) gtk_widget_destroy(top);
         close_window(preview);
         assert(destroyed == 1);
     }

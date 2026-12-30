@@ -31,7 +31,7 @@ void *open_gtk_widget(const char *path, int width, int height)
         if (!legacy_gtk() || !gtk.ref_sink || !gtk.unref || !gtk.set_data ||
             !gtk.is_type || !gtk.window_type) return nullptr;
         const ISciterAPI *api = load_engine(path);
-        if (!api || !api->SciterCreateWidget) return nullptr;
+        if (!api || !api->SciterCreateWidget || !api->SciterUpdateWindow) return nullptr;
         auto window = std::make_unique<Window>();
         auto owner = std::make_unique<GtkOwner>();
         owner->window = window.get();

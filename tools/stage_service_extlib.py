@@ -387,7 +387,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.28.0', 'libusb': '2.21.1', 'pdf': '2.21.0', 'rabbitmq': '2.20.1',
-                        'sciter': '2.45.1', 'webview': '2.17.0', 'mysql': '2.42.0', 'glad': '2.1.7',
+                        'sciter': '2.45.2', 'webview': '2.17.0', 'mysql': '2.42.0', 'glad': '2.1.7',
                         'imgui': '2.44.0', 'mongodb': '2.76.0', 'jieba': '2.21.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.20.0' if glad_profile == 'compatibility' else

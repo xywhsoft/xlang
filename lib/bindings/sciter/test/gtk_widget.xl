@@ -38,6 +38,11 @@ func main(...)
     ui.html("<html><body>Parts</body></html>")
     auto status, root = ui.rootElement()
     if status != 0 or root == null then throw RuntimeError "No widget root" end
+    string base = env.get("XLANG_SCITER_WINDOW_BASE_URL") ?? ""
+    if base != "" then
+        assert ui.loadFile(base + "classic.htm") == sciter.HV_OK
+        assert ui.evalInteger("fixtureResult()") == 41
+    end
     ui.close()
     assert ui.gtkHandle() == null and not ui.attachGtkPreview()
     auto stale, handle = root.nativeWindow()

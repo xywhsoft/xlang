@@ -29,6 +29,20 @@ int window_set_text(void *opaque, const char *source, size_t length)
     return window_boolean_result(window, (window->api->*operation)(window->handle, text.c_str()));
 }
 
+int window_document_result(Window *window, SBOOL accepted)
+{
+#if !defined(_WIN32) && !defined(SCITER_STANDARD)
+    // A hidden GTK child may be destroyed before the first idle dispatch.
+    // Finish pending layout while the GtkWindow is still its toplevel.
+    // Stay inside DocumentLoad so callbacks cannot start another load.
+    if (accepted && window->owned_widget && window_accepts_values(window) &&
+        has_document_host(window)) {
+        window->api->SciterUpdateWindow(window->handle);
+    }
+#endif
+    return window_boolean_result(window, accepted);
+}
+
 int window_load_file(void *opaque, const char *data, size_t length)
 {
     auto *window = static_cast<Window *>(opaque);
@@ -40,7 +54,7 @@ int window_load_file(void *opaque, const char *data, size_t length)
     DocumentLoad call(window);
     if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
     if (!has_document_host(window)) return XL_SCITER_BUSY;
-    return window_boolean_result(window, window->api->SciterLoadFile(window->handle, path.c_str()));
+    return window_document_result(window, window->api->SciterLoadFile(window->handle, path.c_str()));
 }
 
 int window_load_html(void *opaque, const char *data, size_t length,
@@ -58,7 +72,7 @@ int window_load_html(void *opaque, const char *data, size_t length,
     DocumentLoad call(window);
     if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
     if (!has_document_host(window)) return XL_SCITER_BUSY;
-    return window_boolean_result(window, window->api->SciterLoadHtml(window->handle,
+    return window_document_result(window, window->api->SciterLoadHtml(window->handle,
                                  reinterpret_cast<LPCBYTE>(data ? data : ""),
                                  static_cast<UINT>(length), has_base ? base.c_str() : nullptr));
 }

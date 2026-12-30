@@ -177,7 +177,9 @@ point child = panel.gtkHandle()
 先把控件加入以 `GtkWindow` 为根的容器，再加载文档。只有尚未挂载的 `GtkBox` 仍然不够。
 没有宿主的独立程序可以像范例一样先调用 `panel.attachGtkPreview()`，让绑定创建隐藏的顶层窗口。
 该方法仅适用于尚无父容器的经典 GTK 控件，成功时返回真。重复挂载、普通窗口及关闭后均返回假。
-预览窗口随控件关闭，外部宿主由调用方管理。挂载前调用 `loadHtml`、`loadFile` 返回 `BUSY`，
+加载成功后，绑定会在 GTK 子控件上调用一次引擎更新，不显示隐藏窗口，也不启动事件循环。
+这样可以在加载后立即关闭预览。预览窗口随控件关闭，外部宿主由调用方管理。
+挂载前调用 `loadHtml`、`loadFile` 返回 `BUSY`，
 调用 `html` 抛出 `RuntimeError`。这时仍可挂载并重试。
 
 由宿主驱动 GTK 事件循环。`panel.show()` 只显示控件，`panel.run()` 拒绝嵌套循环。

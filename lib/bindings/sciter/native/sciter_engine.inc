@@ -556,14 +556,7 @@ void close_window(void *opaque)
 
 int set_html(void *opaque, const char *html)
 {
-    auto *window = static_cast<Window *>(opaque);
-    size_t size = std::strlen(html);
-    if (!window_accepts_values(window) || size > (std::numeric_limits<UINT>::max)()) return 0;
-    if (window->dom_calls || window->loading_document || !has_document_host(window)) return 0;
-    DocumentLoad call(window);
-    if (!window_accepts_values(window) || !has_document_host(window)) return 0;
-    return window->api->SciterLoadHtml(window->handle, reinterpret_cast<LPCBYTE>(html),
-                                        static_cast<UINT>(size), nullptr);
+    return window_load_html(opaque, html, std::strlen(html), nullptr, 0, false) == HV_OK;
 }
 
 int eval_integer(void *opaque, const char *source, int *result)
