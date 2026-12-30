@@ -86,6 +86,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 验证目录和成品归档
 
+[时间窗口、向量筛选、联合字段与遥测批次联测](../dev/release-materials/provenance/core-stored-packages-interval-win-x64-20261231.json)核对 59 份 Windows x64 候选包、613 个既有测试入口的记录和 7 个 SDK 依赖。更新 dataframe、faiss、flatbuffers、opentelemetry 四份归档后，分 12 组检查导入来源，重新运行九个跨库范例。JIT 和独立程序的输出均符合预期。
+
 [CAN 总线、GPIO 和 Git 更新后的联测](../dev/release-materials/provenance/core-stored-packages-hardware-win-x64-20261230.json)复核 Windows x64 的 59 份候选归档、604 个既有测试入口的记录和 7 个 SDK 依赖。本次替换 canbus、gpio 和 git 三份归档，分 12 组核对导入来源，九个跨库范例均重新通过 JIT 和独立程序验证。Linux 设备测试另见[硬件设备候选](#硬件设备候选)。
 
 [磁盘检索、分类概率、分块转写和区域查找更新后的联测](../dev/release-materials/provenance/core-stored-packages-vectors-win-x64-20261230.json)复核 Windows x64 的 59 份候选归档、600 个既有测试入口的记录和 7 个 SDK 依赖。四份归档发生变化，embeddings 归档相同，联测记录已更新。分 12 组核对导入来源后，九个跨库范例均通过 JIT 和独立程序复跑。[饮品分类](../tools/fixtures/core_workflow.xl)增加模拟训练样本，核对普通分类及每类概率，再由三个索引检索、汇总订单。[文章检索](../tools/fixtures/core_articles.xl)将段落向量分行写入快照，两个查询共用一次扫描，然后从同一快照加载索引并生成推荐网页。两项范例的输出保持不变。本次还核对 CLIP 和句向量联测使用的 tokenizers 归档、ICU 联测使用的 HarfBuzz 归档，拒绝过期的依赖记录。
@@ -155,10 +157,11 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 ### 本轮进度
 
-2026-12-30 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。各包的适用环境、外部依赖与未验证功能仍需逐项核对。候选包未安装到正式运行目录。
+2026-12-31 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。各包的适用环境、外部依赖与未验证功能仍需逐项核对。候选包未安装到正式运行目录。
 
 - Windows x64 已核对全部候选的归档和导入来源。饮品检索、传感器汇总、文章检索、音频处理、订单分流、采样偏差、文档交接、订单耗时和设备时间校准九个跨库范例均通过 JIT 与独立程序验证。
 - Linux x64 的隔离虚拟机已验证 `canbus`、`dataframe`、`embeddings`、`gpio`、`nsq`、`ntp`、`pcap`、`pkg.math`、`pptx`、`prometheus` 和 `vectordb` 共 135 个入口。另有 48 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
+- 本批可运行范例涵盖 [dataframe 按时间分组统计](../lib/bindings/dataframe/examples/interval.xl)、[faiss 按配送条件筛选门店](../lib/bindings/faiss/examples/delivery.xl)、[flatbuffers 混合事件](../lib/bindings/flatbuffers/examples/events.xl)和 [opentelemetry 分批导出](../lib/bindings/opentelemetry/examples/batches.xl)。
 - [数据库与存储候选](#数据库与存储候选)的最新范例如下。访问服务的范例可能会读写数据，请按各包说明使用独立测试环境。
 
 | 包 | 可运行范例 |
