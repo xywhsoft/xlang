@@ -1,0 +1,224 @@
+{
+  "revision": "00e0331e706a01cf1cf4d05a539923649929e188",
+  "sourceDriver": "4cfc4198516db73188f1b2ed36980492f07fc52ddfc388a6b09820f54cb67732",
+  "sourceUnits": 1531,
+  "runtime": {
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+    "include/xrt.h": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d"
+  },
+  "buildPlan": "92f9a1fe35aae4fce0900c7919d8a006a388a90576cd40a03974de73ff4d97f3",
+  "script": "408b6922146368b63cd0356b0222fbbc858f9c266801a86d7f9d08f77ee9461c",
+  "baseArchive": "334d7ad0826665fc3ed7a7fe6ca31e02046ad621687a0296b99d5f59112cefcc",
+  "overlay": {
+    "src/wire.xl": "19252f1d2ded28a15d5d21ec9b45cffa7e29837f04fe5f7a9fe151c0938fdce2",
+    "native/wire.c": "563e65d6bb3187c626c95fe1e367eac2edf360f8e2f830c143ad7ea8e50efa02"
+  },
+  "bindingRoot": "xhttp-server",
+  "sameBytesInTrial935": "c2045fbd3dc26c2192c85d7c3483bbedda7dded62ad85fa9b9fd2e9f442561d5",
+  "previousErrors": [
+    "use",
+    "slots",
+    "fallthrough",
+    "risky",
+    "buffer",
+    "error",
+    "emptyLoop"
+  ],
+  "probes": {
+    "regression-ir-lowered": {
+      "exit": 0,
+      "source": "36662b99a3a568d10ad8c1148abe2d64a389705902a4caa4805a1df13fdd1f20",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 3559898,
+      "sha256": "07c204146bc5a2347b78260e71287d3c7c2e7bb53c7c8e68d71f7dc809e7e1f8"
+    },
+    "regression-run": {
+      "exit": 0,
+      "source": "36662b99a3a568d10ad8c1148abe2d64a389705902a4caa4805a1df13fdd1f20",
+      "log": "8d8b326ab1c958a431c6f7dcc1cd3dd2c2f1b63d55d923198876eaf6008ddc56"
+    },
+    "plain-ir-lowered": {
+      "exit": 0,
+      "source": "0e2b7106da383daebe341a000566d34cd5cd1cd10ed3fa23b963e897bd9e5a84",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 572671,
+      "sha256": "f402e4f663df1f858321b9127242326d410b6f9675d4087b807c6b458c1fa075"
+    },
+    "imported-ir-lowered": {
+      "exit": 0,
+      "source": "37facf4224132e3e2517e731f7b83fefa6ac9d1ae9b42078a7b8c5a1864910aa",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 109525276,
+      "sha256": "4380d469f598617ea8ab97842932b5eb98d9362c9ec46dd636122e146111d91f"
+    },
+    "use-ir-lowered": {
+      "exit": 0,
+      "source": "4a64ddb17e31b1606e0f2f237bbd036d22f1eefa12e8a3c609ebd00dfcf8d14d",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 109750312,
+      "sha256": "b1aff9432b3060fa5bee1e190cbb2081825c9f835e1fb34ac0f27db9579a1ef2"
+    },
+    "use-run": {
+      "exit": 0,
+      "source": "4a64ddb17e31b1606e0f2f237bbd036d22f1eefa12e8a3c609ebd00dfcf8d14d",
+      "log": "449c645417d6e142788ccf0646c82f0e1c2b3da64104637f2669e19d88f2f1a3"
+    },
+    "slots-ir-lowered": {
+      "exit": 0,
+      "source": "dda9760aa2f75e7d3488b54b460c750ceecd9399cbf3da2f32e16549485545db",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 109634330,
+      "sha256": "70b1829e32a2a76ceb2899f413bb60295dc973ef10e45f93d36dd56a32f56d74"
+    },
+    "slots-run": {
+      "exit": 0,
+      "source": "dda9760aa2f75e7d3488b54b460c750ceecd9399cbf3da2f32e16549485545db",
+      "log": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+    },
+    "fallthrough-ir-lowered": {
+      "exit": 0,
+      "source": "9a72ce16a0bbc5322db3fb4afa083ee8a2db3677fd2d9e8fc3ea8dbda92ebf36",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 109631499,
+      "sha256": "9c1a5c0c452437a01b062631b34b1ab6ebd350373e9df6421733d6eb70c9ab07"
+    },
+    "fallthrough-run": {
+      "exit": 0,
+      "source": "9a72ce16a0bbc5322db3fb4afa083ee8a2db3677fd2d9e8fc3ea8dbda92ebf36",
+      "log": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+    },
+    "helper-ir-lowered": {
+      "exit": 0,
+      "source": "dc52153033cf75e6283b4ce4e8596c207db06f780f4534e78ab43aa87ad3f502",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 109638747,
+      "sha256": "98b0cc3f91e12dcd23acbdd7a730743be04a33b009270f83a3a59b33923c3711"
+    },
+    "call-ir-lowered": {
+      "exit": 0,
+      "source": "2989fa56b21a52f9536646052c43a0ffe0f83c508afd015eaf337c4e5218237a",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 611121,
+      "sha256": "1f140c9f00123972d424293b1271b51010ef4e207c982f93fb0a0db3c0db3e33"
+    },
+    "risky-ir-lowered": {
+      "exit": 0,
+      "source": "ff1e54813da6601f21f42982ee87a8f745f1a5a451df72026b44165bae406d61",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 832823,
+      "sha256": "2d051acbd18042f92fad36d71cc915f6e561b4243615560d6f494b7f38d9a426"
+    },
+    "risky-run": {
+      "exit": 0,
+      "source": "ff1e54813da6601f21f42982ee87a8f745f1a5a451df72026b44165bae406d61",
+      "log": "449c645417d6e142788ccf0646c82f0e1c2b3da64104637f2669e19d88f2f1a3"
+    },
+    "native-ir-lowered": {
+      "exit": 0,
+      "source": "9d7e24c6939f15a0d8076907e1b2b2b22276e32447f06ab6bad05d9170fee7e7",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 609229,
+      "sha256": "f2a95da2c9afaec65d7450f1f60239c32fefc4437b52c7b232e962c6da899174"
+    },
+    "buffer-ir-lowered": {
+      "exit": 0,
+      "source": "86c2c003c493eacf53ac58fc6da17e836330850fc056e7b5e01783b21cbed407",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 5309420,
+      "sha256": "746091fac27ecea08bed6e7adb7b5f3dcb66641219ae4cabfb0ca8b169fd9ef9"
+    },
+    "buffer-run": {
+      "exit": 0,
+      "source": "86c2c003c493eacf53ac58fc6da17e836330850fc056e7b5e01783b21cbed407",
+      "log": "449c645417d6e142788ccf0646c82f0e1c2b3da64104637f2669e19d88f2f1a3"
+    },
+    "error-ir-lowered": {
+      "exit": 0,
+      "source": "81b28919fb1b698f72cb620219b52f3759706cd4e877494359b2370623cb260e",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 786119,
+      "sha256": "d72f54ac35b81af2e952c23c2fd5aac0d582bba65ff0e61ddd44aefdf182fd6b"
+    },
+    "error-run": {
+      "exit": 0,
+      "source": "81b28919fb1b698f72cb620219b52f3759706cd4e877494359b2370623cb260e",
+      "log": "449c645417d6e142788ccf0646c82f0e1c2b3da64104637f2669e19d88f2f1a3"
+    },
+    "useRange-ir-lowered": {
+      "exit": 0,
+      "source": "2c3d9596cf18788f0b260d4165b52a021ab77e08b6d1a9c6ceb065791cb59f11",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 109638572,
+      "sha256": "b4db73e805897a255a2bbba8f57ea84cb24dc9f5d23a1d21fd041bfc2da35842"
+    },
+    "emptyLoop-ir-lowered": {
+      "exit": 0,
+      "source": "323b13505dd2e9e54161d847c9a60c39175dc4b60529555431a6e92c663aa44d",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 109578492,
+      "sha256": "da0779284d909972945fb91734b03f4bed0ebe19988c569c0b712dc0a9a44614"
+    },
+    "emptyLoop-run": {
+      "exit": 0,
+      "source": "323b13505dd2e9e54161d847c9a60c39175dc4b60529555431a6e92c663aa44d",
+      "log": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+    },
+    "relay-ir-lowered": {
+      "exit": 0,
+      "source": "354ff619665f6b14536ab7f6badba29ab5a437b597b75e7b54f6081f9834223b",
+      "log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+      "size": 136149683,
+      "sha256": "feb9f3a3c67045c2bef5a0f17d8a077ad7d27dddb5ef1dcf992f84ed2b681f63"
+    },
+    "relay-emit": {
+      "exit": 0,
+      "source": "354ff619665f6b14536ab7f6badba29ab5a437b597b75e7b54f6081f9834223b",
+      "log": "4bb8e0bf7e7e60bc36de6a10d68ccacd301c426092c834d910f232958c83ef74"
+    },
+    "demo-run": {
+      "exit": 0,
+      "source": "edfbbd5c748dd2fb404e2f02fff762baed51717b71d0709cbc1116c3c828f1f0",
+      "log": "a6d02b8a24d98ac659d3e96063a8f6d83083d70db2fb2509b37f810567d40951"
+    }
+  },
+  "scope": "Windows x64 source driver. The repository build script supplied the source list and flags. GCC built groups with the same per-source flags in a disposable directory. Uses the local runtime DLLs and a 934 SDK with the two listed 935 consumer files. No production compiler or runtime update.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "compiler1291/complete.py": "a206623ac909a54245dd498e3c0bccfe557ec7ff8c211ae6669431b3f0cfd658",
+    "compiler1291/build3.log": "aeedd48e95e0353d4540e0d3a53b0a9e3bcf5ca6499b8780721587ae01c32d25",
+    "compiler1291/build3.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "compiler1291/build3/plan.json": "92f9a1fe35aae4fce0900c7919d8a006a388a90576cd40a03974de73ff4d97f3",
+    "compiler1291/build3/observed.json": "f3127f09a8ebf27fa9de52ea5282a64937126ab8444c0de2dcbcbb692dff790c",
+    "publish1287/loop.xl": "354ff619665f6b14536ab7f6badba29ab5a437b597b75e7b54f6081f9834223b",
+    "finally1288/small1/probe.json": "3df49062dc73ced696428b678a3f194684d55d909faf4cc3fdf0c68cd17d3c07",
+    "finally1288/more1/probe.json": "7c31f3f02f960915e8513ce9dcddc3b3598818d910a417d81e82a53d505ca0c0",
+    "compiler1291/build3/buffer-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "compiler1291/build3/buffer-run.log": "449c645417d6e142788ccf0646c82f0e1c2b3da64104637f2669e19d88f2f1a3",
+    "compiler1291/build3/call-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "compiler1291/build3/demo-run.log": "a6d02b8a24d98ac659d3e96063a8f6d83083d70db2fb2509b37f810567d40951",
+    "compiler1291/build3/emptyLoop-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "compiler1291/build3/emptyLoop-run.log": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9",
+    "compiler1291/build3/error-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "compiler1291/build3/error-run.log": "449c645417d6e142788ccf0646c82f0e1c2b3da64104637f2669e19d88f2f1a3",
+    "compiler1291/build3/fallthrough-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "compiler1291/build3/fallthrough-run.log": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9",
+    "compiler1291/build3/helper-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "compiler1291/build3/imported-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "compiler1291/build3/link.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "compiler1291/build3/native-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "compiler1291/build3/plain-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "compiler1291/build3/regression-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "compiler1291/build3/regression-run.log": "8d8b326ab1c958a431c6f7dcc1cd3dd2c2f1b63d55d923198876eaf6008ddc56",
+    "compiler1291/build3/relay-emit.log": "4bb8e0bf7e7e60bc36de6a10d68ccacd301c426092c834d910f232958c83ef74",
+    "compiler1291/build3/relay-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "compiler1291/build3/risky-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "compiler1291/build3/risky-run.log": "449c645417d6e142788ccf0646c82f0e1c2b3da64104637f2669e19d88f2f1a3",
+    "compiler1291/build3/slots-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "compiler1291/build3/slots-run.log": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9",
+    "compiler1291/build3/stage.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "compiler1291/build3/use-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "compiler1291/build3/use-run.log": "449c645417d6e142788ccf0646c82f0e1c2b3da64104637f2669e19d88f2f1a3",
+    "compiler1291/build3/useRange-ir-lowered.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4"
+  }
+}

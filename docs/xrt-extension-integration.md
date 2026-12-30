@@ -11323,3 +11323,11 @@ python tools/check_xrt_platforms.py --windows "$root/trial1246/audit2" --windows
 25 个包按第 17 版对照清单生成 59 个程序。270 组场景各交替运行 7 对，共 3,780 个采样进程。193 组的 XRT 分配和扩容次数在首次与连续调用时均逐对一致。按热调用中位数统计，其余 77 组 xlang 分配更多。两版共有场景的分配中位数变化都来自 XWS-Server 的四组分发测试，包含并发客户端的分配。原始样本复算结果一致。已在宽 1,366 和 390 像素的离线浏览器中核对报告，包括从参数复制跳转到按名比较。
 
 新增的两组 XHTTP-Server 测试使用 `HttpRouteParams.valueInto`，将路径参数写入已有缓冲区。动态和静态链接下均无 XRT 分配和扩容。动态链接下每次热调用中位耗时为 xlang 7.63 微秒、C 0.26 微秒，静态链接为 xlang 7.76 微秒、C 0.27 微秒。计时包含循环、断言和共享主机负载，分配一致不能证明耗时一致。
+
+## 2026-12-30 在完整编译器上复验 finally 循环
+
+[25 项检查记录](../dev/release-materials/provenance/xrt-finally-compiler-windows-20261230.json) · [回归程序](../test/cases/xlir_finally_container_loop.xl)
+
+固定主线提交 `00e0331e7`，按公开编译器驱动的清单和编译选项构建 1,531 个编译单元。Windows 上的 13 个用例均能生成降低后的 IR，此前报循环资源清理错误的 7 个用例还通过了 JIT 运行。回归程序依次走返回和异常路径，输出 `finally visits 1212`。原先直接在 `finally` 中遍历槽数组的对照程序已通过 IR、C 和头文件生成。转交范例实际输出 `first 0` 和 `second 0`。
+
+本次使用独立源码驱动、本机运行库和 934 版扩展目录，替换其中的 `src/wire.xl` 和 `native/wire.c`。这两个文件和转交范例已逐字节对照 935 版。该检查未替换已安装的编译器，也未将修复计入试用包内的编译器。
