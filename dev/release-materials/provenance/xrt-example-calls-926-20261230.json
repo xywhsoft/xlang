@@ -1,0 +1,145 @@
+{
+  "scope": "Windows 926, only example programs with instrumented dynamic providers. Includes provider-internal calls. No resident XACME counters here. No contract runs included.",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "trial": "xrt-trial926-windows-20261230.json",
+  "observations": {
+    "noCounter": 45,
+    "ownExamples": 2646,
+    "zero": 547,
+    "otherExamplesOnly": 114,
+    "declared": 3352,
+    "programs": 917
+  },
+  "providers": {
+    "matchingPackages": 25,
+    "coverageProviders": 24
+  },
+  "byPackage": {
+    "xacme": {
+      "noCounter": 43
+    },
+    "xcron": {
+      "ownExamples": 16
+    },
+    "xhttp": {
+      "ownExamples": 417,
+      "zero": 217,
+      "otherExamplesOnly": 85
+    },
+    "xhttp-client": {
+      "ownExamples": 87
+    },
+    "xhttp-policy": {
+      "ownExamples": 100,
+      "zero": 20,
+      "otherExamplesOnly": 15
+    },
+    "xhttp-server": {
+      "ownExamples": 131,
+      "zero": 10
+    },
+    "ximap": {
+      "ownExamples": 101
+    },
+    "xjwt": {
+      "ownExamples": 20,
+      "zero": 4
+    },
+    "xllm": {
+      "ownExamples": 76,
+      "otherExamplesOnly": 2
+    },
+    "xllm-session": {
+      "ownExamples": 91,
+      "noCounter": 2,
+      "otherExamplesOnly": 1
+    },
+    "xmail": {
+      "ownExamples": 89
+    },
+    "xmqtt": {
+      "ownExamples": 160,
+      "zero": 68
+    },
+    "xoauth2": {
+      "ownExamples": 26,
+      "zero": 1
+    },
+    "xpop3": {
+      "ownExamples": 47
+    },
+    "xredis": {
+      "zero": 54,
+      "ownExamples": 161
+    },
+    "xrpc": {
+      "ownExamples": 63
+    },
+    "xrudp": {
+      "ownExamples": 163,
+      "zero": 57
+    },
+    "xsmtp": {
+      "ownExamples": 43
+    },
+    "xssh": {
+      "zero": 116,
+      "ownExamples": 470
+    },
+    "xtp": {
+      "ownExamples": 42
+    },
+    "xwork": {
+      "ownExamples": 217
+    },
+    "xws": {
+      "ownExamples": 57,
+      "otherExamplesOnly": 11
+    },
+    "xws-client": {
+      "ownExamples": 17
+    },
+    "xws-group": {
+      "ownExamples": 38
+    },
+    "xws-server": {
+      "ownExamples": 14
+    }
+  },
+  "previous": "xrt-example-calls-900-20261229.json",
+  "observedBefore": 2676,
+  "observed": 2760,
+  "gains": {
+    "xhttp": 20,
+    "xhttp-client": 17,
+    "xhttp-server": 32,
+    "xllm-session": 1,
+    "xwork": 9,
+    "xws": 5
+  },
+  "lost": 0,
+  "inputsSha256": {
+    "kit": "b42ab6cdc73aea4be2c993fa0ebe43a4a3b814e3816af26b3ac67f7ca22466fc",
+    "abi": "50bbed0b3a1995eed7710847baff3614a04487976b5b5b0b45efd5e105fa9067",
+    "surfaces": "44fc1376cff28134d6b88608486d435b4582dc8939f4f15a93399c73c8a5f84b",
+    "providers": "c1474f24d6cc630bbe1f7bc36b34e0593df6fa539dc661828fb90b7525befd5f",
+    "calls": "30086215dde6baf2c18861477fe598fc3105fcedce6cb7e1a179fc1a925ed467",
+    "inventory": "a9967415d434ffb4bb1cf303ca2f04f5afced5d2c95f2570907eaa4f181cfa14"
+  },
+  "verifiedSourceAndOutputHashes": 917,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "coverage1213/trial5/build.log": "3368043e95c2dafe69a9b32b00cd82499f26d928a345d4398f1dcd8ae1b5ea87",
+    "coverage1213/trial5/preflight.json": "9ec6854085cb74e993fd4538ba9f0be7065fb1279dbd75b03b970478db007122",
+    "coverage1213/trial5/providers.json": "c1474f24d6cc630bbe1f7bc36b34e0593df6fa539dc661828fb90b7525befd5f",
+    "coverage1213/trial5/examples.log": "b99f4baa715b52ca6bb9af60573ad4093a1d12630838174d8588543bc18524bb",
+    "coverage1213/trial5/examples.zip": "d69b61b7e9d5666909df848b52877d4c89530389d11e793c0ab3e6653772e904",
+    "coverage1213/trial5/report.json": "30086215dde6baf2c18861477fe598fc3105fcedce6cb7e1a179fc1a925ed467",
+    "coverage1213/trial5/joined.json": "d2bba3d1dd743b17114378a49b2c6f26cf435d6a4e37c5123edd25dd8be77385",
+    "coverage1213/trial5/inputs.json": "09129243a156d2430c15835c6d820743c78b82043b8ddf2a35f7c33d454a1793",
+    "coverage1213/trial5/contracts.log": "e564dec2e98a9c2c1bbc74e008ace97c57b442052aac65776a97c44d3e527a0d",
+    "coverage1213/runtime.py": "74f14f7548c593a952a2e467f844a377a20bc41e15529e37e846108dc2c1f31a",
+    "trial1204/trial1/inputs.json": "1ee56e65cfb4c6763be65f09e8891a8627824ff3cadc388e8a59e847aa5f92e6",
+    "paths732/test1/join.json": "db8b977c24a415304ba3a3b79edc6f27a6c0b0951c0b12a3c9815c07873171a4"
+  }
+}
