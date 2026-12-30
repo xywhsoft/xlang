@@ -11441,3 +11441,16 @@ python -B tools/check_xrt_allocation_platforms.py dev/release-materials/provenan
 Linux x64 虚拟机用 932 版归档，在临时副本中替换 XMAIL 消息绑定和公共头文件。[分段复制范例](../lib/bindings/xmail/examples/copy_part_body.xl)及两项边界测试在自动、静态和动态链接下通过 9 次 JIT、9 次编译和 27 次独立运行，覆盖空字段、长度限制、含零字节的正文和对象释放后的副本。临时目录与虚拟机增量镜像均已清理。
 
 静态和动态各测 3 个场景，每种交替运行 7 对 C 与 xlang 程序，共 84 个进程。首轮和预热后每一组计数都与 Windows 一致。按索引读取分段信息、向已有缓冲区复制正文均为零分配。游标遍历每轮仍比 C 多分配 6 次，128 轮共多 768 次。虚拟机用时不参与原生速度对比。
+
+## 2026-12-30 连接转交的逐次分配检查
+
+[检查程序](../tools/check_xhttp_server_relay.py)用同一个编译器构建静态和动态程序，核对基准、手写 C、范例和绑定源码。每种链接方式测空槽、已占用槽及各自的局部变量对照。每个场景交替运行 7 对进程。分别检查首轮和随后 128 轮的 XRT 分配与重新分配总数，C 和 xlang 均须为零。此项检查不要求两种实现耗时相同。
+
+[59 项测试与历史记录回放](../dev/release-materials/provenance/xrt-relay-allocation-check-20261230.json)通过。用旧编译器留下的样本验证时，检查器定位到静态 `publish` 第 1 对的 xlang 首轮多分配一次。单次重新分配也会触发失败，即便中位数仍为零。
+
+在仓库根目录运行以下命令。首次测量需要已配套安装 XHTTP、XHTTP-Server 和数组视图读取入口的 SDK，记录目录应为新路径。编译目录随每个程序回收，第二条命令可以直接复核已保存的输入摘要和原始输出。
+
+```powershell
+python -B tools/check_xhttp_server_relay.py --xl "$sdk/xl.exe" --records "$reports/relay"
+python -B tools/check_xhttp_server_relay.py --records "$reports/relay"
+```

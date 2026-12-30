@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "tools": {
+    "tools/check_xhttp_server_relay.py": "55d96ed68bef5e9326c552c1393bbe7732a9a627bd921aab8177ded065c57fe5",
+    "tools/test_check_xhttp_server_relay.py": "c5ef1c7eac8f4630a1f58784efb4196003014ed5e134b3fddb55e9e925332901",
+    "tools/check_xhttp_server_bench.py": "f7457ef3081d10cc81b27cabcce08be489f7ec76b05cf7d3ce8e71d4029656b2",
+    "tools/check_xrt_bench.py": "9abf7ca9ccf28725df59e99f6a151f51d9b5cec12c50425d99b8cdb4aa81deec"
+  },
+  "modules": [
+    "test_check_xhttp_server_relay",
+    "test_check_xrt_bench",
+    "test_check_xrt_allocation_platforms",
+    "test_check_xrt_application_cleanup"
+  ],
+  "tests": 59,
+  "skipped": 0,
+  "negativeControl": {
+    "platform": "win_x64",
+    "root": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/publish1287/pair4",
+    "reason": "relay allocation check failed: static/publish cold pair 1 xlang: 1 allocations, 0 reallocations",
+    "inputs": "557d4f2ea1231d7e1aa95ade810b09187a5bc785ea537f0b196574251ffb8e53",
+    "raw": "b631d256c13fe088303a2b2ca1f1227736e5e0f8921082d52db06f515550de55"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "relay1317/verify.py": "df6600b52b1fa5fefc6f2def0584439f7da4f88bec04e9997438c085267b464f",
+    "relay1317/unit1.log": "6446e6942491b90df841fdbffb1cf1295259279f7a5beed19ee3fe9f8a83c226",
+    "relay1317/unit1/check.json": "9099c8271a081222be346cbd6feb34b7bb9259656f5e4d7dbbb37849733b8a53",
+    "relay1317/unit1/reject.log": "cd47dbb679e8653efde6cfa4cb73cbcaabe3198be66f69cc10be2aa7edf9a011",
+    "relay1317/unit1/unit.log": "9e2ab4622cfd290d4a82c0c611ac2d2bac553e2315a3c7f7d72c67d2bf08900e"
+  }
+}
