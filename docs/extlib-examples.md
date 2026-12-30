@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win195a/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win196a/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 326 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 327 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -238,59 +238,60 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | GLAD 2.19.0 | [拣货格](../lib/bindings/glad/examples/pick_grid.xl) | 需要图形环境。上传带行填充的四格图，核对 2 格可拣、1 格暂缓和 1 格空闲。 |
 | GLAD 2.19.0 | [货架缩略图](../lib/bindings/glad/examples/atlas_preview.xl) | 需要图形环境。生成半尺寸的纹理层级，只用 8 字节读取两个货位的颜色。 |
 | 独立 WebView 2.17.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
-| MongoDB 2.72.0 | [拣货查询计划](../lib/bindings/mongodb/examples/pick_routes.xl) | 为两条拣货路线配置独立的服务器编号和每批读取数量。 |
-| MongoDB 2.72.0 | [发运配置](../lib/bindings/mongodb/examples/secure_dispatch.xl) | 在首次借用前设置 TLS，并给借用连接设定超时。 |
-| MongoDB 2.72.0 | [发运网关](../lib/bindings/mongodb/examples/dispatch_gate.xl) | 网关返回明文维护信息时停止握手，保留未发运的运单。 |
-| MongoDB 2.72.0 | [装车交班](../lib/bindings/mongodb/examples/close_manifest.xl) | 保留发运快照，缩小已清空的 BSON 缓冲区，并交给下一个装卸口复用。 |
-| MongoDB 2.72.0 | [签收对账](../lib/bindings/mongodb/examples/count_receipts.xl) | 核对导出件数后逐行区分可用和破损件数。无需数据库。 |
-| MongoDB 2.72.0 | [预留装车通道](../lib/bindings/mongodb/examples/shipment_channel.xl) | 在没有预留连接时保留待发货单。无需数据库。 |
-| MongoDB 2.72.0 | [按订单批次打印标签](../lib/bindings/mongodb/examples/worker_snapshot.xl) | 演练子进程清理继承的游标，再从保存的订单快照汇总标签数。无需数据库。 |
-| MongoDB 2.72.0 | [发货单汇总](../lib/bindings/mongodb/examples/scan_dispatches.xl) | 从标准输入逐条解析 JSON，检查整数重量，汇总待发货和暂缓件数。无需数据库。 |
-| MongoDB 2.72.0 | [容量检查](../lib/bindings/mongodb/examples/catalog_budget.xl) | 使用临时测试实例逐项检查可见数据库占用，超过 64 MiB 时停止，不输出名称。 |
-| MongoDB 2.72.0 | [冷链复检](../lib/bindings/mongodb/examples/inspection_fields.xl) | 只在温度合格时追加本组字段，离线检查第一次取消后的文档和第二次写入的字段。 |
-| MongoDB 2.72.0 | [货架标签](../lib/bindings/mongodb/examples/shelf_code.xl) | 从 BSON 订单读取批次，检测定长输出截断并扩容到 9 字节。无需启动数据库。 |
-| MongoDB 2.72.0 | [导入回退](../lib/bindings/mongodb/examples/import_fallback.xl) | 主文件缺失时从 BSON 备份导入订单 41，主文件恢复后从 JSON 导入订单 42。无需启动数据库。 |
-| MongoDB 2.72.0 | [夜间导入](../lib/bindings/mongodb/examples/api_profile.xl) | 继承团队默认配置，导入任务保留弃用检查，预览任务交给服务器决定。无需启动数据库。 |
-| MongoDB 2.72.0 | [重试预算](../lib/bindings/mongodb/examples/retry_budget.xl) | 在本机模拟服务器暂时不响应握手，测量驱动的等待请求。遇到重试就推迟发货，无需数据库服务。 |
-| MongoDB 2.72.0 | [出库标签](../lib/bindings/mongodb/examples/dispatch_label.xl) | 读取嵌套订单，给货位和数量改名，排除内部备注和数量类型错误的记录，输出北区 18 件、2 箱。无需服务器。 |
-| MongoDB 2.72.0 | [交班汇总](../lib/bindings/mongodb/examples/shift_handoff.xl) | 两个扫码器分块送入 BSON。切换输入后继续计数，合并早晚两班的 18 件货物，再核对字节位置。离线运行。 |
-| MongoDB 2.72.0 | [手持终端包裹记录](../lib/bindings/mongodb/examples/parcel_buffer.xl) | 为扫描结果预留 64 字节。拒绝超长备注后仍能读出标签，输出 `N12 parcel 18 units`。无需数据库。 |
-| MongoDB 2.72.0 | [批量扫码](../lib/bindings/mongodb/examples/scan_batch.xl) | 离线合并 3 次扫码，核对 42 件货，演示移交文档和读取独立快照。 |
-| MongoDB 2.72.0 | [交接单](../lib/bindings/mongodb/examples/handover.xl) | 离线按 BSON 模板挑选货位和第一批箱数。B07 交接 18 箱，另有两条数据不合格。 |
-| MongoDB 2.72.0 | [称重台](../lib/bindings/mongodb/examples/scale_slots.xl) | 离线按工位编号记录重量，遇到缺号时放弃该批数据，等待重传后再计算合计重量。 |
-| MongoDB 2.72.0 | [拣货清单](../lib/bindings/mongodb/examples/last_manifest.xl) | 离线接收三次清单更新，最后一次缺少箱数，保留上次的 17 箱并记录一次拒收。 |
-| MongoDB 2.72.0 | [扫码序号](../lib/bindings/mongodb/examples/scan_counter.xl) | 离线读取长序号，用 BSON int64 保留精度，按二次幂计算缓冲区容量。 |
-| MongoDB 2.72.0 | [扫码器启动](../lib/bindings/mongodb/examples/scanner_startup.xl) | 在本进程首次连接之前登记扫码 SDK 的名称和版本，连接专用测试服务并探活。 |
-| MongoDB 2.72.0 | [发货前检查](../lib/bindings/mongodb/examples/dispatch_probe.xl) | 使用专用测试库与集合，先在 10 秒套接字超时下探活，再用 30 秒查询至多一条待发货记录。空集合也能通过。 |
-| MongoDB 2.72.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
-| MongoDB 2.72.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
-| MongoDB 2.72.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
-| MongoDB 2.72.0 | [订单余额](../lib/bindings/mongodb/examples/order_balance.xl) | 从嵌套 BSON 读取商品代码与数量，输出 R-17 remaining 8。 |
-| MongoDB 2.72.0 | [订单重新报价](../lib/bindings/mongodb/examples/reprice_order.xl) | 更新 BSON 文档并保留原报价，核对 12.50 和 10.75。无需连接服务端。 |
-| MongoDB 2.72.0 | [结账策略](../lib/bindings/mongodb/examples/checkout_policy.xl) | 离线设置快照读、majority 写和 1500 毫秒提交预算，验证会话保留独立副本。 |
-| MongoDB 2.72.0 | [出货单分页](../lib/bindings/mongodb/examples/shipment_page.xl) | 设置 XLANG_MONGODB_URI。关闭命令回复和连接后，继续从首批数据读出 A-12 和 B-34。 |
-| MongoDB 2.72.0 | [服务健康检查](../lib/bindings/mongodb/examples/stable_health.xl) | 设置 XLANG_MONGODB_URI，在支持 Stable API v1 的服务器上用严格模式执行 ping，并输出两个本地运行库版本。 |
-| MongoDB 2.72.0 | [命令日志](../lib/bindings/mongodb/examples/command_logs.xl) | 对测试服务执行一次 ping，统计命令级事件及丢弃量，默认不记录命令正文。 |
-| MongoDB 2.72.0 | [探测读取节点](../lib/bindings/mongodb/examples/server_probe.xl) | 选取可读服务器，向该 ID 发送一次 ping，核对回复。 |
-| MongoDB 2.72.0 | [仓库库存通知](../lib/bindings/mongodb/examples/stock_feed.xl) | 需要有集群监听权限的副本集。轮询各库 stock 集合的一次变更，空批次正常退出。 |
-| MongoDB 2.72.0 | [扫码器连接池自检](../lib/bindings/mongodb/examples/scanner_health.xl) | 创建连接池前设置驱动信息和错误分类，从池中借连接并检查服务可用性。需要可连接的 MongoDB 服务。 |
-| MongoDB 2.72.0 | [库存连接设置](../lib/bindings/mongodb/examples/warehouse_uri.xl) | 离线设置数据库名、应用名和 1500 毫秒的读取超时，复制配置供日报使用并核对原配置。 |
-| MongoDB 2.72.0 | [导入前校验](../lib/bindings/mongodb/examples/check_import.xl) | 离线检查两行 BSON。输出 `Rejected row 2 at byte 13` 和 `Accepted rows 1`。 |
-| MongoDB 2.72.0 | [按生成时间筛选](../lib/bindings/mongodb/examples/import_window.xl) | 离线按 ObjectId 记录的生成秒数筛选 `[1700000000, 1700000060)`。五行中有两行命中、一行无效。生成时间与入库时间可能不同。 |
-| MongoDB 2.72.0 | [核对装箱单](../lib/bindings/mongodb/examples/inspect_carton.xl) | 离线按 BSON 字段顺序累加重复货号，碰到 B-48 的负数就停止，已核对 7 件。 |
-| MongoDB 2.72.0 | [合并订单](../lib/bindings/mongodb/examples/pack_orders.xl) | 离线构造三个包裹的 BSON 数组，关闭原始文档后核对六件货物。 |
-| MongoDB 2.72.0 | [合并扫码结果](../lib/bindings/mongodb/examples/scan_labels.xl) | 离线核对含零字节的条码和二进制子类型，汇总 int32 和 int64 两种数量，接收 15 件并拒绝一次错误扫码。 |
-| MongoDB 2.72.0 | [核对交接延误](../lib/bindings/mongodb/examples/handoff_delay.xl) | 离线写入并读回 BSON 日期，核对 B-17 的扫码时间比计划晚 2375 毫秒。 |
-| MongoDB 2.72.0 | [货架标签](../lib/bindings/mongodb/examples/shelf_preview.xl) | 离线比较标签的 7 字节和 8 字节预览，确保最后一个四字节字符完整。 |
-| MongoDB 2.72.0 | [装箱单副本](../lib/bindings/mongodb/examples/packing_slip.xl) | 离线排除成本和内部备注，关闭订单后从副本读出货号与数量，输出 Pack A17 x 24。 |
-| MongoDB 2.72.0 | [补打拣货票](../lib/bindings/mongodb/examples/reprint_ticket.xl) | 为隔离的测试库设置 XLANG_MONGODB_URI 和 XLANG_MONGODB_TEST_DB。跨块把 B21 数量从 04 改为 24，输出 Reprint B21 x 24，清理临时集合。 |
-| MongoDB 2.72.0 | [派单前检查](../lib/bindings/mongodb/examples/dispatch_ready.xl) | 为隔离测试库设置 XLANG_MONGODB_URI 和 XLANG_MONGODB_TEST_DB。用 ping 触发发现，检查读取策略和写入目标，输出 Dispatch database available。写入目标可用不代表账号有写权限。 |
-| MongoDB 2.72.0 | [分班收货](../lib/bindings/mongodb/examples/resume_import.xl) | 从上班次保存的字节位置继续读取同一份 BSON 导出，输出 A17 received 18 after resume。使用临时文件，无需数据库。 |
-| MongoDB 2.72.0 | [拣货单](../lib/bindings/mongodb/examples/pick_list.xl) | 嵌套写入两个库位的明细并从 BSON 读回，输出 P24 2 bins 11 units。无需数据库。 |
-| MongoDB 2.72.0 | [库位标签扫描](../lib/bindings/mongodb/examples/label_scan.xl) | 按行写入模拟扫描的二进制图像，读回并统计已标记的像素，输出 A17 label 12 pixels 7 marked。 |
-| MongoDB 2.72.0 | [批次中转](../lib/bindings/mongodb/examples/batch_relay.xl) | 本机回环连接转为带预读的流。用向量读写收取两份包裹记录，无需数据库。输出 `A17 2 parcels 550 grams`。 |
-| MongoDB 2.72.0 | [称重预警](../lib/bindings/mongodb/examples/scale_alerts.xl) | 忽略打印机的提醒，只输出秤的警告 `Scale warning A17 load 95%`。 |
-| MongoDB 2.72.0 | [发货报文](../lib/bindings/mongodb/examples/dispatch_packet.xl) | 转移 BSON 缓冲区，在接收端读取 N12 的数量。输出 `Ship 18 packs of N12`。 |
+| MongoDB 2.73.0 | [冷链记录](../lib/bindings/mongodb/examples/sensor_packet.xl) | 读取二进制字段里的通道、报文序号和温度。 |
+| MongoDB 2.73.0 | [拣货查询计划](../lib/bindings/mongodb/examples/pick_routes.xl) | 为两条拣货路线配置独立的服务器编号和每批读取数量。 |
+| MongoDB 2.73.0 | [发运配置](../lib/bindings/mongodb/examples/secure_dispatch.xl) | 在首次借用前设置 TLS，并给借用连接设定超时。 |
+| MongoDB 2.73.0 | [发运网关](../lib/bindings/mongodb/examples/dispatch_gate.xl) | 网关返回明文维护信息时停止握手，保留未发运的运单。 |
+| MongoDB 2.73.0 | [装车交班](../lib/bindings/mongodb/examples/close_manifest.xl) | 保留发运快照，缩小已清空的 BSON 缓冲区，并交给下一个装卸口复用。 |
+| MongoDB 2.73.0 | [签收对账](../lib/bindings/mongodb/examples/count_receipts.xl) | 核对导出件数后逐行区分可用和破损件数。无需数据库。 |
+| MongoDB 2.73.0 | [预留装车通道](../lib/bindings/mongodb/examples/shipment_channel.xl) | 在没有预留连接时保留待发货单。无需数据库。 |
+| MongoDB 2.73.0 | [按订单批次打印标签](../lib/bindings/mongodb/examples/worker_snapshot.xl) | 演练子进程清理继承的游标，再从保存的订单快照汇总标签数。无需数据库。 |
+| MongoDB 2.73.0 | [发货单汇总](../lib/bindings/mongodb/examples/scan_dispatches.xl) | 从标准输入逐条解析 JSON，检查整数重量，汇总待发货和暂缓件数。无需数据库。 |
+| MongoDB 2.73.0 | [容量检查](../lib/bindings/mongodb/examples/catalog_budget.xl) | 使用临时测试实例逐项检查可见数据库占用，超过 64 MiB 时停止，不输出名称。 |
+| MongoDB 2.73.0 | [冷链复检](../lib/bindings/mongodb/examples/inspection_fields.xl) | 只在温度合格时追加本组字段，离线检查第一次取消后的文档和第二次写入的字段。 |
+| MongoDB 2.73.0 | [货架标签](../lib/bindings/mongodb/examples/shelf_code.xl) | 从 BSON 订单读取批次，检测定长输出截断并扩容到 9 字节。无需启动数据库。 |
+| MongoDB 2.73.0 | [导入回退](../lib/bindings/mongodb/examples/import_fallback.xl) | 主文件缺失时从 BSON 备份导入订单 41，主文件恢复后从 JSON 导入订单 42。无需启动数据库。 |
+| MongoDB 2.73.0 | [夜间导入](../lib/bindings/mongodb/examples/api_profile.xl) | 继承团队默认配置，导入任务保留弃用检查，预览任务交给服务器决定。无需启动数据库。 |
+| MongoDB 2.73.0 | [重试预算](../lib/bindings/mongodb/examples/retry_budget.xl) | 在本机模拟服务器暂时不响应握手，测量驱动的等待请求。遇到重试就推迟发货，无需数据库服务。 |
+| MongoDB 2.73.0 | [出库标签](../lib/bindings/mongodb/examples/dispatch_label.xl) | 读取嵌套订单，给货位和数量改名，排除内部备注和数量类型错误的记录，输出北区 18 件、2 箱。无需服务器。 |
+| MongoDB 2.73.0 | [交班汇总](../lib/bindings/mongodb/examples/shift_handoff.xl) | 两个扫码器分块送入 BSON。切换输入后继续计数，合并早晚两班的 18 件货物，再核对字节位置。离线运行。 |
+| MongoDB 2.73.0 | [手持终端包裹记录](../lib/bindings/mongodb/examples/parcel_buffer.xl) | 为扫描结果预留 64 字节。拒绝超长备注后仍能读出标签，输出 `N12 parcel 18 units`。无需数据库。 |
+| MongoDB 2.73.0 | [批量扫码](../lib/bindings/mongodb/examples/scan_batch.xl) | 离线合并 3 次扫码，核对 42 件货，演示移交文档和读取独立快照。 |
+| MongoDB 2.73.0 | [交接单](../lib/bindings/mongodb/examples/handover.xl) | 离线按 BSON 模板挑选货位和第一批箱数。B07 交接 18 箱，另有两条数据不合格。 |
+| MongoDB 2.73.0 | [称重台](../lib/bindings/mongodb/examples/scale_slots.xl) | 离线按工位编号记录重量，遇到缺号时放弃该批数据，等待重传后再计算合计重量。 |
+| MongoDB 2.73.0 | [拣货清单](../lib/bindings/mongodb/examples/last_manifest.xl) | 离线接收三次清单更新，最后一次缺少箱数，保留上次的 17 箱并记录一次拒收。 |
+| MongoDB 2.73.0 | [扫码序号](../lib/bindings/mongodb/examples/scan_counter.xl) | 离线读取长序号，用 BSON int64 保留精度，按二次幂计算缓冲区容量。 |
+| MongoDB 2.73.0 | [扫码器启动](../lib/bindings/mongodb/examples/scanner_startup.xl) | 在本进程首次连接之前登记扫码 SDK 的名称和版本，连接专用测试服务并探活。 |
+| MongoDB 2.73.0 | [发货前检查](../lib/bindings/mongodb/examples/dispatch_probe.xl) | 使用专用测试库与集合，先在 10 秒套接字超时下探活，再用 30 秒查询至多一条待发货记录。空集合也能通过。 |
+| MongoDB 2.73.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
+| MongoDB 2.73.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
+| MongoDB 2.73.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
+| MongoDB 2.73.0 | [订单余额](../lib/bindings/mongodb/examples/order_balance.xl) | 从嵌套 BSON 读取商品代码与数量，输出 R-17 remaining 8。 |
+| MongoDB 2.73.0 | [订单重新报价](../lib/bindings/mongodb/examples/reprice_order.xl) | 更新 BSON 文档并保留原报价，核对 12.50 和 10.75。无需连接服务端。 |
+| MongoDB 2.73.0 | [结账策略](../lib/bindings/mongodb/examples/checkout_policy.xl) | 离线设置快照读、majority 写和 1500 毫秒提交预算，验证会话保留独立副本。 |
+| MongoDB 2.73.0 | [出货单分页](../lib/bindings/mongodb/examples/shipment_page.xl) | 设置 XLANG_MONGODB_URI。关闭命令回复和连接后，继续从首批数据读出 A-12 和 B-34。 |
+| MongoDB 2.73.0 | [服务健康检查](../lib/bindings/mongodb/examples/stable_health.xl) | 设置 XLANG_MONGODB_URI，在支持 Stable API v1 的服务器上用严格模式执行 ping，并输出两个本地运行库版本。 |
+| MongoDB 2.73.0 | [命令日志](../lib/bindings/mongodb/examples/command_logs.xl) | 对测试服务执行一次 ping，统计命令级事件及丢弃量，默认不记录命令正文。 |
+| MongoDB 2.73.0 | [探测读取节点](../lib/bindings/mongodb/examples/server_probe.xl) | 选取可读服务器，向该 ID 发送一次 ping，核对回复。 |
+| MongoDB 2.73.0 | [仓库库存通知](../lib/bindings/mongodb/examples/stock_feed.xl) | 需要有集群监听权限的副本集。轮询各库 stock 集合的一次变更，空批次正常退出。 |
+| MongoDB 2.73.0 | [扫码器连接池自检](../lib/bindings/mongodb/examples/scanner_health.xl) | 创建连接池前设置驱动信息和错误分类，从池中借连接并检查服务可用性。需要可连接的 MongoDB 服务。 |
+| MongoDB 2.73.0 | [库存连接设置](../lib/bindings/mongodb/examples/warehouse_uri.xl) | 离线设置数据库名、应用名和 1500 毫秒的读取超时，复制配置供日报使用并核对原配置。 |
+| MongoDB 2.73.0 | [导入前校验](../lib/bindings/mongodb/examples/check_import.xl) | 离线检查两行 BSON。输出 `Rejected row 2 at byte 13` 和 `Accepted rows 1`。 |
+| MongoDB 2.73.0 | [按生成时间筛选](../lib/bindings/mongodb/examples/import_window.xl) | 离线按 ObjectId 记录的生成秒数筛选 `[1700000000, 1700000060)`。五行中有两行命中、一行无效。生成时间与入库时间可能不同。 |
+| MongoDB 2.73.0 | [核对装箱单](../lib/bindings/mongodb/examples/inspect_carton.xl) | 离线按 BSON 字段顺序累加重复货号，碰到 B-48 的负数就停止，已核对 7 件。 |
+| MongoDB 2.73.0 | [合并订单](../lib/bindings/mongodb/examples/pack_orders.xl) | 离线构造三个包裹的 BSON 数组，关闭原始文档后核对六件货物。 |
+| MongoDB 2.73.0 | [合并扫码结果](../lib/bindings/mongodb/examples/scan_labels.xl) | 离线核对含零字节的条码和二进制子类型，汇总 int32 和 int64 两种数量，接收 15 件并拒绝一次错误扫码。 |
+| MongoDB 2.73.0 | [核对交接延误](../lib/bindings/mongodb/examples/handoff_delay.xl) | 离线写入并读回 BSON 日期，核对 B-17 的扫码时间比计划晚 2375 毫秒。 |
+| MongoDB 2.73.0 | [货架标签](../lib/bindings/mongodb/examples/shelf_preview.xl) | 离线比较标签的 7 字节和 8 字节预览，确保最后一个四字节字符完整。 |
+| MongoDB 2.73.0 | [装箱单副本](../lib/bindings/mongodb/examples/packing_slip.xl) | 离线排除成本和内部备注，关闭订单后从副本读出货号与数量，输出 Pack A17 x 24。 |
+| MongoDB 2.73.0 | [补打拣货票](../lib/bindings/mongodb/examples/reprint_ticket.xl) | 为隔离的测试库设置 XLANG_MONGODB_URI 和 XLANG_MONGODB_TEST_DB。跨块把 B21 数量从 04 改为 24，输出 Reprint B21 x 24，清理临时集合。 |
+| MongoDB 2.73.0 | [派单前检查](../lib/bindings/mongodb/examples/dispatch_ready.xl) | 为隔离测试库设置 XLANG_MONGODB_URI 和 XLANG_MONGODB_TEST_DB。用 ping 触发发现，检查读取策略和写入目标，输出 Dispatch database available。写入目标可用不代表账号有写权限。 |
+| MongoDB 2.73.0 | [分班收货](../lib/bindings/mongodb/examples/resume_import.xl) | 从上班次保存的字节位置继续读取同一份 BSON 导出，输出 A17 received 18 after resume。使用临时文件，无需数据库。 |
+| MongoDB 2.73.0 | [拣货单](../lib/bindings/mongodb/examples/pick_list.xl) | 嵌套写入两个库位的明细并从 BSON 读回，输出 P24 2 bins 11 units。无需数据库。 |
+| MongoDB 2.73.0 | [库位标签扫描](../lib/bindings/mongodb/examples/label_scan.xl) | 按行写入模拟扫描的二进制图像，读回并统计已标记的像素，输出 A17 label 12 pixels 7 marked。 |
+| MongoDB 2.73.0 | [批次中转](../lib/bindings/mongodb/examples/batch_relay.xl) | 本机回环连接转为带预读的流。用向量读写收取两份包裹记录，无需数据库。输出 `A17 2 parcels 550 grams`。 |
+| MongoDB 2.73.0 | [称重预警](../lib/bindings/mongodb/examples/scale_alerts.xl) | 忽略打印机的提醒，只输出秤的警告 `Scale warning A17 load 95%`。 |
+| MongoDB 2.73.0 | [发货报文](../lib/bindings/mongodb/examples/dispatch_packet.xl) | 转移 BSON 缓冲区，在接收端读取 N12 的数量。输出 `Ship 18 packs of N12`。 |
 | Sciter 2.45.1 | [冷库警示带](../lib/bindings/sciter/examples/cold_display.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。在 7 °C 时单独读取警示条。Windows 使用 WARP，Linux 使用内存位图。需要图形桌面。 |
 | Sciter 2.45.1 | [补货卡片](../lib/bindings/sciter/examples/reorder_tile.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。Windows 使用经典引擎独立窗口。A17 的库存变化后，卡片提示订购 3 箱。 |
 | Sciter 2.45.1 | [月台图表](../lib/bindings/sciter/examples/dock_chart.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。向宿主发送绘制请求，未处理时使用 CSS，显示 B07 月台已用 18 个位置，占 75%。需要图形桌面。 |
@@ -300,12 +301,12 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | Sciter 2.45.1 | [扫码入库](../lib/bindings/sciter/examples/scan_queue.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。Windows 在已有循环内处理两个扫码事件，合计 12 kg。Linux 代码使用同步事件。 |
 | Sciter 2.45.1 | [装箱进度条](../lib/bindings/sciter/examples/packing_strip.xl) | Windows 离线工具会准备包内引擎。手动运行时将 XLANG_SCITER_ENGINES 设为包内 resources。输出 `Packed 120 / 160 pixels`。 |
 | Sciter 2.45.1 | [货架状态灯](../lib/bindings/sciter/examples/shelf_lights.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources。只读取第二盏灯所在矩形，输出 `Shelf B restocked: 32 green pixels`。 |
-| MongoDB 2.72.0 | [收货单中转](../lib/bindings/mongodb/examples/scan_relay.xl) | 在本机回环临时端口接收一张 BSON 收货单，按帧长读满后返回确认。无需数据库，输出 `A17 received 18 units`。 |
-| MongoDB 2.72.0 | [合并扫码记录](../lib/bindings/mongodb/examples/merge_scans.xl) | 把两个扫码点的 BSON 记录分段写入新文件，按长度读回并核对货号与数量，输出 A17 2 scans 18 units。 |
-| MongoDB 2.72.0 | [交接复核](../lib/bindings/mongodb/examples/retry_review.xl) | 对三份离线回复按错误标签分流，分别有一份需要核实提交、重试事务或人工复核。 |
-| MongoDB 2.72.0 | [管道收货](../lib/bindings/mongodb/examples/receive_pipe.xl) | 从标准输入连续读取 JSON。离线验收命令自动提供四份记录，共接收两单 17 件，拒绝两单。 |
-| MongoDB 2.72.0 | [扫描批号](../lib/bindings/mongodb/examples/scan_lot.xl) | 离线读取固定宽度字段，保留批号前导零，避免将相邻字段当作价格的指数。输出 `Lot 0042 price 12.50`。 |
-| MongoDB 2.72.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
+| MongoDB 2.73.0 | [收货单中转](../lib/bindings/mongodb/examples/scan_relay.xl) | 在本机回环临时端口接收一张 BSON 收货单，按帧长读满后返回确认。无需数据库，输出 `A17 received 18 units`。 |
+| MongoDB 2.73.0 | [合并扫码记录](../lib/bindings/mongodb/examples/merge_scans.xl) | 把两个扫码点的 BSON 记录分段写入新文件，按长度读回并核对货号与数量，输出 A17 2 scans 18 units。 |
+| MongoDB 2.73.0 | [交接复核](../lib/bindings/mongodb/examples/retry_review.xl) | 对三份离线回复按错误标签分流，分别有一份需要核实提交、重试事务或人工复核。 |
+| MongoDB 2.73.0 | [管道收货](../lib/bindings/mongodb/examples/receive_pipe.xl) | 从标准输入连续读取 JSON。离线验收命令自动提供四份记录，共接收两单 17 件，拒绝两单。 |
+| MongoDB 2.73.0 | [扫描批号](../lib/bindings/mongodb/examples/scan_lot.xl) | 离线读取固定宽度字段，保留批号前导零，避免将相邻字段当作价格的指数。输出 `Lot 0042 price 12.50`。 |
+| MongoDB 2.73.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
 | RabbitMQ 2.20.1 | [包裹路由](../lib/bindings/rabbitmq/examples/parcel_headers.xl) | 将两个包裹的消息头写入同一缓冲区，解码后区分冷链和普通线路。无需消息服务。 |
 | RabbitMQ 2.20.1 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
 | RabbitMQ 2.20.1 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
@@ -333,7 +334,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | Jieba | 20 | 调度词条、扫描标签、模型权重回滚、分隔符切换、分词、词典审核、索引、检索跟踪和高亮 |
 | ImGui | 37 | 工位配色、月台历史、竖向滑块、标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、数值和文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 5 | 包裹路由、离线发布记录、帧组装和部署前配置检查 |
-| MongoDB | 48 | 交接单、发货报文、称重预警、回环收货、扫描批号、管道收货、错误标签、事务策略、BSON 编解码、报价更新、分块写入、嵌套读写、向量、分批读取、文件续读、分段读写和连续 JSON 对象 |
+| MongoDB | 49 | 交接单、发货报文、称重预警、回环收货、扫描批号、管道收货、错误标签、事务策略、BSON 编解码、报价更新、分块写入、嵌套读写、向量、分批读取、文件续读、分段读写和连续 JSON 对象 |
 | MySQL | 9 | 文本行解码、批次连接属性、客户端缓冲区和标签净载荷预算 |
 | PostgreSQL | 3 | 构造结果、复核扫描标签和验证线程锁 |
 | libusb | 2 | 内置字符串描述符、等时音频丢包统计 |
@@ -358,8 +359,8 @@ python "$packages/rabbitmq/test/update_peer.py" pressure $xl run "$packages/rabb
 
 | 库与版本 | 范例 | 前提和行为 |
 | --- | --- | --- |
-| MongoDB 2.72.0 | [包装台复核](../lib/bindings/mongodb/examples/packing_lane.xl) | 通过 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB` 指定测试库。只读查询 `packing_lane`，模拟连接被扫描游标占用，释放后重试成功。 |
-| MongoDB 2.72.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
+| MongoDB 2.73.0 | [包装台复核](../lib/bindings/mongodb/examples/packing_lane.xl) | 通过 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB` 指定测试库。只读查询 `packing_lane`，模拟连接被扫描游标占用，释放后重试成功。 |
+| MongoDB 2.73.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
 | MySQL 2.40.0 | [订单审计](../lib/bindings/mysql/examples/audit_orders.xl) | 校验订单日志中的提交和停止事件，全部通过后输出续读位置。无需数据库。 |
 | MySQL 2.40.0 | [入库检查](../lib/bindings/mysql/examples/intake_gate.xl) | 普通 SQL 禁用本地文件后，显式传入两条收货记录并核对总量。需要测试实例允许本地导入。 |
 | MySQL 2.40.0 | [分批收货](../lib/bindings/mysql/examples/crate_feed.xl) | 分块写入会话临时表并核对 3 个货箱共 21 件。需要测试实例允许本地导入。 |

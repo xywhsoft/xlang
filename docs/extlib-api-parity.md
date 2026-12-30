@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 MongoDB 二进制字段
+
+[MongoDB 2.73.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-binary-numbers-20261230.json)覆盖 256 个主程序，其中 75 个是范例。[冷链记录](../lib/bindings/mongodb/examples/sensor_packet.xl)在关闭文档后，从二进制字段中读出通道号、报文序号和温度。每次按指定偏移读取，偏移错误后可以更正再试。
+
+6 个专项程序均通过静态检查、JIT 和独立 AOT。两档优化分别在两种字节序下遍历全部 16 位无符号值，另按位核对整数和浮点数边界。SDK 的 1,121 个名称中有 891 个直接声明或原生导入、66 个内联调用、164 个待核项。两种载荷字节序均在小端主机测试。Linux 和大端主机另验。
+
+[第 196 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261230-196.json)完成两轮静态检查，共 523 个范例。15 个库的 327 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,561 项，含 515 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 195 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 ImGui 表格状态与背景色
 
 [ImGui 2.42.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-table-colors-20261230.json)覆盖 183 个主程序，其中 47 个是范例。[收货核对](../lib/bindings/imgui/examples/receiving_grid.xl)先计算到货差额，再给数量不足的行和单元格分别着色。滚动表格不会漏算屏幕外的数据。
