@@ -93,7 +93,8 @@ def check(xl, out, source):
                     raise ValueError(f"stale XOAUTH2 file {item}")
     controls = {"preset_state": ("preset_peer.c", "xoauth2 native reset state checks passed")}
     verify(xl, out, source, 360, source_root=PACKAGE, peers=("xoauth2",), contracts=CONTRACTS,
-           examples=EXAMPLES, native_controls=controls, control_includes=(PACKAGE / "test",))
+           examples=EXAMPLES, example_peers={"verify_login_nonce": ("xjwt",)},
+           native_controls=controls, control_includes=(PACKAGE / "test",))
     if not source:
         loopback(xl, out / "loopback")
         for case, expected in CONTRACTS.items():

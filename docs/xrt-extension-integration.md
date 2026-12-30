@@ -11537,3 +11537,11 @@ python -B tools/check_xrt_allocation_platforms.py dev/release-materials/provenan
 python -B tools/check_xhttp_fragments.py --xl "$SDK"/xl.exe --package xhttp-server --out "$TEMP"/server
 python -B tools/check_xhttp_fragments.py --xl "$SDK"/xl.exe --package xhttp-client --out "$TEMP"/client
 ```
+
+## 2026-12-30 XOAUTH2 登录示例的动态依赖
+
+[验证脚本](../tools/check_xoauth2_native.py) · [独立程序导入表和共享模块记录](../dev/release-materials/provenance/xrt-oauth-nonce-deployment-20261230.json)
+
+`verify_login_nonce.xl` 会用 XJWT 在本机签发示例令牌。934 版计数专项中的动态独立程序缺少 `xjwt_native.dll`，以 `0xC0000135` 退出。现在按范例检查额外的静态或动态库输入，核实导入表后只向需要它的动态程序复制依赖。如果其他用例意外导入 XJWT，验证会失败。
+
+在 Windows 935 版 SDK 临时副本上复测，25 个用例通过 74 次 JIT 和 73 次独立执行，登录示例输出 `verified reader-7` 和 `already used true`。另通过两种链接下的回环测试，以及 10 个共享模块用例各两种链接，每个模块调用两次并确认物理卸载。工具测试 36 项通过。计数专项独立记录。

@@ -1,0 +1,99 @@
+{
+  "platform": "win_x64",
+  "priorFailure": {
+    "kit": 934,
+    "mode": "dynamic",
+    "exitCode": "0xC0000135",
+    "missing": "xjwt_native.dll"
+  },
+  "verifiedSDK": "c2045fbd3dc26c2192c85d7c3483bbedda7dded62ad85fa9b9fd2e9f442561d5",
+  "example": "verify_login_nonce",
+  "programs": 25,
+  "providers": {
+    "xjwt": {
+      "dynamic": "25575547dcece3f961c5ab6c93b5210545ba71749236eb23f548f0815c0b2d48",
+      "static": "5a753d1658ea783388fdb4bee925b04880a270eb956ac17d62fe549be591ea23"
+    },
+    "xoauth2": {
+      "dynamic": "f010aa20e5f72bc0d71e1fba826ef6cad66589b19465945be6eb6cf89e8bb144",
+      "static": "afea3d65a9d21fe2059d771d11f0795a1cba11d7852b35fa71c4d433adf6d535"
+    }
+  },
+  "toolchain": {
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "xlc.dll": "7124ccfccd1ce3f4ddeee90ed4cfed816590925dc07435ec516b8b766a955217"
+  },
+  "nonce": {
+    "jit": {
+      "auto": "verified reader-7\nalready used true",
+      "dynamic": "verified reader-7\nalready used true",
+      "static": "verified reader-7\nalready used true"
+    },
+    "standalone": {
+      "auto": {
+        "inputsSha256": "ff0b8b71fe0f3c26ccb7d7c6225e75a33994365d787c55a5b3260c10fb6c81d8",
+        "imageSha256": "4e447e371680373a350cbe6cb600e5f094ebea8037315f0b840b9d3ce1657698",
+        "imports": [
+          "msvcrt.dll",
+          "ucrtbase.dll",
+          "kernel32.dll"
+        ],
+        "stdout": "verified reader-7\nalready used true"
+      },
+      "dynamic": {
+        "inputsSha256": "17165ec1c5d10435caffa837891567937b88d8e2c5820768470c781b7a477d1c",
+        "imageSha256": "9b63abe9537d344a926bee36447c7a00c5a54b910870c9cf0dde676346d44673",
+        "imports": [
+          "msvcrt.dll",
+          "xoauth2_native.dll",
+          "xjwt_native.dll",
+          "kernel32.dll",
+          "ws2_32.dll",
+          "ucrtbase.dll"
+        ],
+        "stdout": "verified reader-7\nalready used true"
+      },
+      "static": {
+        "inputsSha256": "0aa0b0971a75990103ba03c4a717c87169dc4635f22afd447f55e1ae7fd37775",
+        "imageSha256": "4e447e371680373a350cbe6cb600e5f094ebea8037315f0b840b9d3ce1657698",
+        "imports": [
+          "msvcrt.dll",
+          "ucrtbase.dll",
+          "kernel32.dll"
+        ],
+        "stdout": "verified reader-7\nalready used true"
+      }
+    }
+  },
+  "unittests": 36,
+  "jit": 74,
+  "standalone": 73,
+  "loopback": [
+    "static",
+    "dynamic"
+  ],
+  "sharedCases": 10,
+  "sharedUnloadChecks": 20,
+  "scope": "Windows 935 installed SDK copy. Only the dynamic nonce executable needs both providers. Independent of the 934 instrumented suite rerun.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "oauth1336/check1/loopback.json": "07d6cfb6ba075318906742bfbab477bdf41593adc005ee81e0a3a485618892d5",
+    "oauth1336/check1/pin.json": "f30eff3e226f6e5997e4184db40530d19bdaed616e51d91de3f8b22fa645e97c",
+    "oauth1336/check1/report.json": "047ab377d72576299e924d0a85cd48a3a48035b2e9fe60889d0ac8f4de6d8bcd",
+    "oauth1336/check1/shared-callback_form.json": "8026f27de4ea527c62164b707c7453274761741928b063d56566544550e27c6d",
+    "oauth1336/check1/shared-callback_reentry.json": "a792c59eb4468b33504010145f123e268b00d4973dd233ed68689cb3384c272a",
+    "oauth1336/check1/shared-http_callback.json": "1544f4a5743e294db423831475325f5bfb2e633f6f46ae0ae83712b27dc91f4b",
+    "oauth1336/check1/shared-offline_utilities.json": "40b706059a0943609e51bfac2850e64897093ac530f10cc48dd9a4467ed2bea6",
+    "oauth1336/check1/shared-preset_allocation_failures.json": "2ff392dc3b40f2b6877eebaf49e48fc852e09d81e78facb6fa45b7ddd217c4ba",
+    "oauth1336/check1/shared-preset_contract.json": "e3d83689ca37d6882cb7053f3c4651e676320f7c4557155205a9bd76d852a39c",
+    "oauth1336/check1/shared-refresh_expiry.json": "2fd1928babf42aa6233f87afda3617af1d71113969fdb2000b74fee25de3ffb8",
+    "oauth1336/check1/shared-transport_lifecycle.json": "85c9d36fd207ea4fac157f13ec91e9cde2d5ecd15b7ac3174c848b56bb9d03ec",
+    "oauth1336/check1/shared-transport_loopback.json": "9027ba030e92a201d4412abdc06761c427904a1f1c68643eaace39ec08d9f662",
+    "oauth1336/check1/shared-transport_oom.json": "0fd10239deba7414cfda3904b7d9ea7971e79298e4af2c77406df8815a35e52d",
+    "calls1285/trial3/checked/oauth/runner.log": "4a2337c1916ea1bdf04718c9c45f6a718443431ba7ae2ce168edc59ea94cd07e",
+    "oauth1336/cases.py": "ca50b8cd11debc6ea278a5a40fd3bc155ae3cf144823a03f9e68b27d1039a91d",
+    "oauth1336/check1.log": "4e77217b94f48575a2a75e4a7fbc821f49201d70fbd1e4e1caacf2a5fe7039df",
+    "oauth1336/tests1.log": "1cccac36b361d4b20e4a88596f805e3b69823e1620d48cc0ac47ce1ebb2ed3c2",
+    "oauth1336/tests.py": "f90b1bbdc0d7a660f042edf151232059d8d1b32c58fdb66417150d9df700c394"
+  }
+}

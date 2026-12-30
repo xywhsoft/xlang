@@ -64,7 +64,8 @@ EXAMPLES = {"scoped_request": "after scope 204",
 
 
 def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None, contracts=None, examples=None,
-           check_binding=True, native_controls=None, control_includes=(), requires_native_tls=False):
+           check_binding=True, native_controls=None, control_includes=(), requires_native_tls=False,
+           example_peers=None):
     name = source_root.name
     peers = PEERS if peers is None else peers
     contracts = CONTRACTS if contracts is None else contracts
@@ -75,7 +76,13 @@ def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None,
     package = source_root if source_package else xl.parent / "extlibs" / name
     compile_env = dict(env, XLANG_PACKAGE_PATH=str(BINDINGS)) if source_package else env
     execute = partial(run, timeout=timeout)
-    providers = {} if source_package else {peer: artifacts(package.parent / peer) for peer in peers}
+    example_peers = example_peers or {}
+    if not example_peers.keys() <= examples.keys():
+        raise ValueError(f"unknown examples with native dependencies: {sorted(example_peers.keys() - examples.keys())}")
+    peers = tuple(peers)
+    all_peers = set(peers).union(*example_peers.values())
+    available = {} if source_package else {peer: artifacts(package.parent / peer) for peer in sorted(all_peers)}
+    known_images = {dep["dynamic"].name.lower() for dep in available.values()}
     cases = {case: (source_root / "test" / f"{case}.xl", [], expected) for case, expected in contracts.items()}
     cases.update({case: (package / "examples" / f"{case}.xl", [], expected) for case, expected in examples.items()})
     for case, (peer, expected) in (native_controls or {}).items():
@@ -94,10 +101,14 @@ def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None,
         "compilerSha256": sha256(xl),
         "toolchain": {name: sha256(xl.parent / name) for name in ("xl.dll", "xlc.dll") if windows}
         if windows else {name: sha256(xl.parent / name) for name in ("libxl.so", "libxlc.so")},
-        "providers": {name: {mode: sha256(path) for mode, path in choices.items()} for name, choices in providers.items()},
+        "providers": {name: {mode: sha256(path) for mode, path in choices.items()} for name, choices in available.items()},
         "cases": {},
     }
     for name, (source, helpers, expected) in cases.items():
+        # Only deploy extra libraries to the examples that actually import them.
+        providers = {} if source_package else {
+            peer: available[peer] for peer in (*peers, *example_peers.get(name, ()))
+        }
         case = {"jit": {}, "standalone": {}}
         report["cases"][name] = case
         binding_check = name == "native_binding_contract" and check_binding
@@ -145,7 +156,7 @@ def verify(xl, out, source_package, timeout, *, source_root=PACKAGE, peers=None,
             imports = binary_imports(image, target, env, execute)
             libraries = {lib.lower() for lib in imports}
             expected_images = {dep["dynamic"].name.lower() for dep in providers.values()}
-            if ENGINE_NAMES.intersection(libraries) or libraries.intersection(expected_images) != (
+            if ENGINE_NAMES.intersection(libraries) or libraries.intersection(known_images) != (
                 expected_images if mode == "dynamic" else set()
             ):
                 raise ValueError(f"{name} {mode} has unexpected standalone imports: {imports}")
