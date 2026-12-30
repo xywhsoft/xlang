@@ -30,6 +30,8 @@ Windows x64 第二版候选使用 XRT `6c39a9ab` 和本次更新的 DLL。已核
 
 现有 `xge_shape_ex` 要求 `_xge_native 2.0.0` 和 ABI 1，原目录提供 3.0.0 和 ABI 2。本次保留这组原有依赖，不在正式目录安装。另从 `3f635981d` 独立重建了工具链。Windows 重建版通过 XLLM 与 XWORK 的五个源码案例。Linux x86-64 完成 4,719 个目标文件的编译和工具链链接，尚需在 Linux 实际运行。
 
+[Linux 938 组装输入](../dev/release-materials/provenance/xrt-938-linux-inputs-20261231.json)已在 Windows 预检。归档固定了 11,307 个输入文件，包括与本地 XRT 提交逐字节核过的 50 个扩展发布头文件。926 份普通范例源码和 MQTT 原生包带入的 24 份文件均与 Windows 第二版对应。预检只确认源文件和构建输入，Linux 原生包仍待组装验收。
+
 ### 937 版双平台候选
 
 [每个包先跑一个范例](xrt-quick-start.md) · [937 版离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1340/trial1/xrt25-937.html) · [连接槽双平台验证](#2026-12-31-linux-连接槽越界修复复验)
