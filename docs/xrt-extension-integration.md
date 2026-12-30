@@ -11663,6 +11663,14 @@ Linux 版已完成清单与预检。排队的任务包括 949 份源码检查、
 
 934 版调用计数复查中，6 组专项通过采集和重放，随后脚本因局部变量遮蔽函数名而中止。修订脚本已通过语法和名称检查。另一批 1,000 个合同程序和 925 个范例使用的计数库摘要不同，保留两批独立记录，未合成总体命中率。
 
+## 2026-12-31 Windows 938 第三版 XACME 常驻组件
+
+[各程序命中的函数](../dev/release-materials/provenance/xrt-acme938-r3-profile-20261231.json) · [本机签发测试](../lib/bindings/xacme/test/flow.xl) · [计数与回放工具](../tools/check_xacme_calls.py)
+
+第三版中，9 个教学程序合计命中 12 个原生入口，8 个测试合计命中 42 个。两组的并集为 42/43，包含常驻组件内部调用。每个程序都核对了普通独立程序与插入计数代码后的输出。账户读取和本机模拟证书流程还验证了 JIT。重放 17 份原始计数后，各程序的逐函数计数与 926 版一致。
+
+唯一未命中的是 `xrtAcmeClientIssue`。该[上游函数](../lib/bindings/xacme/upstream/xacme.h#L12362)把备用证书选项设为 `false` 并转发给 `xrtAcmeClientIssueEx`。[语言层](../lib/bindings/xacme/src/xacme.xl#L181)的 `Client.Issue` 通过[常驻组件](../src/runtime/xl6_xacme.c#L336)用相同选项直接调用后者。模拟流程分别执行 `Issue` 和 `IssueEx`，计数器记录了两次 `xrtAcmeClientIssueEx`。真实证书服务和 Linux 运行另行验证。
+
 ## 2026-12-31 Windows 938 第三版字符串比较复验
 
 [试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1354/kit3/xlang-xrt25-windows-x64-938-r3.zip) · [验收记录](../dev/release-materials/provenance/xrt-938-borrowed-comparison-windows-20261231.json) · [性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/borrow1353/measure1/measure.html) · [测试源码](../test/xrt/text_comparison.xl)

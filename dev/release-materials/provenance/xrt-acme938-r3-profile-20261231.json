@@ -1,0 +1,165 @@
+{
+  "platform": "win_x64",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "trial": "xrt-938-borrowed-comparison-windows-20261231.json",
+  "archiveSha256": "a2d2a576fb6e810cba5ce16aff4cb1bb14cc9914f0bb92fc7f714f7aaee92891",
+  "compilerSource": "c8f1289ab5e9358e5e2a4a3fc5eb68b8dc5898d5",
+  "toolchain": {
+    "xl.dll": "53590ccdd072cb4e26d3a7b64b59ab5554b2ac581ebdb362e7ff8382d1abf5e8",
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "7e3cf5d3114b521e178e3435ab85368f155c04026871f862d29c513f9c072e2b"
+  },
+  "tests": 63,
+  "scope": "Windows 938 第三版。用独立程序生成的 C 重新链接带计数的常驻组件，核对普通程序与计数程序的输出，包含内部调用。账户读取和本机模拟证书流程另跑 JIT。记录不覆盖真实证书服务和 Linux。",
+  "examples": 9,
+  "contracts": 8,
+  "profiled": 17,
+  "declared": 43,
+  "observed": 42,
+  "zero": [
+    "xrtAcmeClientIssue"
+  ],
+  "byProgram": {
+    "examples/account_store.xl": [
+      "xrtAcmeStoreLoadAccount",
+      "xrtAcmeStoreSaveAccount"
+    ],
+    "examples/cert_origin.xl": [
+      "xrtAcmeStoreLoadCert",
+      "xrtAcmeStoreLoadCertCa",
+      "xrtAcmeStoreSaveCert"
+    ],
+    "examples/find_provider.xl": [
+      "xrtAcmeDnsProviderCount",
+      "xrtAcmeDnsProviderId"
+    ],
+    "examples/local_callback.xl": [
+      "xrtAcmeDnsProviderValidate",
+      "xrtAcmeGrantUnit"
+    ],
+    "examples/propagation.xl": [
+      "xrtAcmeDnsProviderValidate",
+      "xrtAcmeGrantUnit"
+    ],
+    "examples/read_account.xl": [
+      "xrtAcmeStoreLoadAccount"
+    ],
+    "examples/registry.xl": [
+      "xrtAcmeDnsProviderCount",
+      "xrtAcmeDnsProviderId"
+    ],
+    "examples/settings.xl": [],
+    "examples/update_grant.xl": [
+      "xrtAcmeGrantUnit",
+      "xrtAcmeStoreListDomains",
+      "xrtAcmeStoreLoadGrant",
+      "xrtAcmeStoreSaveGrant"
+    ],
+    "test/basic.xl": [
+      "xrtAcmeCleanupPending",
+      "xrtAcmeDnsAli",
+      "xrtAcmeDnsAliConfigInit",
+      "xrtAcmeDnsAliProviderUnit",
+      "xrtAcmeDnsProviderCount",
+      "xrtAcmeDnsProviderId",
+      "xrtAcmeDnsProviderValidate",
+      "xrtAcmeGrantUnit"
+    ],
+    "test/callback_retry.xl": [
+      "xrtAcmeCleanupPending",
+      "xrtAcmeDnsProviderValidate",
+      "xrtAcmeGrantUnit"
+    ],
+    "test/flow.xl": [
+      "xrtAcmeAccountConfigInit",
+      "xrtAcmeCleanupPending",
+      "xrtAcmeClientAccountPem",
+      "xrtAcmeClientCleanup",
+      "xrtAcmeClientConfigInit",
+      "xrtAcmeClientCreate",
+      "xrtAcmeClientDeactivate",
+      "xrtAcmeClientDestroy",
+      "xrtAcmeClientIssueEx",
+      "xrtAcmeClientIssueStored",
+      "xrtAcmeClientRevoke",
+      "xrtAcmeClientRollover",
+      "xrtAcmeDnsProviderValidate",
+      "xrtAcmeGrantUnit",
+      "xrtAcmeObtain",
+      "xrtAcmeObtainConfigInit",
+      "xrtAcmeStoreLoadAccount",
+      "xrtAcmeStoreLoadCert",
+      "xrtAcmeStoreLoadGrant",
+      "xrtAcmeStoreNeedRenew",
+      "xrtAcmeStoreSaveAccount",
+      "xrtAcmeStoreSaveGrant"
+    ],
+    "test/provenance.xl": [
+      "xrtAcmeStoreLoadCertCa",
+      "xrtAcmeStoreSaveCert"
+    ],
+    "test/providers.xl": [
+      "xrtAcmeCleanupPending",
+      "xrtAcmeDnsAli",
+      "xrtAcmeDnsAliConfigInit",
+      "xrtAcmeDnsAliProviderUnit",
+      "xrtAcmeDnsAws",
+      "xrtAcmeDnsAwsConfigInit",
+      "xrtAcmeDnsAwsProviderUnit",
+      "xrtAcmeDnsCf",
+      "xrtAcmeDnsCfConfigInit",
+      "xrtAcmeDnsCfProviderUnit",
+      "xrtAcmeDnsHuawei",
+      "xrtAcmeDnsHuaweiConfigInit",
+      "xrtAcmeDnsHuaweiProviderUnit",
+      "xrtAcmeDnsProviderValidate",
+      "xrtAcmeDnsTencent",
+      "xrtAcmeDnsTencentConfigInit",
+      "xrtAcmeDnsTencentProviderUnit",
+      "xrtAcmeGrantUnit"
+    ],
+    "test/registry.xl": [
+      "xrtAcmeDnsProviderCount",
+      "xrtAcmeDnsProviderId"
+    ],
+    "test/retirement.xl": [
+      "xrtAcmeCleanupPending",
+      "xrtAcmeDnsCf",
+      "xrtAcmeDnsCfConfigInit",
+      "xrtAcmeDnsCfProviderUnit",
+      "xrtAcmeDnsProviderValidate",
+      "xrtAcmeGrantUnit"
+    ],
+    "test/store_versions.xl": [
+      "xrtAcmeGrantUnit",
+      "xrtAcmeStoreListDomains",
+      "xrtAcmeStoreLoadCert",
+      "xrtAcmeStoreLoadCertCa",
+      "xrtAcmeStoreLoadGrant",
+      "xrtAcmeStoreSaveGrant"
+    ]
+  },
+  "exampleSymbols": 12,
+  "contractSymbols": 42,
+  "issuedWithOptions": 2,
+  "issuedStored": 3,
+  "prior": "xrt-acme926-profile-20261230.json",
+  "priorCaseDeltas": [],
+  "verifiedArtifacts": 246,
+  "replayedCounters": 17,
+  "inputs": "93631d8b892ef07d0944c23b61286ee46105cc8fa40797965586bd8b68021dcc",
+  "mockSha256": "a6546954771cad68c19dff44acc5b45deed479853b1aa476e7093b6a62baa9c3",
+  "recordsSha256": "d891f6ff88ba163d0d74f2b81ce56541b3088ddbab015c828daae7e6dedc7ce3",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "kit1354/counter-units.json": "3b90dd3d77619f7f81be141914d7002e65ffed43d7069390d9902a90d4400d70",
+    "kit1354/kit3/inputs.json": "f0e58f61bff309e82b58f2dd2ab95aa912da7a79df6f7397c0182fe6bf1b81d8",
+    "kit1354/resident3/inputs.json": "93631d8b892ef07d0944c23b61286ee46105cc8fa40797965586bd8b68021dcc",
+    "kit1354/resident3/records.zip": "d891f6ff88ba163d0d74f2b81ce56541b3088ddbab015c828daae7e6dedc7ce3",
+    "kit1354/resident3/report.json": "647bc62e464324ad4184eecae324f3ed2750444ab4123226ce437ff9442e2ce4",
+    "kit1354/resident3.py": "3e867e808ec635a036c8a269504229851ff0e35271a2ad9f58c4dcf71d10218c",
+    "kit1354/stage3/report.json": "3f7cb0825219610119734878cd4214cf48e4c1e98c87ce85c87906be1b74db37",
+    "kit1354/trace3/paths.json": "818bc6e6ad08a87694e476d9a8d92fa910ab015cb0996a9f213099a626049e6f",
+    "resident1216/acme4/report.json": "09ee868eee235d69c74d9f26275af7cc59b6c92bef07b90895a01d4f06f872d2"
+  }
+}
