@@ -19,6 +19,7 @@
 | 在两个平台对照同一份源码 | [Linux 934](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1269/trial1/xlang-xrt25-linux-x64-934.tar.gz) · [Windows 934](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip) | 两端 946 份范例源码逐字节一致。[Linux 930 版的 38 个程序通过](#2026-12-30-linux-930-版代表程序) |
 | 查看 Windows 完整运行记录 | [932 版](#2026-12-30-windows-932-版完整运行) | 932 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 933](#2026-12-30-windows-933-的-268-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/table1281/view1/compare.html) | 268 组中有 191 组首次和热调用均逐对一致。可查看 87 个场景的相关用法 |
+| 对照 Windows 与 Linux | [926 版逐包分配表](xrt-allocation-platforms.md) | 同版 250 组中，175 组在两个平台均逐对一致。6 组的具体差异记录随平台变化 |
 | 核对函数调用来源 | [Windows 926 版](#2026-12-30-windows-926-版逐函数调用复核) | 24 个动态库命中 3,298 条声明，常驻组件、共享实现和等价入口单列 |
 
 ### 已有范例
@@ -11230,3 +11231,13 @@ python tools/check_xrt_platforms.py --windows "$root/trial1231/audit1" --windows
 使用 933 版的 25 个包与第 16 版对照清单。59 个程序、268 组场景，每组交替运行 7 对，共 3,752 个采样进程。191 组的 XRT 分配和扩容次数在首次与连续调用时都逐对一致。按热调用中位数统计，76 组 xlang 分配更多，另 1 组更少。与 932 版共有的场景中，分配中位数变化集中在 XWS-Server 的四组分发测试。动态链接的 `dispatch` 场景中，xlang 和 C 每 128 次相差 4 次分配。计数包括并发的客户端工作，不能据此认定 xlang 少分配。
 
 新增的两组测试把邮件分段正文复制到已有缓冲区，静态和动态链接下都没有 XRT 分配或扩容。动态链接的热调用中位耗时为 xlang 1.97 微秒、C 0.35 微秒。计时包含循环、断言和共享主机负载。原始记录已经重新计算，报告中的 87 个场景可查看相关用法，已在宽 1,366 和 390 像素的离线浏览器核对。
+
+## 2026-12-30 按包核对两个平台的分配次数
+
+[逐包对照表](xrt-allocation-platforms.md)取自同一版本的两端记录。926 版中各有 175 组首次和热调用都与手写 C 一致，两端通过的场景集合也相同。另有 6 组的具体差异记录不同，涉及 HTTP 客户端的连接和 WebSocket 服务端的分发。每组均在各自平台与 C 比较，表中未对比虚拟机和主机的耗时。
+
+在仓库根目录运行以下命令即可核对表中数据。还原了外部材料时，可再传入 `--linux-pairs` 和同版 `linux.json`，检查每个差异的组号、阶段和计数。两个模式都已通过，[核对记录](../dev/release-materials/provenance/xrt-allocation-platform-table-20261230.json)列出了本次使用的文件摘要和测试数。
+
+```powershell
+python -B tools/check_xrt_allocation_platforms.py dev/release-materials/provenance/xrt-bench-926-linux-20261230.json --check docs/xrt-allocation-platforms.md
+```

@@ -1,0 +1,35 @@
+{
+  "platforms": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "windows": "xrt-bench-926-windows-20261230.json",
+  "linux": "xrt-bench-926-linux-20261230.json",
+  "packages": 25,
+  "scenarios": 250,
+  "both": 175,
+  "detailMismatch": [
+    "xhttp-client/dynamic/open",
+    "xhttp-client/static/open",
+    "xws-server/dynamic/dispatch",
+    "xws-server/dynamic/dispatch_copy",
+    "xws-server/static/dispatch",
+    "xws-server/static/dispatch_copy"
+  ],
+  "tests": 195,
+  "scope": "Recomputed the table from tracked receipts, then verified it against the separately archived Linux pair file. No new timing or workload runs.",
+  "files": {
+    "tools/check_xrt_allocation_platforms.py": "1490e89aad1d6e3f801f1b499f8772d0287937776a80ff3c54988c427524ab99",
+    "tools/test_check_xrt_allocation_platforms.py": "de0df9f45234654b623d9dc2a523762b255fc826b2cc8c5768ee782e767e9819",
+    "docs/xrt-allocation-platforms.md": "ee09c978599a90066b4102099906eed61d4eba95734601632b6873af32c1fd8c",
+    "tools/check_xrt_progress.py": "5d03457178bf3642e6e6b6c29dc81ccce98ca117a22e76404c159ebb55ca9ce8",
+    "dev/release-materials/provenance/xrt-bench-926-windows-20261230.json": "7b61c535754395f272fc1cf52dfcf2950872d9c8396e8f8344beebe2eee0186b",
+    "dev/release-materials/provenance/xrt-bench-926-linux-20261230.json": "7d7fa92a2e8583de7da0419cc4385c99c93672a0aa6659b2c254f5a20fa45a06"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "alloc1282/tests.py": "153024e089860803d7c7a842b22c83c7ae73f70899e5f2e07efbe56f378a2a04",
+    "alloc1282/units1.log": "b61363c728274a9983961c04e119e92008a22969d62baa918040bac27229f687",
+    "replay1252/full2/linux.json": "2a4a9b250cae39de84df6a67f3adb0962d9f583aa9183e835d78636e402210f8"
+  }
+}

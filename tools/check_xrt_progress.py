@@ -38,8 +38,7 @@ def stage_hash(report):
     return values[0]
 
 
-def check_pairs(bench):
-    proof = bench["allocationPairs"]
+def check_pair_counts(bench, proof, workloads):
     total = bench["scenarios"]
     require(all(type(bench[k]) is int and bench[k] > 0 and type(proof[k]) is int
                 and proof[k] == bench[k] for k in ("scenarios", "pairs", "warm")), "pair metadata mismatch")
@@ -50,7 +49,7 @@ def check_pairs(bench):
         require(bench.get("workloadVersion", 1) < 12, "missing pair differences")
         return
     differences = proof["differences"]
-    require(isinstance(differences, dict) and differences.keys() <= bench["warmResults"].keys(),
+    require(isinstance(differences, dict) and differences.keys() <= workloads,
             "unknown pair workload")
     blocks = Counter()
     for key, phases in differences.items():
@@ -71,6 +70,14 @@ def check_pairs(bench):
                         f"invalid pair difference for {key}")
     require((cold, warm, both) == (total - blocks["cold"], total - blocks["warm"], total - len(differences)),
             "pair totals differ")
+
+
+def check_pairs(bench):
+    proof = bench["allocationPairs"]
+    check_pair_counts(bench, proof, bench.get("warmResults", {}).keys())
+    if "differences" not in proof:
+        return
+    differences = proof["differences"]
     for key, (c, xl) in bench["warmResults"].items():
         require(c[1:] == xl[1:] or "warm" in differences.get(key, {}), f"missing warm difference for {key}")
 
