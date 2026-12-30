@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "platform": "windows_x64",
+  "scope": "930 trial toolchain and native library, new xmail language and inline header changes only. Isolated Windows checks, no in-place installation or Linux claim.",
+  "archive": "718b67b27cddcbf8922ae5efb78543bc4c6100432f1faaab4c25b04692febb30",
+  "binding": "808716a08c908969f5ac0748de2678a29f2a5d85e85d9cbcf9cea0ffd8539ba8",
+  "sources": {
+    "lib/bindings/xmail/src/message.xl": "eaddaa414620e14973f6da9c836d55aca532056a54517ef19b87757b28e55404",
+    "lib/bindings/xmail/include/xlang_xmail_message.h": "b00db8867ac6db7d9b05bbad7b6a3e68d0e85523fce210859764c2f4345e6f70",
+    "lib/bindings/xmail/examples/reuse_header_buffer.xl": "e6d86143fbead8b68ac3bf5a81d427e1448eaab559c5a798f9fac412daf8934c",
+    "lib/bindings/xmail/test/header_value_into.xl": "6b9bea0b5733ddbfc3f0daaf657ea37a3a70fbdf447813eb6a990d0cb128094b",
+    "tools/check_xmail_content.py": "046236d7d1733c42b2a586d5986f67c6805b457ac044a7e629e5c660cfd35a3a",
+    "tools/check_xmail_products.py": "ff5cb042dc29e8a5ff425b5083265e9edb895ef53654a0cceb51a447bccfb5ae",
+    "lib/bindings/xmail/README.md": "b1a915b2d5777fff1e2f81a41476b798c2ed9154ddd1a9f20f67a5ca1ac063db",
+    "lib/bindings/xmail/bench/message.xl": "e391d37f48a623b9ba4b9b2886c209525c9621acc65e078938833a52a973e585",
+    "lib/bindings/xmail/bench/reference.c": "6562403b155ef9432a7427081cc238c9c5f3b1ba61fb06c2f2b6bffc04d0405e",
+    "lib/bindings/xmail/bench/reference.h": "7172caeaf3b4b29a2216c171fd539539c288026b7aaf0ee1026e294f95c3f343",
+    "tools/check_xmail_bench.py": "a26c1d28db05de4459a01bf6abbb81d25d4f1a14ab52f32fbcbce30a82717c49",
+    "tools/test_check_xmail_products.py": "de1728dae169567a7bbb48e8ad46153c0ffdd82e0fd6876b92a94fcad77de988"
+  },
+  "directory": "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\mail1245",
+  "recordsSha256": {
+    "verify.py": "c5499169c364ff6fb0311e3632e8278a17df63cce31610a43fc30aeae14ffe14",
+    "check1.log": "f96022d0342613d17585eb9aadc914cfa514dc7685aa8a436f2df6138463034f",
+    "tests.json": "28d66087f07f8d6fcac8156e5f00222c4dfb810c5da62210061990a1a32b0740",
+    "measure_mail.py": "1818a4d5515bba4d56f92e050033064770bdf4f67e36cd51b2a6ddbf1f56d469",
+    "pair2.log": "98055265a7bfd3a0e8a2c7132e234eaa001584b22f92307a4f243e8d372d8239",
+    "pair2/static.json": "a7f4a6e35d8cc9f14f12d85a4dc810ece6013cc83ad289c106b6007dea8820d5",
+    "pair2/dynamic.json": "f66f66a6306842d2fe7b289a186a8f75092a3e7730a466b1d8d516c7efb55c81"
+  },
+  "tests": {
+    "examples": 4,
+    "contracts": 4,
+    "jit": 8,
+    "staticBuilds": 8,
+    "dynamicBuilds": 8,
+    "standaloneRuns": 48,
+    "python": 163
+  },
+  "surface": {
+    "declared": 89,
+    "mapping": {
+      "xrtMailMessageParse": {
+        "members": {
+          "messageInfo": "wire sizes",
+          "messageHeaderInfo": "checked input",
+          "messageHeaderValueInto": "checked input",
+          "messageMultipartInfo": "checked input",
+          "messagePartInfo": "checked input",
+          "MessageView.parse": "owned view retaining immutable input"
+        }
+      },
+      "xrtMailMessageHeader": {
+        "members": {
+          "messageHeaderInfo": "wire offsets",
+          "MessageView.headerInfo": "wire offsets",
+          "messageHeaderValueInto": "copy value",
+          "MessageView.headerValueInto": "copy value",
+          "MessageView.header": "typed status and result projection"
+        }
+      }
+    }
+  },
+  "catalogPrograms": 932,
+  "paired": {
+    "iterations": [
+      1,
+      128
+    ],
+    "alternatingPairsPerMode": 7,
+    "medianTotalMicroseconds": {
+      "dynamic": {
+        "header-into": {
+          "c": [
+            38.3,
+            41.4
+          ],
+          "xlang": [
+            22.6,
+            233.5
+          ]
+        },
+        "header-info": {
+          "c": [
+            13.0,
+            46.3
+          ],
+          "xlang": [
+            13.2,
+            66.7
+          ]
+        },
+        "lookup": {
+          "c": [
+            13.0,
+            43.5
+          ],
+          "xlang": [
+            68.4,
+            1558.8
+          ]
+        }
+      },
+      "static": {
+        "header-into": {
+          "c": [
+            33.8,
+            44.0
+          ],
+          "xlang": [
+            12.6,
+            236.7
+          ]
+        },
+        "header-info": {
+          "c": [
+            4.8,
+            45.7
+          ],
+          "xlang": [
+            6.4,
+            68.8
+          ]
+        },
+        "lookup": {
+          "c": [
+            4.6,
+            45.8
+          ],
+          "xlang": [
+            52.4,
+            1626.0
+          ]
+        }
+      }
+    },
+    "allocationsPerIteration": {
+      "c": 0,
+      "xlang": {
+        "lookup": 5,
+        "header-into": 0,
+        "header-info": 0
+      }
+    },
+    "reallocations": 0,
+    "scope": "header-into parses the message and copies a repeated field value to existing storage on both sides. lookup returns managed byte copies of both key and value on the xlang side. Includes loops, checks and call overhead."
+  }
+}

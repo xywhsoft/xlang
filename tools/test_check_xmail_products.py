@@ -94,6 +94,14 @@ class MailSurfaceTests(unittest.TestCase):
                               ("ParamFind", "Param.findWrite"), ("MultipartMark", "multipartMarkWrite")):
             self.assertIn(method, mapping["xrtMail" + entry + "Write"]["members"])
 
+    def test_header_copy_requires_checked_destination_and_native_size(self):
+        mapping, *_ = mail.language_mapping(self.table)
+        self.assertIn("messageHeaderValueInto", mapping["xrtMailMessageParse"]["members"])
+        self.assertIn("MessageView.headerValueInto", mapping["xrtMailMessageHeader"]["members"])
+        self.mutate("include/xlang_xmail_message.h", "field.ValueBytes > capacity", "false")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "offset adapter"):
+            mail.language_mapping(self.table)
+
     def test_part_offsets_are_relative_to_the_whole_message(self):
         self.mutate("include/xlang_xmail_message.h", "xl6MailDescribePart(message->Source, &part)",
                     "xl6MailDescribePart(message->Body, &part)")
@@ -139,9 +147,11 @@ class MailSurfaceTests(unittest.TestCase):
     def test_message_positions_share_upstream_operations_and_preserve_input_offsets(self):
         mapping, *_ = mail.language_mapping(self.table)
         self.assertEqual(set(mapping["xrtMailMessageParse"]["members"]),
-                         {"MessageView.parse", "messageInfo", "messageHeaderInfo", "messageMultipartInfo", "messagePartInfo"})
+                         {"MessageView.parse", "messageInfo", "messageHeaderInfo", "messageHeaderValueInto",
+                          "messageMultipartInfo", "messagePartInfo"})
         self.assertEqual(set(mapping["xrtMailMessageHeader"]["members"]),
-                         {"MessageView.header", "messageHeaderInfo", "MessageView.headerInfo"})
+                         {"MessageView.header", "messageHeaderInfo", "MessageView.headerInfo",
+                          "messageHeaderValueInto", "MessageView.headerValueInto"})
         with patch.object(mail, "PACKAGE", self.package):
             self.mutate("src/message.xl", "c_size ValueOffset", "c_int ValueOffset")
             with self.assertRaisesRegex(ValueError, "offset record"):

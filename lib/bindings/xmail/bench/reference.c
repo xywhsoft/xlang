@@ -1,4 +1,5 @@
 #include "reference.h"
+#include <string.h>
 
 void xmailBenchHeap(MailHeap* output)
 {
@@ -34,6 +35,19 @@ bool xmailBenchInspect(xbytesview source)
 {
     xmailmessageview message;
     return xrtMailMessageParse(asText(source), 0, 0, &message) && message.HeaderCount == 2;
+}
+
+bool xmailBenchValueInto(void* buffer, size_t capacity, xbytesview source, xstrview name, int count)
+{
+    for (int i = 0; i < count; ++i) {
+        xmailmessageview message;
+        xmailheaderview header;
+        if (!xrtMailMessageParse(asText(source), 0, 0, &message) ||
+            xrtMailMessageHeader(&message, name, 1, &header) != XMAIL_NEXT_ITEM ||
+            header.Value.Size != 4 || header.Value.Size > capacity) return false;
+        memcpy(buffer, header.Value.Data, header.Value.Size);
+    }
+    return true;
 }
 
 bool xmailBenchLookup(xbytesview source, xstrview name)

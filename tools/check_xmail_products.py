@@ -273,6 +273,11 @@ def message_info_mapping(source, adapter):
         "xl6MailHeaderInfo": ("xrtMailMessageHeader(message, name, occurrence, &header)",
                               "header.Name.Data - message->Source.Data", "header.Value.Data - message->Source.Data"),
         "xl6MailMessageHeaderInfo": (parse, "xl6MailHeaderInfo(&message, name, occurrence, output)"),
+        "xl6MailHeaderValueInto": ("xl6MailHeaderInfo(message, name, occurrence, &field)",
+                                   "field.ValueBytes > capacity", "message->Source.Data + field.ValueOffset",
+                                   "*output = field"),
+        "xl6MailMessageHeaderValueInto": (parse,
+            "xl6MailHeaderValueInto(&message, buffer, capacity, name, occurrence, output)"),
     }.items():
         body = re.search(rf"\b{symbol}\([^;{{]*\)\s*\{{(.*?)^\}}", adapter, re.S | re.M)
         if not body or any(token not in body[1] for token in required):
@@ -283,8 +288,10 @@ def message_info_mapping(source, adapter):
         "xrtMailMultipartCursorInit": {"members": dict(multipart)},
         "xrtMailMultipartNext": {"members": {**multipart, "MultipartCursor.nextInfo": "part offsets"}},
         "xrtMailMessageParse": {"members": {"messageInfo": "wire sizes", "messageHeaderInfo": "checked input",
+                                            "messageHeaderValueInto": "checked input",
                                             "messageMultipartInfo": "checked input", "messagePartInfo": "checked input"}},
-        "xrtMailMessageHeader": {"members": {"messageHeaderInfo": "wire offsets", "MessageView.headerInfo": "wire offsets"}},
+        "xrtMailMessageHeader": {"members": {"messageHeaderInfo": "wire offsets", "MessageView.headerInfo": "wire offsets",
+                                             "messageHeaderValueInto": "copy value", "MessageView.headerValueInto": "copy value"}},
     }
 
 
@@ -300,6 +307,10 @@ def language_mapping(table):
     mapping.update(message_info_mapping(source, adapter))
     pending_info = {"messageInfo": ("xl6MailMessageInfo", "@c_bytes_view(0) @c_output(3,1)"),
                     "messageHeaderInfo": ("xl6MailMessageHeaderInfo", "@c_bytes_view(0) @c_text_view(1) @c_output(5,1)"),
+                    "messageHeaderValueInto": ("xl6MailMessageHeaderValueInto",
+                        '@c_span(0,"void*","size_t") @c_bytes_view(1) @c_text_view(2) @c_output(7,1)'),
+                    "MessageView.headerValueInto": ("xl6MailHeaderValueInto",
+                        '@c_const(0) @c_span(0,"void*","size_t") @c_text_view(1) @c_output(5,1)'),
                     "messageMultipartInfo": ("xl6MailMessageMultipartInfo", "@c_bytes_view(0) @c_bytes_view(1) @c_output(5,1)"),
                     "messagePartInfo": ("xl6MailMessagePartInfo", "@c_bytes_view(0) @c_bytes_view(1) @c_output(6,1)"),
                     "MultipartCursor.nextInfo": ("xl6MailMultipartNextInfo", "@no_raise @c_output(1,0) func nextInfo() as PartInfo"),

@@ -1,6 +1,7 @@
 #ifndef XLANG_XMAIL_MESSAGE_H
 #define XLANG_XMAIL_MESSAGE_H
 
+#include <string.h>
 #include "xlang_xmail_fields.h"
 #include <__xl_runtime/xl6_foreign_view.h>
 
@@ -127,6 +128,30 @@ static inline int xl6MailMessageHeaderInfo(xbytesview source, xstrview name, siz
     xmailmessageview message;
     return xrtMailMessageParse(xl6MailAsText(source), maxHeaderBytes, maxHeaders, &message) &&
         xl6MailHeaderInfo(&message, name, occurrence, output);
+}
+
+/* Copy only after validating the whole message, occurrence and destination.
+ * A missing field and a present empty value both leave the buffer untouched. */
+static inline int xl6MailHeaderValueInto(const xmailmessageview* message, void* buffer, size_t capacity,
+    xstrview name, size_t occurrence, XL6MailHeaderInfo* output)
+{
+    XL6MailHeaderInfo field;
+    if (!xl6MailHeaderInfo(message, name, occurrence, &field)) return 0;
+    if (field.ValueBytes > capacity || (field.ValueBytes && !buffer)) {
+        xrtSetErrorInfo(XERR_RANGE, "xrt.mail", 0, "header value exceeds output buffer");
+        return 0;
+    }
+    if (field.ValueBytes) memcpy(buffer, message->Source.Data + field.ValueOffset, field.ValueBytes);
+    *output = field;
+    return 1;
+}
+
+static inline int xl6MailMessageHeaderValueInto(void* buffer, size_t capacity, xbytesview source,
+    xstrview name, size_t occurrence, size_t maxHeaderBytes, size_t maxHeaders, XL6MailHeaderInfo* output)
+{
+    xmailmessageview message;
+    return xrtMailMessageParse(xl6MailAsText(source), maxHeaderBytes, maxHeaders, &message) &&
+        xl6MailHeaderValueInto(&message, buffer, capacity, name, occurrence, output);
 }
 
 extern const XL6_ForeignViewDescriptorV1 xl6MailMessagePolicy;

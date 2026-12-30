@@ -1,0 +1,64 @@
+import xmail as mail
+
+extern "xrtMemDebugFailAfter" func failAfter(uint64 count) as c_bool
+extern "xrtMemDebugFailTriggered" func triggered() as c_bool
+extern "xrtMemDebugFailClear" func clearFailure()
+
+func main(...) as int
+    bytes wire = b"X-Tag: alpha\r\nX-Tag: beta\r\nX-E:  \r\nFold: a\r\n b\r\n\r\nbody"
+    auto dest = Buffer.fromHex("ffffffffffff")
+    auto small = Buffer.fromHex("eeeeee")
+    auto empty = Buffer()
+    auto message = mail.MessageView.parse(wire)
+    try
+        auto folded = mail.messageHeaderValueInto(dest, wire, "fold")
+        assert folded.Status == mail.XMAIL_NEXT_ITEM and folded.ValueBytes == 5
+        assert folded.ValueOffset == message.headerInfo("Fold").ValueOffset
+        assert dest.hex() == "610d0a2062ff"
+        auto second = message.headerValueInto(dest, "x-tag", c_size(1))
+        assert second.Status == mail.XMAIL_NEXT_ITEM and second.ValueBytes == 4
+        assert second.NameBytes == 5 and second.NameOffset == 14 and second.ValueOffset == 21
+        assert dest.hex() == "6265746162ff"
+        assert message.headerValueInto(empty, "X-E").Status == mail.XMAIL_NEXT_ITEM
+        auto missing = mail.messageHeaderValueInto(dest, wire, "X-Tag", c_size(2))
+        assert missing.Status == mail.XMAIL_NEXT_END and missing.ValueBytes == 0
+        assert dest.hex() == "6265746162ff"
+        for i in range(7)
+            bool failed = false
+            try
+                if i == 0 then message.headerValueInto(small, "X-Tag") end
+                if i == 1 then mail.messageHeaderValueInto(small, wire, "X-Tag") end
+                if i == 2 then message.headerValueInto(small, "bad:name") end
+                if i == 3 then mail.messageHeaderValueInto(small, b"X: a\r\nbad\r\n\r\n", "X") end
+                if i == 4 then mail.messageHeaderValueInto(small, wire, "X-E", c_size(0), c_size(4)) end
+                if i == 5 then mail.messageHeaderValueInto(small, wire, "X-E", c_size(0), c_size(0), c_size(1)) end
+                if i == 6 then message.headerValueInto(empty, "X-Tag") end
+            catch Error
+                failed = true
+            end
+            assert failed and small.hex() == "eeeeee" and empty.len() == 0
+        end
+        string key = "X-Tag"
+        bool hit = false
+        assert failAfter(uint64(0))
+        try
+            assert mail.messageHeaderValueInto(dest, wire, key).ValueBytes == 5
+            assert message.headerValueInto(dest, key, c_size(1)).ValueBytes == 4
+        finally
+            hit = triggered()
+            clearFailure()
+        end
+        assert not hit
+    finally
+        message.close()
+    end
+    bool rejected = false
+    try
+        message.headerValueInto(dest, "X-Tag")
+    catch Error
+        rejected = true
+    end
+    assert rejected and dest.hex() == "6265746161ff"
+    println("xmail header value copies, limits and lifetime passed")
+    return 0
+end

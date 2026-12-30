@@ -153,6 +153,8 @@ bool valid = mail.netConfigValid(engine, resolver, "mail.example", c_ushort(587)
 
 这些位置都从本次报文的第 0 个字节算起。结果只包含数值，不持有报文。重复查询同一封邮件时，可先创建 `MessageView`，再用 `headerInfo(name, occurrence)` 避免重复解析。需要复制字段内容时使用 `header`。
 
+[复用缓冲区读取邮件头](examples/reuse_header_buffer.xl)用 `message.headerValueInto(output, name, occurrence)`，只查一次时可用 `messageHeaderValueInto(output, wire, name, occurrence)`。两者返回 `HeaderInfo`，只覆盖缓冲区前 `ValueBytes` 个字节，保留原始折行。缺少字段返回 `XMAIL_NEXT_END`，空值返回 `XMAIL_NEXT_ITEM`，两者都不写入。容量不足、输入格式错误或超限时抛出异常且保留原内容。
+
 ## 消息和游标的寿命
 
 `MessageView.parse(source, maxHeaderBytes, maxHeaders)` 校验字段并持有输入字节，后两个限制可省略。`header("X-Tag", 1)` 按名称查找第二个同名字段，名称忽略 ASCII 大小写。命中返回 `XMAIL_NEXT_ITEM`、原名称和原始值。空值是长度为零的字节串。缺失返回 `XMAIL_NEXT_END` 和两个 `null`。用 `transfer()` 读取整封邮件的编码时，重复或未知的编码会抛出异常。`body(transfer)` 返回解码后的字节。

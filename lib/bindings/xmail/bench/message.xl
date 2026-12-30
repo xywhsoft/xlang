@@ -15,6 +15,25 @@ extern "xmailBenchPartInfo" @header("reference.h") @no_raise @c_bytes_view(0) @c
 extern "xmailBenchMultipartInfo" @header("reference.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func multipartInfo(bytes source, bytes boundary) as bool
 extern "xmailBenchMultipart" @header("reference.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func multipart(bytes source, bytes boundary) as bool
 
+extern "xmailBenchValueInto" @header("reference.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_text_view(2) func valueInto(Buffer output, bytes source, string name, c_int count) as bool
+
+func measureInto(bool native, int count, Buffer output, bytes source, string name)
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert valueInto(output, source, name, c_int(count))
+    else
+        for i in range(count)
+            auto field = mail.messageHeaderValueInto(output, source, name, c_size(1))
+            assert field.Status == mail.XMAIL_NEXT_ITEM and field.ValueBytes == 4
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    assert output.hex() == "62657461"
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measure(bool native, bool infoOnly, bool countOnly, bool find, bool repeat, bool copy, bool selectPart, int count, bytes source, string name, bytes boundary)
     auto before = heap()
     c_double start = now()
@@ -138,13 +157,19 @@ func main(...) as int
     bool countOnly = args[3] == "inspect" or args[3] == "info"
     bool find = args[3] == "lookup" or args[3] == "header-info"
     bool selectPart = args[3] == "part-info"
-    assert countOnly or find or args[3] == "multipart" or infoOnly or repeat or selectPart
+    assert countOnly or find or args[3] == "multipart" or infoOnly or repeat or selectPart or args[3] == "header-into"
     int count = int(args[2])
     assert count >= 1 and count <= 1000
     bytes source = b"X-Tag: alpha\r\nX-Tag: beta\r\n\r\n--m\r\n\r\none\r\n--m\r\n\r\ntwo\r\n--m--\r\n"
     string name = "X-Tag"
     bytes boundary = b"m"
     bool native = args[1] == "c"
+    if args[3] == "header-into" then
+        auto target = Buffer.fromHex("ffffffff")
+        measureInto(native, 1, target, source, name)
+        measureInto(native, count, target, source, name)
+        return 0
+    end
     measure(native, infoOnly, countOnly, find, repeat, copy, selectPart, 1, source, name, boundary)
     measure(native, infoOnly, countOnly, find, repeat, copy, selectPart, count, source, name, boundary)
     return 0

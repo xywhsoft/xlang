@@ -1,0 +1,20 @@
+import xmail as mail
+
+// 两个同名的标签长度不同。只读取本次写入的字节，缓冲区不必缩短。
+bytes wire = b"X-Tag: green\r\nX-Tag: red\r\nX-Empty:\r\n\r\nbody"
+auto target = Buffer()
+assert target.resize(32)
+auto message = mail.MessageView.parse(wire)
+try
+    for i in range(2)
+        auto field = message.headerValueInto(target, "x-tag", c_size(i))
+        assert field.Status == mail.XMAIL_NEXT_ITEM
+        println("tag", i, "bytes", field.ValueBytes, "first", target[0])
+    end
+    auto empty = message.headerValueInto(target, "X-Empty")
+    auto missing = message.headerValueInto(target, "X-Other")
+    assert empty.ValueBytes == 0 and missing.ValueBytes == 0
+    println("empty", empty.Status == mail.XMAIL_NEXT_ITEM, "missing", missing.Status == mail.XMAIL_NEXT_END)
+finally
+    message.close()
+end
