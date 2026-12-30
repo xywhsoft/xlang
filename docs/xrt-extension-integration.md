@@ -116,7 +116,7 @@
 
 ### Windows 同步回调试用版
 
-[Windows 934 版升级演练和旧包迁移](#2026-12-30-windows-934-版的隔离升级)
+[Windows 935 版升级演练和旧包迁移](#2026-12-30-windows-935-版的隔离升级)
 
 [交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/sync656/html1/xrt25-896-sync.html) · [176 组性能对照](#2026-12-28-同步回调版的-176-组性能对照) · [联合导入和卸载](#2026-12-28-同步回调版的联合导入和卸载)
 
@@ -11367,3 +11367,11 @@ python tools/check_xrt_platforms.py --windows "$root/trial1246/audit2" --windows
 联合导入始终重新编译，`--progress-every 100` 只统计范例和辅助文件。恢复结果的 `restoredFromSha256` 记录原始报告摘要。只需报告时加 `--report-only`。后续检查要用完整目录时，可把 `--out` 设为本次临时目录下的新路径，用完随即清理。
 
 104 项测试通过。Windows 935 版复用了 947 份文件检查，重新验证联合导入，对照 935 个程序的预期输出清单，并实际运行 `relay_connection.xl`，输出 `first 0` 和 `second 0`。本次临时组包目录已经删除。
+
+## 2026-12-30 Windows 935 版的隔离升级
+
+[迁移清单和校验摘要](../dev/release-materials/provenance/xrt-upgrade935-windows-20261230.json)记录 218 个已有包的处理结果。保留 196 个，替换 8 个同名包，迁移 3 个依赖旧 HTTP 包的火山引擎包，移除 11 个旧包，再添加 17 个，副本中共 224 个包。25 个扩展可在同一程序导入，24 个原生归档完成链接，69 个运行时符号齐全。
+
+选取 1,807 个教程中的 57 个，均通过且没有跳过。另通过 6 个 HTTP 应用、4 个 HTTP C 用例和 8 个 MQTT、Redis 用例。演练前后核对了现用工具链、扩展和范例目录的摘要。验证副本已删除。
+
+现用 SDK 的 XRT 头文件与候选包不匹配，运行库还缺少 `xl6AcmeProviderIndexV1`、`xl6ForeignNetDeferViewsV1`、`xl6NetRefFromBytesV1`。另外保留了原环境 `xge_shape_ex` 要求 `_xge_native` 2.0、实际已有 3.0 的依赖冲突记录。本次未原地安装或发布。
