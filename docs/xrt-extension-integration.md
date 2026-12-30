@@ -11300,3 +11300,12 @@ python tools/check_xrt_platforms.py --windows "$root/trial1246/audit2" --windows
 从已核对的归档重新解压，25 个包的 933 个程序全部通过 JIT 和静态编译后的独立运行，共 1,866 次输出检查。每个程序重新编译，933 个产物摘要各不相同。12 个辅助源码文件单独计数。结束后复核原目录和归档，逐程序的编译目录均已清理。
 
 与 932 版共有的 932 个程序输出一致。邮件消息绑定更新，其他共有的 xlang 源文件未变。新增程序验证在同一缓冲区内读取两个邮件分段。
+
+## 2026-12-30 XHTTP-Server 发布引用的分配与耗时
+
+[使用方法](../lib/bindings/xhttp-server/README.md) · [xlang 场景](../lib/bindings/xhttp-server/bench/relay_workload.xl) · [C 对照](../lib/bindings/xhttp-server/bench/relay_reference.c) · [逐组记录](../dev/release-materials/provenance/xrt-connection-relay-bench-20261230.json)
+
+在已关闭连接上比较空槽接收与已占用的槽拒绝。每次发布使用不同的槽。C 和 xlang 都在计时结束后核对槽内容并释放引用。Windows 静态和动态各测 4 组，交替执行 7 对，共 112 个独立进程，复核首次和连续 128 次操作的原始输出。另有 203 项工具回归通过。
+
+- 计入数组取值时，xlang 每次操作比 C 多一次 XRT 分配。提前取出槽，只统计 `retainInto` 调用时，两种结果在两端均没有 XRT 分配或扩容。准备和关闭槽的成本另计。
+- 对空槽逐次计时，静态和动态下 xlang 的热调用中位数分别为 1.03、1.04 微秒，C 为 0.09、0.10 微秒。两边读取时钟都有成本，不能把逐次计时与整批计时相减来估算数组耗时。

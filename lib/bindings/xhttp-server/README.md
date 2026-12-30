@@ -235,6 +235,21 @@ end
 
 发送方负责关闭 `held` 和 `inbox`，接收方各自关闭自己的槽。范例先后输出 `first 0`、`second 0`，表示两个观察者都能在服务停止后读到同一监听端点。关闭一个槽只释放其中的引用。调用 `closeConnection()` 或 `abortConnection()` 会影响同一条连接上的所有观察者。
 
+在仓库根目录运行以下命令。编译器旁需安装与当前源码匹配的 XHTTP 和 XHTTP-Server。测试使用回环连接，准备连接和创建槽的时间不计入结果。
+
+```powershell
+python tools/check_xhttp_server_bench.py --xl "$sdk/xl.exe" --out "$reports/relay" --workload relay --linkage static --pairs 7 --warm 128
+```
+
+| 场景 | 计时范围 | 预期结果 |
+| --- | --- | --- |
+| `publish` | 从数组读取空槽并发布，整批计时 | 每次返回真 |
+| `occupied` | 从数组读取已占用的槽并尝试发布，整批计时 | 每次返回假，保留原引用 |
+| `local-publish` | 先取得空槽，逐次计时 | 每次返回真 |
+| `local-occupied` | 先取得已占用的槽，逐次计时 | 每次返回假，保留原引用 |
+
+Windows x64 实测，逐次计时的两组在调用期间与手写 C 一样没有 XRT 分配。包含数组取值时，xlang 每次操作多一次分配。把取值移到计时区间外不会消除这项成本。逐次计时包括更多次时钟读取，请在同一场景内对照 C 和 xlang。
+
 [在其他线程读取连接状态](examples/observe_connection.xl)使用 `slot.status()`，一次取得 `HttpConnectionStatus`。先判断 `Present`。未发布时它为假，其他字段没有含义。发布后，`State` 是读取时的协议阶段，`Endpoint` 是从零开始的端点序号，`Secure` 表示是否使用 TLS。已结束的连接仍有 `Present == true`，且 `State == http.XHTTP_CONN_CLOSED`。状态副本可以在槽关闭后继续使用。需要独立控制连接时再调用 `slot.retain()`。
 
 [请求与传输统计](examples/request_transport.xl)发送一条 54 字节的明文请求。引擎退出后，程序依次打印 `requests 1`、`received 54` 和 `wait errors 0`。三个数字分别来自 HTTP 服务、TCP 连接和网络工作线程。

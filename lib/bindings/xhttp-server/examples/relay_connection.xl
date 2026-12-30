@@ -2,7 +2,7 @@
 // 工作线程只发布一次。接收者稍后再给两个观察者各留一份连接引用。
 import "xhttp-server" as http
 
-func capture(NetEngine engine, http.HttpConnectionSlot inbox)
+export func capture(NetEngine engine, http.HttpConnectionSlot inbox)
     auto server = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
         func(http.HttpServerControl control, http.HttpConnection connection, http.HttpRequestView request)
             assert connection.retainInto(inbox)

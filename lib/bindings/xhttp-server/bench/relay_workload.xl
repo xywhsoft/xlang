@@ -1,0 +1,104 @@
+// xl build also compiles relay_reference.c with the same provider.
+import "xhttp-server" as http
+from "../examples/relay_connection.xl" import capture
+
+extern "RelaySample" struct Sample @header("relay_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "relayBenchRead" @header("relay_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "relayBenchNative" @header("relay_reference.h") @no_raise @c_output(4) func publishC(http.HttpConnectionRef held, c_int count, bool occupied, bool direct) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func closeSlots(array<http.HttpConnectionSlot> slots)
+    for slot in slots
+        slot.close()
+    end
+end
+
+func measure(http.HttpConnectionRef held, bool native, bool occupied, bool direct, int count)
+    assert count >= 1 and count <= 1000
+    if native then
+        auto sample = publishC(held, c_int(count), occupied, direct)
+        println(count, sample.Seconds, sample.Allocations, sample.Reallocations)
+        return
+    end
+
+    // Slot construction and retirement are outside the measurement. Each attempt uses a different slot.
+    array<http.HttpConnectionSlot> slots = []
+    try
+        for i in range(count)
+            auto slot = http.HttpConnectionSlot.open()
+            slots.append(slot)
+            if occupied then assert held.retainInto(slot) end
+        end
+        uint64 allocs = 0
+        uint64 reallocs = 0
+        c_double seconds = 0.0
+        if direct then
+            // Isolate the call with a slot already in hand. C uses the same timing boundaries.
+            for i in range(count)
+                auto target = slots[i]
+                auto before = heap()
+                auto start = now()
+                assert held.retainInto(target) != occupied
+                auto elapsed = now() - start
+                auto after = heap()
+                seconds += elapsed
+                allocs += after.Allocations - before.Allocations
+                reallocs += after.Reallocations - before.Reallocations
+            end
+        else
+            // The batch includes loading each slot from the array.
+            auto before = heap()
+            auto start = now()
+            for i in range(count)
+                assert held.retainInto(slots[i]) != occupied
+            end
+            auto elapsed = now() - start
+            auto after = heap()
+            seconds = elapsed
+            allocs = after.Allocations - before.Allocations
+            reallocs = after.Reallocations - before.Reallocations
+        end
+        for i in range(count)
+            auto info = slots[i].status()
+            assert info.Present and info.State == http.XHTTP_CONN_CLOSED and info.Endpoint == held.endpoint
+        end
+        println(count, seconds, allocs, reallocs)
+    finally
+        closeSlots(slots)
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool direct = args[3] == "local-publish" or args[3] == "local-occupied"
+    assert direct or args[3] == "publish" or args[3] == "occupied"
+    bool occupied = args[3] == "occupied" or args[3] == "local-occupied"
+    auto inbox = http.HttpConnectionSlot.open()
+    try
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+        engine.start()
+        try
+            capture(engine, inbox)
+        finally
+            engine.close()
+            assert engine.wait(10000)
+        end
+        auto held = inbox.retain()
+        try
+            assert held.state == http.XHTTP_CONN_CLOSED
+            measure(held, args[1] == "c", occupied, direct, 1)
+            measure(held, args[1] == "c", occupied, direct, int(args[2]))
+        finally
+            held.close()
+        end
+    finally
+        inbox.close()
+    end
+    return 0
+end
