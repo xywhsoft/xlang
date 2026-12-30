@@ -24,6 +24,12 @@ Windows x64 第二版候选使用 XRT `6c39a9ab` 和本次更新的 DLL。已核
 
 25 个包的 3,078 项常量断言全部通过 JIT 与独立运行。3,353 个函数声明均可追溯到实现，其中 3,297 项有调用路径、4 项共享实现、9 项有等效实现、43 项由常驻组件提供。此项核对覆盖映射关系，各函数的行为和性能须另行验证。
 
+[Windows 迁移复验](../dev/release-materials/provenance/xrt-938-windows-migration-20261231.json) · [独立工具链构建](../dev/release-materials/provenance/xrt-6c39a9ab-toolchains-20261231.json)
+
+首包与第二版各有 950 份源码通过 `xl check`，另通过联合导入检查。两次均在隔离副本中从 218 个包迁移到 224 个，保留 196 个包，新增 17 个、替换 8 个、移除 11 个旧包。首包通过 57 个课程，第二版的联合程序实际选中 25 个包及 24 个静态归档。另把 XLLM 和 XWORK 范例复制到包外，验证迁移后的 JIT 和独立运行。单独复制 `step_recovery.xl` 时要一并保留同目录下的 `toolcb_call.xl`。
+
+现有 `xge_shape_ex` 要求 `_xge_native 2.0.0` 和 ABI 1，原目录提供 3.0.0 和 ABI 2。本次保留这组原有依赖，不在正式目录安装。另从 `3f635981d` 独立重建了工具链。Windows 重建版通过 XLLM 与 XWORK 的五个源码案例。Linux x86-64 完成 4,719 个目标文件的编译和工具链链接，尚需在 Linux 实际运行。
+
 ### 937 版双平台候选
 
 [每个包先跑一个范例](xrt-quick-start.md) · [937 版离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1340/trial1/xrt25-937.html) · [连接槽双平台验证](#2026-12-31-linux-连接槽越界修复复验)

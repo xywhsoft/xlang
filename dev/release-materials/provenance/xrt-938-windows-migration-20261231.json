@@ -1,0 +1,114 @@
+{
+  "platform": "win_x64",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "scope": "两份候选的源码检查与隔离迁移，课程回归对应首包。未在正式运行目录安装。",
+  "first": {
+    "receipt": "xrt-938-windows-kit-20261231.json",
+    "archive": "aa9473ea0afd67b5774fb872df7327a38229c686b96401149e2d41938b77547d",
+    "lessonsPassed": 57,
+    "lessonsSkipped": 0,
+    "httpApps": 6
+  },
+  "second": {
+    "receipt": "xrt-938-windows-r2-20261231.json",
+    "archive": "4376cde600eac1eb7bf98bd3ba5c5d30e35d3f460e11088b5d1609f24203b327",
+    "combinedPackages": 25,
+    "selectedArchives": 24,
+    "standaloneExamples": [
+      "classify_stream_failure",
+      "step_recovery"
+    ]
+  },
+  "programs": 938,
+  "support": 12,
+  "totalCheckedPerKit": 950,
+  "original": 218,
+  "total": 224,
+  "preserved": 196,
+  "added": [
+    "xcron",
+    "xhttp-client",
+    "xhttp-policy",
+    "ximap",
+    "xjwt",
+    "xllm",
+    "xllm-session",
+    "xoauth2",
+    "xpop3",
+    "xrpc",
+    "xrudp",
+    "xsmtp",
+    "xtp",
+    "xwork",
+    "xws-client",
+    "xws-group",
+    "xws-server"
+  ],
+  "replaced": [
+    "xacme",
+    "xhttp",
+    "xhttp-server",
+    "xmail",
+    "xmqtt",
+    "xredis",
+    "xssh",
+    "xws"
+  ],
+  "retired": [
+    "crontab",
+    "xhttp.body",
+    "xhttp.body_async",
+    "xhttp.body_codec",
+    "xhttp.body_decode",
+    "xhttp.body_file",
+    "xhttp.body_stream",
+    "xhttp.client",
+    "xhttp.form_data",
+    "xhttp.multipart",
+    "xhttp.protocol"
+  ],
+  "priorDependencyIssues": [
+    {
+      "actual": {
+        "abiVersion": "2",
+        "version": "3.0.0"
+      },
+      "package": "xge_shape_ex",
+      "required": {
+        "abiVersion": "1",
+        "name": "_xge_native",
+        "version": "2.0.0"
+      }
+    }
+  ],
+  "previousRuntime": {
+    "examples": "5287943d224042f48249df52e96beafbc19f3be5e201d54a1cd7ef909de61d92",
+    "extlibs": "f0b722fd0f5eb23e1be178eae1cb9da6f1938f6dd92177a93b3b302a859ff439"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "base1348/migrate1/before.json": "ab6707d9fe27b151fe2a50207f7a830b31eb8660e2c0322f4a065ffa1bbfa224",
+    "base1348/migrate1/candidate/host.json": "ee8579a0a5b26d966caf812d7eb59500b2b51c5943fff9c1f0d554425a86ac57",
+    "base1348/migrate1/combined.json": "c76f173c2909fc9e7c9c7ac95523ead8e6a27fcb96dea320c4e3fcdade1c9fda",
+    "base1348/migrate1/current/host.json": "ee8579a0a5b26d966caf812d7eb59500b2b51c5943fff9c1f0d554425a86ac57",
+    "base1348/migrate1/host.json": "0d904b5ec659c6d6bd4cc18ea177fc9a6a2653c6bfef3820b6df15cd892e504a",
+    "base1348/migrate1/http.json": "6a8eea01633c8b1a320c72e0422b7da104eb30004fe14393cfa489c5b6b80c0f",
+    "base1348/migrate1/lessons.json": "4be04c8450d1f69a0d8fa6f904bb6749f69c5fcbc4fe1220c8c6f40bad919c61",
+    "base1348/migrate1/upgrade.json": "d8616e4f2ba4c6d6d45334ff71851c42de1255a83fa4172ea9f98f0047d655bf",
+    "base1348/migrate1/verified.json": "b0110232aa32c6ef0619fafc143ca3772802f471cf4be2bb1ad34fcfda9c7e68",
+    "base1348/migrate3/candidate/host.json": "64f6737ef545ae16d1f6c2ab0e4b62d15767fdc4d23c5b9c199f31e1bef48c94",
+    "base1348/migrate3/checked.json": "06c688b42f196a4e70a907616c033a75aa5910ad64f01611245d3a252f5509dc",
+    "base1348/migrate3/classify_stream_failure.json": "84d3bd8563987fd9548d627a41b85695fd6a5d442aae2a26051f21d74b8e95dc",
+    "base1348/migrate3/combined.json": "3396ed10544d3b2c51e1f0f7f03aac88315241e75378f7d5c4aac06d4aa26041",
+    "base1348/migrate3/compat/host.json": "0d904b5ec659c6d6bd4cc18ea177fc9a6a2653c6bfef3820b6df15cd892e504a",
+    "base1348/migrate3/current/host.json": "64f6737ef545ae16d1f6c2ab0e4b62d15767fdc4d23c5b9c199f31e1bef48c94",
+    "base1348/migrate3/step_recovery.json": "a87b1490a9181ade1be06277eccaaf49078c341e466249c2aff032380bc06e29",
+    "base1348/migrate3/upgrade.json": "c2f5ac79956161fde3fa42cf7d9e646e17fb338ca56ea4031745e027b1b7ec1a",
+    "base1348/stage1/report.json": "3afc7755cd51dab46a89bd0d213dddfaeccb4888c09da1cbf8b68b115b2f729a",
+    "base1348/stage2/report.json": "0e9c21bd0f6085cc7d25274a2b69546b199d2cc568ed79ba90d46ba211ba8bc2",
+    "base1348/test2.py": "cbc9114479f33b5bb47e21bf29184e1f0dc2798f4ae1f2b11d6f5a2d39beb66a",
+    "base1348/test938.py": "c2e264c007fb4b4344e2f5bd86bdd2ff7354d260c3c8a6cd5280c131321306cb",
+    "base1348/up3.py": "156afeb49f9e9242f6168a15281ce05cdbaadfe9d07012a275d4670e3f3d1a0b",
+    "base1348/upgrade.py": "96868b5db64387b9d369121d78a3adb086c0b77a642411cba99570c7f77adc5b"
+  }
+}

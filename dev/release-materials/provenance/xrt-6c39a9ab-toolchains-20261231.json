@@ -1,0 +1,79 @@
+{
+  "scope": "独立重建两套工具链。Windows 源码案例通过 JIT 和独立程序。Linux 仅记录交叉构建与链接，不含运行结果。",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "toolchainCommit": "3f635981d238fa54fb9a6c8046a837e211312da3",
+  "sourceCommit": "e392c4252adef8cb91dc8328bbe1db15cbbecbc3",
+  "sdkHeader": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6",
+  "windows": {
+    "files": {
+      "xl.exe": "1f02799b3156cb6c06980ca2e15da019814628ec9f9c329bb3dd7e7b4854f52c",
+      "xl.dll": "ed0c335a3318be934f32d468b5c3b14ec3bcc9b95267469b79d401bef84a2964",
+      "xlc.dll": "1440021734f35e8fd196f0126becb57d46bcbea64014d7a5d63317d6fd614be1"
+    },
+    "contracts": {
+      "contracts": 3716,
+      "parameters": 7670,
+      "storedParameters": 3812,
+      "detailRecords": 782
+    },
+    "sourceCases": [
+      "xllm/examples/classify_stream_failure",
+      "xllm/test/stream_failure_contract",
+      "xwork/examples/step_recovery",
+      "xwork/test/draft_recovery",
+      "xwork/test/recovery_consent"
+    ],
+    "packageManagerRebuilt": false
+  },
+  "linux": {
+    "files": {
+      "sequence": "58ff68fd9e869cf875a51c5c54dde40045aa233c7e8e7c1f4ef82ae1a5240f41",
+      "libxl.so": "8a026d6b4ca6f5bf34806b7c218b562f0c5c0bb5936f89be566fad2a2f99f785",
+      "libxlc.so": "6cc80161cac3b2f04f69a145680c20d6ec4d37abfada3b0ce8b877082f27b1dc",
+      "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+    },
+    "objects": 4719,
+    "compiler": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+    "linker": "f6ac5b7aabb1798955fefe126b1604c949c0d8c135741e3a7cbf06e1b37cfb51"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "base1348/cleanbundle.py": "564fb4a8e717af8119471f46483e8bfa8376abc29a3a6dc4a647a21ebd5298e5",
+    "base1348/rebuilt1/checked.json": "e03ce7f573cba218f95e6777731711191e73f72bdc2987372f59be6cb4e8fde2",
+    "base1348/rebuilt1/xllm.json": "f809d00454d127b8b33faa3628cd7f5be3e4bc7fcd8c1213c48502c816cb47b6",
+    "base1348/rebuilt1/xwork.json": "277aefae16a6da9cc52a3edc88889d2f466b27ff55d1da9b5efedcaf84c47b7a",
+    "elf1349/compile.py": "1416e1d09551522e9227016a34a5830eab691f481c3102d879404e686cd3387c",
+    "elf1349/run1/build-last.log": "54099bb0f6be52de4b57b5f2323d700db29d32dd7bfb9afe81d323269a40ffe2",
+    "elf1349/run1/fixtures-last.log": "e56e7f3307d02396e8ea8f221184c227aebe44999fca960c262f8cf97d1ce240",
+    "elf1349/run1/kit.json": "573d06a3b0ce774a5d82639b8e1a28fb6349f127326b2c9f5218c481f080bd81",
+    "elf1349/run1/link.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "elf1349/run1/link.log": "7a67e1a0d6c5e5feee85cfe91464d3a69186265ed9e155766484d407a5290e85",
+    "elf1349/run1/linux-toolchain.zip": "81621d561472b07e6d8e83ed8eb1a41eb08781aa96ff71aa2b1c50d248c9740e",
+    "elf1349/run1/modified.json": "a4f11f205643de7915ac756bbd83adb20de774dee60685e38e3b7619bc257ea8",
+    "elf1349/run1/native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "elf1349/run1/native.json": "221ef7fbdaf3ca69c3c9ed7993ffbd609af10b234630a28f87bcdc4766f8a4f3",
+    "elf1349/run1/native.log": "411b29f2b033191a9867239538e375816fe9f4492ea1c338af756a99cf944cd3",
+    "elf1349/run1/proof.json": "c82ec12c9fe57039ef654f39df64007b914aef5937e4f41299d7c11b38c22a06",
+    "elf1349/run1/scripts.json": "ccbbb9f49f7af0f275e223e9d4cc72aa0dacca9f4151545fd0a8ee2393dbbfee",
+    "elf1349/run1/units.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "elf1349/run1/units.log": "23bff160646ed1664663a17a4e3895d19b12e583cd837f9e8e400defa194bf0a",
+    "kit1347/compile.py": "775b60ea1c4f987683d685a69cbb98669715049b7ce8379ac391c6ead3492442",
+    "kit1347/run1/build.log": "7c79600604fb718f30b0188bfa4e890702aaec9c1654c6a635ea692bf11d4d92",
+    "kit1347/run1/contracts.log": "f6c9460e0cc2e561810c11ac7a32f33aa72a472cd4a2d098e75e788e0cb0568b",
+    "kit1347/run1/kit.json": "1aae363e811eac1b217de7811a380d898fc015633748e219270fffb280da0e82",
+    "kit1347/run1/modified.json": "e3566b3a06430868d71e9287dfd6c6c520a3da027aabea01951d407ee131dc2f",
+    "kit1347/run1/sdk_headers.log": "69f3304e2d1b00e75ad675b5814aaf18427257abdc0e4b4fd51da186a28c0886",
+    "kit1347/run1/templates.json": "80a59ff110b4a0096582afb33dd48c3117e14c226ece69d0f38c56c3e11de76e",
+    "kit1347/run1/toolchain.zip": "a877feed8f080f9da16c38d5bb2f2cc9b452d7301f0ec39760a1c35c8f6eed13",
+    "kit1347/run1/version.log": "93655ce567c24f83fa625c85c525c5133f5a31010db1440d28125640ad5253b0",
+    "pass25e-593/boot-local.py": "177162b9f101f0a6af1eb131c1c566536613c0527dae7229343862d2b3918294",
+    "pass25e-593/cases.json": "c5ac24c5a7c083a2ff840abf5bf4c6e4b544d79b4748ed74982bbe7ae6dc70e4",
+    "pass25e-593/guest.py": "584b03d20732e0b02dbbfb2fa8b11847f65f21529f763d563d4a2cb76cc73444",
+    "pass25e-593/host.py": "8c6fea7d872d8fa72eec88c4919241b5fff4ed06d78bb2d059a92cf8d6e29371",
+    "pass25e-593/image-local.py": "b1530d9b087b521744994e37c11c4839e877c6a1a1d23c3838e5ffaa7987598c",
+    "pass25e-593/report.json": "787de35e47dad5c52c392bdf0bc0d091e61cab519869f57c3111f12c074cd97e",
+    "pass25e-593/source.zip": "d98fd494c5a15a79c608adc07ad7c5c03424d2243ff9826ebbf119573e21a475",
+    "pass25e-593/sources.json": "ec8a47700a846037b336905ff1d06489c15a4d535df52c88ca10a2ff4b4c1995",
+    "pass25e-593/start": "0356d5bdec348b8cb3ba266d41551194ae008b692f3ef9125e305bcdc7d2fbd1"
+  }
+}

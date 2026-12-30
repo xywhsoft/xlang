@@ -1272,6 +1272,8 @@
 !/dev/release-materials/provenance/xrt-xwork-step-recovery-20261231.json
 !/dev/release-materials/provenance/xrt-938-windows-kit-20261231.json
 !/dev/release-materials/provenance/xrt-938-windows-r2-20261231.json
+!/dev/release-materials/provenance/xrt-938-windows-migration-20261231.json
+!/dev/release-materials/provenance/xrt-6c39a9ab-toolchains-20261231.json
 !/dev/release-materials/provenance/xrt-bench-937-windows-20261231.json
 !/dev/release-materials/provenance/xrt-restore-checked-stage-20261230.json
 !/dev/release-materials/provenance/xrt-upgrade935-windows-20261230.json
