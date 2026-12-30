@@ -2,7 +2,7 @@
 
 ## 当前候选进度
 
-[每个包先跑一个范例](xrt-quick-start.md) · [离线手册的“每包一例”](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1256/trial1/xrt25-933.html)
+[每个包先跑一个范例](xrt-quick-start.md) · [离线手册的“每包一例”](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xrt25-934.html)
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
@@ -10,13 +10,13 @@
 
 ### 选择试用版本
 
-运行分段正文、邮件头缓冲区和 MQTT 有效长度范例时，请使用 933 版。解压到新目录，使用同一压缩包内的工具链、头文件和扩展包。
+运行路由参数复制、分段正文、邮件头缓冲区和 MQTT 有效长度范例时，请使用 934 版。解压到新目录，使用同一压缩包内的工具链、头文件和扩展包。
 
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
-| 在 Windows 命令行运行 | [933 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1256/trial1/xlang-xrt25-windows-x64-933.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1256/trial1/xrt25-933.html) | 25 个包联合导入，945 份源码全部通过检查。35 个包内程序和 14 个下载副本通过 JIT 和独立运行 |
+| 在 Windows 命令行运行 | [934 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xrt25-934.html) | 25 个包联合导入，946 份源码全部通过检查。36 个包内程序和 15 个下载副本通过 JIT 和独立运行 |
 | 在 Windows IDE 中编辑范例 | [930 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/lessons) | [39 个 IDE 任务通过](#2026-12-30-windows-930-版-ide-验证)，覆盖 25 个包。可试改路由顺序、字段值和子智能体配置 |
-| 在两个平台对照同一份源码 | [Linux 933](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1257/trial1/xlang-xrt25-linux-x64-933.tar.gz) · [Windows 933](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1256/trial1/xlang-xrt25-windows-x64-933.zip) | 两端 945 份范例源码逐字节一致。[Linux 930 版的 38 个程序通过](#2026-12-30-linux-930-版代表程序) |
+| 在两个平台对照同一份源码 | [Linux 934](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1269/trial1/xlang-xrt25-linux-x64-934.tar.gz) · [Windows 934](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip) | 两端 946 份范例源码逐字节一致。[Linux 930 版的 38 个程序通过](#2026-12-30-linux-930-版代表程序) |
 | 查看 Windows 完整运行记录 | [932 版](#2026-12-30-windows-932-版完整运行) | 932 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 932](#2026-12-30-windows-932-的-266-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/table1259/view1/compare.html) | 266 组中有 189 组首次和热调用均逐对一致。可查看 85 个场景的相关用法 |
 | 核对函数调用来源 | [Windows 926 版](#2026-12-30-windows-926-版逐函数调用复核) | 24 个动态库命中 3,298 条声明，常驻组件、共享实现和等价入口单列 |
@@ -11178,3 +11178,11 @@ python tools/check_xrt_platforms.py --windows "$root/trial1231/audit1" --windows
 932 版首轮运行 `xredis/client_ping.xl` 时，隐藏 IDE 超过 780 秒，退出期间语言服务仍在运行。这一轮按失败记录。现在 `tools/check_xrt_desktop.py` 为每次任务创建独立的 Windows 作业对象。启动器加入作业后才能运行 IDE。输出写入临时文件，避免管道被子进程持有而无法读到结尾。任务正常结束、超时或中断时关闭作业，清理范围只限这次启动的进程和工作目录。Windows 尚未释放文件锁时，最多重试清理 10 秒，仍失败则报告错误。
 
 [清理与复测记录](../dev/release-materials/provenance/xrt-gui-job-cleanup-windows-20261230.json)包括 72 项测试和两次真实的 IDE 运行。先用 10,000 帧和 15 秒限时触发超时，确认任务目录已回收。再按原设置运行同一范例，构建和运行状态均成功，返回 0，恰好渲染 4,800 帧。保留截图与日志，运行目录摘要未变。固定帧数的上限与 IDE 一致，超过 10,000 帧会在创建工作目录前报错。这项改动只涉及验证工具。
+
+## 2026-12-30 双平台 934 版试用包与 IDE 工作副本
+
+[Windows 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip)含 2,019 个文件，[Linux 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1269/trial1/xlang-xrt25-linux-x64-934.tar.gz)含 1,995 个。两端及 [IDE 工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1270/ready1/preview/lessons) 的 934 个程序和 12 个辅助文件逐字节一致。逐个复制后，119 个程序用到多个文件，其中 25 个需要其他包的源码。IDE 命令目录有 16,356 条扩展声明，较 933 版新增 `HttpRouteParams.valueInto` 一条。
+
+在[离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xrt25-934.html)查找 `copy_route_parameter`。4 字节的缓冲区装不下 `a%2Fb/c` 时，先取所需长度，再在回调内扩容重试。程序显示 `bytes 7` 和 `escaped true`。改用三字节普通路径后显示 `bytes 3` 和 `escaped false`。两次均已在副本上运行，见 [IDE 说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1270/ready1/preview/README.md)。
+
+[Windows 验收记录](../dev/release-materials/provenance/xrt-trial934-windows-20261230.json)包含 25 包联合导入、946 份源码检查、36 个包内程序和 15 份下载副本。后两组都通过 JIT 和独立运行。Linux 本次核对包内容，执行、Windows 全量运行和 IDE 界面任务分开记录。现用运行目录保持原样。
