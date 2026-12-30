@@ -1,0 +1,235 @@
+{
+  "platform": "win_x64",
+  "bindingsRevision": "e392c4252adef8cb91dc8328bbe1db15cbbecbc3",
+  "compilerRevision": "c8f1289ab5e9358e5e2a4a3fc5eb68b8dc5898d5",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "declarationsSha256": "ec131ea70840222aaf9969005707addb8942d9cad747e9d9b88960342f91bd8c",
+  "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1354/kit3/xlang-xrt25-windows-x64-938-r3.zip",
+  "sha256": "a2d2a576fb6e810cba5ce16aff4cb1bb14cc9914f0bb92fc7f714f7aaee92891",
+  "bytes": 37041526,
+  "guide": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html",
+  "guideSha256": "8da9e91cb18cb76fb1c2d6c536a32551ab521f44a83814fb97f46ddf41c383df",
+  "tree": {
+    "runtimeSha256": "19bfe072a3b0b3a13491ab84b44692bb11180cc718b8a42d551d4a42e7b5ee97",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 2008,
+    "archiveFiles": 2022,
+    "inventorySha256": "f0e58f61bff309e82b58f2dd2ab95aa912da7a79df6f7397c0182fe6bf1b81d8",
+    "checkoutExamples": {
+      "files": 950,
+      "byPackage": {
+        "xacme": 9,
+        "xcron": 13,
+        "xhttp": 105,
+        "xhttp-client": 26,
+        "xhttp-policy": 25,
+        "xhttp-server": 68,
+        "ximap": 29,
+        "xjwt": 10,
+        "xllm": 58,
+        "xllm-session": 72,
+        "xmail": 32,
+        "xmqtt": 51,
+        "xoauth2": 13,
+        "xpop3": 13,
+        "xredis": 41,
+        "xrpc": 21,
+        "xrudp": 37,
+        "xsmtp": 14,
+        "xssh": 146,
+        "xtp": 27,
+        "xwork": 96,
+        "xws": 16,
+        "xws-client": 9,
+        "xws-group": 9,
+        "xws-server": 10
+      },
+      "normalizedSha256": "d5190b682ac14250903a5cf45902e4508deefe47024b821eee58f8acf1660ca0"
+    },
+    "checkedFiles": 950,
+    "verifiedOutputs": 938,
+    "guide": {
+      "programs": 938,
+      "support": 12,
+      "multiFile": 120
+    }
+  },
+  "toolchain": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "7e3cf5d3114b521e178e3435ab85368f155c04026871f862d29c513f9c072e2b",
+    "xl.dll": "53590ccdd072cb4e26d3a7b64b59ab5554b2ac581ebdb362e7ff8382d1abf5e8",
+    "include/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "checkedFiles": 950,
+  "installedExamples": {
+    "xacme": {
+      "programs": 9,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 13,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 105,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 25,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 66,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 58,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 72,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 32,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 49,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 13,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 96,
+      "support": 0
+    },
+    "xws": {
+      "programs": 15,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 9,
+      "support": 1
+    }
+  },
+  "combinedImports": {
+    "packages": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmail",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xwork",
+      "xws",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "sha256": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+    "passed": true
+  },
+  "installedPrograms": 938,
+  "jit": 938,
+  "standalone": 938,
+  "addedPrograms": {},
+  "baseline": "xrt-trial938-windows-20261231.json",
+  "unchangedOutputs": 938,
+  "standaloneImages": 938,
+  "staticInputs": 929,
+  "residentInputs": 9,
+  "frontendDeclarations": 16374,
+  "related": {
+    "xrt-938-borrowed-comparison-windows-20261231.json": "33427abf21dc6bcd5c11d9fd05b39fc5075d7d15edf78aefa82774d0f3769515",
+    "xrt-938-linux-r3-comparison-20261231.json": "f599974a69092273c47862c9a2ac66892a9e4e007679d35b563ae99c20579320",
+    "xrt-trial938-windows-20261231.json": "28b5c70bbcc5df500a4a5497051f1283147d2bcc408f2c8abf7447118ced9339",
+    "xrt-acme938-r3-profile-20261231.json": "49e8416382b9efc8b2ec30ee24a4e277a04d739876ae2b019b2487ade4fc74a1",
+    "xrt-938-windows-r3-migration-20261231.json": "94397ebbe78cadc50d76d40bddc32758c0fb1ec48ca506b7c5081b99162de0d3",
+    "xrt-938-browser-20261231.json": "399cd3bc2e9557a6539159d06902319fde4523505c2839775ca4df4aff347dbc"
+  },
+  "scope": "从 Windows 938 第三版 ZIP 还原工具链和扩展包。对照第二版独立手册核对每份下载源码和预期输出，逐一执行全部范例。未应用另行提供的可选补丁。Linux 及正式安装独立验收。",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "base1348/browser1/xrt25-938-windows.html": "8da9e91cb18cb76fb1c2d6c536a32551ab521f44a83814fb97f46ddf41c383df",
+    "base1348/full2/cases/report.json": "0591444f434ecc733f58e17cd0beaf022fc3c549b2742541f812849cf9fbcd9e",
+    "kit1354/all3.py": "d650572f6ab6e96cdcfb21c40140f7ed415057362c3e5452293ce94786c4228f",
+    "kit1354/full3/cases/report.json": "a87523794fde37a1da6ead845c709503fc710d8044f55d535a8df8f44e37d3b0",
+    "kit1354/full3/cases.jsonl": "bb82f5f331138b526f3674fecfbc847a13069c7e5abfd975b0cfde302786c43a",
+    "kit1354/full3/inputs.json": "2b69bb0c8badf2a6d8a6d0339d633845881991230dd272c0a7254a1301733724",
+    "kit1354/full3/results.json": "42d38c20826bd3cd340b75d16b190c05c1abbcf220328dba84cf3aa65353d3b5",
+    "kit1354/kit3/checked.json": "14be210a82b6c67ca9ef159f73aee740e417c5296aa4d718f6fdd50bcba48f3b",
+    "kit1354/kit3/inputs.json": "f0e58f61bff309e82b58f2dd2ab95aa912da7a79df6f7397c0182fe6bf1b81d8",
+    "kit1354/kit3/kit.json": "6f6bccbc1e15279e0841c5bfc8769fa49f812620aadf0c7d35c5602a8b368904",
+    "kit1354/kit3/xlang-xrt25-windows-x64-938-r3.zip": "a2d2a576fb6e810cba5ce16aff4cb1bb14cc9914f0bb92fc7f714f7aaee92891",
+    "kit1354/stage3/report.json": "3f7cb0825219610119734878cd4214cf48e4c1e98c87ce85c87906be1b74db37"
+  }
+}
