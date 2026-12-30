@@ -11122,3 +11122,9 @@ python tools/check_xrt_platforms.py --windows "$root/trial1231/audit1" --windows
 在[离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1256/trial1/xrt25-933.html)查找 `copy_part_body`。第一次读取 4 字节说明文字，第二次复用同一缓冲区，按返回长度读取 3 字节正文。把第二段开头的 `A` 改成 `B`，首字节从 65 变为 66，后两个字节仍是 0 和 255。原文和改动均已在副本上运行，见 [IDE 说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/README.md)。
 
 [Windows 验收记录](../dev/release-materials/provenance/xrt-trial933-windows-20261230.json)包含 25 包联合导入、945 份源码检查、35 个包内程序和 14 份下载副本。后两组都通过 JIT 和独立运行。Linux 本次核对包内容，执行、Windows 全量运行和 IDE 界面任务分开记录。现用运行目录保持原样。
+
+## 2026-12-30 Windows 933 版接口与模块卸载
+
+[验收记录](../dev/release-materials/provenance/xrt-abi-linkage933-windows-20261230.json)核对了 25 个包的 3,352 个函数、118 种回调、1,190 种记录和 5,375 个字段。3,073 个常量分别通过 JIT 和独立程序断言。声明清单逐字节匹配仓库记录。与 932 版对照，所选原生库和入门程序输出保持一致。
+
+每包选一个入门程序。25 次动态 JIT、50 个独立程序和 50 个共享模块通过，静态与动态各一套。每个共享模块都调用两次，输出与对应独立程序一致，再确认已实际卸载。复核 100 个不同产物的摘要，2,018 个安装文件未变化。53 项工具测试通过，临时编译、解压目录均已清理。
