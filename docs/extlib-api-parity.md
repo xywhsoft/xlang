@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 RocksDB 事务宽列
+
+[RocksDB 2.43.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-wide-rows-20261229.json)包含 146 个主程序，其中 43 个是范例。9 组原生检查另计。[包裹出库](../lib/bindings/kv_native/examples/parcel_record.xl)从事务中读取路线和重量，更新状态后仍支持普通读者通过空列名取得状态。
+
+读操作使用事务迭代器核对完整键并复制每一列。由于 Windows 运行库缺少 `Cleanable` 的构造与析构符号，验收不计作直接调用 `GetEntity`。首次 JIT 发现输出声明不符合运行时的字节视图约定，修正后 6 个专项程序都通过静态检查、JIT 和独立 AOT。两个优化级别均检查了分配失败、内容复制和释放。两端源码的读取选项布局均已核对，Linux 运行仍需单独验证。
+
+[第 188 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-188.json)完成两轮静态检查，共 515 个范例。15 个库的 320 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,532 项，含 507 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 187 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 客户端和连接池配置
 
 [MongoDB 2.71.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-tls-clients-20261229.json)覆盖 249 个主程序，含 73 个范例。[发运配置](../lib/bindings/mongodb/examples/secure_dispatch.xl)用同一份 URI 配置独立客户端和最多四个连接，借用等待时间为 750 毫秒。

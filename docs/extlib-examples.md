@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win187a/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win188a/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 319 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 320 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -50,12 +50,13 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | YAML 2.70.0 | [批次分拣](../lib/bindings/yaml/examples/sort_lots.xl) | 读出混合标签中的批次号和分拣道，向 A 道发送两批货，另有一条损坏的标签待复核。 |
 | YAML 2.70.0 | [末班取件时间](../lib/bindings/yaml/examples/pickup_cutoff.xl) | 更新模板副本中取件时间的两处注释，核对原模板、到达提示和取件时间 17:30。 |
 | YAML 2.70.0 | [冷链温度](../lib/bindings/yaml/examples/cold_chain.xl) | 读取四条温度记录，保留峰值 5.129，显示 5.13 ℃。超过 5 ℃ 后暂扣 N12。 |
-| RocksDB 2.42.0 | [交班盘点](../lib/bindings/kv_native/examples/shift_inventory.xl) | 从第一次更新时取得的快照读取 18 件期初库存，补货后另存 23 件交班库存。使用新的测试数据库目录。 |
-| RocksDB 2.42.0 | [月台占用诊断](../lib/bindings/kv_native/examples/dock_locks.xl) | 在全新的 `XLANG_KV_PATH` 下查找占用 A17 的事务，尝试锁定并预订 B03，提交后确认没有遗留锁。 |
-| RocksDB 2.42.0 | [分拣路线变更](../lib/bindings/kv_native/examples/route_cleanup.xl) | 取消草案，安装核准的压缩过滤器工厂，确认只有 N12 的路线发生改变。 |
-| RocksDB 2.42.0 | [出库标签归档](../lib/bindings/kv_native/examples/label_archive.xl) | 在第 0 层压缩时移除作废标签、归档出库标签，保留退货和待处理标签。 |
-| RocksDB 2.42.0 | [刷新闸口屏](../lib/bindings/kv_native/examples/gate_refresh.xl) | 将 `XLANG_KV_PATH` 设为全新目录。保留调度记录的冲突检查，允许显示缓存被并发刷新，提交后核对 N12 和 06 号闸口。 |
-| RocksDB 2.42.0 | [封签装车](../lib/bindings/kv_native/examples/dispatch_seal.xl) | 将 `XLANG_KV_PATH` 设为全新的数据库目录。20 kg 限载下，保留 8 kg 和 4 kg 两箱，撤回 15 kg，输出 `Seal N12, 12 kg loaded`。 |
+| RocksDB 2.43.0 | [包裹出库](../lib/bindings/kv_native/examples/parcel_record.xl) | 在一个键下保存状态、重量和路线。旧程序仍可直接读取状态。 |
+| RocksDB 2.43.0 | [交班盘点](../lib/bindings/kv_native/examples/shift_inventory.xl) | 从第一次更新时取得的快照读取 18 件期初库存，补货后另存 23 件交班库存。使用新的测试数据库目录。 |
+| RocksDB 2.43.0 | [月台占用诊断](../lib/bindings/kv_native/examples/dock_locks.xl) | 在全新的 `XLANG_KV_PATH` 下查找占用 A17 的事务，尝试锁定并预订 B03，提交后确认没有遗留锁。 |
+| RocksDB 2.43.0 | [分拣路线变更](../lib/bindings/kv_native/examples/route_cleanup.xl) | 取消草案，安装核准的压缩过滤器工厂，确认只有 N12 的路线发生改变。 |
+| RocksDB 2.43.0 | [出库标签归档](../lib/bindings/kv_native/examples/label_archive.xl) | 在第 0 层压缩时移除作废标签、归档出库标签，保留退货和待处理标签。 |
+| RocksDB 2.43.0 | [刷新闸口屏](../lib/bindings/kv_native/examples/gate_refresh.xl) | 将 `XLANG_KV_PATH` 设为全新目录。保留调度记录的冲突检查，允许显示缓存被并发刷新，提交后核对 N12 和 06 号闸口。 |
+| RocksDB 2.43.0 | [封签装车](../lib/bindings/kv_native/examples/dispatch_seal.xl) | 将 `XLANG_KV_PATH` 设为全新的数据库目录。20 kg 限载下，保留 8 kg 和 4 kg 两箱，撤回 15 kg，输出 `Seal N12, 12 kg loaded`。 |
 | YAML 2.70.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
 | LevelDB 2.30.0 | [扫码清单](../lib/bindings/kv_native/examples/scan_manifest.xl) | 用同一帧中的包裹号和库位切片组批，解析成功后提交入库和出库变更。 |
 | LevelDB 2.30.0 | [运单日志](../lib/bindings/kv_native/examples/shipment_journal.xl) | 从扫码帧与补录单中各取四字节，追加到同一日志。可用 `XLANG_KV_PATH` 指定新目录，保留 `shipments.bin`。 |
@@ -64,8 +65,8 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | LevelDB 2.30.0 | [库位盘点](../lib/bindings/kv_native/examples/bin_audit.xl) | 从快照中筛选 N12 的两批货，合计 23 箱。排除 N120 和盘点启动后的修改。 |
 | LevelDB 2.30.0 | [合并库位标签](../lib/bindings/kv_native/examples/join_labels.xl) | 将库位和箱数读入同一缓冲区，生成两张标签。默认使用内存，指定全新的 `XLANG_KV_PATH` 可将结果写入磁盘。 |
 | LevelDB 2.30.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
-| RocksDB 2.42.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
-| RocksDB 2.42.0 | [释放备选月台](../lib/bindings/kv_native/examples/choose_dock.xl) | 另设全新的 `XLANG_KV_PATH`。第一辆车占用 A17 后撤销对 B03 的读锁，第二辆车可在首笔事务提交前占用 B03。 |
+| RocksDB 2.43.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
+| RocksDB 2.43.0 | [释放备选月台](../lib/bindings/kv_native/examples/choose_dock.xl) | 另设全新的 `XLANG_KV_PATH`。第一辆车占用 A17 后撤销对 B03 的读锁，第二辆车可在首笔事务提交前占用 B03。 |
 | ImGui 2.41.0 | [装卸说明卡](../lib/bindings/imgui/examples/handling_note.xl) | 按内容测量换行宽高，为三行装卸说明选择合用卡片。 |
 | ImGui 2.41.0 | [装箱工作台](../lib/bindings/imgui/examples/packing_rows.xl) | 多个订单共用按钮名称，使用独立控件标识只处理被选中的订单。无需桌面窗口。 |
 | ImGui 2.41.0 | [冷库温度提示](../lib/bindings/imgui/examples/cold_storage.xl) | 对异常温度临时使用警示色，打印合格和待复核的货位数。无需桌面窗口。 |
@@ -141,28 +142,28 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | LevelDB 2.30.0 | [等待后台写入](../lib/bindings/kv_native/examples/background.xl) | 将 XLANG_KV_PATH 指向新目录。等到回调返回并释放资源，读取生成的文件，检查内容为 generated。 |
 | LevelDB 2.30.0 | [只允许盘点读取](../lib/bindings/kv_native/examples/stock_review.xl) | 设置 XLANG_KV_PATH 为全新目录，写入 24 后以受限句柄重新打开，确认尝试清零时仍能读到 24。 |
 | LevelDB 2.30.0 | [收货记录](../lib/bindings/kv_native/examples/receiving_log.xl) | 设置 XLANG_KV_PATH 为全新目录，让应用和数据库共用一个日志，回读 B17 的 24 件收货记录。 |
-| RocksDB 2.42.0 | [复用读取缓冲区](../lib/bindings/kv_native/examples/label_buffer.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中重试过长的标签，区分空值和缺失。 |
-| RocksDB 2.42.0 | [查看后台任务](../lib/bindings/kv_native/examples/stock_events.xl) | 另设全新的 `XLANG_KV_PATH`。库存最后为 18，收到三次刷盘和至少一次压缩完成的通知。 |
-| RocksDB 2.42.0 | [整理商品目录](../lib/bindings/kv_native/examples/prune_catalog.xl) | 在新的 XLANG_KV_PATH 写入重叠记录，手动压缩时移除一条过期记录并更新一件商品的价格。过滤器会影响快照可见的数据。 |
-| RocksDB 2.42.0 | [日结库存](../lib/bindings/kv_native/examples/closing_stock.xl) | 同步刷盘后保存检查点。副本保留 24 件，原库剩余 21 件。使用全新的 XLANG_KV_PATH 和同级的 -reports 目录。 |
-| RocksDB 2.42.0 | [包裹轨迹](../lib/bindings/kv_native/examples/parcel_route.xl) | 对一个包裹追加三条记录，中间刷盘，再按原顺序读回收件、分拣和发货状态。 |
-| RocksDB 2.42.0 | [订单发货台账](../lib/bindings/kv_native/examples/dispatch_book.xl) | 同时创建订单和配送两个列族，再用一个写入批次保存 71 号订单的付款状态和配送城市。 |
-| RocksDB 2.42.0 | [分仓出货清单](../lib/bindings/kv_native/examples/warehouse_scan.xl) | 用分隔符扫描 west 仓库的两条记录，排除名字相近的 westlake 仓库。 |
-| RocksDB 2.42.0 | [库存压缩计划](../lib/bindings/kv_native/examples/compaction_plan.xl) | 刷盘三次后在本地压缩，确认库存为 18，再从队列读取手动压缩请求的输入字节数。 |
-| RocksDB 2.42.0 | [恢复库存副本](../lib/bindings/kv_native/examples/recover_stock.xl) | 将 `XLANG_KV_PATH` 指向新路径，另留出同名加 `-recovery` 后缀的检查点路径。恢复操作会永久删除副本中过晚的版本。核对副本为 18，原库仍为 81。 |
-| RocksDB 2.42.0 | [进程间压缩](../lib/bindings/kv_native/examples/compact_stock.xl) | 将 `XLANG_KV_PATH` 指向新库的绝对路径，允许启动本机子进程。父进程安装子进程生成的压缩结果，再核对两个货位的库存分别为 17 和 12。 |
-| RocksDB 2.42.0 | [短货号优先拣货](../lib/bindings/kv_native/examples/short_codes.xl) | 设置 XLANG_KV_PATH 为新目录。按字节数再按无符号字节排列货号，并定位到第一个两字节货号。 |
-| RocksDB 2.42.0 | [检查装运单刷盘](../lib/bindings/kv_native/examples/flush_health.xl) | 设置 XLANG_KV_PATH 为新目录，写入 A17 后检查刷盘完成、事件丢弃和错误重置计数。 |
-| RocksDB 2.42.0 | [只归档已完成批次](../lib/bindings/kv_native/examples/archive_picks.xl) | 用全新路径设置 XLANG_KV_PATH。关闭源库后仍能导入 B17 的 24 件记录，目标库不含 B18。 |
-| RocksDB 2.42.0 | [停用库位](../lib/bindings/kv_native/examples/retire_bins.xl) | 用全新路径设置 XLANG_KV_PATH。复用删除标记收集器并刷盘，停用 B01 和 B02，保留 B03。 |
-| RocksDB 2.42.0 | [订单状态变更](../lib/bindings/kv_native/examples/dispatch_changes.xl) | 用全新路径设置 XLANG_KV_PATH。三次状态更新涉及两个订单，在提交前读取操作次数和持锁键数。 |
-| RocksDB 2.42.0 | [分区路由](../lib/bindings/kv_native/examples/audit_compaction.xl) | 将 `XLANG_KV_PATH` 指向新库的绝对路径，核对工作端子任务的开始与完成事件，再读取 A:17 和 B:26 的装货口。 |
-| RocksDB 2.42.0 | [包裹跟踪](../lib/bindings/kv_native/examples/compact_tracking.xl) | 将 `XLANG_KV_PATH` 指向不存在的数据库，在工作端合并三次扫码结果、移除过期条目、更新分拣口，主库安装结果后读回。 |
-| RocksDB 2.42.0 | [归档线路](../lib/bindings/kv_native/examples/archive_routes.xl) | 将 `XLANG_KV_PATH` 指向不存在的目录。关闭环境和日志配置后运行压缩任务，核对 R-17 最终分配给 C 装货口。 |
-| RocksDB 2.42.0 | [清理过期标签](../lib/bindings/kv_native/examples/retire_labels.xl) | 选择新的数据库目录。在默认和退货两个列族共用一条规则，核对过滤器创建一次、删除两张过期标签。 |
-| RocksDB 2.42.0 | [停止索引任务](../lib/bindings/kv_native/examples/stop_indexer.xl) | 使用新目录。写入进度、刷盘，取消后台工作并关闭，再打开核对货架 A-17。 |
-| RocksDB 2.42.0 | [检查导入日志](../lib/bindings/kv_native/examples/import_log.xl) | 另设全新的 `XLANG_KV_PATH`。导入 100 笔订单，检查日志队列中保留的错误。 |
-| RocksDB 2.42.0 | [核对写缓冲区](../lib/bindings/kv_native/examples/check_buffers.xl) | 另设全新的 `XLANG_KV_PATH`。每个列族取一个写缓冲区，合计配置值为 6 MiB。 |
+| RocksDB 2.43.0 | [复用读取缓冲区](../lib/bindings/kv_native/examples/label_buffer.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中重试过长的标签，区分空值和缺失。 |
+| RocksDB 2.43.0 | [查看后台任务](../lib/bindings/kv_native/examples/stock_events.xl) | 另设全新的 `XLANG_KV_PATH`。库存最后为 18，收到三次刷盘和至少一次压缩完成的通知。 |
+| RocksDB 2.43.0 | [整理商品目录](../lib/bindings/kv_native/examples/prune_catalog.xl) | 在新的 XLANG_KV_PATH 写入重叠记录，手动压缩时移除一条过期记录并更新一件商品的价格。过滤器会影响快照可见的数据。 |
+| RocksDB 2.43.0 | [日结库存](../lib/bindings/kv_native/examples/closing_stock.xl) | 同步刷盘后保存检查点。副本保留 24 件，原库剩余 21 件。使用全新的 XLANG_KV_PATH 和同级的 -reports 目录。 |
+| RocksDB 2.43.0 | [包裹轨迹](../lib/bindings/kv_native/examples/parcel_route.xl) | 对一个包裹追加三条记录，中间刷盘，再按原顺序读回收件、分拣和发货状态。 |
+| RocksDB 2.43.0 | [订单发货台账](../lib/bindings/kv_native/examples/dispatch_book.xl) | 同时创建订单和配送两个列族，再用一个写入批次保存 71 号订单的付款状态和配送城市。 |
+| RocksDB 2.43.0 | [分仓出货清单](../lib/bindings/kv_native/examples/warehouse_scan.xl) | 用分隔符扫描 west 仓库的两条记录，排除名字相近的 westlake 仓库。 |
+| RocksDB 2.43.0 | [库存压缩计划](../lib/bindings/kv_native/examples/compaction_plan.xl) | 刷盘三次后在本地压缩，确认库存为 18，再从队列读取手动压缩请求的输入字节数。 |
+| RocksDB 2.43.0 | [恢复库存副本](../lib/bindings/kv_native/examples/recover_stock.xl) | 将 `XLANG_KV_PATH` 指向新路径，另留出同名加 `-recovery` 后缀的检查点路径。恢复操作会永久删除副本中过晚的版本。核对副本为 18，原库仍为 81。 |
+| RocksDB 2.43.0 | [进程间压缩](../lib/bindings/kv_native/examples/compact_stock.xl) | 将 `XLANG_KV_PATH` 指向新库的绝对路径，允许启动本机子进程。父进程安装子进程生成的压缩结果，再核对两个货位的库存分别为 17 和 12。 |
+| RocksDB 2.43.0 | [短货号优先拣货](../lib/bindings/kv_native/examples/short_codes.xl) | 设置 XLANG_KV_PATH 为新目录。按字节数再按无符号字节排列货号，并定位到第一个两字节货号。 |
+| RocksDB 2.43.0 | [检查装运单刷盘](../lib/bindings/kv_native/examples/flush_health.xl) | 设置 XLANG_KV_PATH 为新目录，写入 A17 后检查刷盘完成、事件丢弃和错误重置计数。 |
+| RocksDB 2.43.0 | [只归档已完成批次](../lib/bindings/kv_native/examples/archive_picks.xl) | 用全新路径设置 XLANG_KV_PATH。关闭源库后仍能导入 B17 的 24 件记录，目标库不含 B18。 |
+| RocksDB 2.43.0 | [停用库位](../lib/bindings/kv_native/examples/retire_bins.xl) | 用全新路径设置 XLANG_KV_PATH。复用删除标记收集器并刷盘，停用 B01 和 B02，保留 B03。 |
+| RocksDB 2.43.0 | [订单状态变更](../lib/bindings/kv_native/examples/dispatch_changes.xl) | 用全新路径设置 XLANG_KV_PATH。三次状态更新涉及两个订单，在提交前读取操作次数和持锁键数。 |
+| RocksDB 2.43.0 | [分区路由](../lib/bindings/kv_native/examples/audit_compaction.xl) | 将 `XLANG_KV_PATH` 指向新库的绝对路径，核对工作端子任务的开始与完成事件，再读取 A:17 和 B:26 的装货口。 |
+| RocksDB 2.43.0 | [包裹跟踪](../lib/bindings/kv_native/examples/compact_tracking.xl) | 将 `XLANG_KV_PATH` 指向不存在的数据库，在工作端合并三次扫码结果、移除过期条目、更新分拣口，主库安装结果后读回。 |
+| RocksDB 2.43.0 | [归档线路](../lib/bindings/kv_native/examples/archive_routes.xl) | 将 `XLANG_KV_PATH` 指向不存在的目录。关闭环境和日志配置后运行压缩任务，核对 R-17 最终分配给 C 装货口。 |
+| RocksDB 2.43.0 | [清理过期标签](../lib/bindings/kv_native/examples/retire_labels.xl) | 选择新的数据库目录。在默认和退货两个列族共用一条规则，核对过滤器创建一次、删除两张过期标签。 |
+| RocksDB 2.43.0 | [停止索引任务](../lib/bindings/kv_native/examples/stop_indexer.xl) | 使用新目录。写入进度、刷盘，取消后台工作并关闭，再打开核对货架 A-17。 |
+| RocksDB 2.43.0 | [检查导入日志](../lib/bindings/kv_native/examples/import_log.xl) | 另设全新的 `XLANG_KV_PATH`。导入 100 笔订单，检查日志队列中保留的错误。 |
+| RocksDB 2.43.0 | [核对写缓冲区](../lib/bindings/kv_native/examples/check_buffers.xl) | 另设全新的 `XLANG_KV_PATH`。每个列族取一个写缓冲区，合计配置值为 6 MiB。 |
 | Jieba 2.21.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
 | Jieba 2.21.0 | [检索跟踪](../lib/bindings/jieba/examples/search_trace.xl) | 使用随包词典，比较 TF-IDF 和 TextRank 返回的“南京市”在第 0 和第 23 字节的两处命中。 |
 | Jieba 2.21.0 | [冷链词权重更新](../lib/bindings/jieba/examples/weight_update.xl) | 使用随包模型，拒绝包含错误数字的更新，再以科学计数法写入新权重。只更新内存副本。 |
@@ -319,7 +320,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | --- | ---: | --- |
 | FreeType | 30 | 字形来源、字体菜单、自动提示、字形、字体表、字距、轮廓、可变字体、SVG 和内存预算 |
 | LevelDB | 30 | 合并库位标签、库存表回退、文件状态、批量写入、快照、迭代器、后台任务、独立表和缓存 |
-| RocksDB | 42 | 释放备选月台、事务统计、批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
+| RocksDB | 43 | 释放备选月台、事务统计、批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
 | YAML | 71 | 装车模板、配送路线、换班容量、分批打印、补印标签、解析进度、管道和终端展示、文件格式识别、对齐分区、流式选单、扫码去重、按路径读取标量、批量打包、片段输出、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
 | PDFio | 21 | 生成、座位预订变化、调色板与索引映射、图片与透明度、字体、合并、回调和审阅 |
 | Jieba | 20 | 调度词条、扫描标签、模型权重回滚、分隔符切换、分词、词典审核、索引、检索跟踪和高亮 |

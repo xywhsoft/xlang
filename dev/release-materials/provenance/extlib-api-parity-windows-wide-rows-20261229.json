@@ -1,0 +1,1503 @@
+{
+  "schema": "xlang-extlib-parity-windows-wide-rows-v1",
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "baseRevision": "6c723c8bc8744d5ff8603e3ff1b61b7a27a00e97",
+  "distribution": {
+    "published": false,
+    "installedRuntimeModified": false
+  },
+  "scope": "Windows x64. The 146 main cases include 43 examples. Nine native fixtures and all focused probes are separate.",
+  "packages": {
+    "rocksdb": {
+      "version": "2.43.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/rk243a/rocksdb",
+      "receipts": {
+        "rk243a-main.json": "75ae268f342f4b40bf7de189c827860c97b65ce161799403b2e1cf636819558a"
+      },
+      "files": 210,
+      "manifest": "47d34a34e71a444d7075f874b561308a61f991b274f330633f063c7f5accd6f8",
+      "treeSha256": "b7dd64bbfe1a735330b270a4309a985625d63f0be3cc950583ab8d71e5a8aaac",
+      "treeFiles": 223,
+      "suiteCases": 146,
+      "examples": [
+        "examples/archive_picks.xl",
+        "examples/archive_routes.xl",
+        "examples/audit_compaction.xl",
+        "examples/basic.xl",
+        "examples/batches.xl",
+        "examples/cache.xl",
+        "examples/check_buffers.xl",
+        "examples/choose_dock.xl",
+        "examples/closing_stock.xl",
+        "examples/column_families.xl",
+        "examples/compact_stock.xl",
+        "examples/compact_tracking.xl",
+        "examples/compaction_plan.xl",
+        "examples/dispatch_book.xl",
+        "examples/dispatch_changes.xl",
+        "examples/dispatch_seal.xl",
+        "examples/dock_locks.xl",
+        "examples/flush_health.xl",
+        "examples/gate_refresh.xl",
+        "examples/import_log.xl",
+        "examples/indexed.xl",
+        "examples/ingest.xl",
+        "examples/label_archive.xl",
+        "examples/label_buffer.xl",
+        "examples/parcel_record.xl",
+        "examples/parcel_route.xl",
+        "examples/prune_catalog.xl",
+        "examples/read_cost.xl",
+        "examples/read_replica.xl",
+        "examples/recover_stock.xl",
+        "examples/recovery.xl",
+        "examples/retire_bins.xl",
+        "examples/retire_labels.xl",
+        "examples/route_cleanup.xl",
+        "examples/scan.xl",
+        "examples/shift_inventory.xl",
+        "examples/short_codes.xl",
+        "examples/stock_events.xl",
+        "examples/stop_indexer.xl",
+        "examples/transactions.xl",
+        "examples/tuning.xl",
+        "examples/wal_replay.xl",
+        "examples/warehouse_scan.xl"
+      ],
+      "revision": "6c723c8bc8744d5ff8603e3ff1b61b7a27a00e97",
+      "frozenFiles": 334,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/rk243a.gz",
+        "sha256": "5caf9fd0b590ad4bc2fbced281e41d07977b9496d00940d40a8c9eeca83e10be"
+      },
+      "sample": "examples/parcel_record.xl",
+      "qualification": {
+        "receipt": {
+          "package": "rocksdb",
+          "platform": "win_x64",
+          "backend_version": "RocksDB 11.1.1",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+            "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+            "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+          },
+          "manifest_sha256": "47d34a34e71a444d7075f874b561308a61f991b274f330633f063c7f5accd6f8",
+          "native_sha256": {
+            "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+            "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+            "liblz4.dll": "4ec83678100682f0be6ba31e1e642332caa53b2efcee2c201b7cab0788d1260f",
+            "librocksdb.dll": "71b71d0ca05fcc5a345d9a2ecdd1b10e1804bbbc98e29744e215eff7adddd686",
+            "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+            "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+            "libzstd.dll": "c9385b280b42360556b7f343be97615f02ab247a13131fbc5010940da1ed5f42",
+            "xlang_rocksdb.dll": "20ba0495cee35d1bf3f3f1469d4d39bfb5ad9b019ffbef7a9d7ab0c0f19cda29",
+            "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+          },
+          "resource_sha256": {},
+          "fixture_sha256": {
+            "test/rocksdb_columns_native.c": "24e2eb460c1f03d23a6156197573cdf3c90d6fa446a2a252b90ddba5b05a49b0",
+            "test/rocksdb_recovery_native.c": "a030f5f94bd974f137f47fe3101be3f7cc3a2f73255188ce560e9ea146ea20b0",
+            "test/rocksdb_transactions_native.c": "7b5224d8e6846ae5fc57170d2286314baf12ec332177cdb70ab73ee4c7422c3f",
+            "test/rocksdb_indexed_native.c": "b081be387ab646650457ac3bc4851b100455ba097677a1b3981663d2995164d8",
+            "test/rocksdb_sst_native.c": "d746201b4bd44eaf8f8f0f2b6ceff315937caefb66f8e56d5e03911dc86d2cc1",
+            "test/rocksdb_options_native.c": "7c8926b08a943b36176cad6008f84c3ef4fa25cdb38d88212f36030b89bdbd3d",
+            "test/rocksdb_merge_native.cc": "5dd7bd7221edb645f3db3a470a2fc04217cdd7372be0d20798cc0832da8f09b1",
+            "test/rocksdb_filter_native.cc": "3ba302ae0e2ac3fdf2f9178d2fc4ce8d2a439d0f1d646cc95b956bddc413fde2",
+            "test/rocksdb_service_native.cc": "12fbc7e3c9aaa616c4e8d9cdad95d8206cb41f1abc1730e6f0ca126c2c463cc9",
+            "test/rocksdb_events_native.cc": "7f4efb301365e3704b5ac0b8859100abf53f649e3fbba3d1fc2f340cf2710832",
+            "test/rocksdb_log_native.c": "fda88f3103ab6746da7424c545f414a14f4b85e9b2ca9c34c4fadc1c257a69b6",
+            "test/rocksdb_configuration_native.c": "b3af0b9761e228c0d8ff85ef475db18f75f34aca072cc1f70f2f41ca94179eb1",
+            "test/rocksdb_storage_native.c": "b9435bbfd514d28f74c43c35ddd87299480023a07e201493f7461c2feb67ea95",
+            "test/rocksdb_batch_native.c": "fecd82cac45aee06536357fcc2afc798ae5c784437db97c639d7ed071d2a19b6"
+          },
+          "source_sha256": {
+            "src/database.xl": "c299a08ca56776bbef6cd3a74926fdc01cca493986b8e00b1ec625684e5aa50c",
+            "src/rocksdb_columns.xl": "86cd629a75149ad3ddf2dd7d775b52405a1652585b4acc88f13e0de48ce69e84",
+            "src/rocksdb_configuration.xl": "6299b6e1fa116641bef53e8811190d58a7f01712a4ba7a7fd56f7e078de0658d",
+            "src/rocksdb_events.xl": "56d2415d07c937167855441e462991618c5a7e3142e99a67afd8649dd280d9da",
+            "src/rocksdb_files.xl": "2790f7a7accfbdf410bb3fe865bf97048b7ff2aab546a3d1c836462d40fab0c4",
+            "src/rocksdb_filter.xl": "d7d6411925a92225bd8010ee7cbeaf086e6751cfab4085ff03f90d6b19d777d3",
+            "src/rocksdb_import.xl": "6cd2ca33ac416b7d2b34217dafe6454272c00317f94a9002f4fd56bfa5504be3",
+            "src/rocksdb_indexed.xl": "e9d7d387beac7d7c66912830a21385ff380e1b1d93d6d74c06edcd04b4ef2ea1",
+            "src/rocksdb_indexed_pin.xl": "b7fbfe3848c27672945d900369c1497b2a0679ad63f7053dc038d4531d506fa1",
+            "src/rocksdb_log.xl": "4a44ab48545dbd4f60d514fa0629fd879214ec3737e994de1bc3954af09c8701",
+            "src/rocksdb_maintenance.xl": "791969e4e7b678f640a3bb8180f8392a9eb2bfed292bfff9e55662eb7152051a",
+            "src/rocksdb_merge.xl": "e70a4e56db26dfd4506f25b5dcd6619cf2adad51e0c7c0f0f31d2ab6883fbb27",
+            "src/rocksdb_options.xl": "5669af9f1020fb3ca1f10b37b64a03073a5e105bdbc5c9f30694a832f9962045",
+            "src/rocksdb_performance.xl": "e1880917f79f5838ce2873b86b3dca965b53390f34860ffd108190e21e8e0613",
+            "src/rocksdb_reads.xl": "d5cb0f98d8d69a6a12948df3ede73b77173b1a4133a7a8ddd407a8298669269c",
+            "src/rocksdb_recovery.xl": "de5302118e4e24015a740942014b06f7ab1c868569cf820319e436ecce402c95",
+            "src/rocksdb_resources.xl": "cea9a21bcbbfbaadf32c8c80d13c0ae643adf503dabedd487f6176f04741d04a",
+            "src/rocksdb_service.xl": "2c19b858cd5602db4ceec8ba20c327845329ad062b8ac9967f785706c00688ee",
+            "src/rocksdb_sst.xl": "2593d15b504045904012d432d83bbf6c0beea3eedca4fc15a94e0d39aef76db1",
+            "src/rocksdb_sst_manager.xl": "280eecd70526d1d140d007bc58c2c2950a1298d5381cd34c92bd122f20964322",
+            "src/rocksdb_storage.xl": "6cc76c4de2aaed296ad188c9b7be70bd36922f465bfb9c770633cfd730b366ae",
+            "src/rocksdb_transactions.xl": "6ef7c3d2df59fcd8abe2865f272596379b654c04420680959680de465eebbb1c",
+            "src/rocksdb_wal.xl": "e01ba6b0e0528c329fc5d60c79a3924c766c0b1ec396222f2a878b77da0af24f",
+            "examples/basic.xl": "b134e09e7e34e9630c4c0d695b21fb0a8f2c60eca8671a65d1bb82c6ebb07315",
+            "test/boundaries.xl": "e35ae22ffa9abb6e9608e3929f17841e1e1fb9a96d0548499d5137c14568a4f3",
+            "examples/column_families.xl": "7a83f22abcf8aa069dc3458cd7b7c63ed0369fcafed73b308e1f160d0b15ae3a",
+            "test/rocksdb_columns.xl": "923e4d5b7a2929ccf2c4a22fc95c134b4eea032851ef8fe950228e10c9ada681",
+            "examples/read_replica.xl": "8b64c4ebe2e69196952646c78e0bd04695f3f07076af31517f0489d0dc6faae9",
+            "test/rocksdb_secondary.xl": "56c461e95a6ed9b6cf70253ee4498218c3c0dab9dc5845286080821ceecc2e89",
+            "test/rocksdb_secondary_columns.xl": "41cfb7d9eb656f9fa9a549a1270ed8b739813ea17d84a723c4c3f74b2365012c",
+            "test/rocksdb_ttl_columns.xl": "c3392d498c7408df5e312549a46166e0ea23c0fc6a4abc295b573285ae264b10",
+            "examples/warehouse_scan.xl": "8509446e9bfa1fc57a5a54e46e5ef8b55a918cd7130f571534b7fe15537eca9d",
+            "test/rocksdb_delimited_prefix.xl": "dc2cc5af313abda66da361f90281497d6f5e483bb26c2d06e8ff26ca390006ea",
+            "test/rocksdb_prefix_scan.xl": "2af2db175e35adb4edcab2ee963ac50526173625aaedf37e84848e3a7ec0f395",
+            "examples/dispatch_book.xl": "d03f0a9cd4a89dc5a17c2cee08c20fcb2e76b4866acd901762ba625bb2211090",
+            "test/rocksdb_create_families.xl": "4e103ddd571c1a6399523c66cf0782770b76c189be06736a409d8b39019df6ee",
+            "test/rocksdb_partial_families.xl": "01f861c938e54efcd35de4075af8a70463e83532aea730d76933f07810664f7c",
+            "examples/parcel_route.xl": "9d47cd83593cf2830dea78f43715083261fe7935e58d46340a66516444eaa923",
+            "test/rocksdb_merge_values.xl": "2b96c7f81e3f362c290d78e4e81f74bfd6002f0eb5b6aec34f87b01fc0d4df75",
+            "test/rocksdb_merge_lifetime.xl": "7b09bbd5c32e2c12dfc18c3bad94c58356175b4a7a3bdad2e8c4f714550e7a20",
+            "examples/closing_stock.xl": "0f9f392e173fbe8e21c6f99717ed6b824326b39f14cf126ad77ebd3dec246d7c",
+            "test/rocksdb_admin.xl": "429fd7e79b140588f47db7d0a797da84a2b6ffe4e95df4f514c769923361bfc7",
+            "test/rocksdb_range_files.xl": "c555e46225e4fe16a7006de7f3964f779cf8dfaaee009a11afc5832ece2fc020",
+            "examples/prune_catalog.xl": "41325c060d7afae2e895f1efe314bcb81a42571eb8cbcdec865ac9eae1e71dff",
+            "test/rocksdb_filter.xl": "e2b778e75b26ec232c0a9eb911d81e350eff7ac8c00b077fa7cbf884103b4f3a",
+            "test/rocksdb_filter_lifetime.xl": "0302d0a16b0f6474ccf4a3ac56bbe82a4144b7d3126392debcf96478fa62658d",
+            "examples/stop_indexer.xl": "3a64f268b004085b4ebd872ec8d64644b86c28dcba337c7df1c2e97ccf042da1",
+            "test/rocksdb_cancel_background.xl": "d659e74df2fbd26f31481f3eee46d9de0a527995a7a7afebd6b57021d9d5a1e0",
+            "test/rocksdb_cancel_transactions.xl": "90b9c37e603b7c48daf842c7f219d330473646c94c2a158b8c09113e814b0154",
+            "test/rocksdb_shared_filter.xl": "5aabea3fae534b58e1c829460a3befbfede1eea820ccb452c9166519aad1579b",
+            "test/rocksdb_shared_columns.xl": "d37cb49434ea1bb05edb3b4d4c33ba40aed4f64a4a42760bbb2d9efad226bc63",
+            "test/rocksdb_shared_worker.xl": "2d5feb31f46c7324c3e9a638e4b5e58038f23a8bf2ac6fa2c37523356186845d",
+            "examples/retire_labels.xl": "81d86cba249f50bbc893e8cbc1522eae7b7858dcfc1fec7ae0a2c30809e3c5f2",
+            "test/rocksdb_worker_environment.xl": "f1a7694955ddc1b9f46f0e8f491c57484161aa2a1f84c774ae71e8c95e2c9879",
+            "examples/archive_routes.xl": "691861520474324707852ff62f47b3cf3ecd1938f3f0ca90b471d7ff8567bb2e",
+            "test/rocksdb_worker_policy.xl": "76460e786a69b03a404f4334600f830f7c72e5974bbae1e44098d1592bee5654",
+            "examples/compact_tracking.xl": "ddffd5b06d363017382ce30f8e870183b2855da616e2cc638bb53620c60c88a6",
+            "test/rocksdb_worker_listener.xl": "7c17d3136b61bb67b8644beb2c62ab586a47668ed483a9d019122b90f2559a0c",
+            "examples/audit_compaction.xl": "184c6c10c8cbdff9936b7e1efa4e0f26448533024a84754cc4d882ec0cedfa0e",
+            "examples/short_codes.xl": "c750389e574564de7a5978f9001840dc0a266f920585370642badc9bb0e45163",
+            "test/rocksdb_length_order.xl": "84e741806944e95520f322a6e6dec3091d48b8279b445a217dafb7f4d73095c7",
+            "test/rocksdb_worker_order.xl": "cfe01a9163a89c36c7b330e19814930f2830b302e5fad13e94cdbddbd4b91599",
+            "test/rocksdb_lock_owners.xl": "81017bfc597276b4503dbc2bb653f8eba41751f8fd15f7f9a66630f8dc0c6ae5",
+            "test/rocksdb_lock_limits.xl": "ed8ab404ddba0e04c13f3d17c53bc11dbd136ed436d84a449ac181097e5649b3",
+            "examples/dock_locks.xl": "92111e8e262da675db3fa6f175d5d5da638679f70c6bfadddb87b8e43bbe4be0",
+            "test/rocksdb_entities.xl": "8784ed7567fca4e3f9b887e91363cce731331a01aa7872f729f015c70b831b51",
+            "test/rocksdb_entity_errors.xl": "a51131ff0303fb7739303bf319e829872890db717872a478781aa187636e28cf",
+            "test/rocksdb_entity_conflicts.xl": "072a3c281d25af68e39d61748be98875db031e097e0d21206d79722e45384ba4",
+            "examples/parcel_record.xl": "af5f2f02f6dd1e282d5544619f2ebb7d76cbdc77bf1292c1ec7c2ddf209d2c9b",
+            "test/rocksdb_txn_snapshots.xl": "e2fbb1ed5a45d160c6e1e8bfe5e3ea7d5790ae78ad7c221ab0974ccbf81c42f0",
+            "test/rocksdb_txn_snapshot_errors.xl": "92f540b8c90c261d6e873ad63336f30b60d54f6fcc36f7e485279849e9fe095a",
+            "examples/shift_inventory.xl": "9a1bf302906ff80790e4dd666b7d6ea8530a520101941350a3db98a2fa8d8e61",
+            "test/rocksdb_undo_read.xl": "7bc9dba7a7a1efc823469c5cc4994f1d9849930c95f4208ba34764fc82966315",
+            "test/rocksdb_undo_errors.xl": "935345cc91cd7f991073edd67c90f4040254028c88df0e6f0a29cd1a4037bab4",
+            "examples/choose_dock.xl": "be642c86dcb7018c16b68c8f37b0a12416f1e3462be0d84a92ab9e9289053ef9",
+            "test/rocksdb_factory.xl": "1e8e2b1e1fde27a888c61f5b977d9ecc517e12b1ee2c284e3819dad1ccd0e1f5",
+            "test/rocksdb_factory_errors.xl": "0e24630650510b12272074356536634e0d34fc73b9f18b45ab5068e30f46217d",
+            "examples/route_cleanup.xl": "be0b5f9cd1756e78fc62c1d1408f90e46cd0627e445ac0922c128d2e7b2f7cf4",
+            "test/rocksdb_filter_levels.xl": "bf4734fe28344553d78e278a55b0221bdb4a21d0d00042dcaeb44349bc14e8d0",
+            "test/rocksdb_filter_level_errors.xl": "1f6fe4776e00def4ff7a1021d1a41f06e6956d6b8ab483859208e4be27453cc4",
+            "examples/label_archive.xl": "6fa1bf6d32e90a3c8b6abba68e84b6d25888cdb96886026366617fb79638e9bf",
+            "test/rocksdb_txn_modes.xl": "4eecb7af76edf4e8eebfd08555016c8bff9979fb4957a291f3e16b5bbc0735dd",
+            "test/rocksdb_txn_conflicts.xl": "1b45282f834762a0f182609484b07952da05abd1471448881470dc37d4389e48",
+            "examples/gate_refresh.xl": "b13b95e7a859b745620f7a5aa46b021d23ab11b0cfd412c80586db2b0a43e412",
+            "test/rocksdb_txn_log.xl": "97ee1b6af3e53e2865cdfc499d54e462d8ec7805ac7ed36e8ec83f50e0a6c00e",
+            "test/rocksdb_txn_log_errors.xl": "11e8d235b735c4929f81cecd331085ef706b079eaca414dfb0ae37659f0bef88",
+            "examples/dispatch_seal.xl": "fe83ec518c92bfbd0425047fa55d55bfcbc90e87933c7aafb4ee3ebc06f41611",
+            "test/rocksdb_txn_metrics.xl": "fb97040d02f7dcc8d6c662ea6fa284e2a034572f05e01e11ca45806a1ee7e9ff",
+            "test/rocksdb_txn_states.xl": "89392c90c03d511a906efb7cef5659481c6611bd7ad042171c98c57d6b0f153b",
+            "examples/dispatch_changes.xl": "e2ec0d8127b4c7b0f2ce2cce1c975e60638a831407c2ee95b2952bced4c4ebd8",
+            "test/rocksdb_collectors.xl": "0dedf2c1382b17622c31ab4d59e896af92b92b34c1daf1f27680f87d5e0070b7",
+            "examples/retire_bins.xl": "f96c280b6ec3fcaf78fd06f40b88cad5c6e63f80860b336afabd61894bf74ffa",
+            "examples/compact_stock.xl": "3e4c35d67812b97e24024c632b68cb2b3a6a3a17910e92763d1f314f17c464d2",
+            "test/rocksdb_worker_settings.xl": "06dd74a8c2b60e8eb092a0b7cd29ed14bfca7424ddf50082a58f989d11fc1a7e",
+            "test/rocksdb_worker_rejection.xl": "675d9ee73e77033dace8bd9e6b857ea81a54f7a907797b9746968d91f6eb66af",
+            "examples/recover_stock.xl": "b6046cd2da746ac3505dbaa2715053417b300e460f701a07d50d10268c2b7d2f",
+            "test/rocksdb_trim.xl": "11c20371816c21aa2d070ff977951515cfafc090676ff846c149022e68c92b27",
+            "test/rocksdb_trim_errors.xl": "90e4e459aa767ab18616b042b3fb1fe3cfa1cf7de2544a84808da4cf62dd8425",
+            "examples/compaction_plan.xl": "54e3f7fdefda76b2f5faf44a3534ff4c5728128c6d982282fb33bd551ef47b0c",
+            "test/rocksdb_service_worker.xl": "90451907cd87d63ccd33b74fab445be23582c841ec0a2d518d0a1b53c690ea3a",
+            "test/rocksdb_service.xl": "f3258e02ae9686f00f349c6d1de4c4fc91f1727b5a951fd98747f2360ce940a7",
+            "test/rocksdb_service_timeout.xl": "c874d8be7c3a10603bb6894a212767589a76aa6c84e763b65c8c1a30fbcbb448",
+            "examples/flush_health.xl": "ec8ff9ecc4df0def679cbdd12421bb1786e4a534a218522b610dba13b6a541dd",
+            "test/rocksdb_reset_rule.xl": "7b083d182a9e6dc25f123d2894ec55c77e460bc9ff5d5505161449e4dbf5dcd9",
+            "test/rocksdb_reset_lifetime.xl": "2ee452314db18fc40a67a82f0d0d60db209731f1c3ee632b93fd20ffca2e723a",
+            "examples/stock_events.xl": "6026d3fb37bd215292cf933e0fd967a4d53e8ba130df6ee8ada5eec99457fea5",
+            "test/rocksdb_events.xl": "7ead8d6290dd36178ec968c44b659d1f998d85248e60164940476c51677b1bf9",
+            "test/rocksdb_event_lifetime.xl": "5366432e02ef24b6dcf7cbbf04beeed296762bd094d76edb89c7e9a5c86d8106",
+            "examples/import_log.xl": "21d465c94b9a58ad43083ecad4d0bec4d5e859ffb6b2b80e1f1a90fa6e38daf6",
+            "test/rocksdb_log.xl": "0e09def4274505a356f98b680223c4e4fc9d640921e44ce5d5b29bf9f01395b9",
+            "test/rocksdb_log_lifetime.xl": "d0d6e9889d832a80ad1c7134767b5c2704b62cc7a7cc3f73be6534c8850e4ada",
+            "examples/label_buffer.xl": "91a8f36924a1b57109e653f38b3f05c9014256971944808885b2b8185036517f",
+            "test/rocksdb_buffer.xl": "31dae53e57ca288d6f56049fbc2df5f5616ad206fa76ffb8b8285bb9ce90e358",
+            "test/rocksdb_buffer_transactions.xl": "fa8c3c97572797c4a739d2b9759dd11eeb4b1caa7a32169d3e10bb050b55e842",
+            "examples/check_buffers.xl": "85582e5fbe52c97e0063e2c2ae93efd7b361f6efe1bba925942b0d5b0341449c",
+            "test/rocksdb_saved.xl": "fcccd45544e0c45e047093d83f4e2cb79112efebb29c48b0a7fdedb70dc14ae3",
+            "test/rocksdb_saved_errors.xl": "6f73150d323bd3c24c25ec8a92ce8dfebcc42a8aea31c0cc0aad334ede393a75",
+            "examples/read_cost.xl": "231606c4d91dd60d45bba38ef8ab05e0e648e06b5de47e50e815cb73071afd42",
+            "test/rocksdb_performance.xl": "0ae7c4a6aff82078b6b3e54e92727d25c78e43d8132530d2890a2bad1e731535",
+            "test/rocksdb_perf_errors.xl": "4d89866e4c901318446c775c07add0b63269a0d55b98193466d42a0aaf94494c",
+            "examples/wal_replay.xl": "8155281291df623f4eca3fcbc55088745289eeb0f67f71e2846964330006569f",
+            "test/rocksdb_wal.xl": "fc227de9e858dd3cd79f657416f561d13959e54d7f92a67b7c3f8c1ba61f5ba5",
+            "test/rocksdb_wal_columns.xl": "e3c7f8afd122b49ac179214a90fa3970811cde310440bdb6bfd4087e12b3f32e",
+            "examples/recovery.xl": "4c9b3aa3b0a1c65d36ea38adad2d9aaf6f6f51acd20479fa6b55bf9f6f6b2eaf",
+            "test/rocksdb_recovery.xl": "eb25d787360892f9008839f0ccf0f1dcb2f75a261ce5579b8ef0358a1cace278",
+            "test/rocksdb_import.xl": "58857fee7d168bd22e9740467bca646686d9fd3f86de8db28f2e5d36053d2b11",
+            "test/rocksdb_import_retry.xl": "ff4542349564cc5b2836ee275c8005f0eefb8d6cee0ae7cbee8eacc74e95b5f5",
+            "examples/archive_picks.xl": "767e6ba70fa86733303c382a6b76a825be4aff750241391d436cdfd913f3b496",
+            "examples/transactions.xl": "73834fe8514dda17ee65a63b95458e3d69cde0eed0d076e09eee312c3af0379b",
+            "test/rocksdb_transactions.xl": "c3966c8b9c080cd59023ba2ae853148c28d6548882ebdcbd779ff03bfc528a7e",
+            "test/rocksdb_prepare.xl": "5bc983addca8877a7e0f73fd0cbf11d50a4b715c4442569e53bac50aef5707f4",
+            "test/rocksdb_reads.xl": "6317b1da436ae8e9fdff801fe7177d126ef3d7fc40b897ab0dbe785ea9fcb25f",
+            "test/rocksdb_restart.xl": "e8e318f6c2b97c97410873fa88c01d16e20ec03099eab61de3589360a9b25f86",
+            "test/rocksdb_replay.xl": "e0e0375665a968a22a82b4872b40034c4d911e5c6c42db3f52ff04aab4686cea",
+            "test/rocksdb_merge.xl": "25b118d892f15cdd1b7ee6fe898c7cb1757d8ba1d2f50923aeba59972a1882fb",
+            "examples/indexed.xl": "876711aafcbd5886d8a61a831ade638df67a3e093c3748d65c20201881fccdb7",
+            "test/rocksdb_indexed.xl": "2be5b1125d61d04d6d74e5a179cb5141321c3b9b9e1a1897ed757baa87c7903e",
+            "test/rocksdb_records.xl": "deb45e955b3b47fa344d8151082e995d3686ce1b492b7984e6c05d01e0044981",
+            "test/rocksdb_comparator.xl": "5fd6ab06830bb65e19660cf4de62c7d1baecd8023563f139c54c860a55a4942d",
+            "test/rocksdb_indexed_pins.xl": "51a89516c850449c40e6347eade59ebff564ef4d1ace55020f911f1477f4a92b",
+            "examples/ingest.xl": "318813163b61334bb17bdce4dff9366f9f471b826cc876037b4f46b779074382",
+            "test/rocksdb_sst.xl": "2a44035c52a9e861d5b18309de22895b7f4201f8d53846713cfb634162b034eb",
+            "test/rocksdb_ingest.xl": "b67b087fd5c9a9e4c1cb9038feef1a2ff71b34afb8e5f876fffb5e7cf7469146",
+            "test/rocksdb_sst_comparator.xl": "d7a2169b160b9a3b54df041887106873c0f6a049cb591197ed67f700d6311bbf",
+            "test/rocksdb_timestamps.xl": "0ef64caf725b4874ee8551cc6edd1a4c799a4ebe4d6363262029478268b6b49c",
+            "test/rocksdb_sst_errors.xl": "b2ab944efd7c724de5c242ae5220419cd7735544aad462cd3b466b57874573a7",
+            "test/rocksdb_sst_manager.xl": "c3f535345d9039dc9cc8cd06e71b9fbf1b079b2c93da1f0d4ae7f0c44d514636",
+            "examples/scan.xl": "f0a962df88be63e1d9880fceb8226358ed3b8225ba3e8cea0f518f5fd87371c7",
+            "test/rocksdb_options.xl": "a5ba7b19094577a856156bfc0ef801b05dea0a3b634f37e29a0b6573f2d4679e",
+            "test/rocksdb_write_settings.xl": "7f6266cc79c30c29b6f7de27cdf4c6c4cfdf53c4dca2d6e4f55e919c9e2f110c",
+            "test/rocksdb_history.xl": "84da37994b934833df9e11930ebe67b316e7c1cf37b336766440ff6175f7fc0a",
+            "test/rocksdb_iterators.xl": "c40c0c1dc510ea44e495f3e0797642669fe0d69cd0ac2a35e8f1d5480721147f",
+            "test/rocksdb_pin_batch.xl": "836942d3742317bdea0cac63a0dc7ea9b829eae3afe19c29d069092e51a5cddd",
+            "test/rocksdb_tiers.xl": "1e027261f9797bdfbab99a2a9d9834aeb993ed67234ff45dd5f885d73c6aa800",
+            "examples/tuning.xl": "de90efc0729ae7d123d1d821932d3e87e30410e983b4c42eaea6ecac2f7a4703",
+            "test/rocksdb_configuration.xl": "e8c8fae074645e4521140e3c87aff5d8e3446cc88104500cb8e4e537f8ae17cf",
+            "test/rocksdb_statistics.xl": "3465e2083770c9830b994b015b18bfe48b55aa2953272745543f99c40c12e76e",
+            "test/rocksdb_maintenance.xl": "a4d9e8616dd65599f0ce0dd07502c20656f4a55d7d48d409c65c7dbb7e908bea",
+            "test/rocksdb_history_low.xl": "a45f2af5b787b100f1195f602b98ea966730c5a49a7cf8138d8c2c8446cf6b5c",
+            "examples/cache.xl": "368520f3bca6ea10b2e61f7258da5860debf95c0b5920738ee5f38e9a56ab427",
+            "test/rocksdb_cache.xl": "89d5990844c0228d55e8a117b5a00fb9bea83efac5cb72c8156fbdab4ee5952d",
+            "test/rocksdb_tables.xl": "8f44af912015153a94b33f8db819464bd3799fbd0dbee40c7366528a2e155268",
+            "test/rocksdb_storage_paths.xl": "8391b46e36d15edf35ecc67d09557bd996932b5ebe6440193229ec8eeb195c6e",
+            "test/rocksdb_storage_lifetime.xl": "02b208cb797cde5d08329d371893e5902003ebb8649a1eccf6f4bfcb4a69972e",
+            "test/rocksdb_storage_limits.xl": "d4e27d3749f97ab331862b0f4ec244480687b107d70d9a799e5c816a92a03729",
+            "examples/batches.xl": "875954fa420a61abfe3d6dd96a633f6415ff4fd7a14fc401ead33a05d0f11ed6",
+            "test/rocksdb_batches.xl": "be170ef3fa47323bf77f4d55e1febf3c2c5a724034aa0ee5bdc5a2ae0b25b2e7",
+            "test/rocksdb_batch_limits.xl": "63f25d91bea1b937e572c5d7fa92498d9b968e7ca0d063c03f4bbf2e61c5adcd",
+            "test/rocksdb_batch_timestamps.xl": "498e0a217131126b3059882d4a7084c6792ba7770d8bb54f0a27cea30b609222"
+          },
+          "results": [
+            {
+              "case": "examples/basic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/boundaries.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/column_families.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_columns.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/read_replica.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_secondary.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_secondary_columns.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_ttl_columns.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/warehouse_scan.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_delimited_prefix.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_prefix_scan.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_book.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_create_families.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_partial_families.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/parcel_route.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_merge_values.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_merge_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/closing_stock.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_admin.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_range_files.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/prune_catalog.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_filter.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_filter_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stop_indexer.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_cancel_background.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_cancel_transactions.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_shared_filter.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_shared_columns.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_shared_worker.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/retire_labels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_worker_environment.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/archive_routes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_worker_policy.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/compact_tracking.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_worker_listener.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/audit_compaction.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/short_codes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_length_order.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_worker_order.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_lock_owners.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_lock_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dock_locks.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_entities.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_entity_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_entity_conflicts.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/parcel_record.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_txn_snapshots.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_txn_snapshot_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shift_inventory.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_undo_read.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_undo_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/choose_dock.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_factory.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_factory_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/route_cleanup.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_filter_levels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_filter_level_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/label_archive.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_txn_modes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_txn_conflicts.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/gate_refresh.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_txn_log.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_txn_log_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_seal.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_txn_metrics.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_txn_states.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_changes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_collectors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/retire_bins.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/compact_stock.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_worker_settings.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_worker_rejection.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/recover_stock.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_trim.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_trim_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/compaction_plan.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_service_worker.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_service.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_service_timeout.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/flush_health.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_reset_rule.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_reset_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_events.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_events.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_event_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/import_log.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_log.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_log_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/label_buffer.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_buffer.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_buffer_transactions.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/check_buffers.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_saved.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_saved_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/read_cost.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_performance.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_perf_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/wal_replay.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_wal.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_wal_columns.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/recovery.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_recovery.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_import.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_import_retry.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/archive_picks.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/transactions.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_transactions.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_prepare.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_reads.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_restart.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_replay.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_merge.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/indexed.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_indexed.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_records.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_comparator.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_indexed_pins.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/ingest.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_sst.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_ingest.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_sst_comparator.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_timestamps.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_sst_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_sst_manager.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scan.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_options.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_write_settings.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_history.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_iterators.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_pin_batch.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_tiers.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/tuning.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_configuration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_statistics.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_maintenance.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_history_low.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/cache.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_cache.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_tables.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_storage_paths.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_storage_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_storage_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/batches.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_batches.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_batch_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rocksdb_batch_timestamps.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ],
+          "header_sha256": {
+            "include/rocksdb_batch_abi.h": "ca6cc7810644f1c3be07cb8ddeb60385d543217214c43d39a525c1afa0f12ce3",
+            "include/rocksdb_binding_abi.h": "5bc5d37998529f980406f36c3f87d8dcf922100a826d511a6f6a3e63d0a92485",
+            "include/rocksdb_columns_abi.h": "b3f197c12afce6c1df80495203fa9f16d13fbd0562eb036d883c98a089e4c8f8",
+            "include/rocksdb_configuration_abi.h": "7fcc9baa59964a27521ad7dbd880360e1cc0faad7e2a0dadabe00d319fc8133d",
+            "include/rocksdb_events_abi.h": "f33c65b3cf0421ac017aba73d38974f4427afe2fec135a25437ba6d962c4674e",
+            "include/rocksdb_files_abi.h": "c6aae1a303b1daf3b5dd29c949366df5b3adfadf504800aa4eab9e7c5dc7f85c",
+            "include/rocksdb_filter_abi.h": "e8d7aae1c9355518dad2aaf8c5e4d329513a8ec3066ffaf70aa67b68d1d37219",
+            "include/rocksdb_indexed_abi.h": "95ac9a6ad80f72fab4d51058b973781240a2a52618270b318833437d3137b469",
+            "include/rocksdb_log_abi.h": "e5d50d0a50970fde3479cbfb6577b65d88dbfafd596119d6f95afa18f34a4376",
+            "include/rocksdb_merge_abi.h": "f097b4a32657f089dad9e204c09e4a1eaf8cb712d7bea99c1329b18406769fc3",
+            "include/rocksdb_options_abi.h": "3ac5409805e3bb8692b787482d410b3a79ffce7d91222369740ef4f43942dee1",
+            "include/rocksdb_reads_abi.h": "027c99f9bca78cc09a2c82dbb5dfc75ce8e2cf3431308c07224660fce48ec2ad",
+            "include/rocksdb_recovery_abi.h": "44a8c51f058eaebc0a1f2da10d9cd39d6dcfbf107705c985ac9c207bdff272ce",
+            "include/rocksdb_service_abi.h": "e94fa9ebf9bb54d9d2be844d19a4eebdac0a21f0ae4d86fd030e73c87864e723",
+            "include/rocksdb_sst_abi.h": "61372085b523e1dd8f5d8b0591df36de03ef19c271069efba6e79b2b6cefc41b",
+            "include/rocksdb_storage_abi.h": "a686682b802699c1e3fc72e94a4bc9ef69fd0ae1d39e0da92044e91dc44599bd",
+            "include/rocksdb_transactions_abi.h": "706ed246cbbd59b1ac10495f047dc11fbff5f5f37709da7f19f9383cf922148a",
+            "include/rocksdb/c.h": "5ccf0734b2a821826458c2ccb312d40dc02cfa0f504e96ba9dcdc2e557338765"
+          }
+        },
+        "native": {
+          "version": "2.43.0",
+          "platform": "win_x64",
+          "inputs": {
+            "xlang.package.json": "47d34a34e71a444d7075f874b561308a61f991b274f330633f063c7f5accd6f8",
+            "native/xlang_rocksdb.dll": "20ba0495cee35d1bf3f3f1469d4d39bfb5ad9b019ffbef7a9d7ab0c0f19cda29",
+            "native/librocksdb.dll": "71b71d0ca05fcc5a345d9a2ecdd1b10e1804bbbc98e29744e215eff7adddd686",
+            "native/libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+            "native/libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+            "native/libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+            "include/rocksdb/c.h": "5ccf0734b2a821826458c2ccb312d40dc02cfa0f504e96ba9dcdc2e557338765"
+          },
+          "typesSha256": "6e8e21f046534f3fd64e9be410fe9bac902bffa67db487cd30a676a1f5dab074",
+          "statusSha256": "30dbdd801b1d68d8e68ba0c6646e1441b2aea84fef55bdce2499358fc1d313d6",
+          "bridgeImports": [
+            "api-ms-win-crt-heap-l1-1-0.dll",
+            "api-ms-win-crt-private-l1-1-0.dll",
+            "api-ms-win-crt-runtime-l1-1-0.dll",
+            "api-ms-win-crt-stdio-l1-1-0.dll",
+            "api-ms-win-crt-string-l1-1-0.dll",
+            "kernel32.dll",
+            "librocksdb.dll",
+            "libstdc++-6.dll",
+            "libwinpthread-1.dll"
+          ],
+          "fixtures": {
+            "configuration": {
+              "source": "bd1a086a8f28644d3fc3df552b472be96b84cb42473e49c6353a603df473e142",
+              "staged": "b3af0b9761e228c0d8ff85ef475db18f75f34aca072cc1f70f2f41ca94179eb1",
+              "imports": [
+                "api-ms-win-crt-environment-l1-1-0.dll",
+                "api-ms-win-crt-heap-l1-1-0.dll",
+                "api-ms-win-crt-locale-l1-1-0.dll",
+                "api-ms-win-crt-math-l1-1-0.dll",
+                "api-ms-win-crt-private-l1-1-0.dll",
+                "api-ms-win-crt-runtime-l1-1-0.dll",
+                "api-ms-win-crt-stdio-l1-1-0.dll",
+                "api-ms-win-crt-string-l1-1-0.dll",
+                "kernel32.dll",
+                "librocksdb.dll",
+                "libstdc++-6.dll",
+                "libwinpthread-1.dll"
+              ],
+              "log": "513ba0ddb9477d2f8ecaeec2519b2c44dd03b22c9cc97a1ba99f483c4df42741",
+              "passed": true
+            },
+            "columns": {
+              "source": "d3a194e594dae53b9031fe4d533f74dfba0eeb116bfa1490c6033fecca80ba2d",
+              "staged": "24e2eb460c1f03d23a6156197573cdf3c90d6fa446a2a252b90ddba5b05a49b0",
+              "imports": [
+                "api-ms-win-crt-environment-l1-1-0.dll",
+                "api-ms-win-crt-heap-l1-1-0.dll",
+                "api-ms-win-crt-locale-l1-1-0.dll",
+                "api-ms-win-crt-math-l1-1-0.dll",
+                "api-ms-win-crt-private-l1-1-0.dll",
+                "api-ms-win-crt-runtime-l1-1-0.dll",
+                "api-ms-win-crt-stdio-l1-1-0.dll",
+                "api-ms-win-crt-string-l1-1-0.dll",
+                "kernel32.dll",
+                "librocksdb.dll",
+                "libstdc++-6.dll",
+                "libwinpthread-1.dll"
+              ],
+              "log": "d403f55fc4dbdab4bba002ef21f40b394b99899d68023787b750157329fc6080",
+              "passed": true
+            },
+            "events": {
+              "source": "7f4efb301365e3704b5ac0b8859100abf53f649e3fbba3d1fc2f340cf2710832",
+              "staged": "7f4efb301365e3704b5ac0b8859100abf53f649e3fbba3d1fc2f340cf2710832",
+              "imports": [
+                "api-ms-win-crt-environment-l1-1-0.dll",
+                "api-ms-win-crt-heap-l1-1-0.dll",
+                "api-ms-win-crt-locale-l1-1-0.dll",
+                "api-ms-win-crt-math-l1-1-0.dll",
+                "api-ms-win-crt-private-l1-1-0.dll",
+                "api-ms-win-crt-runtime-l1-1-0.dll",
+                "api-ms-win-crt-stdio-l1-1-0.dll",
+                "api-ms-win-crt-string-l1-1-0.dll",
+                "kernel32.dll",
+                "librocksdb.dll",
+                "libstdc++-6.dll",
+                "libwinpthread-1.dll"
+              ],
+              "log": "47e06724bb745e28b721d197a859dcd94367deb8ca6348b79e0c8759ff6aafb9",
+              "passed": true
+            },
+            "filter": {
+              "source": "3ba302ae0e2ac3fdf2f9178d2fc4ce8d2a439d0f1d646cc95b956bddc413fde2",
+              "staged": "3ba302ae0e2ac3fdf2f9178d2fc4ce8d2a439d0f1d646cc95b956bddc413fde2",
+              "imports": [
+                "api-ms-win-crt-environment-l1-1-0.dll",
+                "api-ms-win-crt-heap-l1-1-0.dll",
+                "api-ms-win-crt-locale-l1-1-0.dll",
+                "api-ms-win-crt-math-l1-1-0.dll",
+                "api-ms-win-crt-private-l1-1-0.dll",
+                "api-ms-win-crt-runtime-l1-1-0.dll",
+                "api-ms-win-crt-stdio-l1-1-0.dll",
+                "api-ms-win-crt-string-l1-1-0.dll",
+                "kernel32.dll",
+                "librocksdb.dll",
+                "libstdc++-6.dll"
+              ],
+              "log": "3302387d161d0866bc6d6b3d23ed1937f3545f7110dfeae2689d23176fe6d589",
+              "passed": true
+            },
+            "log": {
+              "source": "fda88f3103ab6746da7424c545f414a14f4b85e9b2ca9c34c4fadc1c257a69b6",
+              "staged": "fda88f3103ab6746da7424c545f414a14f4b85e9b2ca9c34c4fadc1c257a69b6",
+              "imports": [
+                "api-ms-win-crt-environment-l1-1-0.dll",
+                "api-ms-win-crt-heap-l1-1-0.dll",
+                "api-ms-win-crt-locale-l1-1-0.dll",
+                "api-ms-win-crt-math-l1-1-0.dll",
+                "api-ms-win-crt-private-l1-1-0.dll",
+                "api-ms-win-crt-runtime-l1-1-0.dll",
+                "api-ms-win-crt-stdio-l1-1-0.dll",
+                "api-ms-win-crt-string-l1-1-0.dll",
+                "kernel32.dll",
+                "librocksdb.dll"
+              ],
+              "log": "c6a42ff3b817caf1ccaf76d9fa2d7a2a79ce4a48b809b7a3041879fca26fbdb8",
+              "passed": true
+            },
+            "merge": {
+              "source": "5dd7bd7221edb645f3db3a470a2fc04217cdd7372be0d20798cc0832da8f09b1",
+              "staged": "5dd7bd7221edb645f3db3a470a2fc04217cdd7372be0d20798cc0832da8f09b1",
+              "imports": [
+                "api-ms-win-crt-environment-l1-1-0.dll",
+                "api-ms-win-crt-heap-l1-1-0.dll",
+                "api-ms-win-crt-locale-l1-1-0.dll",
+                "api-ms-win-crt-math-l1-1-0.dll",
+                "api-ms-win-crt-private-l1-1-0.dll",
+                "api-ms-win-crt-runtime-l1-1-0.dll",
+                "api-ms-win-crt-stdio-l1-1-0.dll",
+                "api-ms-win-crt-string-l1-1-0.dll",
+                "kernel32.dll",
+                "librocksdb.dll",
+                "libstdc++-6.dll"
+              ],
+              "log": "f98a4e010390b4fae24a9678b6b01d060147b15766c5a52a753282c527301a18",
+              "passed": true
+            },
+            "service": {
+              "source": "12fbc7e3c9aaa616c4e8d9cdad95d8206cb41f1abc1730e6f0ca126c2c463cc9",
+              "staged": "12fbc7e3c9aaa616c4e8d9cdad95d8206cb41f1abc1730e6f0ca126c2c463cc9",
+              "imports": [
+                "api-ms-win-crt-environment-l1-1-0.dll",
+                "api-ms-win-crt-heap-l1-1-0.dll",
+                "api-ms-win-crt-locale-l1-1-0.dll",
+                "api-ms-win-crt-math-l1-1-0.dll",
+                "api-ms-win-crt-private-l1-1-0.dll",
+                "api-ms-win-crt-runtime-l1-1-0.dll",
+                "api-ms-win-crt-stdio-l1-1-0.dll",
+                "api-ms-win-crt-string-l1-1-0.dll",
+                "kernel32.dll",
+                "librocksdb.dll",
+                "libstdc++-6.dll",
+                "libwinpthread-1.dll"
+              ],
+              "log": "b4bcf19f592f87258140523406a768ea5b03498e71447482f880910147119534",
+              "passed": true
+            },
+            "import": {
+              "source": "80dbe7f5fda6982df8a43a20d34ecdc8eea9274caddff3b0ba43186ff849f288",
+              "staged": "80dbe7f5fda6982df8a43a20d34ecdc8eea9274caddff3b0ba43186ff849f288",
+              "imports": [
+                "api-ms-win-crt-environment-l1-1-0.dll",
+                "api-ms-win-crt-heap-l1-1-0.dll",
+                "api-ms-win-crt-locale-l1-1-0.dll",
+                "api-ms-win-crt-math-l1-1-0.dll",
+                "api-ms-win-crt-private-l1-1-0.dll",
+                "api-ms-win-crt-runtime-l1-1-0.dll",
+                "api-ms-win-crt-stdio-l1-1-0.dll",
+                "api-ms-win-crt-string-l1-1-0.dll",
+                "kernel32.dll",
+                "librocksdb.dll",
+                "libstdc++-6.dll"
+              ],
+              "log": "85f820cf2ad7c7a584845ced196f9c73a0e45b7dea92e86c57a74353290f62c0",
+              "passed": true
+            },
+            "transactions": {
+              "source": "7b5224d8e6846ae5fc57170d2286314baf12ec332177cdb70ab73ee4c7422c3f",
+              "staged": "7b5224d8e6846ae5fc57170d2286314baf12ec332177cdb70ab73ee4c7422c3f",
+              "imports": [
+                "api-ms-win-crt-environment-l1-1-0.dll",
+                "api-ms-win-crt-heap-l1-1-0.dll",
+                "api-ms-win-crt-locale-l1-1-0.dll",
+                "api-ms-win-crt-math-l1-1-0.dll",
+                "api-ms-win-crt-private-l1-1-0.dll",
+                "api-ms-win-crt-runtime-l1-1-0.dll",
+                "api-ms-win-crt-stdio-l1-1-0.dll",
+                "api-ms-win-crt-string-l1-1-0.dll",
+                "kernel32.dll",
+                "librocksdb.dll",
+                "libstdc++-6.dll",
+                "libwinpthread-1.dll"
+              ],
+              "log": "d603378ac512ad35d2292c2a70ade7daf73e01409a8adb7aea6f6d8a65e83ba3",
+              "passed": true
+            }
+          },
+          "transactionBridgeSha256": "9023a38c2f1db3ba36425056a9cb4512a24e4d09da22b288132ae6adc49e0daa",
+          "transactionHeaderSha256": "230bffffa9e10cda7507ec6714c41aa9912061f606c6f7c4047fbe2fb134db6f"
+        },
+        "focused": {
+          "test/rocksdb_entities.xl": {
+            "source": "8784ed7567fca4e3f9b887e91363cce731331a01aa7872f729f015c70b831b51",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "cc8bba4086c0fb7a07126401906ebcbad371b55b8665fe82b923b9dcd637dcf6",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "cc8bba4086c0fb7a07126401906ebcbad371b55b8665fe82b923b9dcd637dcf6",
+            "binary": "b1eec03e8f54e1d14cce38fcd2cce18e1a79486c9ea2d368c34e6bac7d3db966"
+          },
+          "test/rocksdb_entity_errors.xl": {
+            "source": "a51131ff0303fb7739303bf319e829872890db717872a478781aa187636e28cf",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "b848832c7e20379512262649e847b4773d1ad3114faaad172ee84e3e14a71ff0",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "b848832c7e20379512262649e847b4773d1ad3114faaad172ee84e3e14a71ff0",
+            "binary": "2ca58ad286f0c169ab8116727f098bd2eeb19f999389debb3c09f3ebf628e4a2"
+          },
+          "test/rocksdb_entity_conflicts.xl": {
+            "source": "072a3c281d25af68e39d61748be98875db031e097e0d21206d79722e45384ba4",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "32a38fca0e06da8d05dfc2fa69202092f0e60e4dc261b0a561d583eb85f6338b",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "32a38fca0e06da8d05dfc2fa69202092f0e60e4dc261b0a561d583eb85f6338b",
+            "binary": "9e9d3fc04bb21ebcc40ac1fe5e0622f5671a1d40fff7d7fc6f9aa2867624a155"
+          },
+          "examples/parcel_record.xl": {
+            "source": "af5f2f02f6dd1e282d5544619f2ebb7d76cbdc77bf1292c1ec7c2ddf209d2c9b",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "0fe8b46ea9b16b1e9f1dff99ed5837737140ac107f1f4e8c8501d752cebb67ea",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "0fe8b46ea9b16b1e9f1dff99ed5837737140ac107f1f4e8c8501d752cebb67ea",
+            "binary": "2b02e45efb01e0333173e7488bf6e5a4cd7e1f635f86e4afa13119b6cd29a27f"
+          },
+          "test/rocksdb_txn_snapshots.xl": {
+            "source": "e2fbb1ed5a45d160c6e1e8bfe5e3ea7d5790ae78ad7c221ab0974ccbf81c42f0",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "83c3fd62320be12d55bcadb6f1a2f665d2745689c42747fba1342aabb5155a05",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "83c3fd62320be12d55bcadb6f1a2f665d2745689c42747fba1342aabb5155a05",
+            "binary": "9f2091b09d8cc676b5d6c8b0a9cd6a6179ecbb18de0477cf89032fb41cde79c2"
+          },
+          "test/rocksdb_txn_modes.xl": {
+            "source": "4eecb7af76edf4e8eebfd08555016c8bff9979fb4957a291f3e16b5bbc0735dd",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "2ea12404036aaef5eae307c3028eed657ce1b8500f718f3b0fba6f52c9553e82",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "2ea12404036aaef5eae307c3028eed657ce1b8500f718f3b0fba6f52c9553e82",
+            "binary": "e8cd3912cc63ab5ab093ff1f789994b669270b02ec7c4b36bd9c63a4012f988a"
+          }
+        },
+        "allocation": {
+          "O1": {
+            "exe": "58c195958df1884360cbc6cca8be83504caff8b13fd69699b40ea683fe90aec2",
+            "bridge": "ae01e4991a144e6e4f051259bd130ce83f0d615c12a6ac6fb282b8e7e9236e5a",
+            "output": "d603378ac512ad35d2292c2a70ade7daf73e01409a8adb7aea6f6d8a65e83ba3",
+            "sources": {
+              "lib/bindings/kv_native/native/rocksdb_transaction_metrics.cc": "9023a38c2f1db3ba36425056a9cb4512a24e4d09da22b288132ae6adc49e0daa",
+              "lib/bindings/kv_native/native/rocksdb_transaction_metrics.h": "85fe5dceb4434470f092dcef91d1bbf515aa1142eb2b7147c39a9b4c9f3a5399",
+              "lib/bindings/kv_native/native/rocksdb_transactions.inc": "85d4723ec7007164779162dfc2ee8bed8a277f70ddd0c60d7be7b7567ffd77bf",
+              "lib/bindings/kv_native/test/rocksdb_transactions_native.c": "7b5224d8e6846ae5fc57170d2286314baf12ec332177cdb70ab73ee4c7422c3f",
+              "lib/bindings/kv_native/include/rocksdb_transactions_abi.h": "706ed246cbbd59b1ac10495f047dc11fbff5f5f37709da7f19f9383cf922148a"
+            }
+          },
+          "O2": {
+            "exe": "83593a9a4a596874a85f10e0f387d33bbb63a25030e734e7fbd51575f9f76362",
+            "bridge": "ec1964c6163a3aaf867f7d7d97bdb5edc005dba888b390612aa2828d9263f3b4",
+            "output": "d603378ac512ad35d2292c2a70ade7daf73e01409a8adb7aea6f6d8a65e83ba3",
+            "sources": {
+              "lib/bindings/kv_native/native/rocksdb_transaction_metrics.cc": "9023a38c2f1db3ba36425056a9cb4512a24e4d09da22b288132ae6adc49e0daa",
+              "lib/bindings/kv_native/native/rocksdb_transaction_metrics.h": "85fe5dceb4434470f092dcef91d1bbf515aa1142eb2b7147c39a9b4c9f3a5399",
+              "lib/bindings/kv_native/native/rocksdb_transactions.inc": "85d4723ec7007164779162dfc2ee8bed8a277f70ddd0c60d7be7b7567ffd77bf",
+              "lib/bindings/kv_native/test/rocksdb_transactions_native.c": "7b5224d8e6846ae5fc57170d2286314baf12ec332177cdb70ab73ee4c7422c3f",
+              "lib/bindings/kv_native/include/rocksdb_transactions_abi.h": "706ed246cbbd59b1ac10495f047dc11fbff5f5f37709da7f19f9383cf922148a"
+            }
+          }
+        },
+        "linked": 1044,
+        "public": 1049,
+        "transactionLayout": {
+          "states": 8,
+          "checkedHandleLayout": true,
+          "checkedDatabaseLayout": true,
+          "checkedColumnLayout": true,
+          "checkedReadOptionsLayout": true
+        }
+      },
+      "behavior": [
+        "The parcel example stores status, mass and route under a single key. Updating one field replaces the full row while retaining the other fields. The anonymous column remains readable with get.",
+        "Both transaction types covered binary and empty names, staged and committed values, snapshot reads, savepoint rollback, duplicate rejection and copied data after close. The lock test covered shared readers, a missing key, rejected untracked and exclusive operations, release and retry.",
+        "The first JIT run rejected the wide column output signature. After switching to the runtime byte view, the complete focused set passed with matching JIT and standalone outputs. Native probes injected failed allocations during insertion and copying at both optimization levels."
+      ],
+      "howToRepeat": "Use the pinned Windows package with check_native_extlib.py rocksdb --progress --jobs 2 and run check_rocksdb_native.py. Set XLANG_KV_PATH to a fresh directory for parcel_record.xl.",
+      "limitations": [
+        "The pinned Windows runtime does not export the Cleanable constructor and destructor required for direct PinnableWideColumns reads. Reads use a transaction iterator with exact-key checks and GetForUpdate when tracking is requested. No direct GetEntity ABI coverage is claimed.",
+        "The Linux read options layout was checked against the pinned source. Linux execution, large row performance, and allocation failures inside RocksDB remain pending."
+      ]
+    }
+  },
+  "localFilesSha256": {
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/rocksdb243/full.py": "e39187558f5dc89a055aa9142a90eda99a5a79494f43dd8af479a07aa8241893",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/rocksdb243/main.err": "07025979e76580d29d7537deb925fafc7ef551c217aa359c726052d6b38c09db",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/rocksdb243/units02.log": "58d99e2a408bbd903a0722d50c9a48cb8f5855ec7486c1fb4e14ee49d76c7149",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/rocksdb243/trial02/proof.json": "9e238ee801a560f437fcbdbbac46f04b0ef9f4f2a4e9a42b2cb3a1d44622d48d",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/rocksdb243/native03/proof.json": "1cc4bc100e66466055bb8efac35c9cf3d4f25c7764e9b23b009ee7e5132eede1",
+    "E:/xlang-ext15-20261221/continuation25/rk243a-native/receipt.json": "a670c73f34b38efb77c5e320e23e41c12a1d6eee528e08fff51d9541f14549c3",
+    "E:/xlang-ext15-20261221/continuation25/rk242-snapshots/c.cc": "3e513ee412f140da8aa7d7a6d8fc92b69bb03a774829532073e9610673399b13",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/rocksdb243/linux-c.cc": "ab620ea34ad084c86b254f70a35411618c13ab29747d204cb78363979578ffa4",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/rocksdb243/source/tools/rocksdb_configuration.py": "01e1cae1d686d712cff111cbfb272760a1ed1ca84f23e54f7a507acd190c3de7",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/rocksdb243/source/tools/check_rocksdb_api.py": "0721a3db7a5e276d128ea42400cede28d8db620aef425ba4ea235845961da977",
+    "E:/xlang-ext15-20261221/continuation25/rk243a-main.json": "75ae268f342f4b40bf7de189c827860c97b65ce161799403b2e1cf636819558a",
+    "E:/xlang-ext15-20261221/continuation25/rk243a-api.json": "e09f8a892598d2b22fb643d1c6c24aedaff647f29f3bc8af41ad8e09e003dcf7",
+    "E:/xlang-ext15-20261221/continuation25/rk243a-frozen.json": "ce0c3f45e67fce0ec6f2556b4c0292cd43839c0a2f48342bbdf31977295c2d8b"
+  }
+}
