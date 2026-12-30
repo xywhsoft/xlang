@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 YAML 相对指针与位置快照
+
+[YAML 2.73.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-relative-pointers-20261230.json)包含 224 个主程序，其中 74 个是范例，另有 5 项绑定、常量和原生检查。[交班空档](../lib/bindings/yaml/examples/shift_gap.xl)从班次表中找出 15 分钟的空档。相对指针可以按数组下标向前或向后移动，`relativeLocation` 可以单独取回键名或下标，原有节点查找仍只返回节点。
+
+8 个专项程序均通过静态检查、JIT 和独立 AOT。测试覆盖重复内容、空键、内嵌零字节、越界及溢出保护、编辑后失效和关闭后的快照。两档优化均验证键名复制失败时的输出与重试。未改变上游的 `find` 语义，Linux 待验。
+
+[第 199 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261230-199.json)完成两轮静态检查，共 526 个范例。15 个库的 330 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,571 项，含 518 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 198 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 批量 ObjectId 查找
 
 [MongoDB 2.74.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-object-id-list-20261230.json)覆盖 260 个主程序，其中 76 个是范例。[标签续打](../lib/bindings/mongodb/examples/resume_labels.xl)在排序清单中定位第一条待打印记录。同一批货物的多个标签可以共用编号。无序清单支持精确查找，拒绝按顺序定位。

@@ -1,0 +1,2198 @@
+{
+  "schema": "xlang-extlib-parity-windows-relative-pointers-v1",
+  "date": "2026-12-30",
+  "platform": "win_x64",
+  "baseRevision": "2e8a741c02d4c7e682c64e37fd96275a66dd1201",
+  "distribution": {
+    "published": false,
+    "installedRuntimeModified": false
+  },
+  "scope": "Windows x64. The 224 main programs include 74 examples. The other five receipt entries are binding, constant and native checks.",
+  "packages": {
+    "yaml": {
+      "version": "2.73.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/y273a/yaml",
+      "receipts": {
+        "y273a-main.json": "3974c28326fb7de0342cbbd87f6cdf6cb3a42272818c7d0591e6653eaf66a196"
+      },
+      "files": 259,
+      "manifest": "5c78e1fb9b3ad7ba979c2949d41d31255fb0cee72c1643fe933154b206946374",
+      "treeSha256": "fefb0df6c4baaba4a335dea127692104f00e2a2389973b83eb84a9fd4157ad9d",
+      "treeFiles": 262,
+      "suiteCases": 224,
+      "examples": [
+        "examples/anchor_impact.xl",
+        "examples/arrival_index.xl",
+        "examples/batch_budget.xl",
+        "examples/batch_reset.xl",
+        "examples/callbacks.xl",
+        "examples/check_headers.xl",
+        "examples/check_quantity.xl",
+        "examples/cold_chain.xl",
+        "examples/config_changes.xl",
+        "examples/deploy_check.xl",
+        "examples/deploy_override.xl",
+        "examples/dispatch_plan.xl",
+        "examples/dispatch_record.xl",
+        "examples/dispatch_route.xl",
+        "examples/dispatch_tags.xl",
+        "examples/dispatch_zone.xl",
+        "examples/dock_manifest.xl",
+        "examples/document.xl",
+        "examples/first_scan.xl",
+        "examples/incoming_files.xl",
+        "examples/inspect_manifests.xl",
+        "examples/inspect_shipments.xl",
+        "examples/intake_formats.xl",
+        "examples/job_manifest.xl",
+        "examples/keep_latest.xl",
+        "examples/label_batches.xl",
+        "examples/lengths.xl",
+        "examples/lint_port.xl",
+        "examples/load_templates.xl",
+        "examples/manifest_audit.xl",
+        "examples/manifest_pipe.xl",
+        "examples/manifest_progress.xl",
+        "examples/manifest_slices.xl",
+        "examples/manifests.xl",
+        "examples/migrate_config.xl",
+        "examples/overlay.xl",
+        "examples/packing_note.xl",
+        "examples/pallet_weights.xl",
+        "examples/pick_batch.xl",
+        "examples/pick_list.xl",
+        "examples/pickup_cutoff.xl",
+        "examples/printer_labels.xl",
+        "examples/query.xl",
+        "examples/record_log.xl",
+        "examples/region.xl",
+        "examples/replicas.xl",
+        "examples/reprint_queue.xl",
+        "examples/review_picks.xl",
+        "examples/route_exceptions.xl",
+        "examples/route_files.xl",
+        "examples/route_limits.xl",
+        "examples/route_notes.xl",
+        "examples/route_owners.xl",
+        "examples/route_preview.xl",
+        "examples/route_schema.xl",
+        "examples/scan_batch.xl",
+        "examples/seal_routes.xl",
+        "examples/select_manifest.xl",
+        "examples/share_retry.xl",
+        "examples/shelf_tags.xl",
+        "examples/shift_capacity.xl",
+        "examples/shift_gap.xl",
+        "examples/shift_routes.xl",
+        "examples/shipment_manifest.xl",
+        "examples/slot_manifest.xl",
+        "examples/sort.xl",
+        "examples/sort_lots.xl",
+        "examples/sort_parcels.xl",
+        "examples/split_load.xl",
+        "examples/stock_export.xl",
+        "examples/ticket_buffer.xl",
+        "examples/validate_stock.xl",
+        "examples/worker_config.xl",
+        "examples/workers.xl"
+      ],
+      "revision": "2e8a741c02d4c7e682c64e37fd96275a66dd1201",
+      "frozenFiles": 268,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/y273a.gz",
+        "sha256": "8d05c5eb0634be41db302e6016519cb9a77d53958f10b183fdae53c7b2fb6c26"
+      },
+      "sample": "examples/shift_gap.xl",
+      "qualification": {
+        "receipt": {
+          "platform": "win_x64",
+          "version": "xlang 0.8.0 (0x00000800)",
+          "package": "yaml",
+          "packageVersion": "2.73.0",
+          "runtime_sha256": {
+            "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+            "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+            "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+          },
+          "manifest_sha256": "5c78e1fb9b3ad7ba979c2949d41d31255fb0cee72c1643fe933154b206946374",
+          "backend_sha256": "70ff9ba77eb0443d2964d7a6342b6644e70b755b4c32e448be56d1ef080fcef6",
+          "source_sha256": {
+            "examples/route_files.yaml": "4b7f16dd91cf329b41332c4119aa266452cf46b16b68792294249be4c8a5c1c8",
+            "src/yaml.xl": "10bb4be29aad0b407566a214efcade6200fc1e953036627f096a89aefb050010",
+            "src/stream.xl": "1c3ab1611e55c545306e10fc74b08ab5a477c5edeba5f1922ea8980094d6ef02",
+            "src/format.xl": "f713ab871783d14caf9d4549ecef64e9f204caca85d715ea04a8222fb3498b86",
+            "src/cursor.xl": "78c10ae4c5b6af9651eb5a2cf2fcf1a76d770618ffa1d381e76742f04d9e8cd4",
+            "src/diagnostics.xl": "e9b3b61edbb54469eaf96a0ab78d6b32e165065663a72ef8da14032ea4c30802",
+            "src/scan.xl": "9c7f1d42acaaa4a6b0c0e5424c110f6719994c27f0629c2972dd78f25dae6aa2",
+            "src/metadata.xl": "1faf71f9e38fe995feddf5d4463c95f37e4a64ebf9e67023efef0af4fa8291cc",
+            "src/options.xl": "a60a9fae024223417a45be15942a867a852a16e84076278e53486d99b6f189c2",
+            "src/byte_set.xl": "37246ad9235c32ebea5b19e77adfde38d71fc5cae28e945242339ca9c05d0ff6",
+            "src/arena.xl": "e220e2d59e64ceb1322ab709d427f8b27dffbcc4a540fcc0d2f455a5555f3f3d",
+            "src/sizes.xl": "3d6d30a0a217287cfccfc28c553205787f3dad8b466915d7fccb7bc2b3c86f89",
+            "src/tree.xl": "c5d2d867d3e8118ec824df8fb062525823be5ee85721b28db03bcd09871d9c66",
+            "src/path.xl": "7942329fd8dc35fc8e87fcb4b7a1cdba6fecb4caa196116b83e6421046128029",
+            "src/walk.xl": "c4501dfdfc03cd762b61035b32c951043693f0a314b5124269a0c9b2b86bb2cf",
+            "src/compose.xl": "6547360a9a8ebd7bf89ae0019ec321d2dfd0272c196fa07605a447b72b639b5a",
+            "src/pool.xl": "15fbdd9703c759a1082e2b265cacdf4eced1deef255395a7e1e2c9932f1f6124",
+            "src/blake3.xl": "519d1bdfacd5f443783ba6fbdda9af6b0507fe9076e624efd3cbde5671d6329d",
+            "include/libfyaml/libfyaml-align.h": "d97a1a100b6d7e294185221985fee257def4114fa39c401fa8aba1e6bbb00840",
+            "include/libfyaml/libfyaml-allocator.h": "59b0cff0a7b5857d1b811a91a3137e1e5a4f8fe9b663c11953a3f92b51f1ad6d",
+            "include/libfyaml/libfyaml-atomics.h": "b8b121fbe781c830e07889869fa7a3357e8a0aa535537e99d9b0d60f5e747be2",
+            "include/libfyaml/libfyaml-blake3.h": "1e5092d5d6ce771cb683241439efe58439ed9d30d67fcfe6397f7fa74f915b4a",
+            "include/libfyaml/libfyaml-composer.h": "ebc5a55cd28bc31e603cde9088e26fdd79b4adbeff0e391dfe4b648511d70911",
+            "include/libfyaml/libfyaml-core.h": "78ff40ac2eacbf9ce213c36da726c392786d772314d7bce170ae9951dd156ce5",
+            "include/libfyaml/libfyaml-docbuild.h": "fb631c062179c76a1ba8f0c044b55c84f4688a202160425b1c338b09f9fdb2d0",
+            "include/libfyaml/libfyaml-dociter.h": "9aa35166c1341078878384d7476ffe0fc8047a8ba598c35a747338465bc51662",
+            "include/libfyaml/libfyaml-path-exec.h": "a0ac0df8c2ec638c2e717d640612a93035e6f553edd0d568a8048bf6d949d4dd",
+            "include/libfyaml/libfyaml-thread.h": "534eef3f4ad8cdd77fe9001aeae6cfec25fc3bf458ca776401a535190be0716e",
+            "include/libfyaml/libfyaml-util.h": "1da5bb40f1b2bbe0f4f3937f2d77bda98eaf039990a3dedd2b97ffb6522233d8",
+            "include/libfyaml/libfyaml-vlsize.h": "0be379be052905453ee354e923a8ed9d8e6e2d470942da344b33ffea9a591c45",
+            "include/yaml_compose_abi.h": "42fee2ce1962c3ad5c664f2715362ebf64b921ce25688d5db473bab76f34c77b",
+            "include/yaml_io_abi.h": "59b4a49485d058769a0f6244fe83b0213bc624030d098d7f9af6e9783d0337e1",
+            "include/yaml_stream_abi.h": "b284de23f4e386c459a9ae04013838904d61122b54c4d3e554225ac182494813",
+            "include/yaml_tree_abi.h": "fb2e9336dba868d48c86f7cdd78a5bc18843e42880de56c0d460f3d816b7a565",
+            "examples/document.xl": "5ffa758979d030c0acbb0db3d3e89e5f93ce9bf5e149df61304f3bb5c288fb61",
+            "examples/callbacks.xl": "747249f318905bd6bcfd45ee0d7e2da2f32fd02aeaae9826673f264c09a8b76c",
+            "examples/query.xl": "1ba607656fe799e31bfa1cbbe8772b92826c6bd4816d2de3e0f5e6a057e49d71",
+            "examples/overlay.xl": "17cc025992252737f5bbd6530aab908184cecf982c7bc46cee7f1e79a15dde1b",
+            "examples/sort.xl": "5ca1ff896ed89a13c2fdbf7907424dd8490523392bce26815e216529fdca6a65",
+            "examples/lengths.xl": "3f4132f6118c9889aa5baad50a4506da2835541d4ff95350c838371f96754177",
+            "examples/manifests.xl": "789397127508c74690e6bb9ba30f17ade54cc965c79db0f66370c9b99773d95a",
+            "examples/validate_stock.xl": "4ac70c157370aff77fe68cf612752bb330374e583c8cd23457ad9faf68eab686",
+            "examples/lint_port.xl": "94a17c5adbbd55ea0dcb89efed48521e31038f3fcddead6b6cefa21cb84a2e28",
+            "examples/first_scan.xl": "29a02e35546f9f584a264b4c9e63424e3fe34b7abf3da6630f0446325c81e3c6",
+            "examples/shift_gap.xl": "cf66291238d3b965254896a5c640acd3c1b46c6cbe3b3754b0a6466636df38d4",
+            "examples/route_exceptions.xl": "8899122816e6e3eccfc0ff1e29dbc6ce954c02685d1d71e6c785eceea5510093",
+            "examples/route_notes.xl": "e6d7820b6abb53689eafe7faaddcea602e621243c774222618d7f8b3e86b0747",
+            "examples/printer_labels.xl": "da367d7092efb69989a9b67df22f57d9a5f6097638b53a008c1c962530ad1f04",
+            "examples/shelf_tags.xl": "a8c090748f370d0593af1448649c741b730f8847051b74f8f3c444ae561fae19",
+            "examples/load_templates.xl": "a10f56b7118a8627010b4bcbc923962de6a4ec4ea93c6b696586798344e63a96",
+            "examples/manifest_slices.xl": "d70f6b5718af574611ceeca60c1a73a46db0eec02539d644d22b9e6dea232014",
+            "examples/sort_lots.xl": "914f6e20182b2e3f10a834532b1820bf411e7f5fb0b42832058437f9af861ace",
+            "examples/dock_manifest.xl": "a4e07132ddb643cfd581ccfac874acca1a7cdb3c0e897430d95ad6e125fb2a7d",
+            "examples/route_limits.xl": "2cecc704c176ec9636a78070be447fb2245ae861c73a248406c0bf8d4ec11df1",
+            "examples/packing_note.xl": "a9678ac264359d83c88d273ebde475f15384abcbabc2745f98edae655c3f2b52",
+            "examples/shift_routes.xl": "6365a42247acf76e09598c050cac3e374a101172971f01e549a87a067716bdb5",
+            "examples/stock_export.xl": "e829c5667d4f6b06d1e6faa1ececee323d0077be249d6ee97875444fb5fc7aef",
+            "examples/keep_latest.xl": "d5ef54d978b6b0294c036f1187ec8f4fac0d34cb4ae2d32889cc8cb9ce624c69",
+            "examples/config_changes.xl": "093c56695e2130944707d6fc38b78977bf865b3a6a7dd5f52d149f94a38a358d",
+            "examples/anchor_impact.xl": "95856324de5bf93757e0b799325288fa0ca5a1d3de788b6080b028190620885b",
+            "examples/check_quantity.xl": "5967b5ed26654e5789767218e02fe8f7b788b00e57fd8afe5696e4d9b2e27c2d",
+            "examples/shipment_manifest.xl": "7345249eca808e5002693a145acb94ad9627aea4a3d9cc05e687940be81e9978",
+            "examples/dispatch_record.xl": "fb07ef2e2c5e66a5008f40247abbabb73e7befd1e0d0272b610ce2d1b86b655e",
+            "examples/intake_formats.xl": "511023ce98e0ba39cbf46e333ce2cbe948476f6ebc237fa9e992770ee5751509",
+            "examples/inspect_manifests.xl": "c3f4b159caf1b90cf2a2b0e53138b614248fcb572547e5f41653c3051e9776cc",
+            "examples/split_load.xl": "c8c5dee231906685ddb01157311f87273cedb101aafaaf0656e270037017cb41",
+            "examples/dispatch_tags.xl": "2cb2145d74e2b2e386637cc6e451077f35f7182bad8bd61b2a5f99e28defbd0e",
+            "examples/pick_list.xl": "b221fae52e6b06410d4727c269a045be6e30dbd7c08854b8e1693d25be834e1e",
+            "examples/route_schema.xl": "aee828fa4dc7dca2fbb7fc110609ef71f934cd4590355311ad14762d7953a1d4",
+            "examples/dispatch_plan.xl": "6ba676aeb65326fca3a3a4d9706e4865da9acb5d81e7d8f4deaf227fa2f0f8ce",
+            "examples/label_batches.xl": "be49c5f8c302b200bca6be5761e67e32686b8bdf2cfe78bcc4d374eaf75ab06c",
+            "examples/cold_chain.xl": "a913900dacc5415d3e1d663cd9aa66006f5d94a359028e2f662ab2e316ef3c85",
+            "examples/dispatch_route.xl": "39371f35a2f6d80932f453fb239a20ac35546aa500451cc0bb0c64e4ba8324dc",
+            "examples/batch_budget.xl": "820f16e08d2157b3a82ce309214f12446ba34b5001e95075bd895471a273e4ec",
+            "examples/seal_routes.xl": "2de6f6d344176fee0f29752e8af112a5c7e0bba3b4219aee3204ddcaf6be3cee",
+            "examples/sort_parcels.xl": "89893f1490e9ce6859ff5b902845a6f49d90ec1d8fc28a00bd177af95582a34d",
+            "examples/pallet_weights.xl": "fa3b0cb3984f98d57f7ffbaac7d27f18711d2a8e3230c63e20b1303cf4cf0fd9",
+            "examples/arrival_index.xl": "e8e45960660142e28116dba80d897b96987b7704e771ddbcbe3a7615cbec9867",
+            "examples/batch_reset.xl": "d8ecc9f0e447e4d764edb889ca1c259d39685a481eb42b327666f68126be12b7",
+            "examples/shift_capacity.xl": "d860def53e28bde759d18bbfdf4359220fc6b76c5703ac0c62cf497fdd1bd706",
+            "examples/reprint_queue.xl": "83a52eb890b8a982abc8844b979492be8e97b79f69f9af08ce142e2c16e988f0",
+            "examples/manifest_progress.xl": "14408e370b67680a00d762d376de1800bbf115e41cbc0b3e762f7722e00dbbd8",
+            "examples/review_picks.xl": "72e4a182a2ac8c74129180d6309305bc1d06d82eef9ec6f8c086f246ec7ff89e",
+            "examples/manifest_pipe.xl": "8a7250167a26dad60730812cd04eaccbc388c6b7fe3ca3fd7419985dba80d47b",
+            "examples/incoming_files.xl": "9550cf7517ff07bf1ad5276f89c717f1737eb2cf70a99a028775a3736daaf97c",
+            "examples/route_files.xl": "634875ffe3209650679cbf17ec6996a6e2b3df9b9962720dcd684275caedb96b",
+            "examples/inspect_shipments.xl": "4f9fc004e31add71cf1be377cfdeb1da3838e4bbe44e8ce3fdfe633d15449bf6",
+            "examples/route_preview.xl": "dd476e81f14e82c201d640cfec040ad68bb97c7277dd6d1f0467873e61607a5b",
+            "examples/scan_batch.xl": "2ad98e357b6e8564981af5e8dcaa870b6e3b9e31fc883cf7498b34d0f0c4caef",
+            "examples/slot_manifest.xl": "211089c75a484eb5b99cb63fecfa2b799d56d02c17a41a3abced5d54f12a04dd",
+            "examples/pick_batch.xl": "5c95122f560ae9572255bcbe61237b9f43efbcd5c6edc92b4103c001969689e0",
+            "examples/record_log.xl": "ed33c2b1e94a878d18341fc434df8182253642f3f5c86dbe931f1c827fc0235f",
+            "examples/ticket_buffer.xl": "23ebfa2639d5042c0c718172674d35e537e3dbf40e488fbb0d325c2fb4812a1f",
+            "examples/deploy_check.xl": "6992a7fcba246e9eea475f38c677fa059fb42d908666b8d6fce2f57bfac6988e",
+            "examples/manifest_audit.xl": "e7330ed7dd98c7b703d3f268285b5eca18ced4e9ca9de68fd25f08f097d424fc",
+            "examples/dispatch_zone.xl": "8e7647d318884348301006a20da3c02e01527690ac222caaeebb8ca82858126a",
+            "examples/check_headers.xl": "4a2047caff9e6dc8997d528d4312029ff5977891e9119e70fdd7e7c4e9f95c65",
+            "examples/migrate_config.xl": "15d368700abe831d3b6b4a2a251bfcf6b16f0bb1f431fac4f3d043c588d64ac8",
+            "examples/route_owners.xl": "30664a871c71ddf38a42890a6eb6a84259dea9dfa23e80a911f0c06fbf4ae875",
+            "examples/share_retry.xl": "c07342b615fdf307faf12a6dba476f54140bf14a92ac11b4ee59d20b18366140",
+            "examples/deploy_override.xl": "82674e46d30491a036177c95f99f473bbeb6fcc38f118d35ac2acbd7c0c1025e",
+            "examples/job_manifest.xl": "e37ca454a4bcd97596e68ce30a263aa3d6d5c830f483cb3b0b226f5fb9e1103f",
+            "examples/pickup_cutoff.xl": "6699e30d6a9eebbb55bda4005697e612fb614cd08f1f7ae3e204f9f1b7173324",
+            "examples/worker_config.xl": "ff1bfdbb24ea0ae87b80669b9017b6ff55357a5c27f7bcb7947b41406ee7e3bc",
+            "examples/workers.xl": "276247a3d7d3cfabb579457f90bb4cb38181341be067de384fa63bcb5c40ddf3",
+            "examples/region.xl": "bbab3100fea99b2e9c49f0ccb57581ae705e50f9bc4bd94aab1e717792ff04e6",
+            "examples/replicas.xl": "77c78c7685cb673d35712293eca29bbf3ebd11dbed364c61b5c174f831c77704",
+            "examples/select_manifest.xl": "92749f41436c11b5b86aadf3247011b1e19f0913df90e9124e37f88da05ebf3a",
+            "test/boundaries.xl": "ba92b87db013cdd2445fd79123d88e2c2b10736ebdef4a783662a9052b7e24ab",
+            "test/stream.xl": "7b4ed48f2d74736dc097e673e1a43a0378a30c7c44a9c2b3c5d76e59f0710a1f",
+            "test/edit.xl": "9071f1a9b748f83cc8c130673c3d6da1894dd1e87f4b7675f2893960223743a9",
+            "test/metadata.xl": "ec3887d9c81047587caf68231519f5869e0d489165cbf1f088535c4e0b88c83d",
+            "test/io_lifetime.xl": "ef66f5ac4f30201d07ceba029abb94338e1844df9ea22a4612f62b93dd8eca3e",
+            "test/io_failures.xl": "206e94c735da9d16b1408cc07e58fdac4d8771861b7c8acaa514c96851eb1630",
+            "test/tree.xl": "60cd2e59ec1218808415b912fd9ca4f47db57be021a1979c62b781c5a095f484",
+            "test/pointers.xl": "8f9b0ff2b97a082c8aee7e871970f1d2d888ae52e619e7e2dbde2a126c2ed474",
+            "test/ypath.xl": "ca6db613fe21d818cd11651410b9bae47b31083a193c37b3f14bac2be2fd6900",
+            "test/tree_lifetime.xl": "333e2ccb34039687299117a4fe8122f6c1f1f3d631393804bd593ff84f6815c5",
+            "test/copy_merge.xl": "1754771b7515299b7b7b9d815cff8b98cbd741026a0e77af29b18eb1b8e723dd",
+            "test/sort.xl": "2b2f1362e5230c1ce61106123123567a787ae7546c3dafce13e1c1429b224074",
+            "test/cursor.xl": "2e76a38cedcd08c2eadbbb083dba5a75551078d8a93099730a863ddfd3fb38cf",
+            "test/reset.xl": "c2837b238bca0cc50e588d61b1db496baed5c58bd8fdde5fa91be6d9725f415e",
+            "test/documents.xl": "c7c5d097c05f28bf265488090f42d70015636d84b8f284fed382aeef2cec79d9",
+            "test/walk.xl": "638908a94a8e39da8b7a6c26f3cb46487e18e120daa640b1606569eba5368632",
+            "test/replay.xl": "09148d873994f329520bdb59b758a42f7b267b73730a50bcee941932a95e1413",
+            "test/parser_log.xl": "8b76e0bbb6673fc149f84f196349c5d05a9b71f657c9eb309ba694533bb5ed1d",
+            "test/emitter_log.xl": "6ad57e9d38ce348c22dfdb430fb8ec16bea9e3bbee6f80401cde89c4d0c6806f",
+            "test/file_output.xl": "e65d9a39bb2aaf02e7eac29879fc3de7d4114b531e2ea50f46b033bbc695b6c2",
+            "test/file_output_errors.xl": "d403b7cecdf71045fb94da709518a6e4028e3145034b2451be555029fc4e295f",
+            "test/display_styles.xl": "93fb2041536bc33462c41b61712544a1bb93aa1bb10acd3c7544af11e5a3d86b",
+            "test/display_errors.xl": "6eb58f5254ae5c7e993d72c24ecbe610b4a0da43ddc906b086b1927c7b02043b",
+            "test/descriptor_input.xl": "60a51d87ea7d3ccb32bbb3d01dbd4de83ade4ff6682f74a99573ada9e582ad8f",
+            "test/descriptor_errors.xl": "c8bc2bfe26eb93b92398adedfc3b1003d79347a50d9a7e4b57b5304aedf8336c",
+            "test/file_modes.xl": "de50d745e4bbf756acfd22005443197d02814acc7972206c8e771be9bd6ac8fe",
+            "test/file_json_errors.xl": "7aba491838be3a78df34d0c94d536a0c2a3da5a51bf49705e1f11090bce4f01a",
+            "test/file_input.xl": "0b14f5a09d6085e443dca20b55e69ef7a27dffe8728f25a32aacb03ff6c46d6e",
+            "test/file_errors.xl": "de21a4678a8b4cac4462af879d8683dfc02b6f6c94c25e6ff77189740438460b",
+            "test/preview.xl": "855f9338b98d54dd1da621788568b3387599e957e3910b6afbf3f7cc9aed09e8",
+            "test/preview_limits.xl": "b3f1c38188f94578dccaf4d91177b8e023388c3eed4c6d988f22f2b9412f4b92",
+            "test/builder.xl": "54cc9e35cd3581901113b56d2b54179e2cdddcde64fbbf1c05995bf33fd5db74",
+            "test/builder_reset.xl": "53c0aa05b25346b0b12260c27e861c6e104227ab4ebafabe0c8df2333f0a96cf",
+            "test/diagnostics.xl": "ef6d60bf276157b7ad8780d607783a092b944e1f5e3f3146407ddc49786bd3cd",
+            "test/report.xl": "32c77512040d84312d7ebec3533fdae5a3a008220007b3c30da8906e85ac39ad",
+            "test/compose_resolved_batch.xl": "248dd2984d332619146ce259788075b2df02e3bc0cd1b8b51b0483938c710e65",
+            "test/compose_batch.xl": "496b1358131f604720181c239c5ca3572bfe93414dc32b2c2d37cec350e650ea",
+            "test/compose_batch_errors.xl": "b607dc4754e345542213d1c16489adde59a12b8192a4e714ad6ab7634177f518",
+            "test/compose_skip.xl": "308f7c12f63723fb841ce5ccb18379a72814f21da42fcbe49cc36eae184b1c6b",
+            "test/compose_skip_errors.xl": "07281a152e73bcf0a7e68cbe348527f46bc3b5d5987738e5df419f8b490108ef",
+            "test/compose.xl": "00bf2b729a239c59bd3ee710810aeff2f66a6df23aba12e816a26eb6ec08ed8d",
+            "test/compose_lifetime.xl": "a62912569692a5f830895e6bd1e5e38ecef6d915800df2bf288a73e926267c44",
+            "test/compose_alias.xl": "dc2225e870e142eaae58d581b05f93104d60ab10eed49567d9c9b507a8c00ee4",
+            "test/subtree.xl": "df5bcdc303d93e5c61990aca9aa1173bb60aa270405ecc1f09bc0bde32cac7d7",
+            "test/subtree_errors.xl": "4db358490f8b53a856372e4b06308f386c65afd8c123e1d5f618a5e3ce97a055",
+            "test/lookahead.xl": "af8b256cc4fca4931d40b40c328d3f033c54bac6333b2e7dc1a820a8f7f36fd0",
+            "test/lookahead_errors.xl": "5def6ce0f5388925ebbaa5b16ff939aee210b090449429922251ec559d143be1",
+            "test/stream_report.xl": "166a0b085b5cbfb6ecd5768339dde4ece6e1e1ff88c72f0a8f8e1a5b355b88d7",
+            "test/token_classes.xl": "7fcad0622b813bf2626f1fe5b435c9407f1130db46da1c86104ef24b099cb3f5",
+            "test/pointer_location.xl": "4290f5a0824442ac733d4cab799d2ec8ca91ad8a2425fd1aa03be80e1f7120a1",
+            "test/pointer_offset.xl": "537069f96a3c6dc84c84db68a3671a9674f4258c6962cd4e4bb0795dba08ccc0",
+            "test/pointer_invalid.xl": "cec9dcc65e7f5ec10bb8b291c1fabff99b23d412d519368f5de0d529d3ac0181",
+            "test/alias_trailing.xl": "96f2b74fcc65f69ea417579de02b58f945ec3b48cc3ebceaf4a27cbe7852a244",
+            "test/alias_trailing_edges.xl": "19a59426cfc0e5a3d9b518a7638c9ebeb48b842af3578e2db60ae0d873a6a7be",
+            "test/alias_comments.xl": "3e86e72564c325834f4c229bcc632f3a6f56fc7e3f6bdfa607ec5853d5be586d",
+            "test/edit_comments.xl": "63af779c1a413c5c06ea49a5d3ca3ad591d61457c877de4147ff026bc02ed5d2",
+            "test/edit_comment_errors.xl": "2c28fcd42078a56315c4a031d13eccc3e966eaf1a5d2bf8c1ed0457293d63520",
+            "test/write_comments.xl": "64bfa9052c98d1b7781d1a2f609e11bd8a6fe18fc02a87fa19788b8ceb92232b",
+            "test/write_comment_errors.xl": "aa1931041ad4977f24d1b82ff3715b2884878c6979d27df4fd166b0f293fe2f0",
+            "test/values.xl": "b98a5a398ab2b2ea746f329988c84ed17e2add4dae1b5becd2d3b8a2c59a8592",
+            "test/value_errors.xl": "627dce28d8c47f8b79632e68451a710b4de98d851c5057f1eb7118051f691313",
+            "test/replace_values.xl": "f25705c7101c03b2383f8cc1c763464056780a150c6c04108ee2663323cfaf02",
+            "test/replace_errors.xl": "0b283591b98d492afd66e048bd49a0c1af859031bad56e887db7f6f1527762dc",
+            "test/references.xl": "ba1c4b4f50e7f47661b435a6a27c4de4b5c18bbbef2c3e59f4247b03471a7950",
+            "test/reference_errors.xl": "177f97577efec24749024dfb8662d5985ff38a20e54a53d3152f67e81979fcda",
+            "test/node_metadata.xl": "87d5b073c5cb5a0daa926daf6be75a7183f4c81aee909ecbb82252b5a97f9d8e",
+            "test/metadata_lifetime.xl": "0732f74ea023953f4deddc9098b782d023c69c514473de2fa17573c8059cca8a",
+            "test/rename_keys.xl": "7496c31279f3538de7197069ebdee766ecfb9fa40e9321e74956e55d122cbef9",
+            "test/rename_errors.xl": "9b0a2cb9f5743322230228321927654dd14ebff01f9fbd5044de524a77cda3d1",
+            "test/compare_values.xl": "051ff4bc193b065559884aac23564f1efeee388d85ace9d44541132c6dbd0257",
+            "test/compare_guards.xl": "4e7fa1fc6912c387741961f2a7dc31417d39fb5984fbac68fd5ae91eaa58faa3",
+            "test/lookup_values.xl": "078d7bc9832225e5466fc4f8c86090efbe50662bb8fdc62a97f56af8f8efde62",
+            "test/lookup_lifetime.xl": "bd404a5ec6569a3e5fc155d04c6998e571facb26fa11bbe69237f8c1908cfca5",
+            "test/fixed_index.xl": "19783fb085cb6a11bd8fe96b665c33ef37a667639924176c13cbf50a3061c7d0",
+            "test/fixed_index_limits.xl": "4873784e2ec01be774f3e28961fc0e96f5876e722616356a22d2274cb314f00f",
+            "test/allocator_reset.xl": "354183b8fead3a2b789076bacfbb4b12f0185d3ba77d60c9e653e4d285fd331c",
+            "test/allocator_reset_lifetime.xl": "8079f3cefb30606482164adcc8b5be25827054724f30b72a6a59da08576a8e4a",
+            "test/byte_blocks.xl": "9c61959a633df9fda2d0d1692fb815b4bb8acb406e0c33fd7019f980463633ad",
+            "test/block_bounds.xl": "b0f98af57736259800d23d153ff31b07919db4ed8e10113351741208ca77d7d2",
+            "test/group_arenas.xl": "c1fbba6a46949a7ccad03ae0122bf4c2230c315c773df3a80943fd37fccbbea5",
+            "test/group_arenas_errors.xl": "fbe50e3d427bb20bd9ebb1e79b4cf09deb4241038feaedd2fca2dd788cd08860",
+            "test/mapped_groups.xl": "c7c6a7f7d03da256a3fb9932abb324766fc56dca380b5ddc616e9e622830ddb3",
+            "test/mapped_groups_errors.xl": "7e3bf51733f77d95ed3e913c81cf1d89f9e11ce5fc0c218242dac7526e25dfaa",
+            "test/allocator_usage.xl": "f645c3004e2fbc74715afdc975f26109b0ae5805a38b8ac23a7c35d9edfd8dac",
+            "test/allocator_usage_errors.xl": "2504f97f02fbc1b458f252d28663b8762ac82e23f585351c033c2d23191302ba",
+            "test/allocation_groups.xl": "71bd81e0966868749ab2ac3b6510ce1990e4e5526c85c4f7b1b3a2fe14421fb3",
+            "test/group_limits.xl": "876e67173ff534a532ad0156a7a14f8097f401fe990d6ee32888795570f54578",
+            "test/group_resize.xl": "b6767317b657f18b41ff6ef793bbf274c9d8e06cc0ae3109e52a87de9a7747fe",
+            "test/pool_progress.xl": "3e7f60f4eec2f9efbbb0c0174ccfc319b54755f6ece1d48722836a2b16018731",
+            "test/pool_poll.xl": "893c2f59f86f3fb9e0b09e9fad68a9ce858a04a361b842ba89e658b7ab1d957a",
+            "test/pool.xl": "6ef3cc52531236e14e98dc72745804b09355c3c67e4186a621316c47bf21a494",
+            "test/pool_jobs.xl": "4f1e7989554a4de6934b17ee3bb7f355532252ad3afa057047a12c40b57228f1",
+            "test/mixed_pool.xl": "49ef4e42454c2197f12320ea81c5016c1829f8e1e76d50a983eb531694ca1c7e",
+            "test/mixed_pool_errors.xl": "0092175a2e8caba5e541d50ba55a11c726c30a0b4fbc7bc4bf7fa653cabefad2",
+            "test/prefix.xl": "cd9465dc0cb5b21cea13d5c9af501fd5fe4a1fb53a81eae942cc7e16de97001c",
+            "test/prefix_errors.xl": "75f59dbabbc44582c68b1883eaa2a53448001e04a1739ab3ce4b536ee48dca28",
+            "test/remove_pair.xl": "499c1bb24836457d53bfddd8820a1828bbb77f385c2f670b7050e52bb042655d",
+            "test/remove_pair_errors.xl": "b72635341827adeed289e4702364560911d1d0433d77ab0a12a8f87efed37350",
+            "test/blake3.xl": "ca6e0a605d6f7921441f7c3b75126c70e18e8e5499d3388709f18e915032aca8",
+            "test/blake3_files.xl": "7c995d84a0c246990d3b970b1acfd24274b3eb1d99b39dbaa5ca6e01b33ab480",
+            "test/anchor_references.xl": "0020bd3a90fc878182530522226a9ff6b7125e4957f962c4399ea4f45dc1a992",
+            "test/anchor_reference_errors.xl": "79dfdc05849f956a4b5b15aac8b6bfe02610bc5b36e4ac5f4ed8c37c4853d45b",
+            "test/node_diagnostic.xl": "9400428fcd62ec62c3ec67387783727a553329442568b66472079f4c2fd32628",
+            "test/node_diagnostic_errors.xl": "e787657d43901b03e9dfeeb764978939537a900851f9023db73806eb5d522d97",
+            "test/writer_body.xl": "428aa4946f5118dfe81feb435bf9d6c20efc0e10bf59c58e38213a7d1d75087b",
+            "test/writer_body_errors.xl": "a1690f133edbb343d4cba42bd3dfb3b89c0dcfe7b4c9b74d85efba700346249c",
+            "test/tree_writer.xl": "672df796adc3ddcd9151dd6ffb29181eab65686e23aff19ca69063163a61d427",
+            "test/tree_writer_errors.xl": "44d7aa75cc0525fbc43214e15281de6f1496db70299c7dd0ee41f21239638455",
+            "test/tree_directives.xl": "ee06522954ad87fb77c22c33c1a1a544ccf820932585ec11cad6ee1562395379",
+            "test/tree_directive_errors.xl": "88038c0daf73c8884d864bbdd86a3dee59f3867774a5fc1ab2c28baf51400927",
+            "test/accept_key.xl": "c1efcdaebed39a999bdd52f9f3598d501c29badc99acdc726ba0e5d075416cec",
+            "test/accept_key_errors.xl": "5641ec01dbc700342e1f97b35878b348fbfb4cd544342a37c725c68e1a6dafab",
+            "test/aligned_arena.xl": "d545ccf9007603834f60ebcc64214a7dcf4a5565ba91a0f157a144a3b8336016",
+            "test/aligned_limits.xl": "dd0d896120821c5ada0a740b009b955bd214043a4c073762d85edb7db752c5df",
+            "test/scan_suffix.xl": "f376dde93b830908d413cd06e7ac1282bccf7fc1c75f7455922b673010700431",
+            "test/scan_suffix_errors.xl": "73bc4099740389bd66cd2333660b7d993ab57869619c55711966ec601731a0c2",
+            "test/scan_prefix.xl": "9ebbaf2aafac428d82a03d949239fc4b241299af28895644db6817311917a618",
+            "test/scan_prefix_errors.xl": "ed21bd190e994e541bedb57e3a0bc5133bd2430c3a9d60209922c1d56163f203",
+            "test/scan_values.xl": "b0a49fe034867ba1a4a1b2931a3e64f7e8a2a3a38ca0168aa8076b8b70ad4776",
+            "test/scan_limits.xl": "539832e52a6512f7a02e759f03b8220e6631ddfa7c1994bc72675d28942d128b",
+            "test/located_log.xl": "7f2e1df0ce3ac7680238ea3a613c1dd83c38425776406bace21fa90eb1ad3f70",
+            "test/located_log_errors.xl": "7a77fe6c26b06f74314a9dac99e15bb2d8ea8b394c9c04834c1a182357511086",
+            "test/fragment.xl": "f325fbc468c5894f28e196644bcf3c94825b613e11c5291e289c42de6e3d360f",
+            "test/fragment_errors.xl": "ca648dc602cdfb2d68f53477cd90fedc791ee82221e9e80d84c6fb0f671d85f3",
+            "test/family.xl": "306f6a1f5d09a5886fb766985c818bac31af59d9596ba9cf6a3eb7268a3515e6",
+            "test/family_errors.xl": "bca5bb56eb459bed5872910454e063352ddc0709f6abb6848dcff6d39582c955",
+            "test/write_formats.xl": "8a70011387facad43c2861cca75ffe3c953cb016ab86dcc8aa4a26f625585bd3",
+            "test/write_format_errors.xl": "f381685de7f4b440a4097e2720fcfb313e5649e326180283b9c8d068022a068e",
+            "test/write_indexed.xl": "fc518ed6fcec3f52ec33b9052c7825557b23328d152dff4f58ad513f9a06f3f4",
+            "test/write_indexed_errors.xl": "d2032dd4c62460d5801ceac21854e00bf99070685d1b17b0e2a024914d12f6de",
+            "test/write_real.xl": "a8b1d05fb2181a8b3594e1a93eeb9d738dccfdde6d8a7955b1699c33f3b3810d",
+            "test/write_real_errors.xl": "1798500c98664370c9b63539b1aff5d6260cb6d77d06bbea200d7627859ef867",
+            "test/write_numbers.xl": "679579084fb53c3731325204b51c58774ec4f4a71205829eaa1401d9fced8f67",
+            "test/write_number_errors.xl": "bf52eebb72b2b143defd6aa9aa8e2026cb80ddd86a04fd335315b4d7b9088dc2",
+            "test/tree_builder.xl": "e7de934318a937f292a27b90ede6cbbfb95f5045f6a4f3334b90e96f3506b334",
+            "test/tree_builder_errors.xl": "fb22716d2050a0c56702a180050e5fe0763ef097f52c2a0baa6beb22c7a33742",
+            "test/tag_spans.xl": "ac960b1e66068a4b4daa7cad78883c71c4538b1f42bafb7976d2772b8e086f1c",
+            "test/tag_bindings.xl": "2d8bebcdf84836fd268f6203245e286a60ff5b37d0dac2dc4dd339cf6ed89a26",
+            "test/event_details.xl": "cb91a39bd6ae095a7e97eeb14486d18b285035e9ba20a1d6e4058a5a716bb0df",
+            "test/document_bounds.xl": "f0213891a8a00d5332602603ce74f03a9adb88a6906f52313683b1d757d3539e",
+            "test/diagnostic_log.xl": "1cca56e2d951e02188ea4dcee3eb8508333cad189876bf3b6dec2dcccd14ca65",
+            "test/log_boundaries.xl": "7c4810648ba2201773c850cd271baa782cea7dc59f09e7ced8a5166fd5fc78c6",
+            "test/emit_buffer.xl": "c69d8a3e3c56bd2fe0c282d465e5add08e2f8dc1d6a607d771e2b8f6e2309222",
+            "test/bounded_stream.xl": "f8838ad62cdc1a61bb6729fbc2917b1c2ffc7dd5b9ed85c0e9d1b6e81518aef3",
+            "test/size_codec.xl": "5d2aef9f259b8800cc3644377f810dd926897402e7d52dea724b2ebcf5791240",
+            "test/size_errors.xl": "1417672fc36ba950530204b21cb503f040dac3b878e4f750dba4c56f62d42797",
+            "test/byte_set.xl": "93467370250100750adfbf8efb501f20d8d05ae354bb5362ee7044c33ee57caa",
+            "test/byte_set_limits.xl": "43f94d490e11f0322fdcc6de5b4850ae61720ca621578139121290a9a2daa9a4",
+            "test/arena.xl": "93ff50e99833dc2eea7dbd654c61373d47c74f28f41fc279fe202b1b4f94cf66",
+            "test/arena_limits.xl": "de3f9ac36e2a86c69cc1118b710dade8b77fe283cf1bda84999eaad667849e66"
+          },
+          "native_test_sha256": {
+            "test/native.c": "4427a3af6d4c0b3d7f6e37a18abbd880c039f97167cc719de5c776a94f69b004",
+            "native/yaml_binding.c": "1e1b2eaf744f253df884ee509caee93118448e655b646de0d914cd8f1cdf2319",
+            "native/yaml_stream.c": "8e330a7e5c2f9f7be056df8b1177c0e1d7c1eddb5718de89373393d4caac26d4",
+            "native/yaml_binding.h": "e50c53727e1c75c6e156b2d4722b64340bd2ca9e432510e14ba48e9cfaac1e19",
+            "native/yaml_cursor.inc": "aa2863f63a4c5b724ccb37676921ba62c717c40b794a35f0b4cdcf919b8e7598",
+            "native/yaml_preview.c": "e6418792aef82f43d99e8241e09137fbd91e30f085b3a4687acd9c6ba80066ba",
+            "native/yaml_blake3.inc": "23da2b3e94eee66049a2df0f52d8ab4d76fd088a1a3a3ab1a07688a7fc261617",
+            "native/yaml_arena.inc": "ac0d5b3f6e936c6e87c6c219f3eca519604a59f8ba6d982a5718d3c46886c636",
+            "native/yaml_tree_builder.inc": "6c5c74ab3306295fdaab68bccf9f279524f9dc30d6ec1ef01ef42ca990b51d16",
+            "native/yaml_tree_writer.inc": "06139d3935e4f59e6ed712beaefcbd767d689f1bb8cfaf2eb0c57914f54cbe2b",
+            "native/yaml_pool.inc": "e4aa133691d2804976b70c02faf1d11d841b73a9391d16ee0721dfbbb3a0463b",
+            "native/yaml_size.inc": "aaab21b642898ccdc610aa7f4cb1f361e12f64bf8f0bbac71af0112bc6b113b4",
+            "native/yaml_scan.inc": "4683b1aaea2561ad3c7caf2727c35b4fbf3f36a5d80a83bab759690fff62aa63",
+            "native/yaml_format.inc": "1fb987a0407252699df8f0a866d2cb8948fac3200ba0929862f514757a066c22",
+            "native/yaml_compose.inc": "e34f34c35e4f2e2eae6d13aa5d10443d8c45a37e98048962445658f09522f112",
+            "include/yaml_compose_abi.h": "42fee2ce1962c3ad5c664f2715362ebf64b921ce25688d5db473bab76f34c77b",
+            "include/yaml_stream_abi.h": "b284de23f4e386c459a9ae04013838904d61122b54c4d3e554225ac182494813",
+            "test/file_failures.h": "acf0c6a916ae4ac1d97e0acb3754f774ee63370853131793394626055d6bed3f",
+            "include/yaml_io_abi.h": "59b4a49485d058769a0f6244fe83b0213bc624030d098d7f9af6e9783d0337e1",
+            "test/allocation_failures.c": "0e74436814da68f603c9f619b7319ed335183f362d32b110bfbe45944ef0d66d",
+            "include/yaml_tree_abi.h": "fb2e9336dba868d48c86f7cdd78a5bc18843e42880de56c0d460f3d816b7a565",
+            "native/yaml_path.c": "ba7742cf3e1097f9ba8cfe32babf67fc925a93542452f454ffa3ba07a04454d1",
+            "test/alias_comment_failures.c": "b848afa6239bd73fe205dc94137e73e14cfdfbef709c09ff7d02b18dc7459674"
+          },
+          "results": [
+            {
+              "case": "examples/document.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/callbacks.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/query.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/overlay.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/sort.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/lengths.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/manifests.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/validate_stock.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/lint_port.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/first_scan.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shift_gap.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/route_exceptions.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/route_notes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/printer_labels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shelf_tags.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/load_templates.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/manifest_slices.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/sort_lots.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dock_manifest.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/route_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/packing_note.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shift_routes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_export.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/keep_latest.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/config_changes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/anchor_impact.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/check_quantity.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shipment_manifest.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_record.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/intake_formats.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/inspect_manifests.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/split_load.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_tags.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/pick_list.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/route_schema.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_plan.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/label_batches.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/cold_chain.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_route.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/batch_budget.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/seal_routes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/sort_parcels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/pallet_weights.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/arrival_index.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/batch_reset.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shift_capacity.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/reprint_queue.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/manifest_progress.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/review_picks.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/manifest_pipe.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/incoming_files.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/route_files.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/inspect_shipments.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/route_preview.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scan_batch.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/slot_manifest.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/pick_batch.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/record_log.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/ticket_buffer.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/deploy_check.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/manifest_audit.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_zone.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/check_headers.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/migrate_config.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/route_owners.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/share_retry.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/deploy_override.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/job_manifest.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/pickup_cutoff.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/worker_config.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/workers.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/region.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/replicas.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/select_manifest.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/boundaries.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/stream.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/edit.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/metadata.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/io_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/io_failures.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tree.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pointers.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/ypath.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tree_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/copy_merge.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/sort.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/cursor.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/reset.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/documents.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/walk.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/replay.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/parser_log.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/emitter_log.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/file_output.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/file_output_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/display_styles.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/display_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/descriptor_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/descriptor_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/file_modes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/file_json_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/file_input.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/file_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/preview.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/preview_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/builder.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/builder_reset.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/diagnostics.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/report.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/compose_resolved_batch.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/compose_batch.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/compose_batch_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/compose_skip.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/compose_skip_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/compose.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/compose_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/compose_alias.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/subtree.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/subtree_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/lookahead.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/lookahead_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/stream_report.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/token_classes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pointer_location.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pointer_offset.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pointer_invalid.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/alias_trailing.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/alias_trailing_edges.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/alias_comments.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/edit_comments.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/edit_comment_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/write_comments.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/write_comment_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/values.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/value_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/replace_values.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/replace_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/references.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/reference_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/node_metadata.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/metadata_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rename_keys.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/rename_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/compare_values.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/compare_guards.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/lookup_values.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/lookup_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/fixed_index.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/fixed_index_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/allocator_reset.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/allocator_reset_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/byte_blocks.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/block_bounds.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/group_arenas.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/group_arenas_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/mapped_groups.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/mapped_groups_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/allocator_usage.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/allocator_usage_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/allocation_groups.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/group_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/group_resize.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pool_progress.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pool_poll.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pool.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pool_jobs.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/mixed_pool.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/mixed_pool_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/prefix.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/prefix_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/remove_pair.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/remove_pair_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/blake3.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/blake3_files.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/anchor_references.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/anchor_reference_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/node_diagnostic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/node_diagnostic_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/writer_body.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/writer_body_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tree_writer.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tree_writer_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tree_directives.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tree_directive_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/accept_key.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/accept_key_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/aligned_arena.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/aligned_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/scan_suffix.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/scan_suffix_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/scan_prefix.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/scan_prefix_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/scan_values.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/scan_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/located_log.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/located_log_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/fragment.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/fragment_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/family.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/family_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/write_formats.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/write_format_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/write_indexed.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/write_indexed_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/write_real.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/write_real_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/write_numbers.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/write_number_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tree_builder.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tree_builder_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tag_spans.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/tag_bindings.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/event_details.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/document_bounds.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/diagnostic_log.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/log_boundaries.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/emit_buffer.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bounded_stream.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/size_codec.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/size_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/byte_set.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/byte_set_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/arena.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/arena_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/native.c",
+              "dynamic_c_consumer": true
+            },
+            {
+              "builder_header_calls": [
+                "fy_document_builder_create",
+                "fy_document_builder_create_on_parser",
+                "fy_document_builder_destroy",
+                "fy_document_builder_get_document",
+                "fy_document_builder_is_document_complete",
+                "fy_document_builder_is_in_document",
+                "fy_document_builder_is_in_stream",
+                "fy_document_builder_load_document",
+                "fy_document_builder_peek_document",
+                "fy_document_builder_process_event",
+                "fy_document_builder_reset",
+                "fy_document_builder_set_in_document",
+                "fy_document_builder_set_in_stream",
+                "fy_document_builder_take_document",
+                "fy_parse_load_document_with_builder"
+              ],
+              "digest_header_calls": [
+                "fy_blake3_backend_iterate",
+                "fy_blake3_hash",
+                "fy_blake3_hasher_create",
+                "fy_blake3_hasher_destroy",
+                "fy_blake3_hasher_finalize",
+                "fy_blake3_hasher_reset",
+                "fy_blake3_hasher_update"
+              ],
+              "alignment_header_calls": [
+                "fy_align_alloc",
+                "fy_align_free",
+                "fy_cacheline_alloc",
+                "fy_cacheline_free",
+                "fy_ptr_align",
+                "fy_size_t_align"
+              ],
+              "allocator_header_calls": [
+                "fy_allocator_alloc",
+                "fy_allocator_contains",
+                "fy_allocator_create",
+                "fy_allocator_destroy",
+                "fy_allocator_dump",
+                "fy_allocator_free",
+                "fy_allocator_get_caps",
+                "fy_allocator_get_tag",
+                "fy_allocator_get_tag_count",
+                "fy_allocator_get_tag_linear_size",
+                "fy_allocator_get_tag_single_linear",
+                "fy_allocator_is_available",
+                "fy_allocator_iterate",
+                "fy_allocator_lookup",
+                "fy_allocator_lookupv",
+                "fy_allocator_release_tag",
+                "fy_allocator_reset_tag",
+                "fy_allocator_set_tag_count",
+                "fy_allocator_store",
+                "fy_allocator_storev",
+                "fy_allocator_trim_tag",
+                "fy_dedup_allocator_create_in_place",
+                "fy_linear_allocator_create_in_place"
+              ],
+              "allocator_atomic_macros": [
+                "fy_atomic_load"
+              ],
+              "size_header_calls": [
+                "fy_decode_size",
+                "fy_decode_size32",
+                "fy_decode_size32_nocheck",
+                "fy_decode_size64",
+                "fy_decode_size64_nocheck",
+                "fy_decode_size_nocheck",
+                "fy_encode_size",
+                "fy_encode_size32",
+                "fy_encode_size32_bytes",
+                "fy_encode_size64",
+                "fy_encode_size64_bytes",
+                "fy_encode_size_bytes",
+                "fy_skip_size",
+                "fy_skip_size32",
+                "fy_skip_size32_nocheck",
+                "fy_skip_size64",
+                "fy_skip_size64_nocheck",
+                "fy_skip_size_nocheck"
+              ],
+              "composer_header_calls": [
+                "fy_composer_create",
+                "fy_composer_destroy",
+                "fy_composer_get_cfg",
+                "fy_composer_get_cfg_userdata",
+                "fy_composer_get_diag",
+                "fy_composer_get_next_path",
+                "fy_composer_get_path",
+                "fy_composer_get_root_path",
+                "fy_composer_process_event",
+                "fy_composer_return_is_ok",
+                "fy_parse_compose",
+                "fy_path_component_get_mapping_key_user_data",
+                "fy_path_component_get_mapping_user_data",
+                "fy_path_component_get_sequence_user_data",
+                "fy_path_component_get_text",
+                "fy_path_component_is_mapping",
+                "fy_path_component_is_sequence",
+                "fy_path_component_mapping_get_complex_key",
+                "fy_path_component_mapping_get_scalar_key",
+                "fy_path_component_mapping_get_scalar_key_tag",
+                "fy_path_component_sequence_get_index",
+                "fy_path_component_set_mapping_key_user_data",
+                "fy_path_component_set_mapping_user_data",
+                "fy_path_component_set_sequence_user_data",
+                "fy_path_depth",
+                "fy_path_get_last_user_data",
+                "fy_path_get_parent_user_data",
+                "fy_path_get_root_user_data",
+                "fy_path_get_text",
+                "fy_path_in_collection_root",
+                "fy_path_in_mapping",
+                "fy_path_in_mapping_key",
+                "fy_path_in_mapping_value",
+                "fy_path_in_root",
+                "fy_path_in_sequence",
+                "fy_path_last_component",
+                "fy_path_last_not_collection_root_component",
+                "fy_path_parent",
+                "fy_path_set_last_user_data",
+                "fy_path_set_parent_user_data",
+                "fy_path_set_root_user_data"
+              ],
+              "dociter_header_calls": [
+                "fy_document_iterator_body_next",
+                "fy_document_iterator_create",
+                "fy_document_iterator_create_cfg",
+                "fy_document_iterator_create_on_document",
+                "fy_document_iterator_create_on_node",
+                "fy_document_iterator_destroy",
+                "fy_document_iterator_document_end",
+                "fy_document_iterator_document_start",
+                "fy_document_iterator_event_free",
+                "fy_document_iterator_generate_next",
+                "fy_document_iterator_get_error",
+                "fy_document_iterator_node_next",
+                "fy_document_iterator_node_start",
+                "fy_document_iterator_stream_end",
+                "fy_document_iterator_stream_start",
+                "fy_parser_set_document_iterator"
+              ],
+              "case": "bindings",
+              "direct": [
+                "fy_document_has_directives",
+                "fy_document_has_explicit_document_end",
+                "fy_document_has_explicit_document_start",
+                "fy_document_iterator_create",
+                "fy_document_iterator_destroy",
+                "fy_document_iterator_get_error",
+                "fy_document_iterator_node_next",
+                "fy_document_iterator_node_start",
+                "fy_document_root",
+                "fy_document_tag_directive_add",
+                "fy_document_tag_directive_remove",
+                "fy_node_clear_marker",
+                "fy_node_clear_meta",
+                "fy_node_compare",
+                "fy_node_compare_string",
+                "fy_node_compare_text",
+                "fy_node_dereference",
+                "fy_node_get_comments",
+                "fy_node_get_document_parent",
+                "fy_node_get_nearest_child_of",
+                "fy_node_get_parent",
+                "fy_node_get_scalar_length",
+                "fy_node_get_scalar_utf8_length",
+                "fy_node_get_tag_length",
+                "fy_node_is_attached",
+                "fy_node_is_marker_set",
+                "fy_node_is_null",
+                "fy_node_mapping_get_by_index",
+                "fy_node_mapping_get_pair_index",
+                "fy_node_mapping_is_empty",
+                "fy_node_mapping_lookup_key_by_key",
+                "fy_node_mapping_lookup_key_by_string",
+                "fy_node_mapping_lookup_pair",
+                "fy_node_mapping_lookup_pair_by_null_key",
+                "fy_node_mapping_lookup_pair_by_simple_key",
+                "fy_node_mapping_lookup_pair_by_string",
+                "fy_node_mapping_lookup_value_by_key",
+                "fy_node_mapping_lookup_value_by_null_key",
+                "fy_node_mapping_lookup_value_by_simple_key",
+                "fy_node_mapping_lookup_value_by_string",
+                "fy_node_pair_key",
+                "fy_node_pair_value",
+                "fy_node_remove_anchor",
+                "fy_node_remove_tag",
+                "fy_node_resolve_alias",
+                "fy_node_sequence_get_by_index",
+                "fy_node_sequence_is_empty",
+                "fy_node_set_marker"
+              ],
+              "inline": {
+                "xly_generate_next": "fy_document_iterator_generate_next",
+                "xly_stream_start": "fy_document_iterator_stream_start",
+                "xly_stream_end": "fy_document_iterator_stream_end",
+                "xly_document_start": "fy_document_iterator_document_start",
+                "xly_document_end": "fy_document_iterator_document_end",
+                "xly_body_next": "fy_document_iterator_body_next",
+                "xly_compare_scalar_token": "fy_node_compare_token",
+                "xly_document_get_document_state": "fy_document_get_document_state",
+                "xly_document_lookup_anchor": "fy_document_lookup_anchor",
+                "xly_document_lookup_anchor_by_token": "fy_document_lookup_anchor_by_token",
+                "xly_document_lookup_anchor_by_node": "fy_document_lookup_anchor_by_node",
+                "xly_anchor_node": "fy_anchor_node",
+                "xly_node_get_start_token": "fy_node_get_start_token",
+                "xly_node_get_end_token": "fy_node_get_end_token",
+                "xly_document_tag_directive_lookup": "fy_document_tag_directive_lookup",
+                "xly_emit_document_to_buffer": "fy_emit_document_to_buffer",
+                "xly_emit_node_to_buffer": "fy_emit_node_to_buffer",
+                "xly_emit_document_to_string": "fy_emit_document_to_string",
+                "xly_emit_node_to_string": "fy_emit_node_to_string",
+                "xly_node_get_style": "fy_node_get_style",
+                "xly_node_set_style": "fy_node_set_style",
+                "xly_node_get_scalar_token": "fy_node_get_scalar_token",
+                "xly_node_get_tag_token": "fy_node_get_tag_token",
+                "xly_node_get_comment": "fy_node_get_comment",
+                "xly_node_get_nearest_anchor": "fy_node_get_nearest_anchor",
+                "xly_node_by_path": "fy_node_by_path",
+                "xly_node_get_parent_address": "fy_node_get_parent_address",
+                "xly_node_get_path": "fy_node_get_path",
+                "xly_node_get_short_path": "fy_node_get_short_path",
+                "xly_node_get_path_relative_to": "fy_node_get_path_relative_to",
+                "xly_node_get_reference": "fy_node_get_reference",
+                "xly_node_get_relative_reference": "fy_node_get_relative_reference"
+              },
+              "bridge_imports": 329,
+              "callback_casts": {
+                "fy_node": "xly_compare_node",
+                "fy_node_pair": "xly_compare_pair"
+              },
+              "path_header_calls": [
+                "fy_path_exec_create",
+                "fy_path_exec_destroy",
+                "fy_path_exec_execute",
+                "fy_path_exec_reset",
+                "fy_path_exec_results_iterate",
+                "fy_path_expr_build_from_string",
+                "fy_path_expr_dump",
+                "fy_path_expr_free",
+                "fy_path_expr_to_document",
+                "fy_path_parse_expr_from_string",
+                "fy_path_parser_create",
+                "fy_path_parser_destroy",
+                "fy_path_parser_reset"
+              ]
+            },
+            {
+              "case": "yaml_constants.c",
+              "verified_constants": 256
+            },
+            {
+              "case": "test/allocation_failures.c",
+              "bridge_allocation_faults": true,
+              "scalar_format_allocation_failures": 4,
+              "display_modes": 4,
+              "display_flush_and_close_faults": true,
+              "descriptor_comparison": true,
+              "descriptor_lifetime_faults": true,
+              "filename_mode_comparison": true,
+              "filename_mode_recovery": true,
+              "file_flush_and_close_faults": true,
+              "resolved_tag_prefix_faults": true,
+              "custom_tree_builder_faults": true,
+              "accepted_pair_faults": true,
+              "comment_token_rollback": true,
+              "tree_directive_faults": true,
+              "tree_stream_faults": true,
+              "fixed_index_reset_rollback": true,
+              "fixed_index_capacity": true,
+              "group_reset_without_allocation": true,
+              "group_reset_stale_handles": true,
+              "individual_block_release": true,
+              "block_alignments": 13,
+              "pool_readiness_gate": true,
+              "pool_completion_samples": true,
+              "pool_input_faults": true,
+              "pool_join_lifetime": true,
+              "heap_usage_backends": 3,
+              "heap_usage_reuse_cycles_per_backend": 32,
+              "mapped_reset_cycles": 32,
+              "mapped_trim_preserves_addresses": true,
+              "segmented_reset_cycles": 128,
+              "segmented_address_alignment": 65536,
+              "aligned_arena_offsets": true,
+              "aligned_arena_faults": true,
+              "composition_batches": true,
+              "path_scan_suppression": true,
+              "path_scan_comparison": true,
+              "path_scan_faults": true,
+              "prefix_input_faults": true,
+              "writer_body_faults": true,
+              "node_diagnostic_restore": true,
+              "digest_io_recovery": true
+            },
+            {
+              "case": "test/alias_comment_failures.c",
+              "right_comment_faults": 2,
+              "stream_error": true,
+              "fresh_parser_recovery": true
+            }
+          ],
+          "native_build_sha256": {
+            "libfyaml_static.a": "5a44a7640a7c0b43c713c7f8676fee1c52526e548c90ca317715074c0ecf1714",
+            "xrt_decl.h": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398",
+            "fy-parse.c": "cba44eb59fcadf5f5eb499fef4fe6a95bc3eb250643e54b5c6251e1d6fe63110",
+            "fy-parse-xlang.c": "47429b418b05f47850e6579be7c5c8f7ba9ef4b7c7170d23a6a39d3112c453d9",
+            "xlang-alias-comments.cmake": "e0f9f6e3747053ba65aaa6f7487745b90e0f1dc7d6f37d9268ca55f8ae2068b7",
+            "fy-win32.h": "dedd7c149a486a3c2ca9e3165e4e72ab9d8b3bd8d9c6a067250d217d3438304d",
+            "fy-docbuilder.h": "7dd1e83fa781f59f35e0abe78ffa6426b144a3996b44b91aae8eda1a90f5b0e4",
+            "fy-doc.h": "0c7705d4c9625ae08245f473a500796bb41a814b74cb694f434a95855b7f8321",
+            "fy-thread.h": "7acb6c39626034629adc08714aaba1af3c8a4ec47aee040cec5f0489c19dded2",
+            "fy-parse.h": "2dbe3c21125d2755eaf1506484ad6b9ebd3dcde0788d54035e4c090bf454794d",
+            "fy-input.h": "36b9b53ebcaaac8e2cac2d05315b72248baeff2537bc1f22cdf746f8137d9e5f",
+            "config.h": "7af711157eb627497f708d05de07eae023a75d60ccbd3228eb08998a2ee3a069",
+            "fy-allocator-mremap.c": "70b523d3b3b8a09c164febf5e7ed90c44f96fceac647d165185af4494f8ae2e7",
+            "fy-allocator-mremap.h": "4f5cf6e341962304b17ae5580b7b61e5ac04347382c154297402e78c01cdefc7",
+            "fy-allocator-malloc.c": "0362be95be6a9784868e663854613698201f70f92dddeb27159cd4025a4693a1",
+            "fy-allocator-malloc.h": "4caec2589a290ffa74967bb41358e2ad21f770f8ee54a2b6a99fac83bc256f88",
+            "fy-allocator.c": "c048f38137dff638b81d2a2c0caf6c94f44c438a8a5186a21c5cd772e747acd1",
+            "fy-allocator.h": "924789c633b084d5c0cf746921650b5b46e48d2d67eb0718340a795136f4b21c",
+            "fy-allocator-dedup.c": "b3a835e108a15aeef3cb8a35cbf5c52cf69d6bf26ff082066d99286eedf41bb7",
+            "fy-allocator-linear.c": "c452658452fb1d1417baaa619e5b3ed914dbd6bc23e5dcfd760e990ad973afc3",
+            "fy-allocator-dedup.h": "5e6b33527df91e5cce06ab51d73abc16d796ddfe4b4c871f52da39f9eb5fba1a",
+            "fy-allocator-linear.h": "c68643e6061ccc88b25adb9aef05e05228734f675318fb5a612e8b02f6052154",
+            "libfyaml-core.h": "78ff40ac2eacbf9ce213c36da726c392786d772314d7bce170ae9951dd156ce5",
+            "libfyaml-util.h": "1da5bb40f1b2bbe0f4f3937f2d77bda98eaf039990a3dedd2b97ffb6522233d8",
+            "libfyaml-path-exec.h": "a0ac0df8c2ec638c2e717d640612a93035e6f553edd0d568a8048bf6d949d4dd",
+            "libfyaml-dociter.h": "9aa35166c1341078878384d7476ffe0fc8047a8ba598c35a747338465bc51662",
+            "libfyaml-composer.h": "ebc5a55cd28bc31e603cde9088e26fdd79b4adbeff0e391dfe4b648511d70911",
+            "libfyaml-vlsize.h": "0be379be052905453ee354e923a8ed9d8e6e2d470942da344b33ffea9a591c45",
+            "libfyaml-allocator.h": "59b0cff0a7b5857d1b811a91a3137e1e5a4f8fe9b663c11953a3f92b51f1ad6d",
+            "libfyaml-align.h": "d97a1a100b6d7e294185221985fee257def4114fa39c401fa8aba1e6bbb00840",
+            "libfyaml-docbuild.h": "fb631c062179c76a1ba8f0c044b55c84f4688a202160425b1c338b09f9fdb2d0",
+            "libfyaml-thread.h": "534eef3f4ad8cdd77fe9001aeae6cfec25fc3bf458ca776401a535190be0716e",
+            "libfyaml-atomics.h": "b8b121fbe781c830e07889869fa7a3357e8a0aa535537e99d9b0d60f5e747be2"
+          }
+        },
+        "focused": {
+          "test/pointer_location.xl": {
+            "source": "4290f5a0824442ac733d4cab799d2ec8ca91ad8a2425fd1aa03be80e1f7120a1",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "8795f1c0080728088387d02634e7fc15d08a8796f2f2c53a8d901c22d021c0b4",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "8795f1c0080728088387d02634e7fc15d08a8796f2f2c53a8d901c22d021c0b4",
+            "exe": "32bb392b10f24faf3ba45265d625fb0a3356182d5c355deeee08aa7fe08cc540"
+          },
+          "test/pointer_offset.xl": {
+            "source": "537069f96a3c6dc84c84db68a3671a9674f4258c6962cd4e4bb0795dba08ccc0",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "ca3757065478eda0bbce3351cc6fac03cddf40d5dca362650a90083730018908",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "ca3757065478eda0bbce3351cc6fac03cddf40d5dca362650a90083730018908",
+            "exe": "f764797f271c829d1cc99f2bf7d3ec44bf4b62599dcbbd53579b2ccbf9a001ea"
+          },
+          "test/pointer_invalid.xl": {
+            "source": "cec9dcc65e7f5ec10bb8b291c1fabff99b23d412d519368f5de0d529d3ac0181",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "9626bbd001340e01c3378fa7869e240cf5b3169026882128873f53832cda7f1b",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "9626bbd001340e01c3378fa7869e240cf5b3169026882128873f53832cda7f1b",
+            "exe": "46555ec284d53cd0856c73729618a038c80488145579f942ebba0cc96fdcd38c"
+          },
+          "examples/shift_gap.xl": {
+            "source": "cf66291238d3b965254896a5c640acd3c1b46c6cbe3b3754b0a6466636df38d4",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "2a72bbf9d8bc88672944010446f999a62b334e98b1d33e7e5975a47e1d55b361",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "2a72bbf9d8bc88672944010446f999a62b334e98b1d33e7e5975a47e1d55b361",
+            "exe": "50762d4ce588490ea83c3376846581485f0e6fc66697661002e87bbe095c33b4"
+          },
+          "test/pointers.xl": {
+            "source": "8f9b0ff2b97a082c8aee7e871970f1d2d888ae52e619e7e2dbde2a126c2ed474",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "06b0c2474b0437c74b1db926ee548262df7d404bafa506e50792b44249f480b5",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "06b0c2474b0437c74b1db926ee548262df7d404bafa506e50792b44249f480b5",
+            "exe": "e59bc46dd76a4fe9db4d375d5ffb0a5347a7ce9b11ad07c741e182c4e8aaf8d3"
+          },
+          "test/tree_lifetime.xl": {
+            "source": "333e2ccb34039687299117a4fe8122f6c1f1f3d631393804bd593ff84f6815c5",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "da594c0a1ce69788de29d9d76ad7ecded8b88de5b832791a76edc87414748612",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "da594c0a1ce69788de29d9d76ad7ecded8b88de5b832791a76edc87414748612",
+            "exe": "127463330d9b0ee6afb33e0bedf95d02063b25062eabff8e95967ad0042af0f5"
+          },
+          "test/tree.xl": {
+            "source": "60cd2e59ec1218808415b912fd9ca4f47db57be021a1979c62b781c5a095f484",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "c35a0fbda6547ee32db65d64d91139f9f4943f21cfb52b897a881246a2635895",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "c35a0fbda6547ee32db65d64d91139f9f4943f21cfb52b897a881246a2635895",
+            "exe": "ff1a8dcdf3fb57b8224ef555cfa9845adb97a52f2b75dc040419619f63a18a92"
+          },
+          "test/alias_trailing.xl": {
+            "source": "96f2b74fcc65f69ea417579de02b58f945ec3b48cc3ebceaf4a27cbe7852a244",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "7089d74cd4886db20da129491f9db703dcdd50e42dc6ea1a2a97300de1a1ce99",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "7089d74cd4886db20da129491f9db703dcdd50e42dc6ea1a2a97300de1a1ce99",
+            "exe": "992ecd899115bbde647e7ba2892d72345bc02064e1cb4be3e03ef753b4b7284c"
+          }
+        },
+        "native": {
+          "-O1": {
+            "source": "0e74436814da68f603c9f619b7319ed335183f362d32b110bfbe45944ef0d66d",
+            "bridge": "1e1b2eaf744f253df884ee509caee93118448e655b646de0d914cd8f1cdf2319",
+            "archive": "5a44a7640a7c0b43c713c7f8676fee1c52526e548c90ca317715074c0ecf1714",
+            "binary": "dc224eb9448b53a61c29da660b75c2bb2af4f2a5c4d2bf2ef489b2b7a1e1b07c",
+            "output": "a9aecec7db0b7ec388e484654e4baf763ec2275caed8cd6380025c4ad41153bf"
+          },
+          "-O2": {
+            "source": "0e74436814da68f603c9f619b7319ed335183f362d32b110bfbe45944ef0d66d",
+            "bridge": "1e1b2eaf744f253df884ee509caee93118448e655b646de0d914cd8f1cdf2319",
+            "archive": "5a44a7640a7c0b43c713c7f8676fee1c52526e548c90ca317715074c0ecf1714",
+            "binary": "a2e52b112053797344d3683f0153a40548fc2cf8ea90df678c1f41743d39438e",
+            "output": "a9aecec7db0b7ec388e484654e4baf763ec2275caed8cd6380025c4ad41153bf"
+          }
+        }
+      },
+      "behavior": [
+        "Relative JSON pointers can move to a sibling after climbing to an array item. A separate location method returns a member name or a zero-based array position while jsonPointer continues to return nodes only.",
+        "Eight programs passed in static, JIT and standalone modes. They exercised repeated items, escaping, embedded zeros, malformed positions, overflow, edit invalidation, retained locations and a handover schedule with a fifteen-minute gap.",
+        "The allocation probe at O1 and O2 verified that a failed name copy resets all outputs, does not block the next lookup and leaves a successful name readable after closing its document."
+      ],
+      "howToRepeat": "Use stage_yaml_extlib.py with the pinned libfyaml 0.9.6 source and check_yaml_extlib.py with --native-work, then check_yaml_mapping.py against the receipt.",
+      "limitations": [
+        "This extends the xlang convenience methods. The upstream lookup is unchanged. Complex keys, alias keys and omitted keys do not yield a JSON member name. Linux is pending."
+      ]
+    }
+  },
+  "localFilesSha256": {
+    "E:/xlang-ext15-20261221/continuation25/y273a-frozen.json": "3e44aeff0a74b87dd335aa4425a5519be2249d270f2cbb7c76f5044d19c773e1",
+    "E:/xlang-ext15-20261221/continuation25/y273a-main.json": "3974c28326fb7de0342cbbd87f6cdf6cb3a42272818c7d0591e6653eaf66a196",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261230/yaml273a/focused/proof.json": "84a4d11207ad42c4b58e79771d97c1f4c3da472b0691a7d6ed48a06b537e52cd",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261230/yaml273a/allocator/proof.json": "a046a0f880b9c53a699bfcefe0c91184582b705349b422278bbf56321cb939c4",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261230/yaml273a/units.log": "7e7006f9c7d40b4575b727642d4068d7a871307bcf5b3566f76a955d1366cccd",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261230/yaml273a/case-cleanup.json": "4ff0e81c62bb5f307bf8f4adf0601ba767e6abeecaa67a3d00da06c636a21789",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261230/yaml273a/native-inputs.json": "75f71855be6af5ed3519f3f77099fe2ec997ef5957c6249dcdc3004a32b4403e",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261230/yaml273a/full.py": "1c3107e944e49a4c1d0934fab5863abd70606e242fdac9efafe21256cc903aa5"
+  }
+}
