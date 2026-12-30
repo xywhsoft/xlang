@@ -6,6 +6,7 @@
 #include "src/runtime/xl6_stack.h"
 #include "src/runtime/xl6_stack_erased.h"
 #include "src/runtime/xl6_ownership_domains.h"
+#include "src/api/xl_foreign_error.h"
 enum{OWNER=4321,ELEMENT=4322,BOXED=4323,OTHER=4324};
 #define LAYOUT OWNER,ELEMENT,XL6_SEQUENCE_TRANSFER_NATIVE_VALUE_V1,sizeof(XL6_ForeignView*),xl6ForeignViewStorageTypeV1()
 static XL6_ForeignView* make(void)
@@ -47,6 +48,16 @@ static void indexed(void)
     xvalue* inputs[]={array,wire};
     for(size_t i=0;i<2;++i){
         xvalue* src=inputs[i];
+        /* A language catch consumes a failed projection without failing
+         * the export that called it. Cover typed and dynamic arrays. */
+        xl6_error_scope outer={0};
+        assert(xl6ErrorScopeBegin(&outer));
+        assert(!xl6ArrayReadForeignViewV1(src,OWNER,ELEMENT,-3,BOXED,true,&out));
+        assert(!out && xrtGetError());xrtClearError();
+        assert(!xl6ArrayExtractForeignViewV1(src,OWNER,ELEMENT,2,false,BOXED,true,&out));
+        assert(!out && xrtGetError());xrtClearError();
+        xl6_error_result caught=xl6ErrorScopeEnd(&outer);
+        assert(caught.ok && !caught.error && !xrtGetError());
         assert(xl6ArrayReadForeignViewV1(src,OWNER,ELEMENT,-2,BOXED,true,&out) && !out);
         assert(!xl6ArrayReadForeignViewV1(src,OWNER,ELEMENT,0,BOXED,false,&out) && !out);xrtClearError();
         assert(!xl6ArrayReadForeignViewV1(src,OWNER,ELEMENT,INT64_MIN,BOXED,true,&out) && !out);xrtClearError();

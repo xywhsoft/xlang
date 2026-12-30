@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "failure": {
+    "test": "lib/bindings/xhttp-server/test/indexed_handoff.xl",
+    "source": "b54a7e387127f5f46d515d9c223b4c43462d4a3a54e39e7933443d8045666bf0",
+    "report": "uncaught xlang error: RangeError: index or range is out of bounds\nTraceback (most recent call last):\r\n  File \"<string>\", line 45, in <module>\r\nRuntimeError: step 1: exercise_xrt returned 0, expected 22604\r\n",
+    "preFixArrayReadCount": 9,
+    "preFixRelayPairsWithoutAllocations": 56
+  },
+  "scope": "Native sequence regression on Windows. The direct old DLL assertion reproduced the error. Local C objects were then linked against the same support DLLs. Neither binary set was promoted. Full corrected Windows and Linux rebuilds are separate checks.",
+  "excludedLinuxArtifact": {
+    "archive": "xlang-xrt25-linux-x64-935-r2.tar.gz",
+    "sha256": "bdb84c900a4fa06a1e55e38fdf388edf861c9f38082df3f10fc2f3127e591c9a",
+    "bytes": 34433168,
+    "stage": null
+  },
+  "native": {
+    "fixture": "05ef9dd80458ece9e04710360a69975567bb3c7adf3aeaaed75f6004eef80ec1",
+    "implementation": "901c942161285160fcd5b1974fe5c9b2d876b38ace1e48724db015f3da097f48",
+    "base": "153cfd2ab2e064e18eb6a3ab38a3b7d5f3cbdf107d5565d11de1ee4c35db35b0",
+    "records": {
+      "O0-prior": {
+        "impl": "0afeb1b1504b221c14d2e9542cdc9e6b52b83e86c833132c5139b088d37d1e22",
+        "image": "dcdc6360cd382db7d483fbcc0bac4a93ac8f145d0b3d35ffd77758cba750a05d",
+        "tests": {
+          "indexed": 3
+        }
+      },
+      "O0-read-only": {
+        "impl": "dfab78b309fd548b3ca2bdd11e0f614c8443f03cb86e3bd8107c9eed5ec38f25",
+        "image": "5c9d615c74be3976dd3bab16a1995e7769ae6d74e1f56d4a21ee7b6f5011fea5",
+        "tests": {
+          "indexed": 3
+        }
+      },
+      "O0-extract-only": {
+        "impl": "a66492ed3bac005e97728a9ada5bbcc6428a5e1a6df496640ae4960f22ac90c7",
+        "image": "0c6ab27afe6a0219484a83f9a293289197a456d4d76b2110ce9403e3f7cb463b",
+        "tests": {
+          "indexed": 3
+        }
+      },
+      "O0-fixed": {
+        "impl": "901c942161285160fcd5b1974fe5c9b2d876b38ace1e48724db015f3da097f48",
+        "image": "d4ced884e25d26eb12a12a7dbe300577a2406064978cd53193266fd8d0c56c09",
+        "tests": {
+          "typed": 0,
+          "indexed": 0,
+          "nullable": 0,
+          "erased": 0,
+          "stack": 0,
+          "cycle": 0,
+          "allocation": 0,
+          "all": 0
+        }
+      },
+      "O2-prior": {
+        "impl": "0afeb1b1504b221c14d2e9542cdc9e6b52b83e86c833132c5139b088d37d1e22",
+        "image": "83f91f40d9f521d0004589e008a02b70230bd371c0fcc78c66a468ba3369bf4d",
+        "tests": {
+          "indexed": 3
+        }
+      },
+      "O2-read-only": {
+        "impl": "dfab78b309fd548b3ca2bdd11e0f614c8443f03cb86e3bd8107c9eed5ec38f25",
+        "image": "5ade6188acab1a7aa3dc5ac982bd0c158b943fa976bfa3ec0d88ed8a95f1c3f7",
+        "tests": {
+          "indexed": 3
+        }
+      },
+      "O2-extract-only": {
+        "impl": "a66492ed3bac005e97728a9ada5bbcc6428a5e1a6df496640ae4960f22ac90c7",
+        "image": "5ce6bcb0a69fa9ce2b4e2317fdf01da7cbbc2cd13ba98e8d5f36deee8e2fef5a",
+        "tests": {
+          "indexed": 3
+        }
+      },
+      "O2-fixed": {
+        "impl": "901c942161285160fcd5b1974fe5c9b2d876b38ace1e48724db015f3da097f48",
+        "image": "06221852c80d6347021708d70e79be2904f42061d5134bb951e5f5f6845e3a40",
+        "tests": {
+          "typed": 0,
+          "indexed": 0,
+          "nullable": 0,
+          "erased": 0,
+          "stack": 0,
+          "cycle": 0,
+          "allocation": 0,
+          "all": 0
+        }
+      }
+    }
+  },
+  "fixtureRunner": "41bd668fee67bbb6f116925b936ca1bc127134198aa5536f1d447359e05bf2b7",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "catch1326/direct.py": "2e6208a7d26802f6582c3013d0c9b336683f5a728e090a220e2a299864ca19ef",
+    "catch1326/old2.log": "51ecf9454363e03f3eae05ce552704eab1809ce98e463ee3f9f29ba8931d8ac5",
+    "catch1326/matrix.py": "86f39ad0d6c14d57c7eaa7ffb0131e07b56f3500f3d1fc41e11fc6613400d539",
+    "catch1326/matrix1.log": "9ddbf283e18b15385b2a4e87a598d7a0ba9e6b3f3a77e28b1355366d4410c393",
+    "catch1326/matrix1/results.json": "307ba8c8dd2e894aaf700c9d49ca2988fd588a8b6bb124a0bbf99bd722450537",
+    "slot1320/new1/shared/static/loader-failure.json": "2d328b848d49858918b180e0463e9ab50359906518bb6db7f0b8a64ab47a9a7a",
+    "slot1320/new1/code.json": "4288afc17f770389f05c982528194e0382f7a7c53465180a32cadd178b603318",
+    "publish1308/check1.log": "d79b4fdb72fa34c8b010353e44b1e0057df8496dcc4a10513f170dc84e3103a5",
+    "publish1308/check1/measures.json": "c6bff64d8e0f2463a5e33c8c697492bf3c6b25647a3ac8c6c6846e82da088d11",
+    "kit1305/check1/kit.json": "6ce6d02d531d5959e332c7105ee2756cc86c26e2baac4aca64fbe7b9c559bcd8",
+    "paired1324/trial1/artifact.json": "42a0d5468d70539da1c5c34805789ef33dd2bd307706fc786c25a92679a52078",
+    "pass25e-588/preflight.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

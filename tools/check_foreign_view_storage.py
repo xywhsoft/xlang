@@ -93,7 +93,7 @@ def main():
         baseflags+=['-DXGE_DLL','-DXUI_DLL','-DXGE_XRT_HOST=1','-Wno-cast-function-type',
             '-I'+str(a.xui_root),'-I'+str(a.xui_root/'include'),'-I'+str(a.xui_build/'host-xrt'),
             '-include',str(a.xui_build/'xge_build_config.h')]
-    cases=('all',) if a.probes or a.scope_views else ('typed','nullable','erased','stack','cycle','allocation','all') if a.sequences else ('values','class-field','cycle','cleanup','allocation','all') if a.values else ('all',) if engine else ('replacement','nested','binding','cycle','errors','cleanup','affinity','allocation','all') if a.userdata else ('finalizer','context-release','box-invoke','box-drop','all') if a.callbacks else ('cells','cell-cycle','futures','future-cycle','cleanup','allocation','all')
+    cases=('all',) if a.probes or a.scope_views else ('typed','indexed','nullable','erased','stack','cycle','allocation','all') if a.sequences else ('values','class-field','cycle','cleanup','allocation','all') if a.values else ('all',) if engine else ('replacement','nested','binding','cycle','errors','cleanup','affinity','allocation','all') if a.userdata else ('finalizer','context-release','box-invoke','box-drop','all') if a.callbacks else ('cells','cell-cycle','futures','future-cycle','cleanup','allocation','all')
     for opt in ('O0','O2'):
         modules=[]
         if a.userdata:

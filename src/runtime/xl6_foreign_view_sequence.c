@@ -219,7 +219,9 @@ bool xl6ArrayReadForeignViewV1(const xvalue* source,uint64_t owner,uint64_t elem
         owned=NULL;
     }
     xl6_error_result result=xl6ErrorScopeEnd(&errors);
-    if(!result.ok){xl6ErrorScopePropagateFailure(result);return false;}
+    /* The generated caller checks the bool and may catch this error. A
+     * callback failure here would also fail the surrounding module export. */
+    if(!result.ok){xrtSetErrorTake(result.error);return false;}
     *output=owned;
     return true;
 }
@@ -262,6 +264,6 @@ bool xl6ArrayExtractForeignViewV1(const xvalue* source,uint64_t owner,uint64_t e
         if(admitted && *output){XL6_ForeignView* owned=*output;*output=NULL;release(owned);}
     }
     xl6_error_result result=xl6ErrorScopeEnd(&errors);
-    if(!result.ok)xl6ErrorScopePropagateFailure(result);
+    if(!result.ok)xrtSetErrorTake(result.error);
     return result.ok;
 }
