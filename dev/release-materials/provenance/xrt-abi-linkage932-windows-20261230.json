@@ -1,0 +1,81 @@
+{
+  "platform": "win_x64",
+  "trial": "xrt-trial932-windows-20261230.json",
+  "bindingsRevision": "f70dde1fd6ad6d931c8a844fcf803f35433430e6",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "sdkSha256": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+  "checked": {
+    "functions": 3352,
+    "inline": 42,
+    "callbacks": 118,
+    "callbackFields": 85,
+    "records": 1190,
+    "aliases": 161,
+    "enumerators": 2372,
+    "macros": 704,
+    "fields": 5375
+  },
+  "constants": {
+    "matched": 3073,
+    "missing": 0,
+    "functionMacros": 3,
+    "otherExports": 274
+  },
+  "providerFunctions": 3307,
+  "routes": {
+    "declared": 3352,
+    "paths": 3296,
+    "shared": 4,
+    "equivalent": 9,
+    "resident": 43,
+    "untraced": 0
+  },
+  "identity": {
+    "target": "x86_64-w64-mingw32",
+    "compiler": "gcc (GCC) 15.2.0",
+    "inputsSha256": {
+      "abi": "935af33f1533abe73b7a2087ff81fae8880cabf83174c121faaf8077122fe0c2",
+      "paths": "14148a4361e57df665d5f1c3865cf523b4b201ccb7f4dffeec5f5b6edce75103",
+      "kit": "d75f3457f884d46df9f80fa372876fed4c3d8b2522ee117cf96e7133c1b72329",
+      "files": "6b54531b1c10260cefab8f92d880b2e328f86667a65c17ecb55f702d87ffbb0e",
+      "inventory": "a9967415d434ffb4bb1cf303ca2f04f5afced5d2c95f2570907eaa4f181cfa14"
+    },
+    "archiveSha256": "f7d5c9e4fd75e4cd09bf75b9416019b741d3d9b9ac1d7b30e0a347a03ae222ed"
+  },
+  "packages": 25,
+  "helperTests": 53,
+  "checks": {
+    "dynamicJit": 25,
+    "standalone": 50,
+    "sharedConsumers": 50,
+    "callsPerConsumer": 2,
+    "physicallyUnloaded": 50,
+    "distinctImages": 100,
+    "constantAssertionsPerMode": 3073
+  },
+  "unchangedFiles": 2017,
+  "scope": "Windows 932, one starter per package for runtime linkage. Language constants and verified routes cover the whole audited inventory. No performance or complete execution claim.",
+  "inventoryReplay": "audit1 used a CRLF checkout. audit2 reran all checks against the exact Git bytes. Path reports matched byte for byte. Apart from the declaration file hash, only the rebuilt constant tests and their compiler input receipts changed.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trial1246/trial1/inputs.json": "6b54531b1c10260cefab8f92d880b2e328f86667a65c17ecb55f702d87ffbb0e",
+    "trial1246/trial1/kit.json": "d75f3457f884d46df9f80fa372876fed4c3d8b2522ee117cf96e7133c1b72329",
+    "trial1246/trial1/report.json": "7aef8120bca25dd5ad3054f18e4b6a92269be0ed369e8b0e015e255593f00b37",
+    "trial1246/inspectkit.py": "c39cad7c0da050a147a4a59e79922d8c64a05166a5db7f5d35530731c0d1957b",
+    "trial1246/inspectexact.py": "d32e1901089de6bae04b8827d0879dbfae6c4e9e833c74baf7e52d9227da60eb",
+    "trial1246/audit2.log": "28b8203802decc7f12deb7c77c04c2d3f75b6e824074afcad8390f3660529f18",
+    "trial1246/audit1.log": "44e7615aed9a07920529ac8ad2a27423588d2794b3f74648056a49a596a78c20",
+    "trial1246/audit1/abi.json": "9ac3fd0ea69d9ab013ec6bc0b4939240bcb3a2b422f3b1c12bb579302d1ca759",
+    "trial1246/audit1/paths.json": "14148a4361e57df665d5f1c3865cf523b4b201ccb7f4dffeec5f5b6edce75103",
+    "trial1246/audit1/inputs.json": "c1678fbea6c3e72f8369d4cb1737bc584bf4051d80937024f2512a849ff67a65",
+    "trial1246/audit2/abi.json": "935af33f1533abe73b7a2087ff81fae8880cabf83174c121faaf8077122fe0c2",
+    "trial1246/audit2/paths.json": "14148a4361e57df665d5f1c3865cf523b4b201ccb7f4dffeec5f5b6edce75103",
+    "trial1246/audit2/inputs.json": "c1678fbea6c3e72f8369d4cb1737bc584bf4051d80937024f2512a849ff67a65",
+    "native1253/trial1.log": "52fe940c657f9086c4495eeb8c154467bf9e4615f410d2d590485ba6457424dc",
+    "native1253/native.py": "034d9a49e475c4f1bc9ddaa635a7650731d7860d9d050fa8faca81a297c9a888",
+    "native1253/trial1/summary.json": "16788ea87ebf8742cbbbfc30f389f802688a494a8ca6b48c1dadff8a6ae15064",
+    "native1253/trial1/shared/report.json": "d31d485a62c861c55cba309bb9dca287ca9227b3b8cc3757851de9348dbdae91",
+    "native1253/trial1/standalone/report.json": "6709e3349bd016690c1f933731554eca422f3c2fc397d14d8c5824a5cb3f322e",
+    "native1237/trial1/standalone/report.json": "62e108c0e96e6cc66ace8621cbb9c9d571b18cc9b7b8017cebbd17360c7ca318"
+  }
+}
