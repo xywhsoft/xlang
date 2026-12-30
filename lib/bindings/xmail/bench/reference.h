@@ -22,6 +22,7 @@ bool xmailBenchLookup(xbytesview source, xstrview name);
 bool xmailBenchValueInto(void* buffer, size_t capacity, xbytesview source, xstrview name, int count);
 bool xmailBenchReuse(xbytesview source, xstrview name, int count);
 bool xmailBenchOwned(xbytesview source, xstrview name, int count);
+bool xmailBenchPartInto(void* buffer, size_t capacity, xbytesview source, xbytesview boundary, int count);
 bool xmailBenchPartInfo(xbytesview source, xbytesview boundary);
 bool xmailBenchMultipartInfo(xbytesview source, xbytesview boundary);
 bool xmailBenchMultipart(xbytesview source, xbytesview boundary);

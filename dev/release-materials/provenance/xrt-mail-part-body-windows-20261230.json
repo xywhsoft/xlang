@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "platform": "windows_x64",
+  "scope": "932 trial toolchain and native library, new xmail language and inline header changes only. Isolated Windows checks, no in-place installation or Linux claim.",
+  "archive": "f7d5c9e4fd75e4cd09bf75b9416019b741d3d9b9ac1d7b30e0a347a03ae222ed",
+  "binding": "1900088da7e2e9a2680b82d1890f24dd35bc8dc40c5aeb3f86b78f430ae16eb2",
+  "sources": {
+    "lib/bindings/xmail/src/message.xl": "a5f5b0af13603bb59b51cadfcfc39c7081665410b3b5f9969595b3dc1afddd74",
+    "lib/bindings/xmail/include/xlang_xmail_message.h": "4432d7ba805eef6ae88cfd47d4407a2cfc67bfe467926c0f9a67ce80c594bb5c",
+    "lib/bindings/xmail/examples/copy_part_body.xl": "e2bc98a4af618000a01b023c2db50890cf31bd7885cb5b4577cfd17dad2245e0",
+    "lib/bindings/xmail/test/part_body_into.xl": "8f88b5900d22d50bcf0b2133aa4252040ad6efb2b2de21572918d571bd586838",
+    "tools/check_xmail_content.py": "8d1abfc0bf4c1d510757778c4856718224099ca31733b267c892c6d0df685b84",
+    "tools/check_xmail_products.py": "0dbc54b4299be1b88d9da29fd59cc0af8d58c5a156ab64bc940d1856e8daf84b",
+    "lib/bindings/xmail/README.md": "be013c986df4a61f507a8bf69b627b138027b5cf2830ddb200bc26ff7ccb4af2",
+    "lib/bindings/xmail/bench/message.xl": "7ac38a67aa66390641e64135b23c1719d218b75270f196d4748004c6d082c65a",
+    "lib/bindings/xmail/bench/reference.c": "7f49b711eab9685b601246613b31f06ce53c4c0f98d0d7043f53e1fb19f7d43e",
+    "lib/bindings/xmail/bench/reference.h": "58a0d59d1cb4ed13554703546e5ed8fdef46328f8ab280e19c22624436e1b112",
+    "tools/check_xmail_bench.py": "5feb3a10ac989b9e512c9247a35ebe644d5f34a7d0ac4b8e3f9e0205d0cacafd",
+    "tools/test_check_xmail_products.py": "098fee8676959143a2cb5286c132dd0793934930a25ade638d2054614ca43b0b"
+  },
+  "directory": "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\mail1254",
+  "recordsSha256": {
+    "verify.py": "78c12e054bc738ff5a8ca5812d1d63acfd1f6c4af9e35a068ed1c73c4aaad31f",
+    "check1.log": "6545093cb58469a3ece77c1c89ffa84292106184c84d00474819b7953a274c92",
+    "tests.json": "31923aa7ae6bba197a318a64edce16c9efadd0dd240ad1e33eb36f406c646435",
+    "measure.py": "2dd8100e91801cb11a8f681297116bfc20bd3d686d7a3125647f660a5090dd3e",
+    "pair2.log": "6db759468554a44f992d5c5cebfe37797942ff17f082547a1704670f85062c6d",
+    "pair2/static.json": "72eaf3da6577da0a9c526854a3372c796680f8d011c5fe704b1af50e06095b30",
+    "pair2/dynamic.json": "92c4ce835b6d5d4f8fb4e3be6931c1f4ebaa52d4c63b6525be3264d8c4d31816"
+  },
+  "tests": {
+    "examples": 5,
+    "contracts": 5,
+    "jit": 10,
+    "staticBuilds": 10,
+    "dynamicBuilds": 10,
+    "standaloneRuns": 60,
+    "python": 167
+  },
+  "surface": {
+    "declared": 89,
+    "mapping": {
+      "xrtMailMessageParse": {
+        "members": {
+          "messageInfo": "wire sizes",
+          "messageHeaderInfo": "checked input",
+          "messageHeaderValueInto": "checked input",
+          "messagePartBodyInto": "checked input",
+          "messageMultipartInfo": "checked input",
+          "messagePartInfo": "checked input",
+          "MessageView.parse": "owned view retaining immutable input"
+        }
+      },
+      "xrtMailMultipartCursorInit": {
+        "members": {
+          "messageMultipartInfo": "wire summary",
+          "MessageView.multipartInfo": "wire summary",
+          "messagePartInfo": "part offsets",
+          "MessageView.partInfo": "part offsets",
+          "messagePartBodyInto": "copy raw body",
+          "MessageView.partBodyInto": "copy raw body",
+          "MessageView.multipartCursor": "owned view retaining immutable input",
+          "MultipartCursor.open": "owned view retaining immutable input"
+        }
+      },
+      "xrtMailMultipartNext": {
+        "members": {
+          "messageMultipartInfo": "wire summary",
+          "MessageView.multipartInfo": "wire summary",
+          "messagePartInfo": "part offsets",
+          "MessageView.partInfo": "part offsets",
+          "messagePartBodyInto": "copy raw body",
+          "MessageView.partBodyInto": "copy raw body",
+          "MultipartCursor.nextInfo": "part offsets",
+          "MultipartCursor.next": "cursor with on-demand field copies"
+        }
+      }
+    }
+  },
+  "catalogPrograms": 933,
+  "paired": {
+    "iterations": [
+      1,
+      128
+    ],
+    "alternatingPairsPerMode": 7,
+    "medianTotalMicroseconds": {
+      "dynamic": {
+        "part-into": {
+          "c": [
+            43.8,
+            43.8
+          ],
+          "xlang": [
+            23.9,
+            244.5
+          ]
+        },
+        "part-info": {
+          "c": [
+            17.0,
+            49.8
+          ],
+          "xlang": [
+            20.4,
+            82.0
+          ]
+        },
+        "multipart": {
+          "c": [
+            19.1,
+            50.4
+          ],
+          "xlang": [
+            85.0,
+            2693.6
+          ]
+        }
+      },
+      "static": {
+        "part-into": {
+          "c": [
+            31.3,
+            42.8
+          ],
+          "xlang": [
+            13.2,
+            239.0
+          ]
+        },
+        "part-info": {
+          "c": [
+            10.2,
+            48.6
+          ],
+          "xlang": [
+            10.6,
+            82.3
+          ]
+        },
+        "multipart": {
+          "c": [
+            10.2,
+            45.4
+          ],
+          "xlang": [
+            68.1,
+            2737.2
+          ]
+        }
+      }
+    },
+    "allocationsPerIteration": {
+      "c": 0,
+      "xlang": {
+        "multipart": 6,
+        "part-into": 0,
+        "part-info": 0
+      }
+    },
+    "reallocations": 0,
+    "scope": "part-into parses the message, checks the entire MIME level and copies the second raw body to existing storage. C loops inside the reference function. multipart measures cursor traversal only. Timings include assertions."
+  }
+}

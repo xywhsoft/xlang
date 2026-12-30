@@ -9,6 +9,7 @@ from check_xhttp_client import BINDINGS, verify
 
 
 CONTRACTS = {
+    "part_body_into": "xmail part body copies, limits and lifetime passed",
     "header_value_into": "xmail header value copies, limits and lifetime passed",
     "message_info": "xmail offsets, empty fields, folds and limits passed",
     "network": "xmail network defaults, byte limits and closed owners passed",
@@ -33,6 +34,7 @@ NATIVE_CONTROLS = {"write_controls": ("write_peer.c", "mail native write control
 EXAMPLES = {
     "reuse_header_buffer": "tag 0 bytes 5 first 103\ntag 1 bytes 3 first 114\nempty true missing true",
     "list_part_ranges": "bytes 3 first 116\nbytes 2 first 0",
+    "copy_part_body": "note bytes 4\nbinary bytes 3 values 65 0 255",
     "locate_part": "attachment bytes 4 last byte 255",
     "inspect_multipart": "parts 2 body bytes 7",
     "inspect_message": "headers 2 tag bytes 6 body bytes 4",

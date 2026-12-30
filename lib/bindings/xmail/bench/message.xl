@@ -17,6 +17,25 @@ extern "xmailBenchMultipart" @header("reference.h") @no_raise @c_bytes_view(0) @
 
 extern "xmailBenchValueInto" @header("reference.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_text_view(2) func valueInto(Buffer output, bytes source, string name, c_int count) as bool
 
+extern "xmailBenchPartInto" @header("reference.h") @no_raise @c_span(0,"void*","size_t") @c_bytes_view(1) @c_bytes_view(2) func partInto(Buffer output, bytes source, bytes boundary, c_int count) as bool
+
+func measurePartInto(bool native, int count, Buffer output, bytes source, bytes boundary)
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert partInto(output, source, boundary, c_int(count))
+    else
+        for i in range(count)
+            auto info = mail.messagePartBodyInto(output, source, boundary, c_size(1), c_size(2))
+            assert info.Status == mail.XMAIL_NEXT_ITEM and info.BodyBytes == 3
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    assert output.hex() == "74776fff"
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measureInto(bool native, int count, Buffer output, bytes source, string name)
     auto before = heap()
     auto start = now()
@@ -157,13 +176,19 @@ func main(...) as int
     bool countOnly = args[3] == "inspect" or args[3] == "info"
     bool find = args[3] == "lookup" or args[3] == "header-info"
     bool selectPart = args[3] == "part-info"
-    assert countOnly or find or args[3] == "multipart" or infoOnly or repeat or selectPart or args[3] == "header-into"
+    assert countOnly or find or args[3] == "multipart" or infoOnly or repeat or selectPart or args[3] == "header-into" or args[3] == "part-into"
     int count = int(args[2])
     assert count >= 1 and count <= 1000
     bytes source = b"X-Tag: alpha\r\nX-Tag: beta\r\n\r\n--m\r\n\r\none\r\n--m\r\n\r\ntwo\r\n--m--\r\n"
     string name = "X-Tag"
     bytes boundary = b"m"
     bool native = args[1] == "c"
+    if args[3] == "part-into" then
+        auto target = Buffer.fromHex("ffffffff")
+        measurePartInto(native, 1, target, source, boundary)
+        measurePartInto(native, count, target, source, boundary)
+        return 0
+    end
     if args[3] == "header-into" then
         auto target = Buffer.fromHex("ffffffff")
         measureInto(native, 1, target, source, name)

@@ -1,0 +1,17 @@
+import xmail as mail
+
+// 分段正文是未经传输解码的原始字节。重复使用同一块内存，只处理本次写入的长度。
+bytes wire = b"Content-Type: multipart/mixed; boundary=demo\r\n\r\n--demo\r\n\r\nnote\r\n--demo\r\nContent-Type: application/octet-stream\r\n\r\nA\x00\xff\r\n--demo--\r\n"
+auto scratch = Buffer()
+assert scratch.resize(16)
+auto message = mail.MessageView.parse(wire)
+try
+    auto text = message.partBodyInto(scratch, b"demo", c_size(0))
+    assert text.Status == mail.XMAIL_NEXT_ITEM
+    println("note bytes", text.BodyBytes)
+    auto data = message.partBodyInto(scratch, b"demo", c_size(1))
+    assert data.Status == mail.XMAIL_NEXT_ITEM and data.BodyBytes == 3
+    println("binary bytes", data.BodyBytes, "values", scratch[0], scratch[1], scratch[2])
+finally
+    message.close()
+end

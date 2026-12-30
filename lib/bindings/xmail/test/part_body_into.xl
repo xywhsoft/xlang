@@ -1,0 +1,65 @@
+import xmail as mail
+
+extern "xrtMemDebugFailAfter" func failAfter(uint64 count) as c_bool
+extern "xrtMemDebugFailTriggered" func triggered() as c_bool
+extern "xrtMemDebugFailClear" func clearFailure()
+
+func main(...) as int
+    bytes wire = b"X: a\r\nY: b\r\n\r\npre\r\n--mix\r\nX: hi\r\n\r\na\x00b\r\n--mix\r\n\r\npart2\r\n--mix--\r\npost"
+    bytes boundary = b"mix"
+    auto output = Buffer.fromHex("eeeeeeeeee")
+    auto small = Buffer.fromHex("eeee")
+    auto empty = Buffer()
+    auto message = mail.MessageView.parse(wire)
+    try
+        auto first = mail.messagePartBodyInto(output, wire, boundary, c_size(0), c_size(2), c_size(32), c_size(2))
+        assert first.Status == mail.XMAIL_NEXT_ITEM and first.BodyOffset == 35 and first.BodyBytes == 3
+        assert first.SourceOffset == 26 and first.SourceBytes == 12 and first.HeaderBytes == 5
+        assert output.hex() == "610062eeee"
+        auto second = message.partBodyInto(output, boundary, c_size(1))
+        assert second.BodyOffset == message.partInfo(boundary, c_size(1)).BodyOffset
+        assert second.BodyBytes == 5 and output.hex() == "7061727432"
+        auto absent = message.partBodyInto(output, boundary, ~c_size(0))
+        assert absent.Status == mail.XMAIL_NEXT_END and absent.BodyBytes == 0 and absent.BodyOffset == 0
+        auto blank = mail.messagePartBodyInto(empty, b"X: a\r\n\r\n--m\r\n\r\n--m--\r\n", b"m", c_size(0))
+        assert blank.Status == mail.XMAIL_NEXT_ITEM and blank.BodyBytes == 0
+        for i in range(9)
+            bool rejected = false
+            try
+                if i == 0 then message.partBodyInto(small, boundary, c_size(0)) end
+                if i == 1 then mail.messagePartBodyInto(small, wire, boundary, c_size(0)) end
+                if i == 2 then message.partBodyInto(empty, boundary, c_size(1)) end
+                if i == 3 then mail.messagePartBodyInto(output, wire, boundary, c_size(0), c_size(1)) end
+                if i == 4 then mail.messagePartBodyInto(output, wire, boundary, c_size(0), c_size(0), c_size(3)) end
+                if i == 5 then mail.messagePartBodyInto(output, wire, boundary, c_size(0), c_size(0), c_size(0), c_size(1)) end
+                if i == 6 then mail.messagePartBodyInto(output, b"X: a\r\n\r\n--m\r\n\r\nok\r\n--m\r\n\r\nlost", b"m", c_size(0)) end
+                if i == 7 then mail.messagePartBodyInto(output, b"X: a\r\n\r\n--m\r\n\r\nok\r\n--m\r\nbad\r\n\r\nx\r\n--m--\r\n", b"m", c_size(0)) end
+                if i == 8 then message.partBodyInto(output, b"", c_size(0)) end
+            catch Error
+                rejected = true
+            end
+            assert rejected and small.hex() == "eeee" and empty.len() == 0 and output.hex() == "7061727432"
+        end
+        bool hit = false
+        assert failAfter(uint64(0))
+        try
+            assert mail.messagePartBodyInto(output, wire, boundary, c_size(1)).BodyBytes == 5
+            assert message.partBodyInto(output, boundary, c_size(0)).BodyBytes == 3
+        finally
+            hit = triggered()
+            clearFailure()
+        end
+        assert not hit
+    finally
+        message.close()
+    end
+    bool closed = false
+    try
+        message.partBodyInto(output, boundary, c_size(1))
+    catch Error
+        closed = true
+    end
+    assert closed and output.hex() == "6100627432"
+    println("xmail part body copies, limits and lifetime passed")
+    return 0
+end

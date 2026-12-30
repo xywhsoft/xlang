@@ -143,6 +143,10 @@ bool valid = mail.netConfigValid(engine, resolver, "mail.example", c_ushort(587)
 
 [定位指定分段](examples/locate_part.xl)可调用 `messagePartInfo(wire, boundary, index, maxParts, maxHeaderBytes, maxHeaders)`，或在已解析的邮件上调用 `message.partInfo(boundary, index, maxParts)`。段号从 0 开始，各上限可省略。`maxHeaderBytes` 与 `maxHeaders` 限制外层邮件头。越过最后一段时 `Status` 为 `XMAIL_NEXT_END`，其余字段为零。空段仍返回 `XMAIL_NEXT_ITEM`。
 
+[复用缓冲区读取分段](examples/copy_part_body.xl)使用 `messagePartBodyInto(output, wire, boundary, index, maxParts, maxHeaderBytes, maxHeaders)`。已经解析的邮件可调用 `message.partBodyInto(output, boundary, index, maxParts)`。分段从 0 编号，末尾的上限参数可省略。函数先检查完整的当前层，再从缓冲区开头写入该段的原始正文，不解码 Base64 等传输编码。返回的 `PartInfo` 中，`BodyOffset` 仍指向原邮件，读取缓冲区时只用开头的 `BodyBytes` 个字节。输出区长度不会改变。
+
+空段返回 `XMAIL_NEXT_ITEM` 且 `BodyBytes` 为 0，缺段返回 `XMAIL_NEXT_END`，两者都不写入。输出区太短、邮件损坏或超出限制时会抛出异常，缓冲区保持原样。若只需定位某段，直接在原始邮件上使用 `messagePartInfo` 的偏移和长度即可。
+
 `SourceOffset` 和 `SourceBytes` 标明当前段在整封邮件中的起点和长度。段头从同一位置开始，长度为 `HeaderBytes`。`BodyOffset` 和 `BodyBytes` 标明未解码正文的位置和长度。偏移量从整封邮件开头按字节计算。返回值不保留原始数据，读取时须使用同一份未改动的报文。每次调用都扫描当前层直至结束分隔线。若要依次处理全部分段，使用 `multipartCursor` 一次遍历。
 
 `Parts` 是当前层分段数，`BodyBytes` 是各段未解码正文的字节数之和，不含字段、分隔线、前言和尾声。`PreambleBytes` 与 `EpilogueBytes` 分别记录前言和尾声的字节数。结果只含数字，关闭邮件后仍可使用。需要实际读取各段内容时用 `multipartCursor`。

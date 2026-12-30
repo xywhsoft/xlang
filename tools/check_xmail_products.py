@@ -267,6 +267,12 @@ def message_info_mapping(source, adapter):
             "if (selected) *selected = match"),
         "xl6MailMultipartInfo": ("xl6MailScanMultipart(message, boundary, maxParts, output, 0, NULL)",),
         "xl6MailPartInfo": ("xl6MailScanMultipart(message, boundary, maxParts, NULL, index, output)",),
+        "xl6MailPartBodyInto": ("xl6MailPartInfo(message, boundary, index, maxParts, &part)",
+                                "part.BodyBytes > capacity", "part.BodyBytes && !buffer",
+                                "memmove(buffer, message->Source.Data + part.BodyOffset, part.BodyBytes)",
+                                "*output = part"),
+        "xl6MailMessagePartBodyInto": (parse,
+            "xl6MailPartBodyInto(&message, buffer, capacity, boundary, index, maxParts, output)"),
         "xl6MailMessagePartInfo": (parse, "xl6MailPartInfo(&message, boundary, index, maxParts, output)"),
         "xl6MailMessageMultipartInfo": (parse, "xl6MailMultipartInfo(&message, boundary, maxParts, output)"),
         "xl6MailMessageInfo": (parse, "source.Size - message.Body.Size"),
@@ -283,12 +289,14 @@ def message_info_mapping(source, adapter):
         if not body or any(token not in body[1] for token in required):
             raise ValueError(f"invalid mail offset adapter {symbol}")
     multipart = {"messageMultipartInfo": "wire summary", "MessageView.multipartInfo": "wire summary",
-                 "messagePartInfo": "part offsets", "MessageView.partInfo": "part offsets"}
+                 "messagePartInfo": "part offsets", "MessageView.partInfo": "part offsets",
+                 "messagePartBodyInto": "copy raw body", "MessageView.partBodyInto": "copy raw body"}
     return {
         "xrtMailMultipartCursorInit": {"members": dict(multipart)},
         "xrtMailMultipartNext": {"members": {**multipart, "MultipartCursor.nextInfo": "part offsets"}},
         "xrtMailMessageParse": {"members": {"messageInfo": "wire sizes", "messageHeaderInfo": "checked input",
                                             "messageHeaderValueInto": "checked input",
+                                            "messagePartBodyInto": "checked input",
                                             "messageMultipartInfo": "checked input", "messagePartInfo": "checked input"}},
         "xrtMailMessageHeader": {"members": {"messageHeaderInfo": "wire offsets", "MessageView.headerInfo": "wire offsets",
                                              "messageHeaderValueInto": "copy value", "MessageView.headerValueInto": "copy value"}},
@@ -312,6 +320,10 @@ def language_mapping(table):
                     "MessageView.headerValueInto": ("xl6MailHeaderValueInto",
                         '@c_const(0) @c_span(0,"void*","size_t") @c_text_view(1) @c_output(5,1)'),
                     "messageMultipartInfo": ("xl6MailMessageMultipartInfo", "@c_bytes_view(0) @c_bytes_view(1) @c_output(5,1)"),
+                    "messagePartBodyInto": ("xl6MailMessagePartBodyInto",
+                        '@c_span(0,"void*","size_t") @c_bytes_view(1) @c_bytes_view(2) @c_output(8,1)'),
+                    "MessageView.partBodyInto": ("xl6MailPartBodyInto",
+                        '@c_const(0) @c_span(0,"void*","size_t") @c_bytes_view(1) @c_output(6,1)'),
                     "messagePartInfo": ("xl6MailMessagePartInfo", "@c_bytes_view(0) @c_bytes_view(1) @c_output(6,1)"),
                     "MultipartCursor.nextInfo": ("xl6MailMultipartNextInfo", "@no_raise @c_output(1,0) func nextInfo() as PartInfo"),
                     "MessageView.partInfo": ("xl6MailPartInfo", "@c_const(0) @c_bytes_view(0) @c_output(4,1)"),

@@ -91,6 +91,25 @@ bool xmailBenchOwned(xbytesview source, xstrview name, int count)
     return true;
 }
 
+bool xmailBenchPartInto(void* buffer, size_t capacity, xbytesview source, xbytesview boundary, int count)
+{
+    for (int i = 0; i < count; ++i) {
+        xmailmessageview message;
+        xmailmultipartcursor cursor;
+        xmailmultipartview part;
+        if (!xrtMailMessageParse(asText(source), 0, 0, &message) ||
+            !xrtMailMultipartCursorInit(&cursor, message.Body, asText(boundary), 2)) return false;
+        xmailnext status;
+        xstrview body = {0};
+        while ((status = xrtMailMultipartNext(&cursor, &part)) == XMAIL_NEXT_ITEM) {
+            if (cursor.Parts == 2) body = part.Body;
+        }
+        if (status != XMAIL_NEXT_END || !buffer || body.Size != 3 || body.Size > capacity) return false;
+        memmove(buffer, body.Data, body.Size);
+    }
+    return true;
+}
+
 bool xmailBenchPartInfo(xbytesview source, xbytesview boundary)
 {
     xmailmessageview message;

@@ -87,6 +87,30 @@ static inline int xl6MailMessagePartInfo(xbytesview source, xbytesview boundary,
         xl6MailPartInfo(&message, boundary, index, maxParts, output);
 }
 
+/* Validate the entire MIME level before touching caller-owned storage. */
+static inline int xl6MailPartBodyInto(const xmailmessageview* message, void* buffer, size_t capacity,
+    xbytesview boundary, size_t index, size_t maxParts, XL6MailPartInfo* output)
+{
+    XL6MailPartInfo part;
+    if (!xl6MailPartInfo(message, boundary, index, maxParts, &part)) return 0;
+    if (part.BodyBytes > capacity || (part.BodyBytes && !buffer)) {
+        xrtSetErrorInfo(XERR_RANGE, "xrt.mail", 0, "part body exceeds output buffer");
+        return 0;
+    }
+    if (part.BodyBytes) memmove(buffer, message->Source.Data + part.BodyOffset, part.BodyBytes);
+    *output = part;
+    return 1;
+}
+
+static inline int xl6MailMessagePartBodyInto(void* buffer, size_t capacity, xbytesview source,
+    xbytesview boundary, size_t index, size_t maxParts, size_t maxHeaderBytes, size_t maxHeaders,
+    XL6MailPartInfo* output)
+{
+    xmailmessageview message;
+    return xrtMailMessageParse(xl6MailAsText(source), maxHeaderBytes, maxHeaders, &message) &&
+        xl6MailPartBodyInto(&message, buffer, capacity, boundary, index, maxParts, output);
+}
+
 static inline int xl6MailMessageMultipartInfo(xbytesview source, xbytesview boundary, size_t maxParts,
     size_t maxHeaderBytes, size_t maxHeaders, XL6MailMultipartInfo* output)
 {
