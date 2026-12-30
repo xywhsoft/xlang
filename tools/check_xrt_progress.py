@@ -3,7 +3,7 @@
 import argparse
 from collections import Counter
 import math
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 
 from check_xrt_bench import selection, workload_catalog
@@ -22,8 +22,19 @@ def require(ok, message):
 
 
 def stage_hash(report):
-    values = [h for k, h in report["evidenceSha256"].items() if k.endswith("/stage/report.json")]
-    require(len(values) == 1 and re.fullmatch("[0-9a-f]{64}", values[0]), "missing or ambiguous stage receipt")
+    evidence = report["evidenceSha256"]
+    values = [h for k, h in evidence.items() if k.endswith("/stage/report.json")]
+    require(len(values) <= 1, "missing or ambiguous stage receipt")
+    # Some trials kept the original report beside the archive instead of a second staged copy.
+    if "archive" in report and "evidenceRoot" in report:
+        archive = PurePosixPath(report["archive"].replace("\\", "/"))
+        root = PurePosixPath(report["evidenceRoot"].replace("\\", "/"))
+        if archive.is_relative_to(root) and ".." not in archive.parts:
+            key = archive.relative_to(root).with_name("report.json").as_posix()
+            if key in evidence:
+                values.append(evidence[key])
+    require(values and all(h == values[0] for h in values) and re.fullmatch("[0-9a-f]{64}", values[0]),
+            "missing or ambiguous stage receipt")
     return values[0]
 
 

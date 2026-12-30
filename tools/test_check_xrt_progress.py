@@ -212,6 +212,27 @@ class ProgressTests(unittest.TestCase):
                                              allWarmMatch=1, allMatch=1, differences=diff)
         return self.bench["allocationPairs"]
 
+    def test_stage_can_be_recovered_from_the_exact_archived_trial(self):
+        self.trial.update(archive=r"D:\evidence\trial1\kit.zip", evidenceRoot="D:/evidence",
+                          evidenceSha256={"trial1/report.json": "a" * 64, "trial2/report.json": "b" * 64})
+        self.assertEqual(progress.stage_hash(self.trial), "a" * 64)
+        self.assertEqual(progress.table_rows(self.inv, self.trial, self.bench, self.workloads)["p"], (3, 2, "1/2"))
+        self.trial["evidenceSha256"]["other/stage/report.json"] = "a" * 64
+        self.assertEqual(progress.stage_hash(self.trial), "a" * 64)
+        self.trial["evidenceSha256"]["other/stage/report.json"] = "b" * 64
+        with self.assertRaisesRegex(ValueError, "ambiguous stage"):
+            progress.stage_hash(self.trial)
+
+    def test_stage_disallows_unrelated_reports_and_multiple_staged_copies(self):
+        for archive in ("D:/elsewhere/trial1/kit.zip", "D:/evidence/other/kit.zip",
+                        "D:/evidence/trial1/../trial1/kit.zip"):
+            with self.subTest(archive=archive), self.assertRaisesRegex(ValueError, "stage receipt"):
+                progress.stage_hash(dict(self.trial, archive=archive, evidenceRoot="D:/evidence",
+                                         evidenceSha256={"trial1/report.json": "a" * 64}))
+        self.trial["evidenceSha256"]["duplicate/stage/report.json"] = "a" * 64
+        with self.assertRaisesRegex(ValueError, "ambiguous stage"):
+            progress.stage_hash(self.trial)
+
     def test_refresh_summary_counts_distinct_workloads_not_pairs(self):
         proof = self.set_pairs()
         proof["differences"]["p/static/f"] = {"cold": [{"pair": 7, "c": [0, 0], "xlang": [1, 0]}]}
