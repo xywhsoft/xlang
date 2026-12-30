@@ -1,0 +1,61 @@
+{
+  "platform": "win_x64",
+  "bindingRevision": "12a4c8ada5918f19e8c5942f3f10f910025770c9",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "trial": "xrt-trials927-r2-20261230.json",
+  "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xlang-xrt25-windows-x64-927-r2.zip",
+  "archiveSha256": "af882a04a4521b7807cb0d41ff08e556077f50a0bde44bd94613a7db7b3eb755",
+  "counts": {
+    "xacme": 9,
+    "xcron": 13,
+    "xhttp": 103,
+    "xhttp-client": 25,
+    "xhttp-policy": 25,
+    "xhttp-server": 62,
+    "ximap": 29,
+    "xjwt": 10,
+    "xllm": 58,
+    "xllm-session": 72,
+    "xmail": 30,
+    "xmqtt": 48,
+    "xoauth2": 12,
+    "xpop3": 13,
+    "xredis": 40,
+    "xrpc": 21,
+    "xrudp": 35,
+    "xsmtp": 14,
+    "xssh": 146,
+    "xtp": 27,
+    "xwork": 95,
+    "xws": 15,
+    "xws-client": 8,
+    "xws-group": 8,
+    "xws-server": 9
+  },
+  "programs": 927,
+  "checks": {
+    "jit": 927,
+    "standalone": 927,
+    "combined": 1854,
+    "distinctImageDigests": 927,
+    "reused": 0
+  },
+  "comparedWith927": {
+    "changedSource": [
+      "extlibs/xwork/examples/mcp_stdio_count.xl"
+    ],
+    "prior": "910fce0aeb09aff254b8d369dd0495af4864841560061b73fa576685588f9635",
+    "changedOutput": []
+  },
+  "scope": "Windows 927-r2 CLI trial. Fresh runs from the checked archive, after each program only digests and results were kept.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trial1222/trial1/inputs.json": "8bed83919d297e0caaff5a99b6c07368b807f1e3cb7933e8073d99da2d0f700d",
+    "trial1222/trial1/report.json": "70d1f0f12e2192587bdd6acd8b4848a4e256a6f7b0a890744a0d06c784f10925",
+    "trial1222/full1/results.json": "16c8f77d0dcc2182c0a959b1b5a7fa957f9635f9639fad33986f7d2243a68ce0",
+    "trial1222/full1/tools.json": "ef15ed0ac8a2c58ae4f5a14ac6e2a509bcda503305c277b890817c75ca6d4576",
+    "trial1222/full1/cases.jsonl": "2a35e4ea96718f750f4e99b015fc84258510f155a0d36e506e7a72122fdaf41b",
+    "trial1222/full1/cases/report.json": "0e7cdd10e434514355327e6555b5cb1c0211275da6de645075d5fb494706bf94",
+    "trial1222/full1.log": "1e16a4ea7b5b5700ec6a4f9065297eb3377c51ad0896efcac826c928799f75fe"
+  }
+}

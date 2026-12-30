@@ -17,7 +17,7 @@
 | 在 Windows 命令行运行 | [930 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xlang-xrt25-windows-x64-930.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xrt25-930.html) | 25 个包联合导入，942 份源码全部通过检查。32 个包内程序和 11 个下载副本通过 JIT 和独立运行 |
 | 在 Windows IDE 中编辑范例 | [930 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/lessons) | 930 个程序的复制检查通过，含 119 个多文件程序。可试改路由顺序、字段值和子智能体配置 |
 | 在两个平台对照同一份源码 | [Linux 930](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1232/trial1/xlang-xrt25-linux-x64-930.tar.gz) · [Windows 930](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xlang-xrt25-windows-x64-930.zip) | 两端 942 份范例源码逐字节一致。[927 修订版的 Linux 运行记录](#2026-12-30-复测-927-修订版的-ide-和-linux-程序)另列 |
-| 查看 Windows 完整运行记录 | [927 版](#2026-12-30-windows-927-版完整运行) | 927 个程序全部通过 JIT、静态编译和独立运行 |
+| 查看 Windows 完整运行记录 | [927 修订版](#2026-12-30-windows-927-修订版完整运行) | 927 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 927](#2026-12-30-windows-927-的-258-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/related1236/review3/compare.html) | 原版 927 试用包的 258 组中有 181 组首次和热调用均逐对一致。XWORK 复用记录可避免每轮额外的 8 次分配 |
 
 ### 已有范例
@@ -10918,3 +10918,9 @@ Windows 本轮运行 32 个包内程序和 11 个下载副本，共 86 次。另
 - 相关用法可能改变准备工作、返回内容或资源寿命。每组只与自己的 C 实现逐对比较，不能直接把两组耗时之差归为桥接开销。
 
 [复核记录](../dev/release-materials/provenance/xrt-related-bench-20261230.json)涵盖 74 项测试和两种窗口宽度下的离线浏览器操作。
+
+## 2026-12-30 Windows 927 修订版完整运行
+
+从 [Windows 927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xlang-xrt25-windows-x64-927-r2.zip)重新编译运行 25 个包的 927 个程序。每个程序各执行一次 JIT 和一次静态编译后的独立运行，1,854 次输出均符合预期。未复用原版产物，927 个独立程序的摘要均不相同。
+
+对比[原版记录](#2026-12-30-windows-927-版完整运行)，只有 `xwork/examples/mcp_stdio_count.xl` 的范例源码发生变化，全部输出保持一致。运行目录已回收。[复核回执](../dev/release-materials/provenance/xrt-runs927-r2-windows-20261230.json)记录了压缩包和每包程序数。
