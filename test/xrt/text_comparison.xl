@@ -1,0 +1,77 @@
+from "./paired_sample.xl" import heap
+
+func matches(string value) as bool
+    return value == "协\0议"
+end
+
+func differs(string value) as bool
+    return "demo.v2" != value
+end
+
+func optionalProtocol(string? value) as bool
+    return (value ?? "") == "demo.v2"
+end
+
+func owned() as string
+    return "owned"
+end
+
+func maybeFail(bool fail) as string
+    if fail then throw RuntimeError "right operand failed" end
+    return "answer"
+end
+
+func leftLiteral(bool fail) as bool
+    // The right operand can unwind while the left temporary is live.
+    return "answer" == maybeFail(fail)
+end
+
+func exercise(string binary, string protocol)
+    assert matches(binary)
+    assert not matches("协\0错")
+    assert not differs(protocol)
+    assert differs("")
+    assert optionalProtocol(protocol)
+    assert not optionalProtocol(null)
+    assert "" == "" and "a" != "b"
+    string keep = owned()
+    assert keep + "!" == "owned!"
+    var other = protocol
+    assert string(other) == "demo.v2"
+    auto capture = func() as bool => protocol != "closure"
+    assert capture()
+    for i in range(8)
+        assert "demo.v2" == protocol
+        bool caught = false
+        try
+            leftLiteral(true)
+        catch error
+            caught = true
+        end
+        assert caught and leftLiteral(false)
+    end
+end
+
+func measure(string binary, string protocol)
+    auto before = heap()
+    for i in range(32)
+        assert matches(binary)
+        assert not differs(protocol)
+        assert optionalProtocol(protocol)
+    end
+    auto after = heap()
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.DoubleFreeCount == after.DoubleFreeCount
+    assert before.InvalidFreeCount == after.InvalidFreeCount
+    assert before.UseAfterFreeCount == after.UseAfterFreeCount
+    println(after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount)
+end
+
+func main(...) as int
+    auto before = heap()
+    exercise("协\0议", "demo.v2")
+    auto after = heap()
+    assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
+    measure("协\0议", "demo.v2")
+    return 0
+end

@@ -737,37 +737,45 @@ static int xl6IrCgenEmitPrivateArray(XL6_Output* out,const XL6_IrModule* module,
     return !xl6OutputHasFailed(out);
 }
 
-/* A literal with no uses beyond the checked comparison can use static
- * bytes. Its evaluation temporary holds a view and must never free it. */
-static void xl6IrCgenPlanTextComparisonLiteral(const XL6_IrModule* module,const XL6_IrFunction* function,
-    const XL6_IrCgenTextRead* proof)
+static bool xl6IrCgenEnsureTextPlan(const XL6_IrModule* module,XL6_IrCgenValueIndex* table)
 {
-    if (proof->read->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
-        proof->read->runtimeOp!=XL6_IR_RUNTIME_STRING_EQUAL || proof->read->operandCount!=2) return;
-    const XL6_IrValueId* inputs=&module->operands[proof->read->firstOperand];
-    XL6_IrValueId other=inputs[0]==proof->load->result ? inputs[1] : inputs[0];
-    const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,other,NULL);
-    if (!load || load->kind!=XL6_IR_INSTR_LOAD) return;
-    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
-    if (table->sites[other].useCount!=1) return;
+    if (!table->textSlots) table->textSlots=calloc(module->storageCount,sizeof(*table->textSlots));
+    if (!table->textValues) table->textValues=calloc(table->count,sizeof(*table->textValues));
+    return table->textSlots && table->textValues;
+}
+
+/* Prove each comparison operand independently. Only the checked literal
+ * may initialize this temporary, and only equality may read its bytes.
+ * All cleanup paths must treat the static bytes as borrowed. */
+static bool xl6IrCgenPlanTextComparisonLiteral(const XL6_IrModule* module,const XL6_IrFunction* function,
+    XL6_IrCgenValueIndex* table,XL6_IrValueId input)
+{
+    const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,input,NULL);
+    if (!load || load->kind!=XL6_IR_INSTR_LOAD || table->sites[input].useCount!=1 ||
+        table->sites[input].reassigned) return false;
     const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,load->targetSymbol);
-    if (!slot || slot->kind!=XL6_IR_STORAGE_TEMPORARY || slot->cellType || slot->owner!=function->declaration) return;
+    if (!slot || slot->kind!=XL6_IR_STORAGE_TEMPORARY || slot->cellType ||
+        slot->owner!=function->declaration || slot->type!=load->type) return false;
     const XL6_IrInstruction* store=NULL;
     size_t end=function->firstInstruction+function->instructionCount;
     for (size_t i=function->firstInstruction;i<end;++i) {
         const XL6_IrInstruction* ins=&module->instructions[i];
         if (ins->targetSymbol!=slot->symbol || ins==load || ins->kind==XL6_IR_INSTR_RELEASE) continue;
-        if (store || ins->kind!=XL6_IR_INSTR_STORE || ins->operandCount!=1 || ins>=load) return;
+        if (store || ins->kind!=XL6_IR_INSTR_STORE || ins->operandCount!=1 || ins>=load) return false;
         store=ins;
     }
-    if (!store) return;
+    if (!store) return false;
     const XL6_IrInstruction* literal=xl6IrCgenValueDefinition(module,module->operands[store->firstOperand],NULL);
-    if (!literal || literal+1>=module->instructions+end || literal->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
-        literal->runtimeOp!=XL6_IR_RUNTIME_STRING_FROM_UTF8 || table->sites[literal->result].useCount!=2) return;
+    if (!literal || literal<module->instructions+function->firstInstruction || literal+1>=store ||
+        literal->kind!=XL6_IR_INSTR_RUNTIME_CALL || literal->runtimeOp!=XL6_IR_RUNTIME_STRING_FROM_UTF8 ||
+        literal->type!=slot->type || table->sites[literal->result].useCount!=2 ||
+        table->sites[literal->result].reassigned) return false;
     const XL6_IrBlock* success=xl6IrCgenUniqueCheckedSuccess(module,function,literal+1,literal->result);
-    if (!success || &module->instructions[success->firstInstruction]!=store) return;
+    if (!success || &module->instructions[success->firstInstruction]!=store ||
+        !xl6IrCgenEnsureTextPlan(module,table)) return false;
     table->textSlots[slot-module->storages]=(XL6_IrCgenTextSlot){.borrowed=true};
     table->textValues[literal->result]=(XL6_IrCgenTextValue){0,XL6_TEXT_VALUE_LITERAL};
+    return true;
 }
 
 typedef struct XL6_IrCgenUnboxedTextUse {
@@ -806,7 +814,6 @@ static void xl6IrCgenMarkUnboxedTextUse(const XL6_IrModule* module,const XL6_IrF
                 table->textValues[limit]=omit;
         }
     }
-    xl6IrCgenPlanTextComparisonLiteral(module,function,&use->proof);
 }
 
 static bool xl6IrCgenTextReleaseOmitted(const XL6_IrCgenTextSlot* slot,size_t instructionIndex)
@@ -912,7 +919,13 @@ static bool xl6IrCgenPlanUnboxedText(const XL6_IrModule* module,const XL6_IrFunc
     size_t end=first+function->instructionCount;
     for (size_t i=first;i+1<end;++i) {
         const XL6_IrInstruction* box=&module->instructions[i];
-        if (box->kind!=XL6_IR_INSTR_RUNTIME_CALL || box->runtimeOp!=XL6_IR_RUNTIME_XVALUE_STRING_COPY) continue;
+        if (box->kind!=XL6_IR_INSTR_RUNTIME_CALL) continue;
+        if (box->runtimeOp==XL6_IR_RUNTIME_STRING_EQUAL && box->operandCount==2) {
+            for (size_t p=0;p<2;++p)
+                if (xl6IrCgenPlanTextComparisonLiteral(module,function,table,module->operands[box->firstOperand+p]))
+                    planned=true;
+        }
+        if (box->runtimeOp!=XL6_IR_RUNTIME_XVALUE_STRING_COPY) continue;
         const XL6_IrStorage* original=xl6IrCgenStringBoxTemporary(module,function,box,i);
         if (!original || table->sites[box->result].useCount!=2 || table->sites[box->result].reassigned) continue;
         const XL6_IrBlock* success=xl6IrCgenUniqueCheckedSuccess(module,function,box+1,box->result);
@@ -955,9 +968,7 @@ static bool xl6IrCgenPlanUnboxedText(const XL6_IrModule* module,const XL6_IrFunc
             uses[count++]=text;
         }
         if (!eligible || !count) continue;
-        if (!table->textSlots) table->textSlots=calloc(module->storageCount,sizeof(*table->textSlots));
-        if (!table->textValues) table->textValues=calloc(table->count,sizeof(*table->textValues));
-        if (!table->textSlots || !table->textValues) break;
+        if (!xl6IrCgenEnsureTextPlan(module,table)) break;
 
         planned=true;
         unsigned owner=original->symbol;
