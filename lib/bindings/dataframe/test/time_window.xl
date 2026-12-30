@@ -1,0 +1,93 @@
+import dataframe
+
+func invalid(dataframe.Frame table, string op="rolling_sum", int span=1, string closed="right",
+             int minimum=-1, int ddof=1, string column="x", string timeKey="t", string output="v")
+    try
+        table.timeWindow(column,op,output,timeKey,span,closed,minimum,ddof)
+        assert false, "expected invalid window"
+    catch ValueError caught
+    end
+end
+
+auto series = dataframe.Frame(["t","x"])
+series.append(["5","7"])
+series.append(["2","2"])
+series.append(["5","3"])
+series.appendNullable(["4",null])
+series.appendNullable([null,"not sampled"])
+series.append(["9","4"])
+auto right = series.timeWindow("x","rolling_sum","s","t",3)
+assert right.count() == 6 and right.value(0,"s") == "10" and right.value(2,"s") == "10"
+assert right.value(1,"s") == "2" and right.value(3,"s") == "2" and right.value(5,"s") == "4"
+assert right.isMissing(4,"s") and series.columns().length == 2
+auto left = series.timeWindow("x","rolling_sum","s","t",3,"left")
+assert left.value(0,"s") == "2" and left.isMissing(1,"s")
+assert left.value(2,"s") == "2" and left.isMissing(5,"s")
+auto both = series.timeWindow("x","rolling_mean","m","t",3,"both",3)
+assert both.value(0,"m") == "4" and both.value(2,"m") == "4" and both.isMissing(3,"m")
+auto neither = series.timeWindow("x","rolling_count","n","t",3,"neither")
+assert neither.value(0,"n") == "0" and neither.value(3,"n") == "1" and neither.isMissing(4,"n")
+assert series.timeWindow("x","rolling_max","m","t",3,"both").value(0,"m") == "7"
+assert series.timeWindow("x","rolling_min","m","t",3,"both").value(2,"m") == "2"
+assert series.timeWindow("x","rolling_std","s","t",3,ddof=0).value(0,"s") == "2"
+
+auto text = dataframe.Frame(["t","x"])
+text.append(["1",""])
+text.appendNullable(["2",null])
+text.append(["3","tea"])
+assert text.window("x","rolling_count","n",2).value(0,"n") == "1"
+assert text.window("x","rolling_count","n",1).value(1,"n") == "0"
+assert text.timeWindow("x","rolling_count","n","t",2,"both").value(2,"n") == "2"
+assert text.timeWindow("x","rolling_count","n","t",2,minPeriods=2).isMissing(2,"n")
+invalid(text)
+try
+    text.window("x","rolling_count","n",0)
+    assert false
+catch ValueError caught
+end
+
+auto wide = dataframe.Frame(["t","x"])
+wide.append(["9223372036854775807","1"])
+wide.append(["-9223372036854775808","2"])
+wide.append(["-1","4"])
+wide.append(["0","8"])
+wide.append(["9223372036854775806","16"])
+auto limits = wide.timeWindow("x","rolling_sum","v","t",9223372036854775807,"both")
+assert limits.value(0,"v") == "25" and limits.value(1,"v") == "2"
+assert limits.value(2,"v") == "6" and limits.value(3,"v") == "12"
+assert limits.value(4,"v") == "28"
+
+auto ticks = dataframe.Frame(["t","x"])
+for i in range(4097)
+    ticks.append([string(4096-i),string(1000000000000000+4096-i)])
+end
+auto std = ticks.timeWindow("x","rolling_std","sd","t",3)
+assert std.value(0,"sd") == "1" and std.value(4094,"sd") == "1"
+assert std.isMissing(4096,"sd")
+auto low = ticks.timeWindow("x","rolling_min","low","t",2048)
+assert low.value(0,"low") == "1000000000002049" and low.value(4096,"low") == "1000000000000000"
+assert ticks.window("x","rolling_max","high",3).value(4,"high") == "1000000000004094"
+
+auto empty = dataframe.Frame(["t","x"])
+assert empty.timeWindow("x","rolling_mean","v","t",1).count() == 0
+invalid(empty,op="cumsum")
+invalid(empty,span=0)
+invalid(empty,span=-1)
+invalid(empty,closed="any")
+invalid(empty,minimum=0)
+invalid(empty,op="rolling_count",minimum=-2)
+invalid(empty,ddof=0)
+invalid(empty,op="rolling_std",ddof=-1)
+invalid(empty,column="missing")
+invalid(empty,timeKey="missing")
+invalid(empty,output="x")
+try
+    empty.timeWindow("x","rolling_mean","v","t",1,partitionBy=["t","t"])
+    assert false
+catch ValueError caught
+end
+for bad in ["1.1","","9223372036854775808","-9223372036854775809"]
+    auto table = dataframe.Frame(["t","x"])
+    table.append([bad,"0"])
+    invalid(table)
+end

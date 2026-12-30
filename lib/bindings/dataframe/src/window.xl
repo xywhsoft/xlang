@@ -1,6 +1,7 @@
 // Keep the mean relative to the first observation to preserve small deviations.
 class WindowState
     int count = 0
+    float extreme = 0.0
     float origin = 0.0
     float meanOffset = 0.0
     float squares = 0.0
@@ -10,11 +11,16 @@ class WindowState
         self.total = Total()
     end
 
-    func add(string? cell, bool variance)
+    func add(string? cell, string operation)
         if cell == null then return end
-        float value = number(cell)
         self.count += 1
-        if variance
+        if operation == "rolling_count" then return end
+        float value = number(cell)
+        if operation == "rolling_min"
+            if self.count == 1 or value < self.extreme then self.extreme = value end
+        elseif operation == "rolling_max"
+            if self.count == 1 or value > self.extreme then self.extreme = value end
+        elseif operation == "rolling_std"
             if self.count == 1 then self.origin = value end
             float offset = value - self.origin
             float delta = offset - self.meanOffset
@@ -28,6 +34,7 @@ class WindowState
     func snapshot() as WindowState
         auto result = WindowState()
         result.count = self.count
+        result.extreme = self.extreme
         result.origin = self.origin
         result.meanOffset = self.meanOffset
         result.squares = self.squares
@@ -39,6 +46,14 @@ class WindowState
     func combined(WindowState other, string operation, int minimum, int ddof) as string?
         int count = self.count + other.count
         if count < minimum then return null end
+        if operation == "rolling_count" then return string(count) end
+        if operation == "rolling_min" or operation == "rolling_max"
+            if self.count == 0 then return windowText(other.extreme) end
+            if other.count == 0 then return windowText(self.extreme) end
+            if operation == "rolling_min" and other.extreme < self.extreme then return windowText(other.extreme) end
+            if operation == "rolling_max" and other.extreme > self.extreme then return windowText(other.extreme) end
+            return windowText(self.extreme)
+        end
         if operation == "rolling_std"
             if count <= ddof then return null end
             float squares = self.squares + other.squares
@@ -69,7 +84,6 @@ end
 // expired values from a running variance or rescanning the entire window.
 func rollingValues(array<string?> cells, array<int> rows, array<string?> output,
                    string operation, int width, int minimum, int ddof)
-    bool variance = operation == "rolling_std"
     auto empty = WindowState()
     int start = 0
     while start < rows.length
@@ -77,7 +91,7 @@ func rollingValues(array<string?> cells, array<int> rows, array<string?> output,
         if start > 0
             auto suffix = WindowState()
             for k in range(1, width)
-                suffix.add(cells[rows[start - k]], variance)
+                suffix.add(cells[rows[start - k]], operation)
                 suffixes.push(suffix.snapshot())
             end
         end
@@ -86,7 +100,7 @@ func rollingValues(array<string?> cells, array<int> rows, array<string?> output,
         if size > width then size = width end
         for k in range(size)
             int index = rows[start + k]
-            prefix.add(cells[index], variance)
+            prefix.add(cells[index], operation)
             auto prior = empty
             if start > 0 and k < width - 1 then prior = suffixes[width - k - 2] end
             output[index] = prefix.combined(prior, operation, minimum, ddof)
@@ -222,9 +236,30 @@ func rankValues(array<array<string?>> data, array<int> groups, array<OrderColumn
     return output
 end
 
+func rollingOperation(string operation) as bool
+    return operation == "rolling_sum" or operation == "rolling_mean" or operation == "rolling_std" or operation == "rolling_min" or operation == "rolling_max" or operation == "rolling_count"
+end
+
+func rollingMinimum(string operation, int minimum, int fallback, int maximum) as int
+    int lower = 1
+    if operation == "rolling_count"
+        lower = 0
+        fallback = 0
+    end
+    if minimum == -1 then minimum = fallback end
+    if minimum < lower or minimum > maximum then throw ValueError "Invalid rolling window" end
+    return minimum
+end
+
+func checkWindowDegrees(string operation, int ddof)
+    if ddof < 0 or ddof > 2147483647 or (operation != "rolling_std" and ddof != 1)
+        throw ValueError "Invalid window degrees of freedom"
+    end
+end
+
 func windowValues(array<array<string?>> data, array<int> keys, array<string?> cells, string operation,
                   int periods, int minPeriods, int ddof) as array<string?>
-    bool rolling = operation == "rolling_sum" or operation == "rolling_mean" or operation == "rolling_std"
+    bool rolling = rollingOperation(operation)
     bool cumulative = operation == "cumsum" or operation == "cumprod" or operation == "cummax" or operation == "cummin"
     if not rolling and not cumulative and operation != "shift" and operation != "diff" and operation != "pct_change"
         throw ValueError "Unknown window operation " + operation
@@ -233,14 +268,12 @@ func windowValues(array<array<string?>> data, array<int> keys, array<string?> ce
         throw ValueError "Invalid window periods"
     end
     if rolling
-        if minPeriods == -1 then minPeriods = periods end
-        if minPeriods < 1 or minPeriods > periods then throw ValueError "Invalid rolling window" end
+        if periods < 1 then throw ValueError "Invalid rolling window width" end
+        minPeriods = rollingMinimum(operation, minPeriods, periods, periods)
     elseif minPeriods != -1
         throw ValueError "minPeriods requires a rolling window"
     end
-    if ddof < 0 or ddof > 2147483647 or (operation != "rolling_std" and ddof != 1)
-        throw ValueError "Invalid window degrees of freedom"
-    end
+    checkWindowDegrees(operation, ddof)
 
     auto output = emptyResults(data.length)
     for rows in partitionRows(data, keys)

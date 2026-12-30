@@ -90,10 +90,12 @@ def cases(package, work):
         from check_embeddings_extlib import precision_reference
         yield precision_reference(work), "", ""
     if package.name == "dataframe":
-        from check_dataframe_extlib import EXCHANGE, sql_reference
+        from check_dataframe_extlib import EXCHANGE, sql_reference, window_reference
         source, expected, _ = sql_reference(work)
         yield source, expected, ""
         yield EXCHANGE, "", " actual.tsv"
+        windows, _ = window_reference(work)
+        yield windows, "", ""
 
 
 def pcap_samples(work, files, fetch):
@@ -219,8 +221,18 @@ def run(work, qemu, tests, files):
     log = work / "serial.log"
     try:
         initrd(work, files, work)
-        with start(work, qemu, work, None, 1024) as (proc, _):
-            proc.wait(timeout=600)
+        # Large suites keep both the initrd and the unpacked executables in
+        # guest memory during boot. Leave room for the kernel and test process.
+        image_mib = ((work / "guest.img").stat().st_size + (1 << 20) - 1) >> 20
+        ram = max(1024, 512 + 2 * image_mib)
+        print(f"Linux guest: {image_mib} MiB initrd, {ram} MiB RAM", flush=True)
+        with start(work, qemu, work, None, ram) as (proc, _):
+            try:
+                proc.wait(timeout=max(600, 60 * len(tests)))
+            except subprocess.TimeoutExpired as exc:
+                # The caller removes the whole workspace on failure.
+                tail = log.read_bytes()[-1200:] if log.exists() else b""
+                raise RuntimeError(f"Linux guest timed out, last serial output: {tail!r}") from exc
     finally:
         (work / "guest.img").unlink(missing_ok=True)
     lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -389,6 +401,7 @@ def verify_linux(args, work):
     if args.name == "dataframe":
         report["runtimeDependencies"] = runtime
         report["checks"].append("Python CSV input and exact TSV bytes on Linux with SDK csv sources")
+        report["checks"].append("row and time range windows compared with independent Python slices and intervals")
     if args.name == "pptx":
         report["runtimeDependencySha256"] = {
             key: hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()

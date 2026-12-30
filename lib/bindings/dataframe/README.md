@@ -1,4 +1,4 @@
-# dataframe 1.10.0
+# dataframe 1.11.0
 
 面向能放入内存的文本记录。可直接读写 CSV、TSV，或从数据库和业务代码逐行构造。分隔文件读写使用运行目录的 `csv` 1.0.0。
 
@@ -273,10 +273,42 @@ assert readings.columns().length == 2 and changes.count() == 5
 ```
 
 - `partitionBy` 是分组列名列表，省略或空列表表示全表一个分组。同一组内按出现次序计数。分组键保留缺失值与空字符串的区别。输出列名须非空且未使用。
-- `rolling_mean`、`rolling_sum`、`rolling_std` 使用当前行和之前至多 `periods - 1` 行。缺失值占窗口位置，计算时跳过。默认需有 `periods` 个有效值，可把 `minPeriods` 设为 1 到窗口宽度之间的整数。数量不足时输出缺失。标准差以有效数量减去 `ddof` 为分母，默认 1 表示样本标准差，0 表示总体标准差。分母不为正时输出缺失。
+- `rolling_mean`、`rolling_sum`、`rolling_std`、`rolling_min`、`rolling_max` 使用当前行和之前至多 `periods - 1` 行。缺失值占窗口位置，计算时跳过。默认需有 `periods` 个有效值，可把 `minPeriods` 设为 1 到窗口宽度之间的整数。数量不足时输出缺失。标准差以有效数量减去 `ddof` 为分母，默认 1 表示样本标准差，0 表示总体标准差。分母不为正时输出缺失。
+- `rolling_count` 统计行窗口内非缺失值数量，允许文本列。默认不要求最少有效值，可将 `minPeriods` 设为 0 到窗口宽度之间的整数。
 - `cumsum`、`cumprod`、`cummin`、`cummax` 从组内第一行开始累计。遇到缺失值时该行保留缺失，后续继续计算。这四项使用默认的 `periods=1`。
 - `shift` 返回相隔 `periods` 行的原始文本。正数表示之前的行，负数表示之后的行，0 表示当前行。`diff` 用当前值减去参照值。`pct_change` 返回差值与参照值之比，例如从 10 到 12 返回 0.2 对应的浮点数。参照值为零时变化率缺失。越界或缺少所需值时结果缺失。
 - 数值运算只接受有限数，结果按 17 位有效数字写入。滚动窗口按块合并前缀和后缀统计量，每行参与常数次累计。分组和结果索引的额外空间随行数线性增长。结果表还需要复制原始行。
+
+## 按时间跨度滚动统计
+
+[测站范例](examples/interval.xl)将两个测站的乱序读数分别按过去 5 分钟汇总。窗口内的记录数量可以变化。下面的两条 7 分钟读数使用同一个窗口，恰好 5 分钟前的记录在左边界上，默认不计入。
+
+```xlang
+import dataframe
+
+auto data = dataframe.Frame(["minute","temp"])
+data.append(["7","24"])
+data.append(["2","11"])
+data.append(["4","18"])
+data.append(["7","21"])
+auto means = data.timeWindow("temp","rolling_mean","avg","minute",5)
+assert means.value(0,"avg") == "21" and means.value(3,"avg") == "21"
+auto counts = data.timeWindow("temp","rolling_count","n","minute",5,closed="both")
+assert counts.value(0,"n") == "4"
+```
+
+`timeWindow(column, operation, output, on, span, closed="right", minPeriods=-1, ddof=1, partitionBy=null)` 追加结果列并保持原行序。时间列 `on` 使用有符号 64 位整数，正整数 `span` 与它使用相同单位。对时间为 t 的一行，`closed` 决定如何处理两端。
+
+| closed | 纳入的时间区间 |
+| --- | --- |
+| right | (t − span, t] |
+| left | [t − span, t) |
+| both | [t − span, t] |
+| neither | (t − span, t) |
+
+- 支持 `rolling_sum`、`rolling_mean`、`rolling_std`、`rolling_min`、`rolling_max` 和 `rolling_count`。前五项默认至少要有 1 个有效数值，标准差还要求有效数量大于 `ddof`。计数支持任意文本，空字符串计入，null 跳过，空窗口默认返回 0。
+- 可以设置 `minPeriods` 指定最少有效值个数，数量不足时返回缺失。只有计数允许设为 0。时间缺失的记录不参与任何窗口，自身结果为缺失。非空时间必须是合法整数。可按多列分组，分组键的 null 和空字符串各自独立。
+- 每组时间已有序时直接扫描，乱序时先按时间及原始行号排序。所有同一时间的记录共用一次统计。左端移过样本时使用预先累积的后缀，避免反复扣除已过期的读数。每条记录至多累积两次，扫描为 O(n)，需要排序时总时间为 O(n log n)，额外空间 O(n)。
 
 ## 验收
 
@@ -284,7 +316,7 @@ assert readings.columns().length == 2 and changes.count() == 5
 
 [时间连接测试](test/asof.xl)覆盖时间上下界、重复时刻、空表和错误参数。另用 SQLite 枚举同组候选并按时间差排名，核对 80 条乱序输入在三种方向、两种等值策略和三种容差下的 1,440 行结果。
 
-运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check dataframe` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文九段 xlang 示例，比较两次构建摘要并生成验收记录。验证结束后自动清理临时目录。窗口测试用 Python 在全表和复合分组上按原始数据逐窗重算，JIT 和独立程序各核对 4,710 个结果。
+运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check dataframe` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文十段 xlang 示例，比较两次构建摘要并生成验收记录。验证结束后自动清理临时目录。[时间窗口测试](test/time_window.xl)覆盖相同时间、空窗口、整数极值和 4,097 行逆序数据。Python 在全表和复合分组上逐窗重算，核对 5,652 个按行窗口结果和 7,336 个按时间窗口结果。Windows 和 Linux 共用同一组预期值。
 
 Python 还将打乱顺序的 907 条测量记录按二元组建表，逐字段核对 126 行宽表、1,134 行长表和跳过缺失值的 793 行长表。
 

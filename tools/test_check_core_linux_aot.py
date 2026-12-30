@@ -1,12 +1,13 @@
 """Check the offline Linux guest's statistics result transfer and numerical oracle."""
 import json
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 import tempfile
 import unittest
 
-from check_core_linux_aot import cases, math_reference, verify_in_temp
+from check_core_linux_aot import cases, math_reference, run, verify_in_temp
 from core_nsq_linux import SCENARIOS, read_stats
 from check_pkg_math_extlib import expected, prepare_inputs, samples
 
@@ -160,7 +161,40 @@ class PresentationTests(unittest.TestCase):
                 recover([start, *chunks, end], "table.pptx")
 
 
+class DataframeReferenceTests(unittest.TestCase):
+    def test_guest_includes_the_same_window_checks_as_windows(self):
+        from check_dataframe_extlib import window_reference
+
+        with tempfile.TemporaryDirectory() as folder, patch("check_core_linux_aot.fixtures", return_value=()):
+            root = Path(folder)
+            host = root / "host"
+            host.mkdir()
+            expected, stats = window_reference(host)
+            actual = [(p, stdout, args) for p, stdout, args in cases(root / "dataframe", root)
+                      if p.name == expected.name]
+            self.assertEqual(actual, [(root / expected.name, "", "")])
+            self.assertEqual(actual[0][0].read_bytes(), expected.read_bytes())
+            self.assertEqual(stats["cellsPerMode"], 5652)
+            self.assertEqual(stats["timeWindows"]["cellsPerMode"], 7336)
+
+
 class CleanupTests(unittest.TestCase):
+    def test_guest_timeout_reports_progress_and_releases_the_image(self):
+        with tempfile.TemporaryDirectory() as folder, patch("check_core_linux_aot.initrd"), \
+                patch("check_core_linux_aot.start") as start:
+            work = Path(folder)
+            image = work / "guest.img"
+            image.write_bytes(b"image")
+            (work / "serial.log").write_bytes(b"startup" + b"." * 1200 + b"PASSED-24\r\n")
+            proc = unittest.mock.Mock()
+            start.return_value.__enter__.return_value = (proc, None)
+            proc.wait.side_effect = subprocess.TimeoutExpired("qemu", 1560)
+            with self.assertRaisesRegex(RuntimeError, "PASSED-24") as error:
+                run(work, "qemu", [None] * 26, {})
+            proc.wait.assert_called_once_with(timeout=1560)
+            self.assertNotIn("startup", str(error.exception))
+            self.assertFalse(image.exists())
+
     def test_release_delayed_compiler_handle_on_interruption(self):
         cleanup = tempfile.TemporaryDirectory.cleanup
         attempts = []

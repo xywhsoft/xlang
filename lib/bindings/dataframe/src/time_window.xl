@@ -1,0 +1,77 @@
+// 每个时刻同时结算所有同刻记录。前段使用逆向累积的后缀，后段只需向前追加。
+// 左边界进入后段时重建仍有效的后缀，每条记录至多追加一次、转移一次。
+func timeRangeValues(array<TimedRow> rows, array<string?> cells, array<string?> output,
+                     string operation, uint64 span, int minimum, int ddof,
+                     bool includeStart, bool includeEnd)
+    auto empty = WindowState()
+    auto tail = WindowState()
+    array<WindowState> suffixes = []
+    int first = 0
+    int split = 0
+    int i = 0
+    while i < rows.length
+        uint64 now = rows[i].stamp
+        int stop = i + 1
+        while stop < rows.length and rows[stop].stamp == now
+            stop += 1
+        end
+
+        int old = first
+        while first < i
+            uint64 age = now - rows[first].stamp
+            if age < span or (age == span and includeStart) then break end
+            first += 1
+        end
+        if first > old and first >= split
+            suffixes = []
+            auto suffix = WindowState()
+            for k in range(i - first)
+                suffix.add(cells[rows[i - 1 - k].row], operation)
+                suffixes.push(suffix.snapshot())
+            end
+            split = i
+            tail = WindowState()
+        end
+        auto head = empty
+        if first < split then head = suffixes[split - first - 1] end
+
+        string? value = null
+        if not includeEnd then value = tail.combined(head, operation, minimum, ddof) end
+        for k in range(i, stop)
+            tail.add(cells[rows[k].row], operation)
+        end
+        if includeEnd then value = tail.combined(head, operation, minimum, ddof) end
+        for k in range(i, stop)
+            output[rows[k].row] = value
+        end
+        i = stop
+    end
+end
+
+func timeWindowValues(array<array<string?>> data, array<int> keys, array<string?> cells, int timeColumn,
+                      string operation, int span, string closed, int minimum, int ddof) as array<string?>
+    if not rollingOperation(operation) then throw ValueError "Unknown time window operation " + operation end
+    if span < 1 then throw ValueError "Expected a positive time span" end
+    if closed != "right" and closed != "left" and closed != "both" and closed != "neither"
+        throw ValueError "Invalid time window boundary"
+    end
+    minimum = rollingMinimum(operation, minimum, 1, 2147483647)
+    checkWindowDegrees(operation, ddof)
+    auto output = emptyResults(data.length)
+    bool includeStart = closed == "left" or closed == "both"
+    bool includeEnd = closed == "right" or closed == "both"
+    for group in partitionRows(data, keys)
+        array<TimedRow> rows = []
+        bool ordered = true
+        for index in group
+            auto timeCell = data[index][timeColumn]
+            if timeCell == null then continue end
+            uint64 stamp = timePosition(timeCell)
+            if rows.length > 0 and rows[rows.length - 1].stamp > stamp then ordered = false end
+            rows.push(TimedRow(stamp, index))
+        end
+        if not ordered then array.sort(rows, compareTimedRows) end
+        timeRangeValues(rows, cells, output, operation, uint64(span), minimum, ddof, includeStart, includeEnd)
+    end
+    return output
+end

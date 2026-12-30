@@ -1,0 +1,13 @@
+import dataframe
+
+// 两个测站的记录乱序到达。计算各站最近 5 分钟的平均温度，不包含恰好 5 分钟前的样本。
+auto readings = dataframe.Frame(["site","minute","temp"])
+readings.append(["东","7","24"])
+readings.append(["西","5","18"])
+readings.append(["东","2","11"])
+readings.append(["东","4","18"])
+readings.append(["东","7","21"])
+auto result = readings.timeWindow("temp","rolling_mean","avg","minute",5,partitionBy=["site"])
+assert result.value(0,"avg") == "21" and result.value(4,"avg") == "21"
+assert result.value(1,"avg") == "18"
+assert result.value(2,"avg") == "11" and result.value(3,"avg") == "14.5"

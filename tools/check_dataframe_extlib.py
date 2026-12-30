@@ -242,6 +242,46 @@ def sql_reference(work):
 EXCHANGE = ROOT / "tools/fixtures/dataframe_delimited.xl"
 
 
+def time_window_reference(lines):
+    """Select each interval independently, including all peers at either endpoint."""
+    import math
+    import statistics
+
+    rng = random.Random(9032)
+    keys = [(None, ""), ("", ""), ("茶", "绿"), ("a", ":b"), ("a:", "b"), ("x\0y", "z")]
+    records = [(*rng.choice(keys), None if i % 19 == 0 else 2**53 + rng.randrange(-23, 24),
+                rng.choice([None, -5, -2, 0, 0.25, 1, 8, None])) for i in range(131)]
+    lines.append('auto timed = dataframe.Frame(["site","zone","time","x"])')
+    for a, b, stamp, value in records:
+        row = [a, b, None if stamp is None else str(stamp), None if value is None else str(value)]
+        literal = json.dumps(row, ensure_ascii=False).replace("\\u0000", "\\0")
+        lines.append(f"timed.appendNullable({literal})")
+    statistics_by_name = [
+        ("rolling_count", 0, 1, len), ("rolling_min", 1, 1, min), ("rolling_max", 2, 1, max),
+        ("rolling_sum", 1, 1, math.fsum), ("rolling_mean", 3, 1, statistics.mean),
+        ("rolling_std", 2, 1, statistics.stdev), ("rolling_std", 1, 0, statistics.pstdev),
+    ]
+    cases = 0
+    for partitioned in (False, True):
+        args = ', ["site","zone"]' if partitioned else ''
+        for closed, span in (("left", 1), ("right", 5), ("both", 8), ("neither", 12)):
+            samples = []
+            for a, b, t, _ in records:
+                if t is None:
+                    samples.append(None)
+                    continue
+                samples.append([x for c, d, tick, x in records
+                                if (not partitioned or (a, b) == (c, d)) and tick is not None and x is not None
+                                and (tick >= t - span if closed in ("left", "both") else tick > t - span)
+                                and (tick <= t if closed in ("right", "both") else tick < t)])
+            for op, minimum, ddof, aggregate in statistics_by_name:
+                expected = ["-" if s is None or len(s) < minimum else format(aggregate(s), ".17g") for s in samples]
+                lines.append(f'compare(timed.timeWindow("x","{op}","out","time",{span},"{closed}",'
+                             f'{minimum},{ddof}{args}), "{",".join(expected)}")')
+                cases += 1
+    return {"rows": len(records), "cases": cases, "cellsPerMode": len(records) * cases}
+
+
 def window_reference(work):
     """Recompute each result from the source slice, independent of the block algorithm."""
     import math
@@ -251,6 +291,7 @@ def window_reference(work):
     keys = [(None, ""), ("", ""), ("茶", "绿"), ("a", ":b"), ("a:", "b"), ("x\0y", "z")]
     records = [(*rng.choice(keys), rng.choice([None, None, -3, -1, 0, 0.125, 0.5, 2, 4])) for _ in range(157)]
     cases = [
+        ("rolling_count", 4, 0, 1), ("rolling_min", 3, 1, 1), ("rolling_max", 7, 3, 1),
         ("rolling_sum", 4, 4, 1), ("rolling_mean", 7, 2, 1), ("rolling_std", 6, 2, 1),
         ("rolling_std", 5, 1, 0), ("rolling_mean", 200, 1, 1), ("rolling_sum", 1, 1, 1),
         *((op, 1, -1, 1) for op in ("cumsum", "cumprod", "cummin", "cummax")),
@@ -264,6 +305,8 @@ def window_reference(work):
             sample = [x for x in values[max(0, i - width + 1):i + 1] if x is not None]
             if len(sample) < minimum:
                 return None
+            if op in ("rolling_count", "rolling_min", "rolling_max"):
+                return {"rolling_count": len, "rolling_min": min, "rolling_max": max}[op](sample)
             if op == "rolling_std":
                 return statistics.stdev(sample) if ddof else statistics.pstdev(sample)
             return (math.fsum if op == "rolling_sum" else statistics.mean)(sample)
@@ -312,9 +355,11 @@ def window_reference(work):
                         expected[j] = format(number, ".17g")
             lines.append(f'compare(a.window("x", "{op}", "out", {width}, {minimum}, {ddof}{keys_arg}), '
                          f'"{",".join(expected)}")')
+    timed = time_window_reference(lines)
     source = work / "reference_windows.xl"
     source.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    return source, {"rows": len(records), "cases": len(cases) * 2, "cellsPerMode": len(records) * len(cases) * 2}
+    return source, {"rows": len(records), "cases": len(cases) * 2,
+                    "cellsPerMode": len(records) * len(cases) * 2, "timeWindows": timed}
 
 
 def reshape_reference(work):
@@ -439,7 +484,8 @@ def main():
         "checks": ["check", "JIT", "AOT", "legacy statistics and orders, README examples",
                    "Python CSV input, exact TSV bytes and field values, missing marker collision and file rollback",
                    "pivot and melt with missing cells vs Python tuple keys, three complete CSV outputs",
-                   "ten window operations vs Python on whole input and compound partitions",
+                   "thirteen row window operations vs Python on whole input and compound partitions",
+                   "six time-based windows, four boundary modes, duplicate times above 2^53 vs Python",
                    "SQLite rank, dense_rank, row_number, percent_rank and cume_dist in original row order",
                    "SQLite stable text, numeric and multiple sort keys with null placement, offset and limit",
                    "SQLite count, distinct, sum, mean and extrema for global, single and compound groups",
