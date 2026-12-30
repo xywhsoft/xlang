@@ -1,0 +1,129 @@
+{
+  "platform": "linux_x64",
+  "environment": "QEMU x86-64 TCG, one virtual CPU, 2304 MiB RAM, no network",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "builds": {
+    "r3": {
+      "source": "c8f1289ab5e9358e5e2a4a3fc5eb68b8dc5898d5",
+      "objects": 4719,
+      "compiler": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+      "linker": "f6ac5b7aabb1798955fefe126b1604c949c0d8c135741e3a7cbf06e1b37cfb51",
+      "archive": "10bada63e0d03eaa82aecfab2cb31b2ae9aa1b21044865f1a88d4f2493748309",
+      "files": {
+        "sequence": "3550da1a73b35b4db1747adadc23957ffeff5e1dd12eab9e02bf725240b5fae1",
+        "libxl.so": "47376793d1f1c37bdb22ddc95c0ad60cd6f363a4b0b8f31fdbd2ae84124e9c9d",
+        "libxlc.so": "6697874c39af2b682a2ac37d998123ac0fe0281583861a114873dd234c72d901",
+        "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+      }
+    },
+    "patch": {
+      "source": "90bb23f21fc8a9cb798e9c602c512d3a53d93a4e",
+      "objects": 4719,
+      "compiler": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+      "linker": "f6ac5b7aabb1798955fefe126b1604c949c0d8c135741e3a7cbf06e1b37cfb51",
+      "archive": "d2f379bc02b11d8472a1aefd1296bbfae3d4508e82027f7604e2004db3df81f2",
+      "files": {
+        "sequence": "be490466387d2c9478ede8a6d1e4ba7a071d8bec77d85c20ca914e34222eb5bf",
+        "libxl.so": "45d2a45a445fff1774d9cfcf66b0d15f9327d38e6653c402898324241b6dd4a4",
+        "libxlc.so": "41719b44d3f384534d53341e283b4a3cf978943fc4cf58855842f6a914fdd63f",
+        "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+      }
+    }
+  },
+  "windowsReceipt": "xrt-938-coalesced-comparison-windows-20261231.json",
+  "windowsReceiptSha256": "70c924e74219b8486df653077872dc50800be60b124899f6962debcd0ac7383b",
+  "testsRevision": "90bb23f21fc8a9cb798e9c602c512d3a53d93a4e",
+  "tests": {
+    "tools/check_xrt_text_comparison.py": "e3ebfc594e7d94fe45c804a96ce839711772998de1453374e1c0d5bf4c19ea58",
+    "test/xrt/text_comparison.xl": "9c060a3a9f7ce9313532a6ce9635488f7151c31190881b66ab0e4274b6ed1025",
+    "test/xrt/paired_sample.xl": "5ce2f33423dcec05d4263e22e69833ed5ffa9fed6c92400c77cfaffed113f8c1"
+  },
+  "modes": {
+    "r3-normal": [
+      "32 0",
+      "0 0",
+      "224 0"
+    ],
+    "r3-debug": [
+      "192 0",
+      "256 0",
+      "256 0"
+    ],
+    "patch-normal": [
+      "0 0",
+      "0 0",
+      "0 0"
+    ],
+    "patch-debug": [
+      "192 0",
+      "256 0",
+      "256 0"
+    ]
+  },
+  "units": "Each array contains XRT allocations and reallocations for 96 comparisons using literals, 128 using variables and 128 using nullable selections.",
+  "jit": 4,
+  "standalone": 4,
+  "results": {
+    "patch-normal": {
+      "image": "79fa7a1d6fd7f9a4ff708b53bd00dfccbcaaa96bd015dc809dd1ad3b90d95e5c",
+      "inputs": "260ba0676bdea772050a416b9d6fca2d71d6765097db877f338f50924fd98cd2"
+    },
+    "patch-debug": {
+      "image": "7115302e9da2fc4c1280bda6ad6827db990d08c6cb5e795f0c0a4c5ce76b2223",
+      "inputs": "4db33a5feb87388bf4e46eb5fdaa2a19228d927a2f3289356f2706d619224776"
+    },
+    "r3-normal": {
+      "image": "ffc17f5dd21312a03feb246d6cba3bc956449b7d624eb8a592e61b079e1684e8",
+      "inputs": "712e92573e8ab63d5c80d349424beb78c70f6fb1882bdb5b152483218f86f5d5"
+    },
+    "r3-debug": {
+      "image": "13d198a5590a687c5ebba18afd3ef649b276677fbe9eb9bcf6305e367d80ef48",
+      "inputs": "f0b337350d632fc6cf84de592d64f1720a4ff2266415a47a42c173ab7bb0ad17"
+    }
+  },
+  "borrowedLiterals": 24,
+  "generatedSha256": "93fed25e25f8c2fa63b761b45c6f544b69fe97960897786e81d16d34ed1fb24b",
+  "native": {
+    "sequence": "passed on both builds",
+    "checks": "pointer slots, typed operations, nullable, dynamic projection, stack, cycle and OOM rollback",
+    "source": "05ef9dd80458ece9e04710360a69975567bb3c7adf3aeaaed75f6004eef80ec1",
+    "staticInputs": 1534,
+    "changedStaticInputs": [
+      "out/static-compiler/src/cgen/xl6_ir_cgen.c.o"
+    ]
+  },
+  "scope": "在独立 Linux 虚拟机中使用第三版和可选补丁对应提交分别构建的 Linux 工具链。两版命令行程序相同，libxl.so、libxlc.so 和数组测试映像分别构建。三组输入与 Windows 补丁压缩包内的测试代码逐字节一致。仅复核比较与数组专项，未对 Linux 全量扩展包或原生设备速度作结论。",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "elf1355/run1/kit.json": "4313b3b4f43646db13bb9f844caafea8baff2ba52d929052a9308d9bad97c68b",
+    "elf1355/run1/linux-toolchain.zip": "10bada63e0d03eaa82aecfab2cb31b2ae9aa1b21044865f1a88d4f2493748309",
+    "elf1355/run1/modified.json": "11026831fdee81249f83571fe8fa27e2311961905739b2361a7fd11d7fa2afb8",
+    "elf1355/run1/native.json": "1301258d11518bc4fa86ffd3b3c4d90f79e11f731490dafb64bb832032593c76",
+    "elf1355/run1/proof.json": "4018976ef8c82c5d8e4e6cdca2f6fe7bfc60422df6d91d8d77b19227c72e93c6",
+    "elf1358/compile.py": "ac2d4207ea753feac315188c3daa3aae1cf5b131dc16c92c19fb027fe5f04048",
+    "elf1358/run1/kit.json": "508effdfe864d95f69213bd025db83a037d246c2ae2ed60979d328e9f7a91907",
+    "elf1358/run1/link.log": "89ab509adc4a2996d636007b0288688680d9214453cd88628d74c9459d7d5239",
+    "elf1358/run1/linux-toolchain.zip": "d2f379bc02b11d8472a1aefd1296bbfae3d4508e82027f7604e2004db3df81f2",
+    "elf1358/run1/modified.json": "ec36c9a308f12be576f66b951443ffa509ced7dac2479ef6648072b9cc6a9ee9",
+    "elf1358/run1/native.json": "d667d3fe1c2d2bb9c42d6c12580a6c3a1543069332fa877424aa89cc4f8cbb72",
+    "elf1358/run1/proof.json": "52140dbf1061ba54d5f7109d9b0c4cad37af73d6b05dc7242142b8b4fdccb595",
+    "elf1358/run1/scripts.json": "ccbbb9f49f7af0f275e223e9d4cc72aa0dacca9f4151545fd0a8ee2393dbbfee",
+    "elf1358/run1/units.log": "e1b2261cbabc1f584e6d20363031c7567bc89fb4efa096436e16e3fe7ca650e9",
+    "join1356/compiler-patch/xlang-938-r3-compiler-90bb23f21.zip": "ea2a093992b90d346cfd76e47c40884cedb7be00f564c1d3ec1fb3fc5cf67a74",
+    "join1356/compiler1/focused.json": "4afa40ee24c68b7714a2195bc204fe87b5bab0220b7c848367595b9dc3dac45d",
+    "pass25e-596/boot-local.log": "5d069b81c0629c8cbfebe53063993764233543fd4b70a4f76c6db6b80fe1de9f",
+    "pass25e-596/boot-local.py": "2ce8db6587fd6b8a41af1729e8839bd3bd81d5b23a2ac563683f4f6cbfb78f00",
+    "pass25e-596/cases.json": "b6911b60185184d5474b884c607cf28c3dffe2ad783bba75ea69141bb9278e02",
+    "pass25e-596/guest.py": "b36723c211544a08e54e09cbcc69def882b30a981233db1727f4c978f1662695",
+    "pass25e-596/host.py": "7418da471d80b022b1f6251427338b86b637ca6827ae563f57fd1f8a0a57bc0e",
+    "pass25e-596/image-local.log": "d9e8eb7152f2077103c06b6f2f4a046d18729286a56e1c9386f2b015489c30d0",
+    "pass25e-596/image-local.py": "df59a4bb498330b98cba5fba72d5c95745a1f43d6560518634f191b6366f7043",
+    "pass25e-596/pinned.json": "8bc03ddfc9bd714d53b5a63670785183310fb256d9f2900e0f649a325bce9040",
+    "pass25e-596/report.json": "af82366735ae995cdd1a2a9597ce62d85d93f598b00a9346f4f15647e4208732",
+    "pass25e-596/source.zip": "dcfe66f7bf1dcd8ec70cb5d4e2db7713d45b4e8cb755ccf8063602fd35060d22",
+    "pass25e-596/sources.json": "7d34bf6190b02096464026a2d5d5931be0ef9a2bd3364d88311d909072de66c3",
+    "pass25e-596/start": "410defdf62c611b04ab6d913afa3d1a6b3f38069c22f893bcc89efb24f636021",
+    "pass25e-596/verified.json": "292701ce67a103aa8d52975ec58c6ba689f9e11b069da97ee19302e9dab916ff",
+    "pass25e-596/vm.log": "bf394505c76fec29537e3bfd9684fa42fa89e14ba4f900f88eac61edd85925ed"
+  }
+}
