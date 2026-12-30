@@ -1,0 +1,69 @@
+{
+  "platform": "win_x64",
+  "trial": "xrt-trial934-windows-20261230.json",
+  "tests": {
+    "hashes": {
+      "tools/check_xhttp_server_bench.py": "f06aa76c083a065b2539946650ca9dc0beecba9c4d554cdd8aed1fcf3bb1dc79",
+      "tools/test_xrt_bench_cleanup.py": "6a95275d539606a1aee1490b55e8c1c6e5da1d56892aadcfc34c56b983df04ec"
+    },
+    "suites": [
+      "test_xrt_bench_cleanup",
+      "test_check_xrt_bench",
+      "test_check_xjwt_bench",
+      "test_check_xrt_workloads",
+      "test_check_xhttp_server_surface",
+      "test_check_xmail_span_cost"
+    ],
+    "passed": 117
+  },
+  "cli": [
+    "tools/check_xhttp_body_fill_bench.py",
+    "tools/check_xhttp_body_source_bench.py",
+    "tools/check_xhttp_body_text_bench.py",
+    "tools/check_xhttp_form_info_bench.py",
+    "tools/check_xhttp_query_bench.py",
+    "tools/check_xhttp_request_text_bench.py",
+    "tools/check_xhttp_server_bench.py",
+    "tools/check_xhttp_url_bench.py",
+    "tools/check_ximap_bench.py",
+    "tools/check_xllm_bench.py",
+    "tools/check_xmail_bench.py",
+    "tools/check_xmqtt_compat_bench.py",
+    "tools/check_xpop3_bench.py",
+    "tools/check_xredis_bench.py",
+    "tools/check_xrpc_bench.py",
+    "tools/check_xrudp_bench.py",
+    "tools/check_xsmtp_bench.py",
+    "tools/check_xssh_bench.py",
+    "tools/check_xtp_bench.py",
+    "tools/check_xwork_bench.py",
+    "tools/check_xws_group_bench.py",
+    "tools/check_xws_handshake_bench.py",
+    "tools/check_xws_payload_bench.py",
+    "tools/check_xws_server_bench.py"
+  ],
+  "scope": "Command-line jobs using run_cli. Aggregate runs keep their live image through independent validation. The previous CLI output format included the binary.",
+  "checkedImages": {
+    "xhttp_server-static": "e473b4e9e132a6c10733f50b3124ced2076a267c75d8757749e310604ef8610e",
+    "xhttp_server-dynamic": "4d50ccbdb3455c5c6730d47d3f0f25aabc987010c23cf5f8b41f1a04d9aaac93",
+    "xmail-static": "90123c7fb6363402b16874c434d0be9853b93f32475469915fe8127a0023bbe2",
+    "xmail-dynamic": "67f08642af56a5500cfc69bd453c0b0bba03dc964c93d70114fc1526ea33125a"
+  },
+  "linkage": [
+    "static",
+    "dynamic"
+  ],
+  "scenarios": 10,
+  "sampleProcesses": 40,
+  "pairs": 2,
+  "warm": 12,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "bench1276/live2/evidence.json": "cf2f8d0713e4dab2e387d1f2f6322d8f9d4b56b5ca1ac0e04763f5959844dcc6",
+    "bench1276/verify.py": "14a8396e68baff370bbe1ab315ddd7e774790c5c2e09bf65fe073a54bc3cc3f4",
+    "bench1276/live2.log": "09f7140776f43929d90abde277612ef22a6194035ed099901907832ef285df70",
+    "bench1276/units1.log": "c8abfd8162a9eb59f37b37c9a98860b0632d6ed81b9a6fb22617f5c7f412833b",
+    "bench1276/units1.json": "bdb5f34264469c227f8375171e7e046e6d15bf330cc66c6e676a1841e1c92fa9",
+    "bench1276/units.py": "9d294dd8384aa6b0acb080017f022915b211ed95f95b3676ccea9de6c8b297d6"
+  }
+}

@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 from statistics import median
 import subprocess
+from tempfile import TemporaryDirectory
 import time
 
 from check_xhttp_native import ENGINE_NAMES
@@ -142,7 +143,7 @@ def build_installed(xl, out, workload, mode, *, source, reference, peers, xhttp_
 def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference, peers, scenarios,
                       xhttp_build=None, sample_delay_ms=0):
     image, env, common = build_installed(xl, out, workload, mode, source=source, reference=reference,
-                                         peers=peers, xhttp_build=xhttp_build)
+                                         peers=peers, xhttp_build=xhttp_build, temp=out)
     common.update(pairs=pairs, warm=warm)
     if sample_delay_ms:
         common["sampleDelayMs"] = sample_delay_ms
@@ -156,7 +157,7 @@ def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference
                       measurements=summarize(raw, pairs, warm, scenario_args=args))
         target = directory / "report.json"
         target.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        print(target, flush=True)
+        print(f"Measured {workload} ({mode}) {scenario}", flush=True)
 
 
 def measure(xl, out, workload, mode, pairs, warm, *, xhttp_build=None):
@@ -180,10 +181,42 @@ def measure(xl, out, workload, mode, pairs, warm, *, xhttp_build=None):
                       xhttp_build=xhttp_build)
 
 
+def measure_records(runner, xl, out, workload, mode, pairs, warm, scenarios, **options):
+    """Keep the input receipt and samples, including for runners that generate sibling sources."""
+    if out.exists() or out.is_symlink():
+        raise FileExistsError(f"benchmark output already exists: {out}")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix="bench-", dir=out.parent) as scratch:
+        work = Path(scratch) / "program"
+        runner(xl, work, workload, mode, pairs, warm, **options)
+        inputs = work / "inputs.json"
+        image = work / (workload + ("-bench.exe" if os.name == "nt" else "-bench"))
+        receipt = json.loads(inputs.read_bytes())["artifact"]
+        if Path(receipt["path"]).resolve() != image.resolve() or receipt["sha256"].lower() != sha256(image):
+            raise ValueError("benchmark image does not match compiler inputs")
+        inputs_hash = sha256(inputs)
+        for scenario in scenarios:
+            folder = work / scenario
+            report = json.loads((folder / "report.json").read_bytes())
+            if (report["scenario"] != scenario or report["imageSha256"] != receipt["sha256"].lower()
+                    or report["inputsSha256"] != inputs_hash
+                    or report["samplesSha256"] != sha256(folder / "samples.jsonl")):
+                raise ValueError(f"benchmark records do not match: {scenario}")
+        out.mkdir()
+        inputs.rename(out / inputs.name)
+        for scenario in scenarios:
+            target = out / scenario
+            target.mkdir()
+            for name in ("samples.jsonl", "report.json"):
+                (work / scenario / name).rename(target / name)
+            print(target / "report.json", flush=True)
+
+
 def run_cli(description, workloads, default, runner, *, http_server=False):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--xl", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True,
+                        help="new directory for inputs, raw samples and reports only")
     parser.add_argument("--workload", choices=workloads, default=default)
     parser.add_argument("--linkage", choices=("static", "dynamic"), required=True)
     parser.add_argument("--pairs", type=int, default=9)
@@ -195,7 +228,8 @@ def run_cli(description, workloads, default, runner, *, http_server=False):
         parser.error("use positive --pairs and --warm between 1 and 1000")
     try:
         options = {"xhttp_build": args.xhttp_build} if http_server else {}
-        runner(args.xl.resolve(), args.out.resolve(), args.workload, args.linkage, args.pairs, args.warm, **options)
+        measure_records(runner, args.xl.resolve(), args.out.absolute(), args.workload, args.linkage,
+                        args.pairs, args.warm, workloads[args.workload], **options)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"{args.workload} benchmark failed: {error}\n")
 
