@@ -10,6 +10,8 @@
 
 更新原生提供程序时请一起重建 xllm、xllm-session 和 xwork。
 
+[会话压缩预算范例](../examples/extlibs/session_budget.xl)演示如何处理缺失的保留量估算，以及如何判断新摘要是否放得下。它是独立的跨库范例，未加入 938 版试用包。[双平台复验](../dev/release-materials/provenance/xrt-session-budget-20261231.json)使用 Windows 第三版原包和 Linux 第三版编译器配套的绑定源码。两端的 JIT 与独立程序输出相同。详见[从 937 版迁移到 938 版](xrt-model-4-migration.md#从-937-版迁移到-938-版)。
+
 XWORK 的新范例[按生成步骤限制草稿重试](../lib/bindings/xwork/examples/step_recovery.xl)使用这批源码。每次取得路由后可选择 `enableStepRecovery`，提交工具结果后下一次生成获得独立额度。请求已全部上传且在响应头前断开时，必须另行调用 `allowHeaderEofRecovery` 才允许使用该额度。旧版 937 候选包不含这些方法。
 
 ## 当前候选进度

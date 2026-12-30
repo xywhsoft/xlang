@@ -1,5 +1,22 @@
 # xlang 跨库范例
 
+## 估算会话压缩后的摘要空间
+
+[session_budget.xl](session_budget.xl) 用 XLLM 和 XLLM-Session 比较两种压缩计划。程序只使用本地对话，不需要模型账户。请将 `$xl` 指向 [XRT 938 第三版试用包](../../docs/xrt-extension-integration.md#当前候选进度)中的 `xl.exe`，在没有设置 `XLANG_PACKAGE_PATH` 或 `XLANG_SDK_ROOT` 的终端里从仓库根目录运行。此例独立于下方的 15 库范例包。
+
+```powershell
+& $xl run examples/extlibs/session_budget.xl
+```
+
+```text
+input budget 6500
+estimate unavailable
+summary fits
+reduce summary
+```
+
+普通计划没有估算值。前缀计划保留最近一轮对话后，预计还能容纳 256 个令牌的摘要。若摘要本身就占满 6,500 个令牌，必须先缩短它。详见[如何计算可用空间](../../docs/xrt-model-4-migration.md#为下一次请求预留摘要空间)。
+
 ## 生成拣货单
 
 [pick_list.xl](pick_list.xl) 读取一份内置的 YAML 订单，创建并重新打开 LevelDB 库存，再用 PDFio 生成一页拣货单。订单号 `0042` 保留前导零。C-22 现货不足，D-01 没有库存记录，合计可拣 13 件、缺货 3 件。程序会重新打开 PDF 检查页数，并输出文件路径。每次运行都新建一个临时目录，保留库存与 PDF 方便查看。

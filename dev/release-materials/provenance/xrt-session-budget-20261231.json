@@ -1,0 +1,60 @@
+{
+  "scope": "单独的跨库范例，未增加 938 版包内程序计数。Windows 使用第三版原包，Linux 使用第三版编译器和源码包路径，在无外网的 QEMU 中运行。未调用外部模型服务。",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "compilerRevision": "c8f1289ab5e9358e5e2a4a3fc5eb68b8dc5898d5",
+  "source": "examples/extlibs/session_budget.xl",
+  "sourceSha256": "45b8f5f3954258cdc3925070412c943be6ebcd38acf1a41948cbf79c5443253f",
+  "output": [
+    "input budget 6500",
+    "estimate unavailable",
+    "summary fits",
+    "reduce summary"
+  ],
+  "windows": {
+    "trial": "xrt-trial938-windows-r3-20261231.json",
+    "archiveSha256": "a2d2a576fb6e810cba5ce16aff4cb1bb14cc9914f0bb92fc7f714f7aaee92891",
+    "runs": {
+      "static": {
+        "image": "d1b4a2b0a7e639b23574233846f9c68144b21a2c8793d563b4c93b3c68d2d347",
+        "inputs": "f85e52ba3dec73121326b06cfdaa55ddfa529752cfb31c2118e8fb7c1f769c4e",
+        "jit": "input budget 6500\nestimate unavailable\nsummary fits\nreduce summary",
+        "standalone": "input budget 6500\nestimate unavailable\nsummary fits\nreduce summary"
+      },
+      "dynamic": {
+        "image": "be8a2f27bbdcd8ab3d71479994a7b2fed40c569b4619fe0935afe9e55d962d39",
+        "inputs": "360e1f4f424034857ac198973b5dc4f93c2720d831470a0da50912ca64dcae80",
+        "jit": "input budget 6500\nestimate unavailable\nsummary fits\nreduce summary",
+        "standalone": "input budget 6500\nestimate unavailable\nsummary fits\nreduce summary"
+      }
+    }
+  },
+  "linux": {
+    "toolchain": "10bada63e0d03eaa82aecfab2cb31b2ae9aa1b21044865f1a88d4f2493748309",
+    "bindingsRevision": "e392c4252adef8cb91dc8328bbe1db15cbbecbc3",
+    "jit": true,
+    "standalone": {
+      "image": "e2e7a59892ebf3ffd38417b3942e54d112ad9b0c5436873a3ca0d5ee17081e8e",
+      "inputs": "29fb48916fcb6c151b46daa38ff196ebbcb1c9f5a8cad01d6129a1b7290e0d3c"
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "budget1362/current.json": "631eff6c9474d6b6e272ef301e9d7cfc5fdb6a17207ad3316755a0ddf3b92b41",
+    "budget1362/run.py": "0ed939bd96d71e43cdf2b7e3e8ed4073c552775e3271c3a2fd3c333cd99ee3bb",
+    "elf1355/run1/kit.json": "4313b3b4f43646db13bb9f844caafea8baff2ba52d929052a9308d9bad97c68b",
+    "pass25e-598/boot-local.log": "f2f0624a0b161b4eb268333e1eb72b27c4a00852ae9cffa757b8bcda09398598",
+    "pass25e-598/boot-local.py": "2ce8db6587fd6b8a41af1729e8839bd3bd81d5b23a2ac563683f4f6cbfb78f00",
+    "pass25e-598/cases.json": "bfd33afbc7b8ae9d67a23de16b79ed68a3e938a4945c81af9a8878083b4b6d53",
+    "pass25e-598/guest.py": "f06f4a7f79fc7444422c2fc6c9384c298589590ff303d8c984f8ea03dea76e31",
+    "pass25e-598/host.py": "7fe13898e4d3e97e09eae9ee63acfb334028d74650a342b37eb8e0a202683d66",
+    "pass25e-598/image-local.log": "e732fac907d48d3480a5a9b434f60d7b85f7ccf07f887ed719a1fef3c04407d6",
+    "pass25e-598/image-local.py": "df59a4bb498330b98cba5fba72d5c95745a1f43d6560518634f191b6366f7043",
+    "pass25e-598/pinned.json": "dcd88b24cdd526f3ae6463c8c6465a6f78e697a3b3b2bb98dd904c59d6f3f502",
+    "pass25e-598/report.json": "1080f1895eab29ba6f9b87d546910fb33974958312af1a62ec9f399bde5a4c7e",
+    "pass25e-598/source.zip": "c6fd9c1de237d9d69a17a28e4102c0c70962dc8181fdc56d38653e6b0bd378ce",
+    "pass25e-598/sources.json": "db3b21d405954c1c7905974748f9caf666eaab8a1dd4d7eaff388d325d4f140e",
+    "pass25e-598/start": "410defdf62c611b04ab6d913afa3d1a6b3f38069c22f893bcc89efb24f636021",
+    "pass25e-598/verified.json": "27e4147a614395c73f7233d65c7aad6cf73461868ba386dd8c9c621ea53b029e",
+    "pass25e-598/vm.log": "f78092fad10617fb0c776e23f50e7b10f595841611923c42c02faa34cefb48f2"
+  }
+}

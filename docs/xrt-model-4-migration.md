@@ -14,6 +14,24 @@
 
 在 XRT `ca51cb40` 对应的版本中，流式请求已经收到模型数据时，查看 `issue.diagnosticModelDataDelivered`。若 `issue.code` 为 `XLLM_ERROR_INCOMPLETE_RESPONSE`，可以按业务规则保留或替换草稿。`XLLM_ERROR_UPSTREAM` 需检查服务商返回的原因，`XLLM_ERROR_PARSE` 表示解析失败，主动取消则应检查 `XLLM_RESULT_CANCELLED`。参考[离线回放](../lib/bindings/xllm/examples/classify_stream_failure.xl)。同一次请求不会自动重放已经传递的草稿。升级时请一起重建 XLLM、XLLM-Session 和 XWORK，避免混用依赖头文件不同的原生包。
 
+## 从 937 版迁移到 938 版
+
+4.0.0 的包版本号和上表的 ABI 编号不足以区分这两批预览包。以下接口需要 XRT `6c39a9ab` 对应的[938 版](xrt-extension-integration.md#当前候选进度)。请同时更新三个包的语言源码、头文件和原生库，并重建使用它们的程序。
+
+### 为下一次请求预留摘要空间
+
+[离线范例](../examples/extlibs/session_budget.xl)把 8,000 个令牌的上下文窗口分成三部分。输出占 1,000，安全余量占 500，输入预算还剩 6,500。程序对同一段四条消息的历史分别准备两种压缩计划，读完结果就调用 `abort` 恢复会话，然后关闭计划。
+
+- `prepareCompaction` 生成的普通计划没有保留量估算。`retainedTokens` 返回 `UINT64_MAX` 时，先处理这个特殊值，再做预算计算。
+- `preparePrefixCompaction(true, uint64(2048), issue)` 中的 2,048 限制用于生成摘要的历史输入。返回的 `retainedTokens` 估算下一次请求在加入新摘要前要保留的内容，包括保留的历史、工具和固定消息。自定义计划或缩短保留尾部时也可能没有估算值。
+- 拿到估算后，先判断保留量是否超过 `budget.inputBudgetTokens`。在没有超出的情况下，二者的差才是可用于摘要和其他新增内容的估算空间。实际用量以模型返回的统计为准。
+
+### 处理流式草稿和重新生成
+
+收到模型数据后，可用 [`diagnosticOpenDraft`](../lib/bindings/xllm/test/stream_failure_contract.xl) 判断草稿是否未完成。是否允许重新生成由应用决定。[按生成步骤控制重试](../lib/bindings/xwork/examples/step_recovery.xl)用 `enableStepRecovery` 单独限制每一步的重试次数。提交工具结果后，下一步获得新的额度。用 `enableDraftRecovery` 时，整次运行共用额度。
+
+请求上传完毕、响应头尚未到达时断开，服务端可能已开始生成。只有接受再次计费的风险时才调用 [`allowHeaderEofRecovery`](../lib/bindings/xwork/test/recovery_consent.xl) 授权这类重试。
+
 ## 先迁移系统提示
 
 旧代码曾在 `Request` 上先添加系统消息，再请求会话填充其余消息。4.0 要求传给 `buildRequest` 和 `buildRequestView` 的请求还没有任何消息。已有消息时，这两个方法返回 `false`，错误码为 `XLLM_ERROR_INVALID_ARGUMENT`。

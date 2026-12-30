@@ -1,0 +1,61 @@
+import "xllm" as model
+import "xllm-session" as session
+
+// 先识别缺失的估算值，再检查减法边界，避免无符号数下溢。
+func checkRoom(uint64 limit, uint64 retained, uint64 summary)
+    if retained == uint64(18446744073709551615)
+        println("estimate unavailable")
+    elseif retained > limit or summary > limit - retained
+        println("reduce summary")
+    else
+        println("summary fits")
+    end
+end
+
+// 用两轮本地对话比较普通压缩和前缀压缩，不连接模型服务。
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto config = session.SessionConfig.open()
+    config.contextWindowTokens = uint64(8000)
+    config.maxOutputTokens = c_uint(1000)
+    config.outputReserveTokens = c_uint(1000)
+    config.safetyReserveTokens = c_uint(500)
+    config.recentTurnsToKeep = c_uint(1)
+    config.keepRecentTokens = c_uint(1)
+    auto chat = session.Session.open(issue, config)
+    config.close()
+    if chat == null then throw RuntimeError issue.message end
+
+    auto turn = chat.beginTurn()
+    assert chat.addText(turn, model.XLLM_ROLE_USER, "请把清单导出成表格。")
+    assert chat.addText(turn, model.XLLM_ROLE_ASSISTANT, "保留哪些列？")
+    turn = chat.beginTurn()
+    assert chat.addText(turn, model.XLLM_ROLE_USER, "保留书名和作者。")
+    assert chat.addText(turn, model.XLLM_ROLE_ASSISTANT, "已记下这两列。")
+
+    auto budget = session.SessionBudget.open()
+    assert chat.getBudget(budget)
+    auto limit = budget.inputBudgetTokens
+    budget.close()
+    println("input budget", limit)
+
+    // 普通计划不提供保留量。先撤销，第二次规划仍使用原来的四条消息。
+    auto normal = chat.prepareCompaction(true, issue)
+    if normal == null then throw RuntimeError issue.message end
+    checkRoom(limit, normal.retainedTokens, uint64(256))
+    assert normal.abort(issue)
+    normal.close()
+
+    // 2048 限制交给摘要模型的历史输入。新摘要要和保留的内容一起装入下一次请求。
+    auto prefix = chat.preparePrefixCompaction(true, uint64(2048), issue)
+    if prefix == null then throw RuntimeError issue.message end
+    auto retained = prefix.retainedTokens
+    checkRoom(limit, retained, uint64(256))
+    checkRoom(limit, retained, limit)
+    assert prefix.abort(issue)
+    prefix.close()
+    assert chat.entryCount == 4 and chat.summaryText == null
+    chat.close()
+    issue.close()
+    return 0
+end
