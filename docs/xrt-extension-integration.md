@@ -10,13 +10,13 @@
 
 ### 选择试用版本
 
-[刷新子智能体记录](#2026-12-30-xwork-复用子智能体完整记录)需要 927 版 XWORK。请使用同一压缩包内的工具链和扩展包。
+要运行[临时路由索引](../lib/bindings/xhttp-server/examples/preview_routes.xl)，请使用 930 版的 XHTTP-Server。解压到新目录，使用同一压缩包内的工具链、头文件和扩展包。
 
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
-| 在 Windows 上运行本机 MCP 工具 | [927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xlang-xrt25-windows-x64-927-r2.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xrt25-927-r2.html) | 25 个包全部通过联合导入，运行了 29 个包内程序和 8 个下载副本 |
-| 在 Windows IDE 中编辑范例 | [927 修订版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1224/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1224/ready1/preview/lessons) | [36 个 GUI 任务](#2026-12-30-复测-927-修订版的-ide-和-linux-程序)覆盖 25 个包，含延长运行帧数后通过的 2 项 |
-| 在两个平台对照同一份源码 | [Linux 927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1223/trial1/xlang-xrt25-linux-x64-927-r2.tar.gz) · [Windows 927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xlang-xrt25-windows-x64-927-r2.zip) | 两端 939 份范例源码逐字节一致。[Linux 运行抽查](#2026-12-30-复测-927-修订版的-ide-和-linux-程序)覆盖 25 个包的 35 个程序 |
+| 在 Windows 命令行运行 | [930 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xlang-xrt25-windows-x64-930.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xrt25-930.html) | 25 个包联合导入，942 份源码全部通过检查。32 个包内程序和 11 个下载副本通过 JIT 和独立运行 |
+| 在 Windows IDE 中编辑范例 | [930 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/lessons) | 930 个程序的复制检查通过，含 119 个多文件程序。可试改路由顺序、字段值和子智能体配置 |
+| 在两个平台对照同一份源码 | [Linux 930](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1232/trial1/xlang-xrt25-linux-x64-930.tar.gz) · [Windows 930](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xlang-xrt25-windows-x64-930.zip) | 两端 942 份范例源码逐字节一致。[927 修订版的 Linux 运行记录](#2026-12-30-复测-927-修订版的-ide-和-linux-程序)另列 |
 | 查看 Windows 完整运行记录 | [927 版](#2026-12-30-windows-927-版完整运行) | 927 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 927](#2026-12-30-windows-927-的-258-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1218/matched1/measure.html) | 原版 927 试用包的 258 组中有 181 组首次和热调用均逐对一致。XWORK 复用记录可避免每轮额外的 8 次分配 |
 
@@ -10900,3 +10900,11 @@ XOAUTH2 第 13 课在内存中模拟服务商返回签名 ID 令牌。客户端�
 在 Linux x64 虚拟机用 927 修订版的工具链和原生库加载本次 XHTTP-Server 源码与头文件。路由范例和作用域测试均通过默认、静态、动态三种配置，合计 6 次 JIT、6 次独立构建和 18 次独立运行。测试覆盖离开作用域后访问、回调报错和分配失败重试。
 
 静态和动态链接各测 7 对，临时索引与手写 C 首轮均分配 6 次，连续 128 轮均为 768 次。可长期持有的原接口分别为 8 次和 1,024 次。两种链接下 xlang 的耗时中位数仍较高，虚拟机时间只用于这一轮内部比较。[Linux 回执](../dev/release-materials/provenance/xrt-server-scoped-router-linux-20261230.json)单独记录了这组测量。
+
+## 2026-12-30 双平台 930 版试用包与 IDE 工作副本
+
+[Windows 压缩包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xlang-xrt25-windows-x64-930.zip)和 [Linux 压缩包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1232/trial1/xlang-xrt25-linux-x64-930.tar.gz) 分别含 2,015 和 1,991 个文件。解压前后均按摘要核对。两端的 930 个程序和 12 个辅助文件与 [IDE 工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/lessons) 逐字节一致。按程序复制时，119 个程序需要多个文件，其中 25 个会带上其他包的源码。IDE 命令目录共 16,347 条扩展声明，新增 18 条与临时路由有关。
+
+打开[离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xrt25-930.html)可检索 `preview_routes`、`wait_for_continue` 和 `verify_login_nonce`。三个程序均在 Windows 包内和下载后通过 JIT 与独立运行。试着交换两条路由的注册顺序，静态路径仍命中 11，带参数的路径命中 10。另两项练习分别把字段值从 17 改为 28、把“整理索引”改为“整理分类”。详见 [IDE 说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/README.md)。
+
+Windows 本轮运行 32 个包内程序和 11 个下载副本，共 86 次。另对 942 份源码做了编译检查。这里的[试用包回执](../dev/release-materials/provenance/xrt-trial930-windows-20261230.json)只统计上述范围，完整回归、IDE 实际任务及 Linux 运行分开记录。未替换现用运行目录。
