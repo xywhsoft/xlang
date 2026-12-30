@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 YAML 分组内存用量
+
+[YAML 2.71.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-allocator-usage-20261229.json)包含 217 个主程序，其中 72 个是范例。另有 4 项绑定、常量和原生检查。[批次内存预算](../lib/bindings/yaml/examples/batch_budget.xl)回收暂存区后，两张已接受的标签保留 6 个有效字节。用量快照同时给出存活块数和底层占用量。已经关闭但仍持有数据块的分组也计入总量。
+
+7 个专项程序均通过静态检查、JIT 和独立 AOT。3 种内存后端在两个优化级别下各完成 32 轮分组复用，覆盖零长度块、分配失败、关闭后释放与重置。用量统计不含部分分配器开销，不能用于计算进程驻留内存。Linux 运行待验。
+
+[第 189 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-189.json)完成两轮静态检查，共 516 个范例。15 个库的 321 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,535 项，含 508 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 188 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 RocksDB 事务宽列
 
 [RocksDB 2.43.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-wide-rows-20261229.json)包含 146 个主程序，其中 43 个是范例。9 组原生检查另计。[包裹出库](../lib/bindings/kv_native/examples/parcel_record.xl)从事务中读取路线和重量，更新状态后仍支持普通读者通过空列名取得状态。
