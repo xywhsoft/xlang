@@ -1,0 +1,38 @@
+{
+  "scope": "Linux x86-64 on QEMU TCG, one virtual CPU, loopback only. Re-extracted the 926 trial in a Unicode path. Compared with the same Windows 926 programs. Not full Linux coverage.",
+  "trial": "xrt-trials926-927-linux-20261230.json",
+  "archiveSha256": "2230aae46d0b2218d47027082106a0b0eb9e22370efefc40cb6d98f8185c4e62",
+  "inventoryFiles": 1987,
+  "packages": 25,
+  "programs": 33,
+  "jit": 33,
+  "standalone": 33,
+  "additionalExecutions": 32,
+  "windows": "xrt-runs926-windows-20261230.json",
+  "matchedSourceAndOutput": 33,
+  "extraRuns": {
+    "extlibs/xhttp/examples/read_snapshot_at.xl": 4,
+    "extlibs/xllm/examples/classify_stream_failure.xl": 4,
+    "extlibs/xhttp-server/examples/abort_one_connection.xl": 4,
+    "extlibs/xhttp-server/examples/negotiate_reply.xl": 4,
+    "extlibs/xhttp-server/examples/read_multipart_file.xl": 4,
+    "extlibs/xhttp-server/examples/retry_file_body.xl": 4,
+    "extlibs/xhttp-server/examples/serve_file_preview.xl": 4,
+    "extlibs/xhttp-server/examples/switch_virtual_host.xl": 4
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-551/verified.json": "a3207a088bdcb14bea24a32b37b18f12759c50638d801328f8e6d9d099114df7",
+    "pass25e-551/vm.log": "05dc7bc4191d9b0ba0916560adc55ff76d0fc026ced8ec7a74400c087790234d",
+    "pass25e-551/guest.py": "c1cb325ffcf84867b781dd1e72b9791c50412706b28d7d55dfa612024589f5fe",
+    "pass25e-551/start_platform.py": "eabd345ee6c1dd6afe05dd05f9c1701dab81731fc759916ce1691dcc325932cd",
+    "pass25e-551/boot-local.py": "98e39d25af8e8bf09b60f71d4447ec5c3a20b6b26cad9979e8497a3a755f2da1",
+    "pass25e-551/programs.json": "dc315fa8a9e6e301d1371c29d34e0e45aff51b80b3a9d0021dd239db91aafbca",
+    "pass25e-551/pinned.json": "99e985424930cb30abf0b56168c78c2a3c5ed4f265dcd96f77773b547a31b85d",
+    "pass25e-551/report.json": "7fab684d632cf0d5f10d18b1a08f182ae462de48985e0eaaf08300c49bdb272c",
+    "pass25e-551/check3.log": "4beb223247ac33ca9d1544d6f049cd5157e86a5810bbe515a0d14a656eb32441",
+    "portable1206/trial3/inputs.json": "df98374be6f4367d977f03cb6d1dbb241bcc3bd107c4c1f181f485bc0b509255",
+    "trial1204/trial1/inputs.json": "1ee56e65cfb4c6763be65f09e8891a8627824ff3cadc388e8a59e847aa5f92e6",
+    "trial1204/full1/cases/report.json": "297c8ca52d667caa9a80b2a44ca50028eecdd04d7f301cc4fe755e4a5a81eaba"
+  }
+}
