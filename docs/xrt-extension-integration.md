@@ -15,7 +15,7 @@
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
 | 在 Windows 命令行运行 | [934 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xrt25-934.html) | 25 个包联合导入，946 份源码全部通过检查。36 个包内程序和 15 个下载副本通过 JIT 和独立运行 |
-| 在 Windows IDE 中编辑范例 | [932 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1250/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1250/ready1/preview/lessons) | [41 个 IDE 任务通过](#2026-12-30-windows-932-版-ide-验证)，覆盖 25 个包。可试改邮件头和 MQTT 载荷 |
+| 在 Windows IDE 中编辑范例 | [933 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/lessons) | [42 个 IDE 任务通过](#2026-12-30-windows-933-版-ide-验证)，覆盖 25 个包。可试改邮件正文和 MQTT 载荷 |
 | 在两个平台对照同一份源码 | [Linux 934](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1269/trial1/xlang-xrt25-linux-x64-934.tar.gz) · [Windows 934](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip) | 两端 946 份范例源码逐字节一致。[Linux 930 版的 38 个程序通过](#2026-12-30-linux-930-版代表程序) |
 | 查看 Windows 完整运行记录 | [932 版](#2026-12-30-windows-932-版完整运行) | 932 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 933](#2026-12-30-windows-933-的-268-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/table1281/view1/compare.html) | 268 组中有 191 组首次和热调用均逐对一致。可查看 87 个场景的相关用法 |
@@ -11263,3 +11263,11 @@ python -B tools/check_xrt_allocation_platforms.py dev/release-materials/provenan
 同进程性能命令的最后三个场景原先把首次调用计入轮次，导致第 0 轮热调用的先后次序与参数相反。首次调用和第 0 轮现均从指定的一方开始，随后逐轮交替。只改动性能程序，原检查条件保持不变。跨进程的 replay 和 cache 两组不使用这段循环。
 
 Windows 934 版工具链用静态、动态两种链接方式各验 JIT 和独立程序，再分别让手写 C 和 xlang 先执行。复算 8 份日志的 1,152 条计时与 144 条堆统计。每 128 次检查，复用 Jar 并直接比较域名的分配次数与 C 同为 128，复制再比较是 384。创建和关闭带回调的 Jar 时，xlang 为 768，C 为 128。各组分配与释放平衡。
+
+## 2026-12-30 Windows 933 版 IDE 验证
+
+[使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/README.md) · [可编辑的范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/lessons) · [运行记录](../dev/release-materials/provenance/xrt-desktop933-windows-20261230.json)
+
+独立预览目录含 933 个可运行的范例和 12 个辅助文件。可在邮件分段范例中修改二进制正文，查看同一个缓冲区先后收到的文本和原始字节。编辑练习中第二段为 66、0、255，中间的零也计入有效长度。
+
+从 25 个包选取 42 个任务，一轮全部编译运行通过。逐一确认源码摘要、退出结果、4,800 帧、1,280 × 820 截图与日志，最后重新核对预览内 3,339 个文件。使用默认诊断设置，未评定视觉效果。保留现用 IDE。

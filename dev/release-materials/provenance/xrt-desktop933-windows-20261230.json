@@ -1,0 +1,159 @@
+{
+  "trial": "xrt-trial933-windows-20261230.json",
+  "platform": "win_x64",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "bindingsRevision": "287f858d738eebe135d9018989bbbe132914baa2",
+  "preview": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview",
+  "guide": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/README.md",
+  "cliFiles": 2018,
+  "files": 3339,
+  "editablePrograms": 933,
+  "supportFiles": 12,
+  "guiSha256": "72968897366062f5dec5151db8349a174dc2d652cd1a097bf9c3c0702a75f0d5",
+  "catalog": {
+    "status": "passed",
+    "catalogSha256": "a508d0c0ce27e347fb3098b86e6cc9264bf65dbb11d8ce44ceb53e3d42279a05",
+    "sourceIndexSha256": "4e9445b7f5d1b2e99ba66dba85141785ea4d4eb64f513dffd2fbba4f390ddb9e",
+    "preservedNonExtensionEntries": 6188,
+    "publicPackages": 25,
+    "excludedPrivate": [],
+    "extensionEntries": 16355,
+    "addedEntries": 543,
+    "removedEntries": 312,
+    "documents": 42,
+    "availableSources": 255,
+    "extensionExporterSha256": "a0bdde322afbd31402c22d2b6a8b8c9eb7c0f72761414765a39c2c8ab6d1b169",
+    "inputsUnchanged": true
+  },
+  "exercise": {
+    "read_snapshot_at.xl": [
+      "alarm false note true",
+      "raw 0 255",
+      "id 17"
+    ],
+    "try_again.xl": [
+      "alarm false note true",
+      "raw 0 255",
+      "id 28"
+    ],
+    "refresh_subagent.xl": [
+      "reader 核对书名",
+      "保留 reader",
+      "editor 整理索引"
+    ],
+    "refresh_record.xl": [
+      "reader 核对书名",
+      "保留 reader",
+      "editor 整理分类"
+    ],
+    "preview_routes.xl": [
+      "latest 11",
+      "book 10 parameters 1"
+    ],
+    "reversed.xl": [
+      "latest 11",
+      "book 10 parameters 1"
+    ],
+    "read_publish_prefix.xl": [
+      "first 10 3 1 255",
+      "next 8 1 42"
+    ],
+    "edit_read_publish_prefix.xl": [
+      "first 10 3 1 255",
+      "next 8 1 65"
+    ],
+    "reuse_header_buffer.xl": [
+      "tag 0 bytes 5 first 103",
+      "tag 1 bytes 3 first 114",
+      "empty true missing true"
+    ],
+    "edit_reuse_header_buffer.xl": [
+      "tag 0 bytes 5 first 103",
+      "tag 1 bytes 4 first 98",
+      "empty true missing true"
+    ],
+    "copy_part_body.xl": [
+      "note bytes 4",
+      "binary bytes 3 values 65 0 255"
+    ],
+    "edit_copy_part_body.xl": [
+      "note bytes 4",
+      "binary bytes 3 values 66 0 255"
+    ]
+  },
+  "distinctSuccessfulTasks": 42,
+  "packages": 25,
+  "frames": 4800,
+  "attempts": {
+    "gui1": {
+      "scheduled": 42,
+      "passed": 42,
+      "failed": {},
+      "runner": "68f7669933a852e65032cf58243d1ce25ee8a7b4697f0968c83afcebb470ac27"
+    }
+  },
+  "accepted": {
+    "extlibs/xmail/examples/copy_part_body.xl": "gui1",
+    "extlibs/xmqtt/examples/read_publish_prefix.xl": "gui1",
+    "extlibs/xmail/examples/reuse_header_buffer.xl": "gui1",
+    "extlibs/xhttp-server/examples/preview_routes.xl": "gui1",
+    "extlibs/xhttp/examples/wait_for_continue.xl": "gui1",
+    "extlibs/xoauth2/examples/verify_login_nonce.xl": "gui1",
+    "extlibs/xwork/examples/mcp_stdio_count.xl": "gui1",
+    "extlibs/xwork/examples/refresh_subagent.xl": "gui1",
+    "extlibs/xws-group/examples/broadcast_over_loopback.xl": "gui1",
+    "extlibs/xhttp-client/examples/choose_retry_per_request.xl": "gui1",
+    "extlibs/xtp/examples/interop/ws_write.xl": "gui1",
+    "extlibs/xmqtt/examples/forward_a_local_mqtt_message_over_tls.xl": "gui1",
+    "extlibs/xhttp/examples/read_snapshot_at.xl": "gui1",
+    "extlibs/xllm/examples/classify_stream_failure.xl": "gui1",
+    "extlibs/xhttp-server/examples/abort_one_connection.xl": "gui1",
+    "extlibs/xcron/examples/reuse_callback.xl": "gui1",
+    "extlibs/xmqtt/examples/forward_a_local_mqtt_message.xl": "gui1",
+    "extlibs/xacme/examples/find_provider.xl": "gui1",
+    "extlibs/xcron/examples/wake_scheduler.xl": "gui1",
+    "extlibs/xhttp-client/examples/get_over_loopback.xl": "gui1",
+    "extlibs/xhttp-policy/examples/find_uncached_bytes.xl": "gui1",
+    "extlibs/xhttp-server/examples/route_pattern.xl": "gui1",
+    "extlibs/xhttp/examples/append_query_safely.xl": "gui1",
+    "extlibs/ximap/examples/capabilities.xl": "gui1",
+    "extlibs/xjwt/examples/require_issuer_and_audience.xl": "gui1",
+    "extlibs/xllm-session/examples/borrow_messages.xl": "gui1",
+    "extlibs/xllm/examples/client_defaults.xl": "gui1",
+    "extlibs/xmail/examples/inspect_message.xl": "gui1",
+    "extlibs/xmqtt/examples/measure_a_split_header.xl": "gui1",
+    "extlibs/xoauth2/examples/select_provider.xl": "gui1",
+    "extlibs/xpop3/examples/mailbox_size.xl": "gui1",
+    "extlibs/xredis/examples/client_ping.xl": "gui1",
+    "extlibs/xrpc/examples/decode_requests.xl": "gui1",
+    "extlibs/xrudp/examples/ack_ranges.xl": "gui1",
+    "extlibs/xsmtp/examples/reply_line.xl": "gui1",
+    "extlibs/xssh/examples/packet_dimensions.xl": "gui1",
+    "extlibs/xtp/examples/array.xl": "gui1",
+    "extlibs/xwork/examples/batch_resource.xl": "gui1",
+    "extlibs/xws-client/examples/check_subprotocol.xl": "gui1",
+    "extlibs/xws-group/examples/group_lifecycle.xl": "gui1",
+    "extlibs/xws-server/examples/check_subprotocol.xl": "gui1",
+    "extlibs/xws/examples/configure_connection.xl": "gui1"
+  },
+  "scope": "Only successful bounded tasks with normal diagnostics and the requested frame count. Reports include unsuccessful attempts. Exit, target, capture and toolchain hashes checked. No visual rating, no change to the installed IDE.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "desk1258/ready1/manifest.json": "299beb144b75453c4c11649ea19e5afd5cc6974487fad0a0a2b1f98c0614b31e",
+    "desk1258/ready1/catalog.json": "65255c4e2ba9370b0f5922734a1c0548aef3f8f1ac1433332f531093a80f2aa6",
+    "desk1258/ready1/catalog.log": "e539eabbf4e129c7252c482759223dc137dbe5fb10bda2f33c88e854e1c7b4a0",
+    "desk1258/ready1/exercise.json": "c0cb8fc906f11f98d941bc2830c74e702ab40956f106db4dbb50cdb8e450f8d6",
+    "desk1258/copy1/lessons.json": "421eeb445278048543ea1af7fc413136f28a12b3afab82ad413e15372accdb87",
+    "desk1258/ready1.log": "dc4036dba72b2ee0b18b9faef3477eccd247febe18269ef0644152fd0cd0e493",
+    "desk1258/copy1.log": "75e2a8956db5bc42e325da10c082ff966312445c5ae2e3e51f36b1dea9cc2f6f",
+    "desk1258/preview.py": "c48363126eb4ee1b2f13d3883879b964adaab7d9dcd2b1bacc7d987769636d36",
+    "desk1258/copies.py": "c291985888babe3ebeeaf857ea4f9031a3feb01297f8f963d30dd3416fe1f86e",
+    "desk1258/standard.py": "94e8e110c416650c6a28d4d33d8a0b96f9783c8f89e435c80f588c31762a4234",
+    "desk1258/guarded.py": "1f67315a7755694cd6854a9ca9ca47b7afbdf7e7b461e4aaa0498f6fda606585",
+    "desk1258/gui1/inputs.json": "145d4da8fed86c43ae0fbeb6d7fe4e79ca3cfde28437a3d0100283f29b521395",
+    "desk1258/gui1/checks.json": "0c251e07215401c6604f249e2101720222fff2cdbcdea90e17bfd816d4f7a373",
+    "desk1258/gui1.log": "88ccba94a5ba683f69fde9b9e8de38da22fbf5e57354bd8884bca78a9de25405",
+    "desk1258/gui1.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "desk1258/rerun.py": "0f4e5ec9170449fe6719f4d9f8fab74a03ca0d5e8e7f0aa1deac28317afc30b3"
+  }
+}
