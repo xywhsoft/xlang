@@ -17,7 +17,7 @@
 | 在 Windows 命令行运行 | [934 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xrt25-934.html) | 25 个包联合导入，946 份源码全部通过检查。36 个包内程序和 15 个下载副本通过 JIT 和独立运行 |
 | 在 Windows IDE 中编辑范例 | [933 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/lessons) | [42 个 IDE 任务通过](#2026-12-30-windows-933-版-ide-验证)，覆盖 25 个包。可试改邮件正文和 MQTT 载荷 |
 | 在两个平台对照同一份源码 | [Linux 934](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1269/trial1/xlang-xrt25-linux-x64-934.tar.gz) · [Windows 934](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip) | 两端 946 份范例源码逐字节一致。[Linux 930 版的 38 个程序通过](#2026-12-30-linux-930-版代表程序) |
-| 查看 Windows 完整运行记录 | [932 版](#2026-12-30-windows-932-版完整运行) | 932 个程序全部通过 JIT、静态编译和独立运行 |
+| 查看 Windows 完整运行记录 | [933 版](#2026-12-30-windows-933-版完整运行) | 933 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 933](#2026-12-30-windows-933-的-268-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/table1281/view1/compare.html) | 268 组中有 191 组首次和热调用均逐对一致。可查看 87 个场景的相关用法 |
 | 对照 Windows 与 Linux | [926 版逐包分配表](xrt-allocation-platforms.md) | 同版 250 组中，175 组在两个平台均逐对一致。6 组的具体差异记录随平台变化 |
 | 核对函数调用来源 | [Windows 926 版](#2026-12-30-windows-926-版逐函数调用复核) | 24 个动态库命中 3,298 条声明，常驻组件、共享实现和等价入口单列 |
@@ -11292,3 +11292,11 @@ python tools/check_xrt_platforms.py --windows "$root/trial1246/audit2" --windows
 取得 `HttpConnectionRef` 后，可以用 `held.retainInto(slot)` 再发布给其他观察者。每个空槽只接收一次，已有内容时返回假。接收方拿到独立的引用，发送方关闭原引用不影响接收方。所有引用指向同一连接。连接关闭后仍可读取状态，但已释放的引用和槽拒绝访问。
 
 复用现有原生入口。用 Windows 934 版工具链和原生库装入新版声明，测试请求体暂停期间、服务停止后和重复发布的情况。1 个测试和 4 个范例通过 JIT、动态及静态编译，独立运行 30 次。另有 203 项工具测试通过。新增声明和范例尚未打入 934 版，Linux 另行复验。
+
+## 2026-12-30 Windows 933 版完整运行
+
+[逐包数量和摘要](../dev/release-materials/provenance/xrt-runs933-windows-20261230.json) · [逐条结果](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1256/full1/cases/report.json)
+
+从已核对的归档重新解压，25 个包的 933 个程序全部通过 JIT 和静态编译后的独立运行，共 1,866 次输出检查。每个程序重新编译，933 个产物摘要各不相同。12 个辅助源码文件单独计数。结束后复核原目录和归档，逐程序的编译目录均已清理。
+
+与 932 版共有的 932 个程序输出一致。邮件消息绑定更新，其他共有的 xlang 源文件未变。新增程序验证在同一缓冲区内读取两个邮件分段。
