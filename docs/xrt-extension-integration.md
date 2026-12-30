@@ -26,6 +26,8 @@ Windows x64 第二版候选使用 XRT `6c39a9ab` 和本次更新的 DLL。已核
 
 Windows 第二版的 938 个程序都通过了 JIT 和独立程序运行，输出逐项与手册中的预期一致。共核对 938 个不同的程序映像，其中 XACME 的 9 个范例使用常驻组件，其余 929 个程序的输入均能追溯到对应包的静态归档。与 937 版共有的程序输出全部保持一致。
 
+[入门程序的链接和卸载复验](../dev/release-materials/provenance/xrt-938-windows-starters-20261231.json)覆盖全部 25 个包。每包取一个入门程序，动态 JIT、动态链接和静态链接的独立程序输出均与手册一致。另将这 25 个程序分别构建成两种链接方式的共享模块，逐个调用两次，核对输出并确认卸载。共核对 100 个不同的程序和模块映像，以及 24 个动态库和 24 个静态归档。XACME 使用常驻组件。验证前后，解压目录中的 2,022 个文件内容一致。
+
 离线手册可以按包筛选范例、搜索接口声明，也可只看每个包的首个示例。已从生成后的页面逐一解出 938 个源码下载包，核对文件内容。其中 120 个含多个文件，下载后请保留相对位置。[手册验收记录](../dev/release-materials/provenance/xrt-938-browser-20261231.json)列出了比 937 版新增的 17 条声明。
 
 [Windows 迁移复验](../dev/release-materials/provenance/xrt-938-windows-migration-20261231.json) · [独立工具链构建](../dev/release-materials/provenance/xrt-6c39a9ab-toolchains-20261231.json)
@@ -53,7 +55,7 @@ Windows 首选 938 第二版。要同时核对两个平台的范例源码，可�
 | 在 Windows 命令行运行 | [938 第二版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/kit2/xlang-xrt25-windows-x64-938-r2.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html) | 25 个包联合导入，950 份源码通过检查，938 个程序全部通过 JIT 和独立运行 |
 | 在 Windows IDE 中编辑范例 | [933 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/lessons) | [42 个 IDE 任务通过](#2026-12-30-windows-933-版-ide-验证)，覆盖 25 个包。可试改邮件正文和 MQTT 载荷 |
 | 在两个平台对照同一份源码 | [Linux 937](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1341/trial1/xlang-xrt25-linux-x64-937.tar.gz) · [Windows 937](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1340/trial1/xlang-xrt25-windows-x64-937.zip) | 949 份范例源码逐字节一致。Linux 版已通过压缩包静态检查，完整运行待验收 |
-| 查看 Windows 共享模块记录 | [937 版](#2026-12-31-双平台-937-版候选包) | 含 25 个包的入门程序、50 个共享模块的重复调用和卸载，以及隔离升级记录 |
+| 查看 Windows 共享模块记录 | [938 第二版](../dev/release-materials/provenance/xrt-938-windows-starters-20261231.json) · [937 版](#2026-12-31-双平台-937-版候选包) | 每包一个入门程序，50 个共享模块均通过重复调用和物理卸载 |
 | 对照手写 C 分配次数 | [Windows 938 第二版](#2026-12-31-windows-938-第二版的-278-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/bench1350/check1/measure.html) | 278 组中有 201 组的首次和热调用均逐对一致 |
 | 对照 Windows 与 Linux | [932 版逐包分配表](xrt-allocation-platforms.md) | 同版 266 组中，188 组在两个平台均逐对一致。7 组的具体差异记录随平台变化 |
 | 核对函数调用来源 | [Windows 926 版](#2026-12-30-windows-926-版逐函数调用复核) | 24 个动态库命中 3,298 条声明，常驻组件、共享实现和等价入口单列 |
