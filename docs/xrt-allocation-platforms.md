@@ -1,8 +1,8 @@
 # XRT 扩展包在两个平台上的内存分配对照
 
-[Windows 记录](../dev/release-materials/provenance/xrt-bench-926-windows-20261230.json) · [Linux 记录](../dev/release-materials/provenance/xrt-bench-926-linux-20261230.json) · [接入进度](xrt-extension-integration.md)
+[Windows 记录](../dev/release-materials/provenance/xrt-bench-930-windows-20261230.json) · [Linux 记录](../dev/release-materials/provenance/xrt-bench-930-linux-20261230.json) · [接入进度](xrt-extension-integration.md)
 
-926 版的 25 个包共测 250 组。Windows 有 175 组、Linux 有 175 组与手写 C 一致，其中 175 组在两个平台都一致。
+930 版的 25 个包共测 260 组。Windows 有 183 组、Linux 有 183 组与手写 C 一致，其中 183 组在两个平台都一致。
 
 每组在各自平台交替运行 7 对程序，分别记录首次调用和连续 128 次调用。每对的 XRT 分配和扩容次数都相同才计为一致。静态和动态链接分开计数。这些数字不代表调用耗时、其他分配器的成本或整包性能。
 
@@ -15,7 +15,7 @@
 | [xhttp](../lib/bindings/xhttp/README.md) | 50 | 30 | 30 | 30 | — |
 | [xhttp-client](../lib/bindings/xhttp-client/README.md) | 10 | 6 | 6 | 6 | `dynamic/open`、`static/open` |
 | [xhttp-policy](../lib/bindings/xhttp-policy/README.md) | 4 | 4 | 4 | 4 | — |
-| [xhttp-server](../lib/bindings/xhttp-server/README.md) | 38 | 22 | 22 | 22 | — |
+| [xhttp-server](../lib/bindings/xhttp-server/README.md) | 40 | 24 | 24 | 24 | — |
 | [ximap](../lib/bindings/ximap/README.md) | 4 | 4 | 4 | 4 | — |
 | [xjwt](../lib/bindings/xjwt/README.md) | 4 | 4 | 4 | 4 | — |
 | [xllm](../lib/bindings/xllm/README.md) | 8 | 6 | 6 | 6 | — |
@@ -30,7 +30,7 @@
 | [xsmtp](../lib/bindings/xsmtp/README.md) | 4 | 4 | 4 | 4 | — |
 | [xssh](../lib/bindings/xssh/README.md) | 4 | 4 | 4 | 4 | — |
 | [xtp](../lib/bindings/xtp/README.md) | 4 | 4 | 4 | 4 | — |
-| [xwork](../lib/bindings/xwork/README.md) | 4 | 4 | 4 | 4 | — |
+| [xwork](../lib/bindings/xwork/README.md) | 12 | 10 | 10 | 10 | — |
 | [xws](../lib/bindings/xws/README.md) | 6 | 6 | 6 | 6 | — |
 | [xws-client](../lib/bindings/xws-client/README.md) | 6 | 4 | 4 | 4 | — |
 | [xws-group](../lib/bindings/xws-group/README.md) | 8 | 8 | 8 | 8 | — |

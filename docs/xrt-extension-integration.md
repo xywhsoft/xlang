@@ -19,7 +19,7 @@
 | 在两个平台对照同一份源码 | [Linux 935](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1293/trial1/xlang-xrt25-linux-x64-935.tar.gz) · [Windows 935](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/trial1/xlang-xrt25-windows-x64-935.zip) | 两端 947 份范例源码逐字节一致。[Linux 930 版的 38 个程序通过](#2026-12-30-linux-930-版代表程序) |
 | 查看 Windows 完整运行记录 | [934 版](#2026-12-30-windows-934-版完整运行) | 934 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 935](#2026-12-30-windows-935-的-278-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/review1309/view1/compare.html) | 278 组中有 197 组首次和热调用均逐对一致。可查看 93 个场景的相关用法 |
-| 对照 Windows 与 Linux | [926 版逐包分配表](xrt-allocation-platforms.md) | 同版 250 组中，175 组在两个平台均逐对一致。6 组的具体差异记录随平台变化 |
+| 对照 Windows 与 Linux | [930 版逐包分配表](xrt-allocation-platforms.md) | 同版 260 组中，183 组在两个平台均逐对一致。6 组的具体差异记录随平台变化 |
 | 核对函数调用来源 | [Windows 926 版](#2026-12-30-windows-926-版逐函数调用复核) | 24 个动态库命中 3,298 条声明，常驻组件、共享实现和等价入口单列 |
 
 ### 已有范例
@@ -11403,3 +11403,17 @@ Windows 重新编译 1,531 个源文件，29 次驱动调用成功。最初的�
 [比较记录](../dev/release-materials/provenance/xrt-upstream-324dacea-20261230.json)覆盖 25 个扩展目录和 50 个发布头文件，均与锁定版本一致。25 个语言包匹配各自的装包配方。与上次检查相比，核心单头文件 `single/xrt.h` 再次变动，核心清单的差异仍只有 `coroutine_tour` 范例归属变化。此次保留原 SDK 和版本锁，避免混用两个版本的运行库和原生归档。
 
 运行 `python tools/snapshot_xrt_extlibs.py --xrt D:/git/xrt --ref 324dacea --compare` 可复核差异。共享输入变化使比较返回 1，锁定版本的检查与比较均返回 0。快照、声明、进度和性能清单共 90 项测试通过。
+
+## 2026-12-30 在 Windows 复核 Linux 和 Windows 930 版性能记录
+
+[双平台对照](../dev/release-materials/provenance/xrt-bench-930-linux-20261230.json)覆盖 25 个包、260 组场景。每端 59 个程序，交替运行 7 对，共 3,640 个进程。每个进程分别记录首次调用和连续 128 次调用。两端同样的 183 组在全部样本中与手写 C 的 XRT 分配和扩容次数相同。其余 77 组至少有一对不同，其中 6 组的差异明细在两端也不同，涉及 XHTTP-Client 的 `open` 和 XWS-Server 的 `dispatch`、`dispatch_copy`，各有静态与动态两种链接。Linux 在 QEMU 内执行，未用模拟环境的耗时判断原生速度。
+
+原编译目录清理后，在 Windows 上从压缩包和指定提交恢复输入，逐项核对二进制摘要、编译记录和样本。457 份对照测试输入及另外 6 个被引用的范例中，462 份只差换行符，1 份字节相同。重放时分别使用各自原始字节，复算结果与两端原始报告相符。126 项工具测试通过。
+
+`tools/check_xrt_bench.py --verify-only --recorded-roots` 的两个位置参数依次填写原仓库和原 SDK 的绝对路径。路径格式需与记录的系统一致。`--xl` 指向本机解压的原工具链，例如 Linux 记录使用包内的 `xl`。重放只读取文件，不执行该程序。新建的临时目录在验证结束后清理。
+
+[逐包分配表](xrt-allocation-platforms.md)可用下列命令复验。
+
+```sh
+python -B tools/check_xrt_allocation_platforms.py dev/release-materials/provenance/xrt-bench-930-linux-20261230.json --check docs/xrt-allocation-platforms.md
+```
