@@ -1,0 +1,76 @@
+{
+  "platform": "linux_x64",
+  "inspectionHost": "win_x64",
+  "trialSha256": "53cd6c7221f64f4f528431952097ff297911eab139bf7145a645ebecadc29f84",
+  "probe": {
+    "sha256": "509f1e152ab8d2231017ccea29cb5c1fc6b0b6897e52661b8d2cb5ca9364181b",
+    "files": {
+      "sequence": "968d751dbcc78fd5c3fb9d14089da9c574c8edb2f0d0dd1d3b2595c0482fb103",
+      "libxl.so": "d16088b50d3836e7aa62d082e58d57da3bab7829cde5d1b40c0950b3b0a3f3f5",
+      "libxlc.so": "f6d6cc049fb9c0688381d84269720ea64a006bda7cd3c08a8ccb95aada144019",
+      "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+    }
+  },
+  "linker": {
+    "files": {
+      "libxl.so": "d16088b50d3836e7aa62d082e58d57da3bab7829cde5d1b40c0950b3b0a3f3f5",
+      "libxlc.so": "f6d6cc049fb9c0688381d84269720ea64a006bda7cd3c08a8ccb95aada144019",
+      "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+    },
+    "objects": 4719,
+    "precompiled": "b0b4e492eb692201ec9b52622d9e0b5102d78c278fa6494bc40ed46f36290756",
+    "compiler": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+    "linker": "f6ac5b7aabb1798955fefe126b1604c949c0d8c135741e3a7cbf06e1b37cfb51",
+    "tcc1": "f64c20b294f0ed020c65b2225df97a690a917b17a497aa41e76db30a8484c094"
+  },
+  "compilerBase": "linux642/src",
+  "reviewedRevision": "f047b749f9a02f825d96940ddb9ddfbdb5c1afe2",
+  "normalizedFiles": 2770,
+  "difference": {
+    "src/api/xl_clang.inc": {
+      "linux": "d7255ba4fcad420cabd0dca25c4ecebf8003f380bddf4699be8b6962f5cfb244",
+      "git": "739e67246a9fe31d7dd59692eb3505039e2b23d03a5a6f192a2863f84bf03f35"
+    }
+  },
+  "cases": {
+    "runtimeAndCompilerOld": true,
+    "compilerOldRuntimeNew": true,
+    "compilerNewRuntimeOld": false,
+    "runtimeAndCompilerNew": true
+  },
+  "compilerRequirements": [
+    "xl6ArrayReadForeignViewV1"
+  ],
+  "manifestRequirements": 69,
+  "nativePackages": 24,
+  "scope": "Cross-built Linux x86-64 binaries based on the SDK of the Linux 935 kit. Inspected with nm -D on Windows. The 2770 inputs cover src plus lib/xrt/xrt.h and lib/xruntime/xruntime.h after line ending normalization. This does not establish Linux execution or allocator parity.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "elf1327/compile.py": "57bf53050cbe4116a87ce446fe659048ef89fb7e046e4c6d661620658ae982e0",
+    "elf1327/check1.log": "7c2d378c3350913e31ebb736404e721af8c6aff2b815522398ed43abe12559e2",
+    "host1334/verify.py": "07adb1d7542627f25a410939197fb08fb61068867b985e9d1ffa92e7ec7232f7",
+    "host1334/check1.log": "e7ff19ac87707b77e331fec2641141c961ee6d67dcdd528fda8cb5d0582c2c1c",
+    "portable1293/trial1/inputs.json": "a2fbf7f43497e7be5efb0adbcbbfbb340ca6e26e51390018ec21b11d4a540347",
+    "portable1293/trial1/checked.json": "cc67017ecb2e4067c51f8f3d3094a50ac1cc929c5541e7950510d390b9052051",
+    "host1334/check1/compat.json": "45777da8a885e0c18d7c8c16f92f53ff01d336827ee0a4d86fd2be89b8c85282",
+    "host1334/check1/missing.log": "545e39db59125d03f2a6be38eb8669ed4d5f2d9d179fe8680c97eda3c9ea564a",
+    "host1334/check1/new.json": "274973ad3aff0ed0ea3a446730cf7c6c2744258773871dbd9306b901e4cc5ab0",
+    "host1334/check1/old.json": "12cb8a57d8fa4e27d68da08f2736aa56703459c35d54073d5d506e6015050427",
+    "elf1327/check1/build-last.log": "d675d983ed1ab7f80cccff78d5cdf44bb7f6ca67f641c0e557f747e27eae9ac1",
+    "elf1327/check1/fixtures-last.log": "1f068612091ca844ee1f810b000a6fc31a287fcaa2cd9a3e6edad914055d5858",
+    "elf1327/check1/kit.json": "e9b71dd7ff69342c121e8a531388af14e246ac025bf80a8dc30423e10445bb9d",
+    "elf1327/check1/link.log": "5bb95f532ae24b0ce2b36bafe5c94b22263ebb7d7857efce1f4582f85e215ac8",
+    "elf1327/check1/modified.json": "be809e1b52e9113358a6bbc8aaba0a4f431968aeaf296d232b83767e611a9495",
+    "elf1327/check1/native.json": "f07811b392f19d64f87113a61316a1d1a3e20ff32275200fbe0784bb3c927727",
+    "elf1327/check1/native.log": "75f8b986694179cc6c1b247004e6ddcde8c69a537b78dec0e9b8f4b42fca0a8d",
+    "elf1327/check1/proof.json": "c30bfb1cb632fed510fda3458c8fb1a3f3dc6a4843c49dc6adf7bb4efdc871fd",
+    "elf1327/check1/scripts.json": "40d505aec17c8eafc6999fa1a7a1ce2b29506a03bd7e88000d5632d5252bdc94",
+    "elf1327/check1/units.log": "3833a3ae427b6848ce4afa8ff87745c1b51d0112cd77f72a13f7a03ce7e43b6b"
+  },
+  "supersedesProbe": "f4868786ccc5f96b984d907953f521deaf3090f9591901ebc539eda5529c2af6",
+  "changedImages": [
+    "libxl.so",
+    "libxlc.so",
+    "sequence"
+  ]
+}
