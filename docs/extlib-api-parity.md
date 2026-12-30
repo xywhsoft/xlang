@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 YAML 块序列注释
+
+[YAML 2.74.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-sequence-comments-20261230.json)包含 228 个主程序，其中 75 个是范例，另有 5 项绑定、常量和原生检查。[拣货单](../lib/bindings/yaml/examples/picking_steps.xl)给货位添加区域和包装说明，复核程序可直接读取货位编号。静态构建使用锁定源码生成的流式发射器副本，修复注释使后续值与短横线分行的问题。原始 SDK 保持不变。
+
+首次全套验证只登记了范例的最后一行，漏掉完整清单。补齐预期输出后重新验证。8 个专项程序均通过静态检查、JIT 和独立 AOT，覆盖多行注释、回调分块、别名、嵌套、非法输入后的重试和输出中止。首项上方的注释需要按所在层级读取序列节点或标量令牌。流式样式和 JSON 仍不接受手动添加注释。Linux 待验。
+
+[第 202 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261230-202.json)完成两轮静态检查，共 529 个范例。15 个库的 333 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,585 项，含 521 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 201 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 ImGui 装车看板的列布局
 
 [ImGui 2.43.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-column-layout-20261230.json)覆盖 189 个主程序，其中 48 个是范例。[装车看板](../lib/bindings/imgui/examples/dispatch_columns.xl)将 3 份订单的 20 箱货物从分拣视图切换到装车视图，订单列保持不动。
