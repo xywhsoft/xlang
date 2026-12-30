@@ -1,0 +1,82 @@
+{
+  "trial": "xrt-trial930-windows-20261230.json",
+  "platform": "win_x64",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "bindingsRevision": "bcca1295bf9df3cbf56b3280c9841af563f4f973",
+  "preview": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview",
+  "guide": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/README.md",
+  "cliFiles": 2015,
+  "files": 3333,
+  "editablePrograms": 930,
+  "supportFiles": 12,
+  "guiSha256": "72968897366062f5dec5151db8349a174dc2d652cd1a097bf9c3c0702a75f0d5",
+  "catalog": {
+    "status": "passed",
+    "catalogSha256": "eb063b815b5484d0fec1ba681bd2ef75ff85565cd1a93534074e32eb70102c7f",
+    "sourceIndexSha256": "a93d6c1b31a2fcabab4b6318e5bb1ab2d5cca156f9846c8901a3782c7574600e",
+    "preservedNonExtensionEntries": 6188,
+    "publicPackages": 25,
+    "excludedPrivate": [],
+    "extensionEntries": 16347,
+    "addedEntries": 535,
+    "removedEntries": 312,
+    "documents": 42,
+    "availableSources": 255,
+    "extensionExporterSha256": "a0bdde322afbd31402c22d2b6a8b8c9eb7c0f72761414765a39c2c8ab6d1b169",
+    "inputsUnchanged": true
+  },
+  "exercise": {
+    "read_snapshot_at.xl": [
+      "alarm false note true",
+      "raw 0 255",
+      "id 17"
+    ],
+    "try_again.xl": [
+      "alarm false note true",
+      "raw 0 255",
+      "id 28"
+    ],
+    "refresh_subagent.xl": [
+      "reader 核对书名",
+      "保留 reader",
+      "editor 整理索引"
+    ],
+    "refresh_record.xl": [
+      "reader 核对书名",
+      "保留 reader",
+      "editor 整理分类"
+    ],
+    "preview_routes.xl": [
+      "latest 11",
+      "book 10 parameters 1"
+    ],
+    "reversed.xl": [
+      "latest 11",
+      "book 10 parameters 1"
+    ]
+  },
+  "distinctSuccessfulTasks": 39,
+  "packages": 25,
+  "frames": 4800,
+  "scope": "The first launcher stopped before the first IDE task due to a stale copy log name. All 39 tasks then passed on isolated copies. Task exit, target and screenshot dimensions checked. No visual rating, no change to the installed IDE.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "desk1234/ready1/manifest.json": "14eac4bb256f2739cf1c405e3014ad4789ab4020205bd243105750878bf23317",
+    "desk1234/ready1/catalog.json": "5d4352258b493d1289d2be6d1eb8147d7b90b9359e761c92de0b206019aafae8",
+    "desk1234/ready1/catalog.log": "2dfcae36ace7a95e2ea8e0168f4d6e7864958f6b5d5e408fb318211030178962",
+    "desk1234/ready1/exercise.json": "a6c1f89db154bfb5b90b706e608d55be8978910e45405613cff0d93830a90f65",
+    "desk1234/copy2/lessons.json": "e769f5f5274f3daecfa4f42458ed904790ea4248df5b16213bfd748f87e9cc19",
+    "desk1234/ready1.log": "07d584ba7934548be9908ed26598e44db38593b9032d68b0e2658cd9341622ca",
+    "desk1234/copy2.log": "8c2297fb9fe13e7702f60ee9725a630fc8ac0461ae90f83b117dc0c099a0a21b",
+    "desk1234/preview.py": "057d16e2ac3e564293f9c429f091f61ddb1b7d68efbcc3bd0f8a2581458ef1f1",
+    "desk1234/copies.py": "212960f6aac78e44c6f1ff3adeb48589469d98f597308559eff2bff99bc3a88f",
+    "desk1234/gui.py": "181068acfb6b778a0bb0e86a50868bda66c6f58f5ae8bcffe51e4efb5b25f326",
+    "desk1234/standard.py": "1c85f43e2e83716d1ca874b97146f60c997b0475fce33f32611939a50087b28b",
+    "desk1234/gui1.log": "f5f0bbcd30a0f34fe73ce494e539ad15e48f61803c3f150b552c66d19b586cf1",
+    "desk1234/gui1.err": "f991903594939ecd75ed87766e8a8ace7e0a38687c28d092fa82ef95e3e2b0c8",
+    "desk1234/gui2.log": "8a10daa9a7e61de0c5c96de89990668c250e6b2501ba912e18ba6fdb64df326a",
+    "desk1234/gui2.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "desk1234/gui2/inputs.json": "49149a6a1a05655d911cbf4c4b3be8cd520b43c8d0479632b418922de5e0d9a7",
+    "desk1234/gui2/checks.json": "14b9ccc929a92df34c1d524ebdbc33b72a82d4b3f1c97287577ca38f0159c44a"
+  }
+}

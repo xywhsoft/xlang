@@ -15,7 +15,7 @@
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
 | 在 Windows 命令行运行 | [930 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xlang-xrt25-windows-x64-930.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xrt25-930.html) | 25 个包联合导入，942 份源码全部通过检查。32 个包内程序和 11 个下载副本通过 JIT 和独立运行 |
-| 在 Windows IDE 中编辑范例 | [930 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/lessons) | 930 个程序的复制检查通过，含 119 个多文件程序。可试改路由顺序、字段值和子智能体配置 |
+| 在 Windows IDE 中编辑范例 | [930 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/lessons) | [39 个 IDE 任务通过](#2026-12-30-windows-930-版-ide-验证)，覆盖 25 个包。可试改路由顺序、字段值和子智能体配置 |
 | 在两个平台对照同一份源码 | [Linux 930](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1232/trial1/xlang-xrt25-linux-x64-930.tar.gz) · [Windows 930](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xlang-xrt25-windows-x64-930.zip) | 两端 942 份范例源码逐字节一致。[927 修订版的 Linux 运行记录](#2026-12-30-复测-927-修订版的-ide-和-linux-程序)另列 |
 | 查看 Windows 完整运行记录 | [927 修订版](#2026-12-30-windows-927-修订版完整运行) | 927 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 930](#2026-12-30-windows-930-的-260-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/related1236/latest1/compare.html) | 260 组中有 183 组首次和热调用均逐对一致。可查看 81 个场景的相关用法 |
@@ -10973,3 +10973,11 @@ python tools/check_xrt_platforms.py --windows "$root/trial1204/audit1" --windows
 [调用报告工具](../tools/check_xrt_workloads.py)在等价入口自身计数为零时，另列实际执行路径、目标函数名和各来源组在目标上的计数。两个入口使用同一实现时，无法仅凭实现的计数判断运行了哪个入口。统计总数保持原口径。
 
 [926 版回放](../dev/release-materials/provenance/xrt-equivalent-targets-20261230.json)只使用契约测试和专项测试。XHTTP-Server 的路由注册及六个方法共用 `xrtHttpServerRouteEvents`，在 HTTP 服务端组和 WebSocket 服务端组分别命中 148 次和 39 次。中间件注册的目标 `xrtHttpServerUseOwned` 命中 30 次。XMQTT 的会话重置路径指向 `xmqttServerCompleteSessionCommit`，在 MQTT 专项命中 102 次。9 个等价入口仍各自计零。
+
+## 2026-12-30 Windows 930 版 IDE 验证
+
+[打开预览说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/README.md) · [临时路由索引](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/lessons/xhttp-server/examples/preview_routes.xl) · [验收摘要](../dev/release-materials/provenance/xrt-desktop930-windows-20261230.json)
+
+Windows 预览包含试用包全部 2,015 个文件。范例副本含 930 个独立程序、12 个辅助文件，覆盖 119 个多文件程序和 25 个跨包程序。命令目录含 16,347 条扩展声明。
+
+首次启动脚本引用旧的复制日志名，在启动 IDE 前退出。修正后使用隐藏窗口逐一运行 39 个任务，覆盖 25 个包，每项 4,800 帧。逐项复核源码、任务日志、目标程序和截图记录，结束后重新核对预览全部 3,333 个文件。没有评定界面视觉效果。命令行试改中，互换两条路由注册顺序仍然优先匹配固定路径，另外两项修改按预期改变查询结果和子智能体描述。
