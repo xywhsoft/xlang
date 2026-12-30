@@ -58,7 +58,9 @@ def main():
     reads = [line for line in text.splitlines() if " = xl6ArrayReadForeignViewV1(" in line]
     assert any(", false, &" in line for line in reads)
     assert any(", true, &" in line for line in reads)
-    assert "xl6ArrayValueReadOrNullCopyV1(" in text
+    # Count calls, not the declarations in the generated runtime preamble.
+    assert " = xl6ArrayValueReadOrNullCopyV1(" in text
+    assert text.count(" = xl6ValueIndexReadCopyV1(") >= 2
     assert 'managed_root_create(' in text and 'xl6ForeignViewCallBeginV1' in text
     assert 'xl6ForeignResultProbeReserveRootV1' in text and 'xl6ForeignResultProbeMaterializeRootV1' in text
     assert 'xl6ForeignViewBorrowChildV1' in text and 'xl6ForeignViewCreateRootProbedV1' not in text

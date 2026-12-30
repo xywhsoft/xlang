@@ -1,0 +1,68 @@
+{
+  "platform": "win_x64",
+  "fixture": {
+    "rejected": [
+      "missing-policy",
+      "owner-on-root",
+      "owner-is-child",
+      "missing-owner",
+      "missing-root-result",
+      "bad-owner-source",
+      "bad-control-index",
+      "control-owner-source",
+      "root-pure-factory",
+      "root-nullable-factory"
+    ],
+    "compiler": {
+      "sha256": "f2ead1760fe545feb3f077e6da3c5339605d04bcab12284c418856d28d13955e",
+      "files": {
+        "xl.exe": "1f02799b3156cb6c06980ca2e15da019814628ec9f9c329bb3dd7e7b4854f52c",
+        "xl.dll": "20bfa7be97f28cd5edee6cdac0ae031dd5fac8208f96ed766d48e62b526597e9",
+        "xlc.dll": "5a90ae9cad57c1367f9286de8f44d3bf0fbf480a4c9b9bd607d0a9ba42b445e4"
+      },
+      "sdk": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+      "revision": "37298cc903d83672a827a89895f4bf8bf2899b53"
+    },
+    "inputs": "f169a5e3a7b9d303208ec371e68908b2480b20a6c7c81b8f38b5c3951f14742b",
+    "exe": "afbb47ab77b1f637943d877ba0e023e71e3c49a1453770005ca3c0a53ad8a8ab",
+    "provider": "29d6ddde0199c0c34ad0c1b07672599cfbcce7de6adaf0f6fc36ce76e2571d98",
+    "header": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398",
+    "source": "655a55a12d53dfd1ed499ad79cb8f7f5a8eea9c315112e63105e2fe803f41d39"
+  },
+  "generatedC": "948a4416c8b6d179852aebeff7be14a36b70a17c895571ac5db17cf4d7625364",
+  "calls": {
+    "xl6ArrayReadForeignViewV1": {
+      "nullable": 2,
+      "required": 3
+    },
+    "xl6ArrayValueReadOrNullCopyV1": 1,
+    "xl6ValueIndexReadCopyV1": 2
+  },
+  "jit": 1,
+  "standalone": 3,
+  "scope": "Rebuilt Windows CLI. Ran the managed view case with the native test provider, the generated-C checks and ten negative cases from the helper. Does not cover the separate public IR driver, Linux execution of this extra fixture, or shipping XGE/XUI.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "managed1346/final.py": "d5fa88668bb299ede7708f22320e23bc1e0123099604072abb603e0267185a34",
+    "managed1346/final1.log": "a8cce99886f6493096cb009c40b1a6c0d4ff1199636c2c152b45ac283ce25e84",
+    "managed1346/final1/aot-0.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "managed1346/final1/aot-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "managed1346/final1/aot-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "managed1346/final1/bad-control-index.log": "f4d7f2d6c3fbd574a48f54f472d581c46658f81e3029aa71d0103b95dd4d3739",
+    "managed1346/final1/bad-owner-source.log": "30a330f82dbf8a5050aa02682f5a3c684a55d79740e74b81873d8c5dacd99b44",
+    "managed1346/final1/build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "managed1346/final1/cgen.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "managed1346/final1/code.json": "200dd5df5f1d17217be2ac096fa12e70a75a7f1e2633b5dcb750926731353396",
+    "managed1346/final1/control-owner-source.log": "a78ae5990243d4eb0e824b63e6a2b3ae4735e391ea5c916ae8eddd34b45bffbb",
+    "managed1346/final1/index.log": "fa90dd1d217964841ae45f9f100c6ff613a5dd639d2a8c5b97c23cd8b630ac30",
+    "managed1346/final1/jit.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "managed1346/final1/missing-owner.log": "50953946a7181052390cde1b7399ae4b28c7c0e39da432b93defa3e51b13bd4a",
+    "managed1346/final1/missing-policy.log": "0cae1e17aca17fe5fac841ddf6c8e2f27c0bf2061c9c79c70f78963d7f6be96a",
+    "managed1346/final1/missing-root-result.log": "007a4b7d6917e81f39a18346172d3b8cec8afd82338517cf34f7f03de5bfaa97",
+    "managed1346/final1/owner-is-child.log": "0413e2329a6ff7605b8ca27edcbbaeac1a577a4a60ac03ec805d96f5e7d75c66",
+    "managed1346/final1/owner-on-root.log": "fbd8548835958cd4ca16995d3e1daae7e48dc1446b260366fd298d574a4f6ee1",
+    "managed1346/final1/result.json": "59b6c94a01dd143f957397537dbd5af61040785fef56a2f23e1a175edf74d173",
+    "managed1346/final1/root-nullable-factory.log": "bcc1d2bb16bf36eb65a2fb26619ca8d10c4075518780ea3203f5a57be3283b70",
+    "managed1346/final1/root-pure-factory.log": "88baa37fe2ca5c9e22451ae51ba9794664fc494b2aef4e504d3fa91171c2a048"
+  }
+}

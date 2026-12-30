@@ -81,6 +81,9 @@ func indexedCases()
     assert first.value==42 and missing==null
     assert last!=null
     assert values?[9]==null
+    var erased=values
+    Root fromDynamic=erased[-1] as Root
+    assert erased?[1]==null
     bool caught=false
     try
         Root absent=values[-2]
@@ -91,7 +94,7 @@ func indexedCases()
     values.clear()
     optional.clear()
     Root owned=last as Root
-    assert owned.value==42
+    assert owned.value==42 and fromDynamic.value==42
     first.close()
 end
 func storageCases()
