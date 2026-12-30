@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import time
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -25,8 +26,8 @@ def stage(include, *, check=False, root=ROOT):
 
     # These xlang ABI headers can shadow the built-in declarations in older
     # SDKs. Refresh existing aliases only, including the flat include path.
-    paths = [include / rel for rel in ("__xl_runtime/xrt_decl.h", "__xl_runtime/xrt.h",
-                                      "__xl_compiler/include/xrt_decl.h")]
+    paths = [include / rel for rel in ("xrt.h", "__xl_runtime/xrt_decl.h", "__xl_runtime/xrt.h",
+                                      "__xl_compiler/include/xrt_decl.h", "__xl_compiler/include/xrt.h")]
     for name in ("xl6_sync_callback.h", "xl6_xacme_abi.h"):
         for prefix in ("", "__xl_runtime", "__xl_compiler/src/runtime"):
             paths.append(include / prefix / name)
@@ -51,7 +52,16 @@ def stage(include, *, check=False, root=ROOT):
             with handle:
                 handle.write(headers[path.name])
             temp.chmod(path.stat().st_mode & 0o777)
-            temp.replace(path)
+            # A parallel Windows compile can briefly hold a header without
+            # delete sharing. Keep replacement atomic and bound the wait.
+            for attempt in range(9):
+                try:
+                    temp.replace(path)
+                    break
+                except PermissionError as error:
+                    if getattr(error, "winerror", None) not in (5, 32) or attempt == 8:
+                        raise
+                    time.sleep(0.05 * (attempt + 1))
         finally:
             temp.unlink(missing_ok=True)
     return len(updates)

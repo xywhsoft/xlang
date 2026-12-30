@@ -36,7 +36,8 @@ class NativeInputs(unittest.TestCase):
         self.assertEqual(stage(self.sdk, root=self.root), 0)
         self.assertEqual(list(self.sdk.iterdir()), [self.decl])
         paths = [self.sdk / f for f in ("__xl_runtime/xrt.h", "__xl_runtime/xrt_decl.h",
-                                        "__xl_compiler/include/xrt_decl.h")]
+                                        "__xl_compiler/include/xrt_decl.h", "xrt.h",
+                                        "__xl_compiler/include/xrt.h")]
         for path in paths:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"old")
@@ -47,10 +48,11 @@ class NativeInputs(unittest.TestCase):
         self.decl.write_bytes(b"wrong")
         with self.assertRaisesRegex(ValueError, "snapshot"):
             stage(self.sdk, root=self.root)
-        self.assertEqual([p.read_bytes() for p in paths], [b"old"] * 3)
+        self.assertEqual([p.read_bytes() for p in paths], [b"old"] * len(paths))
         self.decl.write_bytes(b"declarations")
-        self.assertEqual(stage(self.sdk, root=self.root), 3)
-        self.assertEqual([p.read_bytes() for p in paths], [b"implementation"] + [b"declarations"] * 2)
+        self.assertEqual(stage(self.sdk, root=self.root), len(paths))
+        for path in paths:
+            self.assertEqual(path.read_bytes(), b"implementation" if path.name == "xrt.h" else b"declarations")
         self.assertEqual(stage(self.sdk, root=self.root, check=True), 0)
 
     def test_refresh_only_installed_callback_and_acme_abi_headers(self):

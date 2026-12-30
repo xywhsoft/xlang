@@ -110,6 +110,7 @@ def _check_snapshot(root: Path, sdk_directory: Path | None = None) -> bool:
     runtime_implementation_data = runtime_header.read_bytes()
     runtime_declaration_data = runtime_declarations.read_bytes()
     try:
+        _check_local_patches(root, json.loads(upstream_path.read_bytes()))
         actual_core = json.loads(core_metadata_path.read_text(encoding="utf-8"))
         actual_runtime = json.loads(runtime_metadata_path.read_text(encoding="utf-8"))
         core_names = set(_api_names(core_header))
@@ -228,6 +229,32 @@ def _validate_source(xrt_root: Path, validations: list[dict[str, object]],
 
 
 
+def _der_backport(root: Path) -> tuple[dict[str, str], bytes]:
+    receipt = json.loads((root / "lib/xrt/backports/der_oid_diagnostics.json").read_bytes())
+    name = "dev/extlibs/pkcs-oid/xrt-source.patch"
+    patch = (root / name).read_bytes()
+    digest = _digest(patch)
+    if receipt.get("sourcePatch") != name or digest != receipt.get("sourcePatchSha256"):
+        raise ValueError("stale DER diagnostic patch or receipt")
+    return {"path": name, "sha256": digest}, patch
+
+
+def _check_local_patches(root: Path, provenance: dict) -> None:
+    if provenance.get("localPatches") != [_der_backport(root)[0]]:
+        raise ValueError("stale XRT local patch provenance")
+
+
+def _apply_der_backport(root: Path, export: Path) -> dict[str, str]:
+    """Reapply the reviewed OID diagnostic fix only in the disposable source export."""
+    metadata, patch = _der_backport(root)
+    for relative in ("src/asn1/der.c", "tests/asn1/test_der.c"):
+        source = export / relative
+        source.write_bytes(source.read_bytes().replace(b"\r\n", b"\n"))
+    # Refuse conflicts (including an upstream adoption of this fix) for review.
+    subprocess.run(["git", "apply", "--whitespace=nowarn", "-"], input=patch, cwd=export, check=True)
+    return metadata
+
+
 def _sync(root: Path, xrt_root: Path, allow_development_source: bool = False) -> bool:
     """从通过审计的 XRT 源树同步快照及其派生资产。"""
 
@@ -253,6 +280,7 @@ def _sync(root: Path, xrt_root: Path, allow_development_source: bool = False) ->
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
             provenance = dict(revision=revision, dirty=dirty, sourceSha256=fingerprint.hexdigest())
+            provenance["localPatches"] = [_apply_der_backport(root, export)]
             (export / "source.snapshot.json").write_text(json.dumps(provenance, indent=2)+"\n", encoding="utf-8")
             subprocess.run([sys.executable, "-B", "tools/amalgamate.py", "--manifest", "extlibs/xruntime/config/modules.json"],
                            cwd=export, check=True, env={**os.environ, "PYTHONUTF8": "1"}, stdout=subprocess.DEVNULL)
@@ -291,6 +319,7 @@ def _sync(root: Path, xrt_root: Path, allow_development_source: bool = False) ->
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=xrt_root, text=True).strip()
         provenance = {"revision": revision, "dirty": bool(subprocess.check_output(
             ["git", "status", "--porcelain", "--untracked-files=no"], cwd=xrt_root))}
+    _check_local_patches(root, provenance)
     provenance["checks"] = validations
     upstream_data = (json.dumps(provenance, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 

@@ -21,8 +21,12 @@ def main():
     assert not out.exists() and root.is_dir()
     sys.path.insert(0, str(root / 'tools'))
     import gen_xrt_xlang_matrix as matrix
+    api_count = str(json.loads((root / 'lib/xrt/xrt.snapshot.json').read_bytes())['publicApiCount']).encode()
     names = [
         'lib/xrt/xrt.h', 'lib/xrt/xrt.snapshot.json',
+        'lib/xrt/upstream.json', 'lib/xrt/backports/der_oid_diagnostics.json',
+        'dev/extlibs/pkcs-oid/xrt-source.patch', 'lib/xruntime/xruntime_features.h',
+        'tools/runtime_layout.py',
         'lib/xruntime/xruntime.h', 'lib/xruntime/xruntime.snapshot.json',
         'release/win_x64/include/xrt_decl.h', 'release/win_x64/include/xruntime_decl.h',
         'release/win_x64/include/xl_runtime.h', 'docs/XRT与xlang能力矩阵.md',
@@ -30,6 +34,8 @@ def main():
         'tools/gen_xrt_symbol_table.py', 'tools/gen_xrt_xlang_matrix.py',
         'tools/gen_xrt_symbol_table.ps1', 'tools/check_xrt_snapshot.ps1',
     ]
+    for product in matrix.EXTERNAL_API_PRODUCTS.values():
+        names.extend([product['declarations'], product['provider']])
     names.extend(sorted({witness for contract in matrix.XRUNTIME_CAPABILITY_CONTRACT.values()
                          for witness in contract['witnesses']}))
     files = {root / name for name in names}
@@ -74,7 +80,8 @@ def main():
         run('current')
         changes = [
             ('capability-count', 'docs/XRT与xlang能力矩阵.md',
-             lambda data: data.replace(b'| direct | 6 | 3 |', b'| direct | 6 | 1 |', 1)),
+             lambda data: data.replace(api_count, b'0', 1)),
+            ('der-patch', 'dev/extlibs/pkcs-oid/xrt-source.patch', lambda data: data + b'\n'),
             ('deferred-list', 'tools/xrt_xlang_deferred_apis.txt', lambda data: data + b'\nxrtUnknownApi\n'),
             ('symbol-table', 'src/api/xl_xrt_symbols.inc',
              lambda data: data.replace(b'XL_XRT_SYMBOL(', b'XL_STALE_SYMBOL(', 1)),
@@ -94,7 +101,7 @@ def main():
         assert all(sha(copied / path.relative_to(root)) == sha(path) for path in files)
         report['InputsUnchanged'] = all(sha(row['Path']) == row['Sha256'] for row in inputs)
         assert report['InputsUnchanged']
-        report.update(Complete=True, SnapshotGuardAcceptance=True, NegativeControls=4)
+        report.update(Complete=True, SnapshotGuardAcceptance=True, NegativeControls=len(changes))
     except Exception as error:
         report['Error'] = repr(error)
         print(repr(error), flush=True)
