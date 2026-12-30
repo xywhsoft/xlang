@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 ImGui 表格状态与背景色
+
+[ImGui 2.42.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-table-colors-20261230.json)覆盖 183 个主程序，其中 47 个是范例。[收货核对](../lib/bindings/imgui/examples/receiving_grid.xl)先计算到货差额，再给数量不足的行和单元格分别着色。滚动表格不会漏算屏幕外的数据。
+
+6 个专项程序在独立桌面通过静态检查、JIT 和独立 AOT。验证了十万行表格中的指定行、表头点击后的悬停与排序状态、跨上下文和异常恢复。4 个像素采样点核对了行底色、行叠加层和单元格颜色。另核对了 744 个导出入口，原生回归在 O1、O2 下通过。其他驱动和 Linux 运行待验。
+
+[第 195 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261230-195.json)完成两轮静态检查，共 522 个范例。15 个库的 326 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,557 项，含 514 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 194 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 YAML 别名行尾注释
 
 [YAML 2.72.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-alias-scanner-20261230.json)包含 220 个主程序，其中 73 个是范例，另有 5 项绑定、常量和原生检查。[站点通知](../lib/bindings/yaml/examples/route_exceptions.xl)从共用取件时间的两个站点中选出需要打电话确认的一站。启用注释解析后，别名可单独保留行尾说明，写出再读回也能取到。
