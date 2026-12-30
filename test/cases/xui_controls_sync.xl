@@ -98,6 +98,19 @@ end
 func main(...) as int
  xge.init(800,600,"XUI controls",c_int(xge.XGE_INIT_OFFSCREEN))
  auto ui=xui.create(xui.XUI_SYSTEM_FONT_DISABLED)
+ auto rows=ui.listViewNative()
+ rows.setMetrics(24,3,1)
+ auto height,padding,border=rows.getMetrics()
+ assert height==24 and padding==3 and border==1
+ rows.setItemHeight(32)
+ assert rows.getItemHeight()==32
+ bool rejected=false
+ try
+  rows.setItemHeight(-1)
+ catch e
+  rejected=true
+ end
+ assert rejected and rows.getItemHeight()==32
  auto progress=ui.circularProgress(0,100,25)
  assert progress.getRate()==0.25
  progress.setMode(xui.XUI_CIRCULAR_PROGRESS_PIE)
