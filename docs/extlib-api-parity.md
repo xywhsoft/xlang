@@ -8,6 +8,36 @@
 回调以及资源的拥有和借用关系。逐项记录平台和验收状态。包的原生符号可见
 和 xlang 可调用是两项证据。硬件、外部服务和 GUI 的验收需用相应的实际夹具。
 
+## 2026-12-31 阶段收尾
+
+[核验清单](../dev/release-materials/provenance/extlib-validation-closeout-20261231.json)记录了三组有重叠的结果，统计时应分别查看。
+
+- [第 41 批本地候选包](../dev/release-materials/provenance/extlib-api-parity-candidates-20261230-41.json)包含 15 个库。Windows 有 1,195 项、Linux 有 1,193 项通过静态检查、JIT 和独立 AOT。两端各有 412 个范例。两次组装的同平台 ZIP、文件索引和验收清单一致。
+- [Windows 第 203 轮合并目录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261230-203.json)使用更新的单端版本。530 个范例完成两轮静态检查，334 个离线范例通过 JIT 和独立 AOT。12 月 30 日运行的跨库脚本误改了目录名中的年份。12 月 31 日修正路径后，预检、票据检索、发运卡和拣货单均通过。原失败日志和补测摘要已保留。
+- 以下单库版本各自通过 Windows x64 验证。表中主程序数包含范例。它们尚未纳入第 203 轮合并目录。没有替换安装目录或对外发布。
+
+| 单库验收记录 | 主程序 | 范例 | 运行示例 |
+| --- | ---: | ---: | --- |
+| [MySQL 2.41.0](../dev/release-materials/provenance/extlib-api-parity-windows-client-plugins-20261230.json) | 141 | 43 | [套接字驱动检查](../lib/bindings/mysql/examples/socket_driver.xl)，检查客户端插件的名称和版本 |
+| [MySQL 2.42.0](../dev/release-materials/provenance/extlib-api-parity-windows-static-plugins-20261230.json) | 143 | 44 | [发货终端自检](../lib/bindings/mysql/examples/terminal_plugins.xl)，用内置传输验证客户端插件注册 |
+| [GLAD 2.20.0](../dev/release-materials/provenance/extlib-api-parity-windows-shader-stages-20261230.json) | 63 | 23 | [周转箱计数](../lib/bindings/glad/examples/tote_totals.xl)，用计算着色器合计四个箱子的零件数 |
+| [LevelDB 2.33.0](../dev/release-materials/provenance/extlib-api-parity-windows-database-slices-20261230.json) | 74 | 33 | [月台调度](../lib/bindings/kv_native/examples/decode_manifest.xl)，用切片读取二进制键 |
+| [RocksDB 2.44.0](../dev/release-materials/provenance/extlib-api-parity-windows-database-columns-20261230.json) | 150 | 44 | [打印到货标签](../lib/bindings/kv_native/examples/inbound_labels.xl)，按运单号存取具名宽列 |
+| [ImGui 2.44.0](../dev/release-materials/provenance/extlib-api-parity-windows-sort-directions-20261230.json) | 195 | 49 | [配货优先级](../lib/bindings/imgui/examples/backlog_order.xl)，限制表头排序方向并核对显示结果 |
+| [Sciter 2.45.2](../dev/release-materials/provenance/extlib-api-parity-windows-gtk-preview-close-20261230.json) | 133 | 45 | [补货看板](../lib/bindings/sciter/examples/reorder_tile.xl)，检查普通窗口和 GTK 入口不可用时的行为 |
+| [YAML 2.75.0](../dev/release-materials/provenance/extlib-api-parity-windows-value-comments-20261230.json) | 232 | 76 | [装箱规则](../lib/bindings/yaml/examples/packing_rules.xl)，为映射值添加多行注释，复读每箱限额并计算箱数 |
+
+### Linux x64 补充核验
+
+FreeType 2.28.0 的 74 个主程序、YAML 2.74.0 的 228 个主程序和独立 WebView 2.17.0 的 33 个主程序均通过三种检查，虚拟机分别返回 0。WebView 的 `test/two_owners.xl` 只在 Windows 核验。上述结果尚未重新组包。
+
+以下两项虽通过主程序测试，专项进程却返回失败，不能标成整包通过。
+
+- Sciter 2.45.2 的 133 个主程序通过。严格诊断下的 GTK 宿主、事件循环和控件测试通过，但 `examples/reorder_tile.xl` 仍触发 `gtk_window_get_size` 的窗口类型断言。日志在 `sc251a.tar` 的 `reorder_tile.log`。
+- Jieba 2.21.0 的 59 个主程序通过。原生测试 `dictionary_native.cpp` 第 156 行的零长度输入断言失败。日志在 `jb221a.tar` 的 `dictionary.log`。
+
+收尾时 MongoDB、MySQL 和 GLAD 的 Linux 验证仍在运行。ImGui、两版 RocksDB 和 LevelDB 已在原队列中。YAML 2.75.0 已生成 Linux 测试输入，尚未入队。这些结果不计入上面的双端统计。真实硬件、完整外部服务和图形后端的专项验收仍需分别核对。
+
 ## 2026-12-30 进度
 
 ### Windows x64 MongoDB OIDC 回调

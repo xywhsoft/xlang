@@ -1,0 +1,293 @@
+{
+  "schema": "xlang-extlib-validation-closeout-v1",
+  "date": "2026-12-31",
+  "published": false,
+  "installedRuntimeModified": false,
+  "candidates": {
+    "report": "extlib-api-parity-candidates-20261230-41.json",
+    "sha256": "36310df7fdba09a2494b5fc68ed78238db66083bd689f63835fd491e17272359",
+    "root": "E:/xlang-ext15-20261221/candidates-20261230-41",
+    "cases": {
+      "linux_x64": 1193,
+      "win_x64": 1195
+    },
+    "examplesPerPlatform": 412,
+    "offlineWindows": 240
+  },
+  "windowsIntegrated": {
+    "189": {
+      "report": "extlib-api-parity-windows-examples-20261229-189.json",
+      "sha256": "1c0f267220c04edc0076d57cf596bdf75f740a0113d0a4b54a1dbfd366bdc910",
+      "checked": 516,
+      "offline": 321
+    },
+    "190": {
+      "report": "extlib-api-parity-windows-examples-20261229-190.json",
+      "sha256": "595e5ce512bcfb1baaca50c034576342d45f99c01ae3969364d3bd027f58bd05",
+      "checked": 517,
+      "offline": 322
+    },
+    "191": {
+      "report": "extlib-api-parity-windows-examples-20261229-191.json",
+      "sha256": "f9e29e9c36002b43e29b9495275b7e0f94c3cb7d20957f91f2e90f431ebf61c9",
+      "checked": 518,
+      "offline": 322
+    },
+    "192": {
+      "report": "extlib-api-parity-windows-examples-20261229-192.json",
+      "sha256": "83a55f42e210ce0960587dccbfe9f348d0db7997cb2cd9c169689eec5fb16785",
+      "checked": 519,
+      "offline": 323
+    },
+    "193": {
+      "report": "extlib-api-parity-windows-examples-20261230-193.json",
+      "sha256": "5ead0ea6f649fa3ad7adb3cf719bf46ea3b28d521ec62ee04bbc23622aed1e64",
+      "checked": 520,
+      "offline": 324
+    },
+    "194": {
+      "report": "extlib-api-parity-windows-examples-20261230-194.json",
+      "sha256": "04d414b5d7958e3514f7b4c221fd763003a058313d274e7a3fd7d892f9395ac4",
+      "checked": 521,
+      "offline": 325
+    },
+    "195": {
+      "report": "extlib-api-parity-windows-examples-20261230-195.json",
+      "sha256": "7b91c4fd29907e9328aa6e6abdf2a183d12314101fd694a72953c1bc78046649",
+      "checked": 522,
+      "offline": 326
+    },
+    "196": {
+      "report": "extlib-api-parity-windows-examples-20261230-196.json",
+      "sha256": "71519acaf3de566ae7f2f5188b3755f8f6a23a6020f9f6fe58faf75b8b8f3170",
+      "checked": 523,
+      "offline": 327
+    },
+    "197": {
+      "report": "extlib-api-parity-windows-examples-20261230-197.json",
+      "sha256": "5dcb1a5ea5840286cb4c601ed2f1c7dd0b35d915528f269c3790fa4289150874",
+      "checked": 524,
+      "offline": 328
+    },
+    "198": {
+      "report": "extlib-api-parity-windows-examples-20261230-198.json",
+      "sha256": "fcf174e8088fbbbd839b50e2bf76a66e9ab3299d7dbf16cb43bb90c50ad23dea",
+      "checked": 525,
+      "offline": 329
+    },
+    "199": {
+      "report": "extlib-api-parity-windows-examples-20261230-199.json",
+      "sha256": "9c03c91512bdf51a13f341cbb6012b45c6272651b4ecc90c2ada34a8a495991b",
+      "checked": 526,
+      "offline": 330
+    },
+    "200": {
+      "report": "extlib-api-parity-windows-examples-20261230-200.json",
+      "sha256": "d59c2805bb8fde32947f7b196e862cd11f71a0c15940c4dab05fc4bf19bfbb51",
+      "checked": 527,
+      "offline": 331
+    },
+    "201": {
+      "report": "extlib-api-parity-windows-examples-20261230-201.json",
+      "sha256": "112f9b08164f189d6fe3c1c44cc67e141491cf0fbf6b59b7071243708b28d96f",
+      "checked": 528,
+      "offline": 332
+    },
+    "202": {
+      "report": "extlib-api-parity-windows-examples-20261230-202.json",
+      "sha256": "45d80475230055a24bf09c1670d02066f8de61959777da970680a69e219b7309",
+      "checked": 529,
+      "offline": 333
+    },
+    "203": {
+      "report": "extlib-api-parity-windows-examples-20261230-203.json",
+      "sha256": "a3b58dab7ef91df9f1cd7cca761eda0369c03e6f45fecc12c1c1d49198ebde32",
+      "checked": 530,
+      "offline": 334
+    }
+  },
+  "windowsPackageChecks": {
+    "my241a": {
+      "package": "mysql",
+      "version": "2.41.0",
+      "main": 141,
+      "examples": 43,
+      "report": "extlib-api-parity-windows-client-plugins-20261230.json",
+      "sha256": "651d3422c1340f002a3a3aa2b0d2d91eeeed2f0e5d2d58e040db558c61beb0f1",
+      "sample": "examples/socket_driver.xl"
+    },
+    "my242a": {
+      "package": "mysql",
+      "version": "2.42.0",
+      "main": 143,
+      "examples": 44,
+      "report": "extlib-api-parity-windows-static-plugins-20261230.json",
+      "sha256": "88b998f734ee2bc61f308412b232b288bdcf24f9c714e567a59ca6c205b465a9",
+      "sample": "examples/terminal_plugins.xl"
+    },
+    "gl220a": {
+      "package": "glad",
+      "version": "2.20.0",
+      "main": 63,
+      "examples": 23,
+      "report": "extlib-api-parity-windows-shader-stages-20261230.json",
+      "sha256": "e8f06dda26533067ed1d5547e44d3b753d597ca2cf7e338e06a98be94be342b2",
+      "sample": "examples/tote_totals.xl"
+    },
+    "lv233a": {
+      "package": "leveldb",
+      "version": "2.33.0",
+      "main": 74,
+      "examples": 33,
+      "report": "extlib-api-parity-windows-database-slices-20261230.json",
+      "sha256": "d9e0675eb6430b18a450cbb19bfb46edbe0c8231f310670c943755805c2521da",
+      "sample": "examples/decode_manifest.xl"
+    },
+    "rk244a": {
+      "package": "rocksdb",
+      "version": "2.44.0",
+      "main": 150,
+      "examples": 44,
+      "report": "extlib-api-parity-windows-database-columns-20261230.json",
+      "sha256": "ca66ee93df1440d3426791dd5adbc49dbc9385417e1d7bdba2762b2d19690013",
+      "sample": "examples/inbound_labels.xl"
+    },
+    "im244a": {
+      "package": "imgui",
+      "version": "2.44.0",
+      "main": 195,
+      "examples": 49,
+      "report": "extlib-api-parity-windows-sort-directions-20261230.json",
+      "sha256": "ba2ef0efc8525d2069406709eacf5da28bbe1f494f789bda0b832edc7c81ead7",
+      "sample": "examples/backlog_order.xl"
+    },
+    "sc251a": {
+      "package": "sciter",
+      "version": "2.45.2",
+      "main": 133,
+      "examples": 45,
+      "report": "extlib-api-parity-windows-gtk-preview-close-20261230.json",
+      "sha256": "1a637c21bb7d672e780858bd46b231d813a5067d67ccf7b4d58585024ef6774f",
+      "sample": "examples/reorder_tile.xl"
+    },
+    "y275a": {
+      "package": "yaml",
+      "version": "2.75.0",
+      "main": 232,
+      "examples": 76,
+      "report": "extlib-api-parity-windows-value-comments-20261230.json",
+      "sha256": "ba925724d2dfb4e93c1f764039c61b2ae4455f50d4df36cf8492851727c74097",
+      "sample": "examples/packing_rules.xl"
+    }
+  },
+  "linuxGuestChecks": {
+    "freetype": {
+      "version": "2.28.0",
+      "main": 74,
+      "examples": 30,
+      "identicalSourceInputs": 101,
+      "guestExitCode": 0,
+      "archive": "E:/xlang-ext15-20261221/continuation25/linux/ft228a.tar",
+      "archiveSha256": "6a9484b6b29ec04c5ffe3085a0ff22cea3965c54ad682effc0f62fdd46665625",
+      "serialSha256": "8df1515c8a3ba77214f0aa823432b0b1d970a9047dab8cd55a874beff47de117",
+      "windowsMainSha256": "37f549119125176308f36503e904ae597abea9c4532d24304d18f573e42b7a14",
+      "receiptFiles": {
+        "api.json": "b2ea0776d50eb3fa3c14f917ff6906d3f06e4044637b88c200cdc627a390431a",
+        "long.json": "ad7a2e14e76dddf8d72875f45a9738c274449a5a90cac6497d89d0ed5d052242",
+        "main.json": "2202176e29551f68eb65fa537f262e62b3abe5cf5db7adfa1a0614369e00f50f"
+      },
+      "detail": {
+        "apiExports": 218,
+        "longFixtureFirstOffset": 131072
+      }
+    },
+    "yaml": {
+      "version": "2.74.0",
+      "main": 228,
+      "examples": 75,
+      "identicalSourceInputs": 262,
+      "guestExitCode": 0,
+      "archive": "E:/xlang-ext15-20261221/continuation25/linux/y274b.tar",
+      "archiveSha256": "7984a519b14970a5da8fb60874aa4dbfc55ae51be13536b2e515f23b12ae4eb7",
+      "serialSha256": "3d017e06d390ba32cee427c9658b01a03dadb061dd9a34c78bca076aec5344e0",
+      "windowsMainSha256": "573f80df1c4283bcf5463c24f675268638509cb9a5dfd320fe0ac796ac2779ba",
+      "receiptFiles": {
+        "main.json": "253d078dfb0e5c80d09fc47126625f197ea563d80050fa93f186d51cc3948082"
+      },
+      "detail": {
+        "extraChecks": 5
+      }
+    },
+    "webview": {
+      "version": "2.17.0",
+      "main": 33,
+      "examples": 14,
+      "identicalSourceInputs": 35,
+      "guestExitCode": 0,
+      "archive": "E:/xlang-ext15-20261221/continuation25/linux/wv218a.tar",
+      "archiveSha256": "4074f10f411113baf912db87eec81951f8a2aba50453bfc60b18db715cfa268f",
+      "serialSha256": "9ebdbe4b91d9c42b2feeba540142068af6f5cd9fa3193d41e8368c3944a820dc",
+      "windowsMainSha256": "a54fc3ee3a7e007cf82a9669591f9d4f4f4ab0760ebaa428225ac305cdbdd91f",
+      "receiptFiles": {
+        "host.json": "6ce4e1b4cb0c8a4fe2f09ef5f734a53d635665e0cc54f0c5b4d36339b5c37273",
+        "main.json": "6c7522bcf52a3fd3a5b513160d7551d4e5c89467f1c1bc430860ba72d603d1c7"
+      },
+      "detail": {
+        "windowsOnly": [
+          "test/two_owners.xl"
+        ]
+      }
+    },
+    "sciter": {
+      "version": "2.45.2",
+      "main": 133,
+      "examples": 45,
+      "identicalSourceInputs": 153,
+      "guestExitCode": 1,
+      "archive": "E:/xlang-ext15-20261221/continuation25/linux/sc251a.tar",
+      "archiveSha256": "4d66315d7a8ec8d4038df626f65e4a6dff0c197cc98fdfe60466f16a476826ee",
+      "serialSha256": "93078c2a41430f40ec6002184fe8366ee3738394def839acf9e1205c06334dd7",
+      "windowsMainSha256": "e30e3694dfb218ef7fc2dfa5b01c2ae6e30f79f313d0f0141ebe53857516d88c",
+      "receiptFiles": {
+        "main.json": "dc9416c30460c8e05f7b93d899722280c3b77812fe239008674ec1cfc02128eb",
+        "reorder_tile.log": "a084e994147894f72d9d9fc10b3446d1ad4b67edd25c28d7ff5c9f87635285e5",
+        "slots.json": "cd47b2fa9bdaf7dd6323e2a6af7c6931059dea9936e1500c504d4f90de03a352"
+      },
+      "detail": {
+        "failed": "reorder_tile.log"
+      }
+    },
+    "jieba": {
+      "version": "2.21.0",
+      "main": 59,
+      "examples": 20,
+      "identicalSourceInputs": 66,
+      "guestExitCode": 1,
+      "archive": "E:/xlang-ext15-20261221/continuation25/linux/jb221a.tar",
+      "archiveSha256": "f0db1bc3c520d2d678eebae0e8c525e6f384facc10c37947cdccdd73caecf7d4",
+      "serialSha256": "9f606fc5d5ec50d2325fd0dff3f3341205c48945d09799f74c4e3e36f4899586",
+      "windowsMainSha256": "9e0783998bc583d3b0d92755913f071e94c9cb2d2ce7a540539d0beae89df710",
+      "receiptFiles": {
+        "api.json": "a51acc6a3df020f2d17109d7c7e59def02eec2e7b1c736a30bf54d4c8490b256",
+        "dictionary.log": "3840fa2aac63f70e37567b429852c46109dbfa24b6bed330ec85b1ead2d45056",
+        "main.json": "34292db50e5b8946849459d807e3ec7e284f62b6530e40e81a3b8f811ec5f6f0"
+      },
+      "detail": {
+        "failed": "dictionary.log"
+      }
+    }
+  },
+  "cross203": {
+    "previousErrorSha256": "4e3eb03412373651b06c28bd62903c438709694d1e9a07cd298fd2e13e4201c1",
+    "previousScriptSha256": "872fdbb946e3b4b4f73a62b14a51875c4b18198600594a4319660973b8627ed4",
+    "retryScriptSha256": "5ec5da357d6ff587d1b485195e2cc5151c414c5b87e1b6373728e35339399227",
+    "completedSha256": "e30f298ed9bce36760811977d2e906f9665109c8f3471b53160c07527a2bcc87",
+    "date": "2026-12-31",
+    "retry": "Corrected a date in the input root that was changed by round-number substitution. Repeated the preflight and three cross-package programs. The retained Windows suite ran on December 30."
+  },
+  "scope": [
+    "The candidate archives, the Windows example sets and the later package checks refer to different frozen inputs. Their test counts overlap.",
+    "The strict Linux tests for Sciter reorder_tile and Jieba buffered_input_failures failed. Their main programs passed but these versions are not approved for inclusion based on this run.",
+    "No release tree or device, service or hardware certification changes were made. Remaining Linux work and later Windows package checks are excluded from the integrated counts."
+  ]
+}
