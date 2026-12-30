@@ -31,7 +31,7 @@ func main(...)
     end
     invalid(writer, longText, "")
     writer.scalar("timeout", topComment="network")
-    invalid(writer, "above value", "")
+    invalid(writer, "bad\0value", "")
     invalid(writer, "", "wrong style", yaml.SCALAR_STYLE_LITERAL)
     writer.scalar("5", rightComment="seconds")
     writer.endMapping()

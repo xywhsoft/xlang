@@ -221,6 +221,9 @@ def main():
                 'test/preview_limits.xl': 'YAML builder modes ok',
                 'test/builder_reset.xl': 'YAML builder recovery ok',
                 'test/diagnostics.xl': 'YAML diagnostic snapshots ok', 'test/report.xl': 'YAML diagnostic output ok',
+                'test/write_value_comments.xl': 'YAML mapping value comments and stream output ok',
+                'test/write_value_errors.xl': 'YAML mapping value comment rejection and retry ok',
+                'test/write_value_styles.xl': 'YAML mapping value styles and aliases ok',
                 'test/write_sequence_comments.xl': 'YAML block sequence comment output ok',
                 'test/write_sequence_errors.xl': 'YAML sequence comment rejection and retry ok',
                 'test/write_sequence_levels.xl': 'YAML sequence comments across nesting and aliases ok',
@@ -346,6 +349,7 @@ def main():
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
              ('examples/first_scan.xl', 'Accepted A17 12 and B21 7, skipped 1'),
+             ('examples/packing_rules.xl', 'carton:\n  limit:\n    # 每件要单独包裹\n    # 不可叠放第二层\n    6 # 件\n  liner:\n    # 易碎品用泡棉内衬\n    foam\nstation: P3\n\npack 14 units in 3 cartons with foam'),
              ('examples/picking_steps.xl', 'bins:\n- A-03 # 先取纸箱\n# 冷藏区\n- C-07 # 装入保温袋\n- D-12 # 易碎品放在最上层\nstation: P2\n\npicking route P2 last bin D-12'),
              ('examples/shift_gap.xl', 'sorting shift 3 gap 15 minutes'),
              ('examples/route_exceptions.xl', 'hospital 08:30 call desk'),
@@ -444,8 +448,11 @@ def main():
             inputs += [headers.parent / 'src/lib/fy-parse.c', scanner, upstream / 'xlang-alias-comments.cmake']
         if 'test/write_sequence_comments.xl' in manifest['coverage']['tests']:
             emitter = upstream / 'fy-emit-xlang.c'
-            if sha256(emitter) != '228dd4364aefd88c6d8eb50e7766da4e33173bebe04442812f2d01b2903c6ef4':
-                raise ValueError('Unexpected sequence emitter in the native build')
+            expected_emitter = '228dd4364aefd88c6d8eb50e7766da4e33173bebe04442812f2d01b2903c6ef4'
+            if 'test/write_value_comments.xl' in manifest['coverage']['tests']:
+                expected_emitter = '23e8a68a39e56d65264b82706b2e38935e07dbe4db66e9f9e279b0c13efb9137'
+            if sha256(emitter) != expected_emitter:
+                raise ValueError('Unexpected streaming emitter in the native build')
             inputs += [headers.parent / 'src/lib/fy-emit.c', emitter]
         inputs.append(headers.parent / 'src/util/fy-win32.h')
         inputs += [headers.parent / 'src/lib/fy-docbuilder.h', headers.parent / 'src/lib/fy-doc.h',

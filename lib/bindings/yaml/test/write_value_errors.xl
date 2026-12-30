@@ -1,0 +1,82 @@
+import yaml
+
+func refuse(yaml.Writer writer, string value, string top, string right, int style=yaml.SCALAR_STYLE_ANY)
+    bool rejected = false
+    try
+        writer.scalar(value, style, topComment=top, rightComment=right)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func checkMode(c_uint mode)
+    auto writer = yaml.Writer(yaml.EMIT_DEFAULT | mode)
+    writer.startDocument()
+    writer.startMapping()
+    writer.scalar("task")
+    refuse(writer, "omit", "header", "")
+    refuse(writer, "omit", "", "note")
+    writer.scalar("ok")
+    writer.endMapping()
+    writer.endDocument()
+    auto text = writer.finish()
+    writer.close()
+    auto doc = yaml.parse(text)
+    assert (doc.scalar("/task") ?? "") == "ok"
+    doc.close()
+end
+
+func main(...)
+    checkMode(yaml.EMIT_MODE_BLOCK)
+    checkMode(yaml.EMIT_MODE_JSON | yaml.EMIT_OUTPUT_COMMENTS)
+    checkMode(yaml.EMIT_MODE_FLOW | yaml.EMIT_OUTPUT_COMMENTS)
+    c_uint flags = yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS
+    auto writer = yaml.Writer(flags)
+    writer.startDocument()
+    writer.startMapping()
+    writer.scalar("task")
+    refuse(writer, "drop", "", "bad\0text")
+    refuse(writer, "drop", "bad\rtext", "")
+    refuse(writer, "drop", "invalid", "", 1000)
+    refuse(writer, "multi\nline", "", "note")
+    refuse(writer, "drop", "", "invalid", yaml.SCALAR_STYLE_FOLDED)
+    string large = "注"
+    while string.byteLen(large) <= 4096
+        large = large + large
+    end
+    refuse(writer, "drop", large, "")
+    writer.scalar("kept", topComment="one")
+    writer.scalar("id")
+    refuse(writer, "drop", "two", large)
+    writer.scalar("next")
+    writer.endMapping()
+    writer.endDocument()
+    assert writer.finish() == "task:\n  # one\n  kept\nid: next\n"
+    writer.close()
+
+    int calls = 0
+    auto interrupted = yaml.Writer(flags, output=func(c_int kind, yaml.OutputChunk chunk) as c_int
+        if kind == yaml.WRITE_COMMENT then
+            calls += 1
+            return 0
+        end
+        return c_int(chunk.length)
+    end)
+    bool stopped = false
+    try
+        interrupted.startDocument()
+        interrupted.startMapping()
+        interrupted.scalar("a")
+        interrupted.scalar("b", topComment="stop")
+        interrupted.endMapping()
+        interrupted.endDocument()
+        interrupted.finishOutput()
+    catch ValueError error
+        stopped = true
+    finally
+        interrupted.close()
+    end
+    assert stopped and calls > 0
+    println("YAML mapping value comment rejection and retry ok")
+end

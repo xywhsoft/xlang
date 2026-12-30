@@ -1,0 +1,34 @@
+import yaml
+
+// 同一条装箱规则供程序读数，也供操作员复核例外情况。
+func main(...)
+    c_uint flags = yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS
+    auto writer = yaml.Writer(flags)
+    writer.startDocument()
+    writer.startMapping()
+    writer.scalar("carton")
+    writer.startMapping()
+    writer.scalar("limit")
+    writer.scalar("6", topComment="每件要单独包裹\n不可叠放第二层", rightComment="件")
+    writer.scalar("liner")
+    writer.scalar("foam", topComment="易碎品用泡棉内衬")
+    writer.endMapping()
+    writer.scalar("station")
+    writer.scalar("P3")
+    writer.endMapping()
+    writer.endDocument()
+    string rules = writer.finish()
+    writer.close()
+
+    auto doc = yaml.parse(rules, yaml.PARSE_COMMENTS)
+    auto limit = doc.requireNode("/carton/limit")
+    assert (limit.comment(yaml.COMMENT_TOP) ?? "") == "每件要单独包裹\n不可叠放第二层"
+    int perBox = int(doc.scalar("/carton/limit") ?? "0")
+    assert perBox > 0
+    int units = 14
+    int boxes = (units + perBox - 1) / perBox
+    string liner = doc.scalar("/carton/liner") ?? ""
+    doc.close()
+    println(rules)
+    println("pack", units, "units in", boxes, "cartons with", liner)
+end

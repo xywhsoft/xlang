@@ -1,0 +1,39 @@
+import yaml
+
+func main(...)
+    c_uint flags = yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS
+    auto w = yaml.Writer(flags)
+    w.startDocument()
+    w.startMapping()
+    w.scalar("items")
+    w.startSequence()
+    w.startMapping()
+    w.scalar("name")
+    w.scalar("A: 2", yaml.SCALAR_STYLE_DOUBLE_QUOTED, anchor="part", topComment="name", rightComment="primary")
+    w.scalar("label")
+    w.scalar("fragile\nthis way up\n", yaml.SCALAR_STYLE_LITERAL, topComment="two lines")
+    w.scalar("copy")
+    w.alias("part")
+    w.scalar("empty")
+    w.scalar("", yaml.SCALAR_STYLE_SINGLE_QUOTED, topComment="blank")
+    w.scalar("message")
+    w.scalar("report any damage", yaml.SCALAR_STYLE_FOLDED, topComment="note")
+    w.endMapping()
+    w.endSequence()
+    w.scalar("next")
+    w.scalar("ready")
+    w.endMapping()
+    w.endDocument()
+    auto text = w.finish()
+    w.close()
+    auto doc = yaml.parse(text, yaml.PARSE_COMMENTS)
+    assert (doc.scalar("/items/0/name") ?? "") == "A: 2"
+    assert (doc.scalar("/items/0/label") ?? "") == "fragile\nthis way up\n"
+    assert doc.aliasPath("/items/0/copy") != null
+    assert (doc.scalar("/items/0/empty") ?? "missing") == ""
+    assert (doc.scalar("/items/0/message") ?? "") == "report any damage"
+    assert (doc.scalar("/next") ?? "") == "ready"
+    assert (doc.requireNode("/items/0/label").comment(yaml.COMMENT_TOP) ?? "") == "two lines"
+    doc.close()
+    println("YAML mapping value styles and aliases ok")
+end

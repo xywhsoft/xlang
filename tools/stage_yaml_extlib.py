@@ -88,7 +88,7 @@ def alias_parser(source, work):
 
 
 def sequence_emitter(source, work):
-    """Keep a block sequence scalar on its dash line after a comment."""
+    """Keep streaming scalar comments at the correct block indentation."""
     original = (source / 'src/lib/fy-emit.c').read_bytes()
     if hashlib.sha256(original).hexdigest() != '1c5b28ea447786bead177d20a60595c802db56df55506764ed3e2b57e934c20e':
         raise ValueError('Unexpected libfyaml streaming emitter')
@@ -101,6 +101,21 @@ def sequence_emitter(source, work):
     patched = original.replace(prolog, prolog +
                                b'\tif (!sc->flow && fy_emit_is_block_mode(emit) && fy_emit_output_comments(emit))\n'
                                b'\t\tsc->flags &= ~DDNF_HANGING_INDENT;\n')
+    # A scalar value in a block mapping never reaches the root-only
+    # comment path. Emit its top comment after the colon, before any
+    # anchor or tag. Keep the parent indent for the next mapping key.
+    value = b'\tfy_emit_mapping_value_prolog(emit, sc, fyt_value);\n\n\tret = fy_emit_streaming_node'
+    if patched.count(value) != 1:
+        raise ValueError('Unexpected streaming mapping value prolog')
+    comment = (
+        b'\tif (fye->type == FYET_SCALAR && !sc->flow && fy_emit_is_block_mode(emit) &&\n'
+        b'\t    fy_emit_token_has_comment(emit, fyt_value, fycp_top)) {\n'
+        b'\t\tint value_indent = fy_emit_increase_indent(emit, sc->flags, sc->indent);\n'
+        b'\t\temit->s_indent = value_indent;\n'
+        b'\t\tfy_emit_token_comment(emit, fyt_value, sc->flags, value_indent, fycp_top);\n'
+        b'\t}\n'
+    )
+    patched = patched.replace(value, value.replace(b'\n\n', b'\n' + comment + b'\n'))
     output = work / 'fy-emit-xlang.c'
     if not output.exists() or output.read_bytes() != patched:
         output.write_bytes(patched)
@@ -138,7 +153,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.74.0')
+    parser.add_argument('--package-version', default='2.75.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -233,6 +248,7 @@ def main():
              'test/compose.xl', 'test/compose_lifetime.xl', 'test/compose_alias.xl',
              'test/subtree.xl', 'test/subtree_errors.xl', 'test/lookahead.xl', 'test/lookahead_errors.xl',
              'test/stream_report.xl', 'test/token_classes.xl',
+             'test/write_value_comments.xl', 'test/write_value_errors.xl', 'test/write_value_styles.xl',
              'test/write_sequence_comments.xl', 'test/write_sequence_errors.xl', 'test/write_sequence_levels.xl',
              'test/pointer_location.xl', 'test/pointer_offset.xl', 'test/pointer_invalid.xl',
              'test/alias_trailing.xl', 'test/alias_trailing_edges.xl',

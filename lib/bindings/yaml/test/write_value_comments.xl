@@ -1,0 +1,47 @@
+import yaml
+
+func emitRules(yaml.Writer writer)
+    writer.startDocument()
+    writer.startMapping()
+    writer.scalar("bins")
+    writer.startMapping()
+    writer.scalar("A1", topComment="fragile")
+    writer.scalar("red", topComment="hold\nfor pickup", rightComment="glass")
+    writer.scalar("B2")
+    writer.scalar("blue", topComment="冷藏")
+    writer.endMapping()
+    writer.scalar("station")
+    writer.scalar("north")
+    writer.endMapping()
+    writer.endDocument()
+end
+
+func main(...)
+    c_uint flags = yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS
+    auto writer = yaml.Writer(flags)
+    emitRules(writer)
+    string text = writer.finish()
+    writer.close()
+    assert text == "bins:\n  # fragile\n  A1:\n    # hold\n    # for pickup\n    red # glass\n  B2:\n    # 冷藏\n    blue\nstation: north\n"
+    bytes received = b""
+    int count = 0
+    auto stream = yaml.Writer(flags, output=func(c_int kind, yaml.OutputChunk chunk) as c_int
+        if kind == yaml.WRITE_COMMENT then count += 1 end
+        received = received + chunk.copy
+        return c_int(chunk.length)
+    end)
+    emitRules(stream)
+    stream.finishOutput()
+    stream.close()
+    assert count > 0 and received == string.bytes(text)
+    auto document = yaml.parse(text, yaml.PARSE_COMMENTS)
+    assert (document.scalar("/bins/A1") ?? "") == "red"
+    assert (document.scalar("/bins/B2") ?? "") == "blue"
+    assert (document.scalar("/station") ?? "") == "north"
+    auto first = document.requireNode("/bins/A1")
+    assert (first.comment(yaml.COMMENT_TOP) ?? "") == "hold\nfor pickup"
+    assert (first.comment(yaml.COMMENT_RIGHT) ?? "") == "glass"
+    assert (document.requireNode("/bins/B2").comment(yaml.COMMENT_TOP) ?? "") == "冷藏"
+    document.close()
+    println("YAML mapping value comments and stream output ok")
+end
