@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "platform": "linux_x64",
+  "scope": "QEMU functional and allocation checks on the Linux 932 archive with the XMAIL source and public header replaced. Time values under emulation are not a native performance baseline.",
+  "windows": "xrt-mail-part-body-windows-20261230.json",
+  "linuxBase": {
+    "root": "xlang-xrt25-linux-x64-932",
+    "archive": "62aa18bba12679c4ff83981c0db7675958643daafd69fc720371b0efa86c23de",
+    "inventory": "5c748dc61fd811cc58266d1109560c4aa4d3b814046c0ac73d30d23d2f86230e",
+    "expected": "fffc1cb34739eb840d8b6b6fa9cf58de5eef053b05f56c14ae7feb437cfdf2cc"
+  },
+  "sources": {
+    "lib/bindings/xmail/src/message.xl": "a5f5b0af13603bb59b51cadfcfc39c7081665410b3b5f9969595b3dc1afddd74",
+    "lib/bindings/xmail/include/xlang_xmail_message.h": "4432d7ba805eef6ae88cfd47d4407a2cfc67bfe467926c0f9a67ce80c594bb5c",
+    "lib/bindings/xmail/bench/message.xl": "7ac38a67aa66390641e64135b23c1719d218b75270f196d4748004c6d082c65a",
+    "lib/bindings/xmail/bench/reference.h": "58a0d59d1cb4ed13554703546e5ed8fdef46328f8ab280e19c22624436e1b112",
+    "lib/bindings/xmail/bench/reference.c": "7f49b711eab9685b601246613b31f06ce53c4c0f98d0d7043f53e1fb19f7d43e",
+    "lib/bindings/xmail/test/message_info.xl": "0d8177655ef31cd50f16bc3334e0847e29f0041ba7f29aa815ae089304698312",
+    "lib/bindings/xmail/test/part_body_into.xl": "8f88b5900d22d50bcf0b2133aa4252040ad6efb2b2de21572918d571bd586838",
+    "lib/bindings/xmail/examples/copy_part_body.xl": "e2bc98a4af618000a01b023c2db50890cf31bd7885cb5b4577cfd17dad2245e0"
+  },
+  "programs": {
+    "copy_part_body.xl": {
+      "source": "e2bc98a4af618000a01b023c2db50890cf31bd7885cb5b4577cfd17dad2245e0",
+      "wire": "note bytes 4\nbinary bytes 3 values 65 0 255\n",
+      "repeat": 3
+    },
+    "part_body_into.xl": {
+      "source": "8f88b5900d22d50bcf0b2133aa4252040ad6efb2b2de21572918d571bd586838",
+      "wire": "xmail part body copies, limits and lifetime passed\n",
+      "repeat": 3
+    },
+    "message_info.xl": {
+      "source": "0d8177655ef31cd50f16bc3334e0847e29f0041ba7f29aa815ae089304698312",
+      "wire": "xmail offsets, empty fields, folds and limits passed\n",
+      "repeat": 3
+    }
+  },
+  "results": {
+    "copy_part_body.xl/auto": {
+      "binary": "a53e0fd8361c606a3e8446ca485902f035d96ceaf4147f91c83d1de2317f6bb5",
+      "stdout": "e5a29c43b1475bc173acca29ac151f3ab1fb2ce325e80a4f9a6fd210b0a5d24d",
+      "repeated": 3
+    },
+    "copy_part_body.xl/dynamic": {
+      "binary": "ef209cdb9fea2895fccfdaef388a0d27d9b7d326301614a19e9ce92415a4eae4",
+      "stdout": "e5a29c43b1475bc173acca29ac151f3ab1fb2ce325e80a4f9a6fd210b0a5d24d",
+      "repeated": 3
+    },
+    "copy_part_body.xl/static": {
+      "binary": "a53e0fd8361c606a3e8446ca485902f035d96ceaf4147f91c83d1de2317f6bb5",
+      "stdout": "e5a29c43b1475bc173acca29ac151f3ab1fb2ce325e80a4f9a6fd210b0a5d24d",
+      "repeated": 3
+    },
+    "part_body_into.xl/auto": {
+      "binary": "65434b03f1e51364ab956000d96052f4a16183fc79f01ec11b450fa891aa9fc5",
+      "stdout": "ffc856b091e8adcf7595ccaaee74cce6dbe28e6353af8e2efba8aee8226bdbf8",
+      "repeated": 3
+    },
+    "part_body_into.xl/dynamic": {
+      "binary": "2e363a38874d506cb37cf0e0bbc37788ef18805acc308932af19d771f30f4f59",
+      "stdout": "ffc856b091e8adcf7595ccaaee74cce6dbe28e6353af8e2efba8aee8226bdbf8",
+      "repeated": 3
+    },
+    "part_body_into.xl/static": {
+      "binary": "65434b03f1e51364ab956000d96052f4a16183fc79f01ec11b450fa891aa9fc5",
+      "stdout": "ffc856b091e8adcf7595ccaaee74cce6dbe28e6353af8e2efba8aee8226bdbf8",
+      "repeated": 3
+    },
+    "message_info.xl/auto": {
+      "binary": "cfc024dcc05ee5d2664cdb674d915dca27de42bac41ac745c8e0a346857633c9",
+      "stdout": "97d58227971a7314bf07d520717fb6102d291334e7d12a0f50c163d285cd1002",
+      "repeated": 3
+    },
+    "message_info.xl/dynamic": {
+      "binary": "6ce0ae5253a709f152f86cf8bdcca4635608eb4b05e7f03852ce10db91061988",
+      "stdout": "97d58227971a7314bf07d520717fb6102d291334e7d12a0f50c163d285cd1002",
+      "repeated": 3
+    },
+    "message_info.xl/static": {
+      "binary": "cfc024dcc05ee5d2664cdb674d915dca27de42bac41ac745c8e0a346857633c9",
+      "stdout": "97d58227971a7314bf07d520717fb6102d291334e7d12a0f50c163d285cd1002",
+      "repeated": 3
+    }
+  },
+  "checks": {
+    "jit": 9,
+    "build": 9,
+    "standalone": 27,
+    "processesForBenchmark": 84
+  },
+  "paired": {
+    "modes": [
+      "dynamic",
+      "static"
+    ],
+    "alternatingPairsPerMode": 7,
+    "iterations": [
+      1,
+      128
+    ],
+    "allocationsPerIteration": {
+      "c": 0,
+      "xlang": {
+        "multipart": 6,
+        "part-into": 0,
+        "part-info": 0
+      }
+    },
+    "reallocations": 0
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/pass25e-571",
+  "evidenceSha256": {
+    "boot-local.log": "c843b9e79d454f99518cad9430c1d53055461b5fd578091718a69735876c4a1c",
+    "boot-local.py": "98e39d25af8e8bf09b60f71d4447ec5c3a20b6b26cad9979e8497a3a755f2da1",
+    "check1.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "check1.log": "85b038e4af27eabccf014043dcaebd86a949f8311ecc1f1008029078eaa8bbd0",
+    "copy_part_body.xl": "e2bc98a4af618000a01b023c2db50890cf31bd7885cb5b4577cfd17dad2245e0",
+    "guest.py": "b69dcaf74ba636a75d1a9b8ed236fc65b7f02e3729125d51d02a953918fb3088",
+    "host.py": "b21aa1141a67fdbb7dbe2f1376b97c924a206237f924542130ca45978f9bb88a",
+    "image-local.log": "af22e0a817c04f1c8259eb82822aaf8d9565c03bf17f3950504d4bafcfb8cdc5",
+    "image-local.py": "93d6cc160438396f44c07a014e85a1541236b586771e728649f9bec9b4eede5b",
+    "message.xl": "a5f5b0af13603bb59b51cadfcfc39c7081665410b3b5f9969595b3dc1afddd74",
+    "message_info.xl": "0d8177655ef31cd50f16bc3334e0847e29f0041ba7f29aa815ae089304698312",
+    "pairs.json": "4f00e09ba09f923fa2dec0883404e24e94ea51e396819027c284185b67c0316e",
+    "part_body_into.xl": "8f88b5900d22d50bcf0b2133aa4252040ad6efb2b2de21572918d571bd586838",
+    "pinned.json": "fd5465c773416857ad1c9c0f968a4795f462240b29d5146fe82412c8d7b824c5",
+    "programs.json": "fffc1cb34739eb840d8b6b6fa9cf58de5eef053b05f56c14ae7feb437cfdf2cc",
+    "reference.c": "7f49b711eab9685b601246613b31f06ce53c4c0f98d0d7043f53e1fb19f7d43e",
+    "reference.h": "58a0d59d1cb4ed13554703546e5ed8fdef46328f8ab280e19c22624436e1b112",
+    "report.json": "f0b9d0ad65773e7ac5e57784bb6060496248c9b77042f0b447a0135f0c8448c5",
+    "start": "0356d5bdec348b8cb3ba266d41551194ae008b692f3ef9125e305bcdc7d2fbd1",
+    "updates.json": "63b4749ce864460334305f54f87fdb85f46e8031f745c3e5e47f1da498c7bf73",
+    "verified.json": "cbd3eda9b7a0babb0a14d148d19c2776caa19afbaee7925976c1652a98abd157",
+    "vm.log": "cdce52ab90f227b6be65fb084d95d05f895cd5e52f41c4a5427f259a4a715adf",
+    "workload.xl": "7ac38a67aa66390641e64135b23c1719d218b75270f196d4748004c6d082c65a",
+    "xlang_xmail_message.h": "4432d7ba805eef6ae88cfd47d4407a2cfc67bfe467926c0f9a67ce80c594bb5c"
+  }
+}

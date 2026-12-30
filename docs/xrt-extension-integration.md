@@ -11433,3 +11433,11 @@ python -B tools/check_xrt_allocation_platforms.py dev/release-materials/provenan
 从已核对的归档重新解压，25 个包的 935 个程序全部通过 JIT 和静态编译后的独立运行，共 1,870 次输出检查。每个程序重新编译，935 个产物摘要各不相同。12 个辅助源码文件单独计数。结束后复核原目录和归档，逐程序的编译目录均已清理。
 
 与 934 版共有的 934 个程序输出一致。已有源码中有两份发生变化，分别是 XHTTP-Server 的连接绑定和分段响应范例。新范例在请求回调结束后将同一连接交给两个观察者。关闭第一个槽后，第二个仍能读取状态。
+
+## 2026-12-30 Linux 邮件分段复制与遍历
+
+[运行记录](../dev/release-materials/provenance/xrt-mail-part-body-linux-20261230.json) · [Windows 对照](../dev/release-materials/provenance/xrt-mail-part-body-windows-20261230.json) · [Linux 原始计数](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/pass25e-571/pairs.json)
+
+Linux x64 虚拟机用 932 版归档，在临时副本中替换 XMAIL 消息绑定和公共头文件。[分段复制范例](../lib/bindings/xmail/examples/copy_part_body.xl)及两项边界测试在自动、静态和动态链接下通过 9 次 JIT、9 次编译和 27 次独立运行，覆盖空字段、长度限制、含零字节的正文和对象释放后的副本。临时目录与虚拟机增量镜像均已清理。
+
+静态和动态各测 3 个场景，每种交替运行 7 对 C 与 xlang 程序，共 84 个进程。首轮和预热后每一组计数都与 Windows 一致。按索引读取分段信息、向已有缓冲区复制正文均为零分配。游标遍历每轮仍比 C 多分配 6 次，128 轮共多 768 次。虚拟机用时不参与原生速度对比。
