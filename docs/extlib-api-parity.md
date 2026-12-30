@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 MongoDB 批量 ObjectId 查找
+
+[MongoDB 2.74.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-object-id-list-20261230.json)覆盖 260 个主程序，其中 76 个是范例。[标签续打](../lib/bindings/mongodb/examples/resume_labels.xl)在排序清单中定位第一条待打印记录。同一批货物的多个标签可以共用编号。无序清单支持精确查找，拒绝按顺序定位。
+
+6 个专项程序均通过静态检查、JIT 和独立 AOT。原生测试在两档优化下分别比较 257 个编号和 256 个搜索前缀，覆盖空清单、重复编号、关闭后的副本、非法字符和分配失败。SDK 的 1,121 个名称中有 891 个直接声明或原生导入、72 个内联调用、158 个待核项。Linux 另验。
+
+[第 198 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261230-198.json)完成两轮静态检查，共 525 个范例。15 个库的 329 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,567 项，含 517 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 197 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 LevelDB 缓存键值切片
 
 [LevelDB 2.32.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-cache-slices-20261230.json)覆盖 72 个主程序，含 32 个范例。另测了 C++ 文件提供器、后台加载器和 8 项原生用例。[拣货位置查询](../lib/bindings/kv_native/examples/bin_lookup.xl)直接用一条扫描记录中的两个字段作为缓存键和值。范例删除缓存项后，用先前借出的句柄读取位置，并与数据库里的记录核对。
