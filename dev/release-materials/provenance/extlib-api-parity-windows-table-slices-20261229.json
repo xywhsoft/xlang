@@ -1,0 +1,768 @@
+{
+  "schema": "xlang-extlib-parity-windows-table-slices-v1",
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "baseRevision": "0555cba19f958f1230a60cbcf0541a8e1208701a",
+  "distribution": {
+    "published": false,
+    "installedRuntimeModified": false
+  },
+  "scope": "Windows x64. The 70 main programs include 31 examples. The provider program runs separately. The native checks are not added to the main count.",
+  "packages": {
+    "leveldb": {
+      "version": "2.31.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/lv231a/leveldb",
+      "receipts": {
+        "lv231a-main.json": "618e7b2f15b0af8fa08fce2f172da07783a49d98cdd46a90fe83640d2cb62628"
+      },
+      "files": 104,
+      "manifest": "cd0204ecd731fa18c0318bca37d9d92b2245d9ec501a732f68e39eea6093840d",
+      "treeSha256": "7d92d3ed4a4e356fd957b45300b4623ea52bf1f5600cc2426a230500f658bcae",
+      "treeFiles": 115,
+      "suiteCases": 70,
+      "examples": [
+        "examples/background.xl",
+        "examples/basic.xl",
+        "examples/batch_budget.xl",
+        "examples/bin_audit.xl",
+        "examples/catalog_filter.xl",
+        "examples/dependencies.xl",
+        "examples/dispatch_trace.xl",
+        "examples/environment.xl",
+        "examples/index_route.xl",
+        "examples/inventory_audit.xl",
+        "examples/inventory_note.xl",
+        "examples/iterators.xl",
+        "examples/join_labels.xl",
+        "examples/maintenance.xl",
+        "examples/optional_note.xl",
+        "examples/preview.xl",
+        "examples/price_table.xl",
+        "examples/receiving_log.xl",
+        "examples/recover_records.xl",
+        "examples/response_cache.xl",
+        "examples/restock_table.xl",
+        "examples/scan_manifest.xl",
+        "examples/shelf_index.xl",
+        "examples/shipment_journal.xl",
+        "examples/snapshot.xl",
+        "examples/start_catalog.xl",
+        "examples/stock_handoff.xl",
+        "examples/stock_review.xl",
+        "examples/table.xl",
+        "examples/tenant_keys.xl",
+        "examples/warehouse_cache.xl"
+      ],
+      "revision": "0555cba19f958f1230a60cbcf0541a8e1208701a",
+      "frozenFiles": 329,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/lv231a.gz",
+        "sha256": "484d07912170a7575f6c6d173113ac743aad5a86fe3a34ccfe2ff198d62cf584"
+      },
+      "sample": "examples/shelf_index.xl",
+      "qualification": {
+        "receipt": {
+          "package": "leveldb",
+          "platform": "win_x64",
+          "backend_version": "LevelDB 1.23",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+            "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+            "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+          },
+          "manifest_sha256": "cd0204ecd731fa18c0318bca37d9d92b2245d9ec501a732f68e39eea6093840d",
+          "native_sha256": {
+            "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+            "libleveldb.dll": "b87f5f303792f54fc84073526afac29f0abdd02867edc8fb4387b12ea26520a9",
+            "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+            "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+            "xlang_leveldb.dll": "1107980ddb733605becd48d55a7cd2327a54e3a66fa07345cddac3ceb033ccf4",
+            "xlang_leveldb_sst.dll": "7208e52ac7e1dff4f1c455683ab6a8a1fe911a049e138cc594e92016882785c6"
+          },
+          "resource_sha256": {},
+          "fixture_sha256": {},
+          "source_sha256": {
+            "src/database.xl": "40a5d7e968f82595ca3f1157d68f3f859ec2cc21866b223e4ce0f26c34624376",
+            "src/leveldb_admin.xl": "f4a28153ccaf9bb3fae540d42184c21b1fc2ece10a642ca19eae4fa98da09de0",
+            "src/leveldb_advanced.xl": "a0873dd39eb508165c65a6a6233f740dd031e139e0d078c54741994bc5fcad59",
+            "src/leveldb_cache.xl": "cb503c45dfa522cc202cae60651f5be8816f909f92ddeb35aa9ca92e33871be4",
+            "src/leveldb_dependencies.xl": "4042fe2b68b865bf29b33d15902e5c6156009f8aa403f9dc4865b3e54caefa42",
+            "src/leveldb_env.xl": "925be709046f1b4d00c2d2c5672bcf63b4805c2d7e76247b3357360b9b31c3b4",
+            "src/leveldb_slice.xl": "a75529db639379487419248b62eab4b7d47943b459838311fe629f1d120b3613",
+            "src/leveldb_sst.xl": "849508035c5e0833d2c9b1c7319628689b9cc1d06473835c4898202bb7cf986a",
+            "examples/basic.xl": "72cc07ff02444ccda9e28a77e42ada81bd7ca6c82e7133a34e4422623bb06172",
+            "test/boundaries.xl": "07d3d002a9f202ab55e84bc4ea3728761b491a73b7aaf5e0089e07ca6684da99",
+            "examples/snapshot.xl": "654132613a3cf42a3b1a01c82f7ac31dc878f60f0fb86bc050148645373c93e2",
+            "test/leveldb_resources.xl": "ef7850a558284fc1ca428dfadba7961d4e72443302f980145c99926c3fdf7669",
+            "examples/maintenance.xl": "9c8f868ec35bc7534fffe122099528426153c12e6701e1a967d26e5aabafa36d",
+            "test/leveldb_admin.xl": "ea99bc7f0de16b8de13d0e2826ee2cb3cfffdc3172666456574bfc69eadf7374",
+            "examples/dependencies.xl": "4a0efc97912ffb4513d756d7dec612535973cc95569dc313d760c630949f892a",
+            "examples/table.xl": "1996e16bc6c9a152ade4498fa57b7592098c7d72e8d9e149facb28c0e449d91f",
+            "test/leveldb_sst.xl": "d4c704325337d9383f29713e655d293691dea2170b36f40d4efaf8827df08e28",
+            "examples/environment.xl": "963ab9e0eb246932dfe0c57fc84b26682d2d6dd78c6bb27f0aade239815cdcd5",
+            "test/leveldb_env.xl": "5869152b52834ac5243ee549dfae3857bbb1ca467dd94c4ff9f64e0446ddc305",
+            "examples/iterators.xl": "37d8422a2d13c5d9c209a93f7ef595b1271fd9035b03a14a4375520854be1de0",
+            "test/leveldb_iterators.xl": "b619a54f1d80a3b702c7e0a208942abf0739453b2fe6f364562911737b89c2fc",
+            "examples/background.xl": "b80c691e3cbb196e76d9153c678761e54cfd7da65d0204cdb50764dbc15349ae",
+            "test/leveldb_background.xl": "144b0ac85b22f1adec629f2c5ee892c513fbb763663b17e25e1d06e459d1ff9d",
+            "examples/inventory_note.xl": "ce69231c84884402d30854a29aeb80a63f00e27b8b497b6be8134bd958754942",
+            "test/leveldb_file_status.xl": "8fdb3cc6b781999affcd56b91f445e89401e6fdc88e7ce908f65e4c9952cfd16",
+            "test/leveldb_file_status_errors.xl": "9904794fb9a0016884e07e79d47e29c988e080b8c7ee697e373f7a467f5561fa",
+            "examples/receiving_log.xl": "7745cdf934e4eaeb2f84068b95a3b5afdb0ee50d4ce947da715e136d8c662df9",
+            "test/leveldb_shared_log.xl": "d003bc97d6d4931b01324b328c81868966e963bbc17cd0e7b57126faecb127ce",
+            "examples/stock_review.xl": "0c1090aefd108ad82ede48707acc3992a21d4c9858919bef8596b3cc7704652f",
+            "test/leveldb_write_guard.xl": "0dc78f4bc355abae6d89812d9b683d50bdd00b984a19cb0e4b751d6e5e0f5294",
+            "test/leveldb_tasks.xl": "5386857de0eb3a1d3e4c1362b9143b43dcfa57bad47ab12cab4d46f720eb2961",
+            "examples/tenant_keys.xl": "d5ae73e06d0df86e25d5247dc71d721ea71278003ecbd889ea9df8111b017297",
+            "test/leveldb_slices.xl": "31d9622151432bbf105da4d32f5e9ebe563fccdbfe4505d1ad1d1bcfa93c5304",
+            "examples/index_route.xl": "b75ac868e632a1e86733ce08197487a702ae4fe3fd0762001f9dea3096a47d09",
+            "test/leveldb_separators.xl": "ae3c55a7e50a85e3cf3a018cc2a702561fa07a04a717deb2d2cdb843d13ab6ee",
+            "examples/inventory_audit.xl": "fd6959922f19ad0b81fed0c853320175fca6002888acada97eb69b67d32fd323",
+            "test/leveldb_read_only.xl": "e4ee604d34f18713ee16cc84d6ea83c5367eeb13ac2d6c5ba4c2b6d03628870f",
+            "test/leveldb_read_only_files.xl": "2a607b9eda99d474c01be82fdd726b1234c3131b1b29e36dbdcc6a78797cbb9d",
+            "examples/warehouse_cache.xl": "c6844919aaf120a7b4d2c0f7cf58da67338429ebfd6880a55a292ece39d63c73",
+            "test/leveldb_blocks.xl": "c35e438c1b7fbb09e1fe69d10f9f77687990183c08d81d8d4406b9dcebf6a421",
+            "test/leveldb_blocks_lifetime.xl": "2ddc1e07452596863d8885941bd57ef7b5e3a29db33570535ab4e31b88e9de1f",
+            "examples/stock_handoff.xl": "1e5f9bf1660f50ebb20be62687a55a3b204f281dfff00638dcd6445080dc5b68",
+            "test/leveldb_observe.xl": "45b72891ded2a10f2e6d42c9be2abe92806aaf8c487ff60a7cb7ba7e9fcbdddf",
+            "test/leveldb_observe_lifetime.xl": "ddd4dc662052991ddcae659a84d0638d0ea08d2834d4f34a0e13d8213f5bf2c9",
+            "examples/dispatch_trace.xl": "8b5a93ad4d045f786a36389b94a7e0622678165ccfbbc86a3a6870942c9dd297",
+            "test/leveldb_memory_log.xl": "e0f782cf21d54ff676109556dac34d2372eaeee87bf6880c3c3bb0eae5be67d6",
+            "test/leveldb_log_compaction.xl": "b9b4480633fe92d4635a6d092eb07ffa1cc34cac720ed7af950a21f3422df62b",
+            "examples/bin_audit.xl": "6dc0fe3bb9b06f501f911fb1f2d2310d3b1d7c8a9916fece72055988cffddb7c",
+            "test/leveldb_iterator_prefix.xl": "ab8ebdf7372381cd6adfe3cd9bd75aab31007a874e507ee408eb835bb802f373",
+            "test/leveldb_iterator_wrap.xl": "cc8b5331786ed20e63204025a7e187215ca3df4f771e823208fedc42a380bd5d",
+            "examples/shelf_index.xl": "442b5d7385aca2164044c9018692bb7cd0451fd0815698d25a1fa53f06f318d5",
+            "test/leveldb_table_views.xl": "96310d4a4da96ad2cce4dce85e25ec7b9b8933217c1ec957735bf170211df51a",
+            "examples/scan_manifest.xl": "62fdd4cfd86fb6da1cccf01af4a117355eef6474ac9295b29ccf2e80821c0d9f",
+            "test/leveldb_batch_views.xl": "d335a04e99c75aa205dfc5621e3cdc7f91989dff2a7f99d9451bd7975ad5e343",
+            "examples/shipment_journal.xl": "3166159bbcda711d941fc6f78ccb1ecd7d6827a243b174bd2c2d539149a8c035",
+            "test/leveldb_append_views.xl": "257bf79779cacbc51eb5e55c8e979dc650e08264a211ca447e8f95baa5301d1c",
+            "examples/recover_records.xl": "b4002b49b1a6b65ed737433bf960dbb45c335e191805fc12df242f5c7e289d00",
+            "test/leveldb_partial_reads.xl": "1deea5b96857aa2c66e0a9930c0df9697f39a2e157f239f4210d7a021e88394b",
+            "examples/join_labels.xl": "74e9e67af49f610a1501bd74d0048de00e5a24efc20ab631f78577c8afdcbf8c",
+            "test/leveldb_read_into.xl": "98e3c8729d9484d64001416a138dde2cd29fc218d0a5ac8295d7afc3ee978b16",
+            "examples/restock_table.xl": "c15947683185467b163c1f822a113efaade53c2065ef8f358a41d9c581ef37a9",
+            "test/leveldb_table_status.xl": "6f97591be0c2c98af4832c525e6a4472eff1d9c68ca5a35d3c2a679233f5f136",
+            "test/leveldb_table_status_errors.xl": "68b5b91c5c58151ed00701cb1b743457dc51ea78ab45e4e4dc88b81e806d826f",
+            "examples/price_table.xl": "e661e53f0dd01d393fe0d5b62723ebf2cdf2b2af66dd5217e67a82f759ef753b",
+            "test/leveldb_table_dependencies.xl": "1e8a589dbe7811f3d97b90e47a60c1ebdf8f6bc6b6218ec8bb2def6dd3a3ec99",
+            "examples/start_catalog.xl": "330e5aee98974e13eee5b368bfb1cfdc3928aff799584fcd8e692b0cab210fd3",
+            "test/leveldb_open_status.xl": "c35bb5bb32ea49ceae89dbd4a48ca35914773b025b9191c89aaf50901f159de2",
+            "test/leveldb_manage_status.xl": "99db0a1175943785087d2153444cdfdb1d2120b3c03ecf6980a013fd46eff105",
+            "examples/optional_note.xl": "905ce83d135b0f6c1ee0563a0b03656d2ac303bab59493ebda0f7cc87933da1d",
+            "test/leveldb_db_status.xl": "d481002724fe02fdfe4267231deff186ec08c8055f2ba3008d8d5b34d9fcc88f",
+            "examples/catalog_filter.xl": "8e7f130a8796cd6268a054efa7fc831cb852191a1c4b6dae588a57d2e90b2795",
+            "test/leveldb_policies.xl": "467e2a6914b5859140194476080cf4beabbe8acae2eaf29c27a42f35c6d171fb",
+            "examples/preview.xl": "2595a4b0071f18820f4805e09fa43259ce473ec8640f5388b24ffa91b2b53d0b",
+            "test/leveldb_memory.xl": "6eeee99bc28ec4650794d954bc8bb5bd07346b607870da6565f5d2be75fc25ac",
+            "examples/response_cache.xl": "75aec24a38af9b5778eea4a0a188d065296f0de8ae6b5d9286b1a1c0e38bb568",
+            "test/leveldb_cache.xl": "3e8f473d1ee076e482ca7e8e2867987b32d6c239623bfe4b589731450ebda9c8",
+            "examples/batch_budget.xl": "02e3d95b56fa3669bdb8d1eaf3c1a4ef9cbdb8f887c9b792a3e06669f0b5f047",
+            "test/leveldb_batch_status.xl": "22fa686fdb214b845aeae44382c317a144cf5d7e240c5f2fdb8ce7e37ed00f05"
+          },
+          "results": [
+            {
+              "case": "examples/basic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/boundaries.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/snapshot.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_resources.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/maintenance.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_admin.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dependencies.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/table.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_sst.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/environment.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_env.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/iterators.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_iterators.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/background.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_background.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/inventory_note.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_file_status.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_file_status_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/receiving_log.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_shared_log.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_review.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_write_guard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_tasks.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/tenant_keys.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_slices.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/index_route.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_separators.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/inventory_audit.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_read_only.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_read_only_files.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/warehouse_cache.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_blocks.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_blocks_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_handoff.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_observe.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_observe_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_trace.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_memory_log.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_log_compaction.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/bin_audit.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_iterator_prefix.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_iterator_wrap.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shelf_index.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_table_views.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scan_manifest.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_batch_views.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shipment_journal.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_append_views.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/recover_records.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_partial_reads.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/join_labels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_read_into.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/restock_table.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_table_status.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_table_status_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/price_table.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_table_dependencies.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/start_catalog.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_open_status.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_manage_status.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/optional_note.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_db_status.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/catalog_filter.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_policies.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/preview.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_memory.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/response_cache.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_cache.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/batch_budget.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/leveldb_batch_status.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ],
+          "header_sha256": {
+            "include/leveldb/c.h": "c29ed17863f91749b7f05892230dacb3a2b7e1ac45969abbef3a42d2810bcf1e",
+            "include/leveldb/cache.h": "a01b46d759c9bdb71f26fd70ed725ed627f00caac76b22a092c3327445dc7d32",
+            "include/leveldb/comparator.h": "c68da78cf3ee43ca797838b2ca3e1bf1ee6dda3d572dbfae4e48d847486bae16",
+            "include/leveldb/db.h": "e0d5c78895ae329b5382e8c9c32809e5c32868d5a5e929f922b6f5f64f057af5",
+            "include/leveldb/dumpfile.h": "77d42b02f85e01f32bd219ac562084ca5a13b8d1c4bdc23bfc53fb197863910d",
+            "include/leveldb/env.h": "7679523b84a83010e1810cd2185bf083a433afcf875274d67a5a832896296f8f",
+            "include/leveldb/export.h": "16d10725a7121568913e6b994c58c6a1227f459713065a8640c4d8f130cb5af7",
+            "include/leveldb/filter_policy.h": "6a906d597e2fab34570d4b1a214523a35422024300559079ebe6b0ab10fe5bcb",
+            "include/leveldb/iterator.h": "e6d53d3d2dae5cb8bfd859c0044ca527ea70ba3e5d95fd62fb2f282644fe9b9b",
+            "include/leveldb/options.h": "e21573bd1a639d5b9916da941195eb49c8d785b0c4b5fa3725c573b1450ee261",
+            "include/leveldb/slice.h": "941e054875d25ec001ad8442f01e46b0835dd16dfebe495ce87f7be27826bf84",
+            "include/leveldb/status.h": "9620ded7cf53e5cd4911c89c0012e7124ee6de789b3858e02b113cdaee787114",
+            "include/leveldb/table.h": "abfc0cdb1c30a268ea7139ce65544961139c8c9dac49cf309c5f9df4d47299f2",
+            "include/leveldb/table_builder.h": "5c9f3aff34834fc286a7984ff0b4fe5292e19c6a31c50832b9ef2521168fbcdd",
+            "include/leveldb/write_batch.h": "0ae1d1fb2620a3ffb76aa9b4330bd4a283f9c92e829afacd52ea65a11cc3d8ad",
+            "include/leveldb_admin_abi.h": "fe9706ef248b8070e825be37da54a0278ead693ac5a076624f646d9f77b7794e",
+            "include/leveldb_advanced_abi.h": "2b44513bb6bab739d92ecb7d5d807056d61c35ecfbd3c2596fa0d033e578ae81",
+            "include/leveldb_binding_abi.h": "d263eac8af3afa8357c986a0e17b9683fe4f67b4e3ce40f190cf6e5f26ace982",
+            "include/leveldb_dependencies_abi.h": "2872daf029f9948798b9ca6f7b793837c3d5932a1f9c9441581145e8fc4ddf17",
+            "include/leveldb_sst_abi.h": "dae7c54f587d8946613b8402e102ff5abc328d1ed732f4f6f49b35d08a41049e"
+          }
+        },
+        "focused": {
+          "test/leveldb_table_views.xl": {
+            "source": "96310d4a4da96ad2cce4dce85e25ec7b9b8933217c1ec957735bf170211df51a",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "cf50250e037582dd4885e946619f7d19593061564134f9e8964722e4afd4369b",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "cf50250e037582dd4885e946619f7d19593061564134f9e8964722e4afd4369b",
+            "exe": "d0fdaa65221a7c16f92515b049d06e5e46402f6890cc1a7128106d1aca64cf7e"
+          },
+          "examples/shelf_index.xl": {
+            "source": "442b5d7385aca2164044c9018692bb7cd0451fd0815698d25a1fa53f06f318d5",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "a3f42e5a9cd6c51f4f60721984952d457720aa15bc16050ca96b7ab66e3707e9",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "a3f42e5a9cd6c51f4f60721984952d457720aa15bc16050ca96b7ab66e3707e9",
+            "exe": "cf212181e366b2407695d2a30a389729d161c143bb7fb0d047341fa27e6c5e8a"
+          },
+          "test/leveldb_sst.xl": {
+            "source": "d4c704325337d9383f29713e655d293691dea2170b36f40d4efaf8827df08e28",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "2164a3b4b83484cde4e7ebfa5ded10852be6fd381939e21d464972acefd30aad",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "2164a3b4b83484cde4e7ebfa5ded10852be6fd381939e21d464972acefd30aad",
+            "exe": "630a81914c7c3c17dc12b84dffcbe7f1e2015843badb56da60148af9c049258e"
+          },
+          "test/leveldb_table_status_errors.xl": {
+            "source": "68b5b91c5c58151ed00701cb1b743457dc51ea78ab45e4e4dc88b81e806d826f",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "32dbde544f67aff921e6f92db37b15ec8866554906fa71d6920f2e6b652f3c65",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "32dbde544f67aff921e6f92db37b15ec8866554906fa71d6920f2e6b652f3c65",
+            "exe": "d5df21d00058c8645ed9cf0810e3b607c5385d4c4ae97b6d69c3a91369024048"
+          },
+          "test/leveldb_memory.xl": {
+            "source": "6eeee99bc28ec4650794d954bc8bb5bd07346b607870da6565f5d2be75fc25ac",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "ef5b6fe820e44f7d7a3211bc5276dac29e53bf2f09c5a8364ca066d2202703df",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "ef5b6fe820e44f7d7a3211bc5276dac29e53bf2f09c5a8364ca066d2202703df",
+            "exe": "7df7003052dbe01396e87ad460757f4fcdb3c44dffc737f639c6e43273e72174"
+          }
+        },
+        "provider": {
+          "platform": "win_x64",
+          "backend_version": "LevelDB 1.23",
+          "manifest_sha256": "cd0204ecd731fa18c0318bca37d9d92b2245d9ec501a732f68e39eea6093840d",
+          "bridge_sha256": "1107980ddb733605becd48d55a7cd2327a54e3a66fa07345cddac3ceb033ccf4",
+          "leveldb_sha256": "b87f5f303792f54fc84073526afac29f0abdd02867edc8fb4387b12ea26520a9",
+          "compiler_sha256": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "fixture_sha256": "57f3f0d02b9d52a2a18ec163bec4b4d6b3163697ffd3da9f5b3db8815ca7f27f",
+          "cpp_runtime_sha256": {
+            "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+            "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd"
+          },
+          "input_sha256": {
+            "leveldb_providers.xl": "c3caf4bb1b7fe5a486eece55e2ac5912f8f65bff49db921e74aa9c5f4e3c49f9",
+            "leveldb_providers.cc": "dbf7581b1decb3854edc5e6491c0eeeab17b30daca84861b32d6dbd160972bca",
+            "leveldb_providers.h": "56f9b32d03f421a1e3db745e328304d19d0e702bf42fbeb6490162cfad6af190"
+          },
+          "sdk_header_sha256": {
+            "cache.h": "a01b46d759c9bdb71f26fd70ed725ed627f00caac76b22a092c3327445dc7d32",
+            "env.h": "7679523b84a83010e1810cd2185bf083a433afcf875274d67a5a832896296f8f",
+            "db.h": "e0d5c78895ae329b5382e8c9c32809e5c32868d5a5e929f922b6f5f64f057af5",
+            "iterator.h": "e6d53d3d2dae5cb8bfd859c0044ca527ea70ba3e5d95fd62fb2f282644fe9b9b",
+            "options.h": "e21573bd1a639d5b9916da941195eb49c8d785b0c4b5fa3725c573b1450ee261",
+            "slice.h": "941e054875d25ec001ad8442f01e46b0835dd16dfebe495ce87f7be27826bf84",
+            "status.h": "9620ded7cf53e5cd4911c89c0012e7124ee6de789b3858e02b113cdaee787114"
+          },
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        "loader": {
+          "bridge_sha256": "7208e52ac7e1dff4f1c455683ab6a8a1fe911a049e138cc594e92016882785c6",
+          "schedule": true,
+          "start_thread": true,
+          "retained_after_unload": true,
+          "owner_lifetime": true,
+          "tracked_after_drop": true,
+          "database_sha256": "1107980ddb733605becd48d55a7cd2327a54e3a66fa07345cddac3ceb033ccf4",
+          "vendor_sha256": "b87f5f303792f54fc84073526afac29f0abdd02867edc8fb4387b12ea26520a9",
+          "database_scheduler_resident": true
+        },
+        "native": {
+          "platform": "win_x64",
+          "cases": {
+            "batch_status": {
+              "sourceSha256": "5a36cefd6dc6e9ed19c961366aa566616837092238989e2781e91fc5e675d285",
+              "output": "leveldb native batch and five iterator status categories ok"
+            },
+            "cache": {
+              "sourceSha256": "6c179647f8748c61852c09c9c5001199ece39ff294045f1e5c79bca124607406",
+              "output": "leveldb native LRU differential and deleter ownership ok"
+            },
+            "db_status": {
+              "sourceSha256": "43fc197ab525278f9cf66c2744be3684cbb82e0dd99839784a0a4e2122448e7d",
+              "output": "LevelDB database, open, repair, destroy status and output ownership ok"
+            },
+            "memory": {
+              "sourceSha256": "59f3a287b6c21c50d41fe4e7c0e40f072a2daf6e32edf3feca892ad4d4895a8f",
+              "output": "leveldb native memory environment lifetime ok"
+            },
+            "policies": {
+              "sourceSha256": "019400f76761f6fb0ddfa7bdc4a0b52a7a945c2c6e0c6f975c6675b521e80a04",
+              "output": "leveldb native 5376 slice views and 32256 comparison pairs ok\nleveldb native policy differential and options layout ok"
+            },
+            "table_dependencies": {
+              "sourceSha256": "e13f926263ecb8fefd56914ea1dcafe0c346b42622ec5157c287b3f0bc3ced85",
+              "output": "leveldb retained table providers ok"
+            },
+            "observe": {
+              "sourceSha256": "e77d89c17e22c6bebc885cabda8b07c213970cd93c3a2d1a7c3c0027f948f310",
+              "output": "leveldb observed environment forwarding ok"
+            },
+            "logging": {
+              "sourceSha256": "e889056fdb874f962295198b258458fa0daa9a6e4631281c8b46ab0fcdad50c5",
+              "output": "leveldb concurrent memory logger ok"
+            }
+          },
+          "adapterSha256": "2fe998c3205260fb03faf04d7dff3b22533c959721d1f036d58551aee3cd604e",
+          "adapterIncludes": {
+            "leveldb_cache.inc": "3a39cd65bd47bc2fdf53c760538f536435161c2c47b914aeff9da1ab8179f7e2",
+            "leveldb_logging.inc": "297b8192b4ac74501d83f5fbd7aa20afbdacf3305e109a491c2e19acda79b3f6",
+            "leveldb_policy.inc": "205c341856ed8bc50bf515162c0981f28100c37fe7cc025c9e7f7e9aa155fd7f",
+            "leveldb_status.inc": "0d8ccb380e5fef23d9dba54068309bf9b5fa3eece3824bd5a4dbc9e3f5ba1d1f"
+          },
+          "nativeSha256": {
+            "libleveldb.dll": "b87f5f303792f54fc84073526afac29f0abdd02867edc8fb4387b12ea26520a9",
+            "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+            "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+            "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca"
+          },
+          "sanitizedAdapter": false,
+          "sanitizedVendor": false
+        }
+      },
+      "behavior": [
+        "TableBuilder.add, Table.approximateOffsetOf and NativeIterator.seek accept the current range of a Slice without a separate copy in xlang. The builder retains its own key and value data.",
+        "Both memory and disk tests exercised empty fields, embedded zeros, duplicate and descending keys, borrowing from one frame, clearing the source, lookups after closing the parent table, and closed handles. The native test rejected invalid offsets and verified iterator position was unchanged.",
+        "The complete suite ran from the beginning after a host restart. The interrupted run was excluded. Test directories were removed."
+      ],
+      "howToRepeat": "Stage the pinned LevelDB 1.23 package and run the main, native, providers and background loader checks. Run shelf_index.xl without a directory to build a table in memory.",
+      "limitations": [
+        "Linux 2.31.0 is pending. Allocation failure during Add was not injected."
+      ]
+    }
+  },
+  "localFilesSha256": {
+    "E:/xlang-ext15-20261221/continuation25/lv231a-frozen.json": "dd9fdb0248c1934875c73e654bf4fc42621a35654cceebe74442e1721c7600e9",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/leveldb231/proof.json": "6f3f8c2dc2a4f5b0d3fa24ae319c95c707259c1b781634cf9cbbf59273b87ad1",
+    "E:/xlang-ext15-20261221/continuation25/lv231a-input/unit.log": "e20c79f5196ed9664e0cc00851e1632f7b9b84df58219fbf5720486b1254b2c9",
+    "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/leveldb231/no-path.log": "a3f42e5a9cd6c51f4f60721984952d457720aa15bc16050ca96b7ab66e3707e9",
+    "E:/xlang-ext15-20261221/continuation25/lv231a-input/focus.py": "269f5bf0e3a6fbb2e97057132d2786e234d006fbe16f9f4c1916b9f4afbbf93f",
+    "E:/xlang-ext15-20261221/continuation25/lv231a-main.json": "618e7b2f15b0af8fa08fce2f172da07783a49d98cdd46a90fe83640d2cb62628",
+    "E:/xlang-ext15-20261221/continuation25/lv231a-providers.json": "509d144ed22ccdcad4c113e3b2044824069febbde66d35c36ce50fa29f1bc98e",
+    "E:/xlang-ext15-20261221/continuation25/lv231a-native.json": "5734d9a12d35d9089ce4b52566eef430222b3864caa5874fdf41b2b95e5c5253",
+    "E:/xlang-ext15-20261221/continuation25/lv231a-loader.json": "c3f70e9dc6594185ccf70c45c98bda10ac542d4528db693bb255b6b4d9867755"
+  }
+}

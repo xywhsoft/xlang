@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 LevelDB 表文件字段切片
+
+[LevelDB 2.31.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-table-slices-20261229.json)覆盖 70 个主程序，含 31 个范例。另测了 C++ 文件提供器、后台加载器和 8 项原生用例。[货架索引](../lib/bindings/kv_native/examples/shelf_index.xl)将每条记录的包裹号和货架号作为两个切片写入表文件。查找时会核实键是否完全匹配，避免读出下一件包裹的位置。
+
+内存和磁盘测试覆盖空字段、嵌入零字节、重复和逆序键、清空源数据、表关闭后继续迭代及关闭后误用。原生检查确认无效范围不会写入数据或改变迭代器的当前位置。尚未注入 Add 过程中的分配故障。Linux 单独验收。
+
+[第 192 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-192.json)完成两轮静态检查，共 519 个范例。15 个库的 323 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,544 项，含 511 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 191 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 GLAD 纹理局部读取
 
 [GLAD 2.19.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-texture-regions-20261229.json)覆盖 59 个主程序，含 22 个范例。[货位检查](../lib/bindings/glad/examples/inspect_slot.xl)从 48 字节的状态图里读回 4 字节，确认 C1 已装箱。
