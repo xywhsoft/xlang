@@ -11255,3 +11255,11 @@ python -B tools/check_xrt_allocation_platforms.py dev/release-materials/provenan
 对 XCRON、XHTTP、XHTTP-Client、XHTTP-Policy、XJWT、XMQTT 的三项检查、XOAUTH2 和 XWS-Client，命令行的 `--out` 只接收报告、编译输入清单和每轮的日志。程序和随附动态库用完即删除。编译、统计或记录校验失败时回收整个临时目录，不覆盖已有结果。供其他工具调用的 `bench()` 仍由调用方管理输出。
 
 124 项回归通过。用 Windows 934 版工具链实跑，首轮 9 个命令通过，保留 32 份日志。XHTTP-Policy 首轮暴露公共后缀测试的轮次顺序错误，失败目录已删除。修正采样顺序后，静态和动态两次复验又通过 8 组。逐项确认原程序目录已删除。[输入、结果和失败记录](../dev/release-materials/provenance/xrt-standalone-bench-cleanup-20261230.json)
+
+## 2026-12-30 公共后缀检查的计时顺序
+
+[回调与域名的选择](../lib/bindings/xhttp-policy/README.md) · [原始失败、重跑配置和统计](../dev/release-materials/provenance/xrt-policy-suffix-order-20261230.json)
+
+同进程性能命令的最后三个场景原先把首次调用计入轮次，导致第 0 轮热调用的先后次序与参数相反。首次调用和第 0 轮现均从指定的一方开始，随后逐轮交替。只改动性能程序，原检查条件保持不变。跨进程的 replay 和 cache 两组不使用这段循环。
+
+Windows 934 版工具链用静态、动态两种链接方式各验 JIT 和独立程序，再分别让手写 C 和 xlang 先执行。复算 8 份日志的 1,152 条计时与 144 条堆统计。每 128 次检查，复用 Jar 并直接比较域名的分配次数与 C 同为 128，复制再比较是 384。创建和关闭带回调的 Jar 时，xlang 为 768，C 为 128。各组分配与释放平衡。

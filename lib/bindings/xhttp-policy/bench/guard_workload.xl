@@ -50,8 +50,10 @@ func sampleSuffix(c_int initial)
         auto jar = workload == 8 ? copied : direct
         for trial in range(8)
             c_int count = c_int(trial == 0 ? 1 : 2000)
+            // Cold and warm round zero both start with the requested mode.
+            int order = trial == 0 ? 0 : trial - 1
             for offset in range(2)
-                c_int mode = c_int((trial + int(initial) + offset) % 2)
+                c_int mode = c_int((order + int(initial) + offset) % 2)
                 auto begin = ticks()
                 int64 result = runSuffix(workload, mode, count, nativeJar, jar, url, field, rejectExample)
                 auto elapsed = ticks() - begin

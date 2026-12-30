@@ -1,0 +1,80 @@
+{
+  "platform": "win_x64",
+  "trial": "xrt-trial934-windows-20261230.json",
+  "scope": "Nine workloads in the standalone same-process guard suite. Only workloads 6 to 8 were affected. The process-pair replay and cache suite is independent.",
+  "cli": "87412451ae03745c3af338d8694cb9720d2f2fdc",
+  "binding": {
+    "prior": {
+      "xhttp-policy": "70a0ddaf45247a10d691c355807d1aaa3bdbeaa45a4390a7710d9c31fa2211df"
+    },
+    "updated": {
+      "xhttp-policy": "ac47a19e8eddc623ccf621a5c384087248ed9063b4ed879d3720674533d114b3"
+    },
+    "before": "302f9901710087d9335819a0c6d518e52f634dd6194ecc5889fcb97b11f90f58",
+    "files": {
+      "lib/bindings/xhttp-policy/bench/guard_workload.xl": "8b797efe9f2ee1b8740ea7a570fc3d01078517eb4286f488b4773aac3af2437c",
+      "lib/bindings/xhttp-policy/README.md": "d574351eda794ca263b977839b336de6ff88127d61c15e542c7b9ab0c82be6af"
+    }
+  },
+  "groups": [
+    "policy_defaults",
+    "guard_stats",
+    "guard_key",
+    "entity_sha256",
+    "cache_stats",
+    "custom_cache_stats",
+    "suffix_open",
+    "suffix_reject",
+    "suffix_copy"
+  ],
+  "runs": [
+    "static/aot-c-first",
+    "static/aot-xlang-first",
+    "static/jit-c-first",
+    "static/jit-xlang-first",
+    "dynamic/aot-c-first",
+    "dynamic/aot-xlang-first",
+    "dynamic/jit-c-first",
+    "dynamic/jit-xlang-first"
+  ],
+  "timing": 1152,
+  "heap": 144,
+  "allocationColumns": [
+    "C",
+    "xlang"
+  ],
+  "calls": 128,
+  "allocations": {
+    "suffix_open": [
+      128,
+      768
+    ],
+    "suffix_reject": [
+      128,
+      128
+    ],
+    "suffix_copy": [
+      128,
+      384
+    ]
+  },
+  "allReportedFreed": true,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "suffix1284/live.py": "5b2b3d3a80a90f258f887c2237ef7d0b88454c62bb42f2e362a2946a4b6ae1c3",
+    "suffix1284/check1.log": "5cb777854da50a4bccd8830343c03102d78d83c8235caee337050f8775855121",
+    "suffix1284/check1/evidence.json": "6db3a038a1d03f03d189f6ecda69dcdff8a6546cf0c2eeeb50cabd0309d0bfe7",
+    "clis1283/live1.log": "7e504937b4d696c031b79ec3629b8569642d8fe4848f93fcd753140ee6883e00",
+    "clis1283/live1.err": "75c8587159c8c0f31b7b04673a911151c8ab8861c0a12a13ae79a8ef86d61775",
+    "suffix1284/check1/static/summary.json": "f19cd00898e444c6d80f7aff78d50d6ab10de6da67313816076689cc74de968d",
+    "suffix1284/check1/static/aot-c-first.log": "d610a5edb62f2216bafb98b1db6d3cf4f1b01a52c6b10b8382030b2efbf1fd29",
+    "suffix1284/check1/static/aot-xlang-first.log": "cc3a2c7b59c068c7aa130c2d929cdd265fd7ed02b63c21c6fbc90b0ad9f158d4",
+    "suffix1284/check1/static/jit-c-first.log": "e63ae684dbc61742a2f610c54d14f1fba8d0d869e1556ebaea04b8f6ef1df15f",
+    "suffix1284/check1/static/jit-xlang-first.log": "222372b3fda00c7914aa61648b9c2277177bb7dc90bf9d1988cee2d6ac4db911",
+    "suffix1284/check1/dynamic/summary.json": "56105f00f4b1765b8458bca5163ed0668e610fdb099a008e89a1e2754397e0a9",
+    "suffix1284/check1/dynamic/aot-c-first.log": "e027ffe94680ac8e4a73086a0c217b6ff5e8e7fa98a9712355db2a02fd75fcbb",
+    "suffix1284/check1/dynamic/aot-xlang-first.log": "a90079425616ed7e112e5b1fdb9e011f8fdf858371c839649373e8b68207330e",
+    "suffix1284/check1/dynamic/jit-c-first.log": "9fb8d2efbe1c666b4618dff5f8c4c1b574d109875c4a4d61919176ce46424517",
+    "suffix1284/check1/dynamic/jit-xlang-first.log": "19e0bf287a880a901bad227c1cd840bfd05a92cb638e474c18c7f77e8e10e0ed"
+  }
+}
