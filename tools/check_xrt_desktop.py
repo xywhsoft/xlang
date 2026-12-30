@@ -7,13 +7,12 @@ from pathlib import Path
 import re
 import shutil
 import struct
-import subprocess
-from tempfile import TemporaryDirectory
 
 from check_xrt_editor import CASES, require
 from check_xrt_examples import kit_lesson_sources
 from check_xrt_package_inputs import BINDINGS, ROOT, digest, member
 from eco_packages import XRT_BINDINGS, digest as tree_hash
+from xrt_gui_process import run_hidden, task_workspace
 from xrt_example_outputs import catalog
 from xrt_example_guide import local_imports, walk_sources
 
@@ -71,11 +70,11 @@ def select_lessons(lesson):
 
 
 def run_case(runtime, package, work, env, *, timeout=150, filename=None, fixed_frames=None):
-    require(fixed_frames is None or type(fixed_frames) is int and 60 <= fixed_frames <= 2147483647,
-            "expected a frame count between 60 and 2147483647")
+    require(fixed_frames is None or type(fixed_frames) is int and 60 <= fixed_frames <= 10000,
+            "expected a frame count between 60 and 10000")
     work.mkdir(parents=True)
     evidence = work.resolve()
-    with TemporaryDirectory(dir=evidence, prefix="task-") as scratch:
+    with task_workspace(evidence) as scratch:
         folder = Path(scratch)
         temp = folder / "tmp"
         temp.mkdir()
@@ -92,8 +91,7 @@ def run_task(runtime, package, work, env, evidence, timeout, filename, fixed_fra
             "--session-root", work / "session", "--diagnostic-root", work / "errors", "--frames", str(fixed_frames or 60),
             "--size", "1280", "820", "--open-file", entry, "--task", "run-file", *wait,
             "--screenshot", image]
-    result = subprocess.run(args, cwd=work, env=env, timeout=timeout, capture_output=True,
-                            creationflags=subprocess.CREATE_NO_WINDOW)
+    result = run_hidden(args, cwd=work, env=env, timeout=timeout)
     (evidence / "stdout.log").write_bytes(result.stdout)
     (evidence / "stderr.log").write_bytes(result.stderr)
     require(result.returncode == 0, f"{package}: GUI exited with {result.returncode}, see {evidence}")

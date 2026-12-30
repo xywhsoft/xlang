@@ -11172,3 +11172,9 @@ python tools/check_xrt_platforms.py --windows "$root/trial1231/audit1" --windows
 `tools/check_xrt_mqtt_kit.py` 每次检查源码、JIT 运行和独立程序运行都使用单独的临时目录。`tools/check_xrt_shared_consumer.py` 每测完一种链接方式就删除对应的模块、依赖副本和编译输入报告，整组结束时回收临时源码。成功只留下 `report.json`。加载失败时保留对应链接方式下的 `loader-failure.json`，可查看退出码和标准流。
 
 [Windows 933 版验证](../dev/release-materials/provenance/xrt-validation-cleanup-windows-20261230.json)通过 51 个 MQTT 源文件检查。TCP、TLS 和 WebSocket 回环各通过 JIT、自动链接、静态和动态链接。XMAIL 分段正文和 MQTT 有效长度测试的 4 个共享模块分别调用两次，均确认卸载。143 项工具测试通过，包含中断编译后的清理与加载失败记录保留。
+
+## 2026-12-30 Windows IDE 超时清理
+
+932 版首轮运行 `xredis/client_ping.xl` 时，隐藏 IDE 超过 780 秒，退出期间语言服务仍在运行。这一轮按失败记录。现在 `tools/check_xrt_desktop.py` 为每次任务创建独立的 Windows 作业对象。启动器加入作业后才能运行 IDE。输出写入临时文件，避免管道被子进程持有而无法读到结尾。任务正常结束、超时或中断时关闭作业，清理范围只限这次启动的进程和工作目录。Windows 尚未释放文件锁时，最多重试清理 10 秒，仍失败则报告错误。
+
+[清理与复测记录](../dev/release-materials/provenance/xrt-gui-job-cleanup-windows-20261230.json)包括 72 项测试和两次真实的 IDE 运行。先用 10,000 帧和 15 秒限时触发超时，确认任务目录已回收。再按原设置运行同一范例，构建和运行状态均成功，返回 0，恰好渲染 4,800 帧。保留截图与日志，运行目录摘要未变。固定帧数的上限与 IDE 一致，超过 10,000 帧会在创建工作目录前报错。这项改动只涉及验证工具。

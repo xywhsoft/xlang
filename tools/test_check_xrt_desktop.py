@@ -1,7 +1,9 @@
+import os
 from pathlib import Path
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -22,10 +24,44 @@ class DesktopTests(unittest.TestCase):
     def test_invalid_frame_bound_before_creating_evidence(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            for value in (0, 59, True, 60.5, 2**31):
+            for value in (0, 59, True, 60.5, 10001, 2**31):
                 with self.assertRaisesRegex(ValueError, "frame count"):
                     run_case(root, "xtp", root / "proof", {}, fixed_frames=value)
             self.assertFalse((root / "proof").exists())
+
+    @unittest.skipUnless(os.name == "nt", "Windows GUI process job")
+    def test_process_job_closes_descendants_on_exit_and_timeout(self):
+        from xrt_gui_process import run_hidden, task_workspace
+
+        # The long-lived child holds an exclusive file descriptor and inherits
+        # both output streams. The directory must be removable on either exit.
+        child = ("from pathlib import Path\nimport time\n"
+                 "with Path('held').open('wb') as f:\n"
+                 "    Path('ready').touch()\n"
+                 "    time.sleep(90)\n")
+        script = ("import subprocess, sys, time\nfrom pathlib import Path\n"
+                  "subprocess.Popen([sys.executable, '-I', '-c', sys.argv[1]])\n"
+                  "while not Path('ready').exists(): time.sleep(.01)\n"
+                  "print('started', flush=True)\n"
+                  "print('diagnostic', file=sys.stderr, flush=True)\n"
+                  "if sys.argv[2] == 'timeout': time.sleep(90)\n"
+                  "sys.exit(7)\n")
+        with tempfile.TemporaryDirectory() as parent:
+            for mode in ("done", "timeout"):
+                with self.subTest(mode=mode), task_workspace(parent) as temp:
+                    cwd = Path(temp).resolve()
+                    args = [sys.executable, "-I", "-c", script, child, mode]
+                    if mode == "timeout":
+                        with self.assertRaises(subprocess.TimeoutExpired) as caught:
+                            run_hidden(args, cwd=cwd, env=os.environ.copy(), timeout=10)
+                        self.assertEqual(caught.exception.cmd, args)
+                    else:
+                        result = run_hidden(args, cwd=cwd, env=os.environ.copy(), timeout=30)
+                        self.assertEqual(result.returncode, 7)
+                        self.assertEqual(result.stdout.strip(), b"started")
+                        self.assertEqual(result.stderr.strip(), b"diagnostic")
+                    self.assertTrue((cwd / "ready").exists())
+                self.assertFalse(cwd.exists())
 
     def test_only_evidence_survives_each_gui_task(self):
         for outcome in ("ok", "failed", "timeout", "fixed", "short", "unfinished"):
@@ -62,8 +98,7 @@ class DesktopTests(unittest.TestCase):
                         log = log.replace("state=3", "state=1")
                     return subprocess.CompletedProcess(args, int(outcome == "failed"), log.encode(), b"")
 
-                with patch.object(subprocess, "CREATE_NO_WINDOW", 0, create=True), \
-                        patch.object(subprocess, "run", side_effect=execute):
+                with patch("check_xrt_desktop.run_hidden", side_effect=execute):
                     if outcome in ("ok", "fixed"):
                         result = run_case(root, package, work, original, timeout=240, fixed_frames=bound)
                         self.assertEqual(result["frames"], bound or 60)

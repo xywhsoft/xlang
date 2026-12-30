@@ -1,0 +1,35 @@
+{
+  "platform": "win_x64",
+  "trial": "xrt-trial932-windows-20261230.json",
+  "scope": "Hidden IDE run-file task on XREDIS only. Default automatic diagnostics and original frame count. No assertion about the cause of the earlier timeout.",
+  "sources": {
+    "tools/check_xrt_desktop.py": "b399a5abf5b75216a325643d46b77e3d783d752f7079dd34ccf83315f48a4fd9",
+    "tools/test_check_xrt_desktop.py": "591668b11a086f546a63450f25052027c3acc2f4bc71d869c7df10c02ce35f17",
+    "tools/xrt_gui_process.py": "359e26e52d753518b1b9c4e2ba70eca1d469e29096d38805ce58823ebdc3b8f1"
+  },
+  "tests": 72,
+  "forcedTimeout": {
+    "seconds": 15,
+    "requestedFrames": 10000,
+    "cleanupVerified": true
+  },
+  "normal": {
+    "example": "client_ping.xl",
+    "frames": 4800,
+    "sourceSha256": "670d4b344398d9ad5c585693e5d139d90be308c23d7757e72a998fc20a9c066a",
+    "screenSha256": "0a1f1e9815141817b54cc56d50534f7f7af477ecf5bc5a1e9b6cdda84ae8dfb0",
+    "taskSha256": "4e071701d1c34b602887946f5f48c1f67f1d498180e36ccd71d55c3eb9d12573",
+    "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "gui1275/timeout.py": "0a3d79ac11412014b121b382b10f1e14b3cc8da3eaf39f062aed6d57448118ef",
+    "gui1275/real2.log": "d45020d7fc32eeaa5d80f5ab36363ea83d5827432c887a5a8cc7074b2a6e5b08",
+    "gui1275/tests4.log": "fc6aa5261889ca8b9d3819cb30475195c1efa8276f64fe6d10d6d1b10872d994",
+    "gui1275/unit.py": "297a36ea362dc9f9dcd31b39ba72d6c0b0152302cd0b1666039361e14201208e",
+    "gui1275/before.py": "68f7669933a852e65032cf58243d1ce25ee8a7b4697f0968c83afcebb470ac27",
+    "gui1275/real2/checked.json": "70c5a817edcfde646972eb2e471ae2eee85697cb4d557eeaff06e6b661c14612",
+    "gui1275/real2/pinned.json": "ae5221a99c09c3a94340e4a329fda1e524209baf2cff14841227076919435c51",
+    "desk1250/gui1/checks.json": "68ca8a8ecec58b007a4da3ba90d3c26196a8ab9493aac87eeb907248c648aab5"
+  }
+}

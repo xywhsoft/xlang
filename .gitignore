@@ -1210,6 +1210,7 @@
 !/dev/release-materials/provenance/xrt-mqtt-prefix-linux-20261230.json
 !/dev/release-materials/provenance/xrt-runs932-windows-20261230.json
 !/dev/release-materials/provenance/xrt-validation-cleanup-windows-20261230.json
+!/dev/release-materials/provenance/xrt-gui-job-cleanup-windows-20261230.json
 !/dev/release-materials/provenance/xrt-route-workload17-windows-20261230.json
 !/dev/release-materials/provenance/xrt-mail-header-value-linux-20261230.json
 !/dev/release-materials/provenance/xrt-ws-preview-sync-20261228.json
