@@ -1184,6 +1184,7 @@
 !/dev/release-materials/provenance/xrt-runs927-r2-windows-20261230.json
 !/dev/release-materials/provenance/xrt-platforms926-20261230.json
 !/dev/release-materials/provenance/xrt-abi-linkage930-windows-20261230.json
+!/dev/release-materials/provenance/xrt-bench-930-windows-20261230.json
 !/dev/release-materials/provenance/xrt-ws-preview-sync-20261228.json
 !/dev/release-materials/provenance/xrt-upgrade48-sync-20261228.json
 !/dev/release-materials/provenance/xrt-ws-server-protocol-20261228.json
