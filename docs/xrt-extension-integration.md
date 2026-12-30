@@ -114,7 +114,7 @@
 
 ### Windows 同步回调试用版
 
-[升级演练和旧包迁移](#2026-12-28-用-48-节短课复验旧包迁移)
+[Windows 930 版升级演练和旧包迁移](#2026-12-30-windows-930-版的隔离升级)
 
 [交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/sync656/html1/xrt25-896-sync.html) · [176 组性能对照](#2026-12-28-同步回调版的-176-组性能对照) · [联合导入和卸载](#2026-12-28-同步回调版的联合导入和卸载)
 
@@ -10959,3 +10959,11 @@ python tools/check_xrt_platforms.py --windows "$root/trial1204/audit1" --windows
 [边界测试](../lib/bindings/xmqtt/test/publish_prefix.xl)覆盖相邻帧、二进制与空载荷、截断、越界、同一块内存和容量不足。Windows 上用 930 例工具链加载更新后的包，8 个范例和 5 个测试通过 JIT 及两种链接方式，独立程序共运行 78 次。原生路径审计仍为 227 个直接入口和 1 个等价转发。
 
 [分配与耗时记录](../dev/release-materials/provenance/xrt-mqtt-prefix-windows-20261230.json)按链接方式及操作各交替运行 7 对。首次及随后 128 次读区间和复制的 XRT 分配、扩容均为零。动态链接连续 128 次读区间的中位总耗时为 xlang 206.3 微秒、C 20.6 微秒，复制为 321.8 和 21.1 微秒。计时包括 xlang 循环和断言，不能视为纯桥接耗时。Linux、下一版打包与统一复验待完成。
+
+## 2026-12-30 Windows 930 版的隔离升级
+
+[迁移清单和校验摘要](../dev/release-materials/provenance/xrt-upgrade930-windows-20261230.json)记录 218 个已有包的处理结果。保留 196 个，替换 8 个同名包，迁移 3 个依赖旧 HTTP 包的火山引擎包，移除 11 个旧包，再添加 17 个，副本中共 224 个包。25 个扩展可在同一程序导入，24 个原生归档完成链接，69 个运行时符号齐全。
+
+选取 1,807 个教程中的 57 个，均通过且没有跳过。另通过 6 个 HTTP 应用、4 个 HTTP C 用例和 8 个 MQTT、Redis 用例。演练前后核对了现用工具链、扩展和范例目录的摘要。验证副本已删除。
+
+现用 SDK 的 XRT 头文件与候选包不匹配，运行库还缺少 `xl6AcmeProviderIndexV1`、`xl6ForeignNetDeferViewsV1`、`xl6NetRefFromBytesV1`。另外保留了原环境 `xge_shape_ex` 要求 `_xge_native` 2.0、实际已有 3.0 的依赖冲突记录。本次未原地安装或发布。
