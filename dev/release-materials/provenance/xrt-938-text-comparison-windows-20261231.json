@@ -1,0 +1,655 @@
+{
+  "platform": "win_x64",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "compilerSource": "49b3eb35d54a8475224721b06d6e8b9d187c1621",
+  "buildBase": "c4a00dfbbeb80f17a28e9c2d7131c43761c3704c",
+  "buildOverrides": {
+    "src/cgen/xl6_ir_cgen_instruction_emit.c": "88834b1d2fb18cf08654f37f42c781892d1bd5b251e5647f08eb88603e85faf4"
+  },
+  "baseArchiveSha256": "4376cde600eac1eb7bf98bd3ba5c5d30e35d3f460e11088b5d1609f24203b327",
+  "baseline": "xrt-bench-938-windows-20261231.json",
+  "baselineCompiler": "b9153cd3d3043ff2dc8de1c108f667ce00a428e451c30e8c41ac86494858dc2e",
+  "measuredToolchain": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "7ac9a76576de605eeafbfe16a9627c9f92e676f159f0df0d861a1108418ad22d",
+    "xl.dll": "53590ccdd072cb4e26d3a7b64b59ab5554b2ac581ebdb362e7ff8382d1abf5e8",
+    "include/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6"
+  },
+  "extlibsSha256": "18b09ed90afcf69b2336f8bc6aafc698ebffc62bddd4ffbd7ac0f2d5fc21b735",
+  "inputs": "e392c4252adef8cb91dc8328bbe1db15cbbecbc3",
+  "workloadVersion": 18,
+  "referenceFiles": 461,
+  "contracts": {
+    "contracts": 3716,
+    "parameters": 7670,
+    "storedParameters": 3812,
+    "detailRecords": 782
+  },
+  "sourcePackages": 25,
+  "focus": {
+    "inputs": {
+      "check_xrt_text_comparison.py": "ae0d8e3dafe48d703834025907b64db660196d327a330d7cb4e013d769db1384",
+      "text_comparison.xl": "7e8b8796016a386c7ba3d602a16a9f24ac4d98cd819fe5468d4615381e3271e3",
+      "paired_sample.xl": "5ce2f33423dcec05d4263e22e69833ed5ffa9fed6c92400c77cfaffed113f8c1"
+    },
+    "compiler": "7ac9a76576de605eeafbfe16a9627c9f92e676f159f0df0d861a1108418ad22d",
+    "candidate": {
+      "literals": 11,
+      "normal": 96,
+      "debug": 192
+    },
+    "baselineCompiler": "b9153cd3d3043ff2dc8de1c108f667ce00a428e451c30e8c41ac86494858dc2e",
+    "baseline": {
+      "normal": 192,
+      "debug": 192
+    }
+  },
+  "codegen": "普通函数在比较中独占一次读取的字面量可借用静态字节。调试模式、闭包和返回值保留原来的所有权。",
+  "tests": {
+    "xws-client/test/handshake_contract": "xws-client request cloning, handshake selection and rollback passed",
+    "xws-server/test/accept_contract": "xws-server owned Reply, protected headers, snapshot and Upgrade rollback passed",
+    "xhttp-server/test/indexed_handoff": "xhttp-server indexed handoff and independent slot lifetime passed",
+    "xllm/test/stream_failure_contract": "xllm interrupted drafts and refusals classified without replay",
+    "xwork/examples/step_recovery": "run 1 exhausted\nstep 2 三本书"
+  },
+  "linkages": [
+    "dynamic",
+    "static"
+  ],
+  "jitPerCompiler": 10,
+  "standalonePerCompiler": 10,
+  "system": {
+    "IPHLPAPI.DLL": "12cfa67d12cb37a6473411479b2afe30afa6a4e68b0fa17ec83de09d39a2d469",
+    "ole32.dll": "705c45994808bbd29ebb2ddaa7358138d68936cb1d11d20f4c243b668f3c0a94",
+    "ucrtbase.dll": "18ed36d47831baf05497058acbe4cf150e3fe3bf2ca25486978946b1308e6c45"
+  },
+  "scenarios": 278,
+  "images": 61,
+  "pairs": 7,
+  "warm": 128,
+  "processes": 3892,
+  "mediansBefore": {
+    "all": 278,
+    "same": 201,
+    "extra": 77
+  },
+  "mediansAfter": {
+    "all": 278,
+    "same": 201,
+    "extra": 75,
+    "other": 2
+  },
+  "afterByPackage": {
+    "xacme": {
+      "all": 4,
+      "same": 3,
+      "extra": 1
+    },
+    "xcron": {
+      "all": 16,
+      "same": 8,
+      "extra": 8
+    },
+    "xhttp": {
+      "all": 50,
+      "extra": 20,
+      "same": 30
+    },
+    "xhttp-client": {
+      "all": 10,
+      "extra": 4,
+      "same": 6
+    },
+    "xhttp-policy": {
+      "all": 4,
+      "same": 4
+    },
+    "xhttp-server": {
+      "all": 50,
+      "same": 34,
+      "extra": 16
+    },
+    "ximap": {
+      "all": 4,
+      "same": 4
+    },
+    "xjwt": {
+      "all": 4,
+      "same": 4
+    },
+    "xllm": {
+      "all": 8,
+      "same": 6,
+      "extra": 2
+    },
+    "xllm-session": {
+      "all": 8,
+      "extra": 4,
+      "same": 4
+    },
+    "xmail": {
+      "all": 18,
+      "extra": 6,
+      "same": 12
+    },
+    "xmqtt": {
+      "all": 20,
+      "same": 16,
+      "extra": 4
+    },
+    "xoauth2": {
+      "all": 6,
+      "same": 4,
+      "extra": 2
+    },
+    "xpop3": {
+      "all": 4,
+      "same": 4
+    },
+    "xredis": {
+      "all": 4,
+      "same": 4
+    },
+    "xrpc": {
+      "all": 4,
+      "same": 4
+    },
+    "xrudp": {
+      "all": 4,
+      "same": 4
+    },
+    "xsmtp": {
+      "all": 4,
+      "same": 4
+    },
+    "xssh": {
+      "all": 4,
+      "same": 4
+    },
+    "xtp": {
+      "all": 4,
+      "same": 4
+    },
+    "xwork": {
+      "all": 12,
+      "same": 10,
+      "extra": 2
+    },
+    "xws": {
+      "all": 6,
+      "same": 6
+    },
+    "xws-client": {
+      "all": 6,
+      "same": 4,
+      "extra": 2
+    },
+    "xws-group": {
+      "all": 8,
+      "same": 8
+    },
+    "xws-server": {
+      "all": 16,
+      "same": 10,
+      "other": 2,
+      "extra": 4
+    }
+  },
+  "pairsBefore": {
+    "allColdMatch": 201,
+    "allWarmMatch": 201,
+    "allMatch": 201
+  },
+  "pairsAfter": {
+    "allColdMatch": 201,
+    "allWarmMatch": 201,
+    "allMatch": 201
+  },
+  "resolved": [],
+  "newDifferences": [],
+  "changedPairRecords": [
+    "xhttp/dynamic/direct",
+    "xhttp/dynamic/snapshot",
+    "xhttp/dynamic/snapshot_cursor",
+    "xhttp/dynamic/snapshot_text",
+    "xhttp/static/direct",
+    "xhttp/static/snapshot",
+    "xhttp/static/snapshot_cursor",
+    "xhttp/static/snapshot_text",
+    "xws-client/dynamic/protocol_copy",
+    "xws-client/static/protocol_copy",
+    "xws-server/dynamic/dispatch",
+    "xws-server/dynamic/dispatch_copy",
+    "xws-server/dynamic/protocol_copy",
+    "xws-server/static/dispatch",
+    "xws-server/static/dispatch_copy",
+    "xws-server/static/protocol_copy"
+  ],
+  "units": "Each before/after entry is [C, xlang]. The two values are median XRT allocations and reallocations per warm call.",
+  "changedWarmMedians": {
+    "xhttp/static/direct": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          21.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          14.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/static/snapshot": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          118.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          111.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/static/snapshot_cursor": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          37.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          30.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/static/snapshot_text": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          26.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          19.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/direct": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          21.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          14.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/snapshot": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          118.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          111.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/snapshot_cursor": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          37.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          30.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/snapshot_text": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          26.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          19.0,
+          0.0
+        ]
+      ]
+    },
+    "xws-client/static/protocol_copy": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ]
+    },
+    "xws-client/dynamic/protocol_copy": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/static/dispatch": {
+      "before": [
+        [
+          34.976562,
+          0.0
+        ],
+        [
+          35.046875,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          35.03125,
+          0.0
+        ],
+        [
+          34.992188,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/static/dispatch_copy": {
+      "before": [
+        [
+          34.976562,
+          0.0
+        ],
+        [
+          36.039062,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          34.96875,
+          0.0
+        ],
+        [
+          35.898438,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/static/protocol_copy": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/dynamic/dispatch": {
+      "before": [
+        [
+          34.9375,
+          0.0
+        ],
+        [
+          34.984375,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          35.0,
+          0.0
+        ],
+        [
+          34.976562,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/dynamic/dispatch_copy": {
+      "before": [
+        [
+          34.929688,
+          0.0
+        ],
+        [
+          35.867188,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          34.984375,
+          0.0
+        ],
+        [
+          35.960938,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/dynamic/protocol_copy": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ]
+    }
+  },
+  "html": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/abi1351/measure1/measure.html",
+  "moduleSizeGate": {
+    "passed": false,
+    "preexisting": [
+      "xl6_ir_cgen_function_emit.c",
+      "xl6_ir_cgen_instruction_emit.c",
+      "xl6_ir_cgen_native_dependencies.c",
+      "xl6_ir_cgen_type_call.c"
+    ],
+    "changedFile": "src/cgen/xl6_ir_cgen_instruction_emit.c",
+    "linesBefore": 1985,
+    "linesAfter": 1996
+  },
+  "scope": "Windows 938 第二版隔离副本只更换 xlc.dll。固定原有包、运行库、负载、手写 C 和输入。逐对核对分配及重分配，时间仅供参考。原包、总表基线及现用运行目录保持原样。未验证 Linux 和其他平台。",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "abi1351/build.py": "6305c464237e6715b8063b3b34fed18c4aad0d2ddcbd7b3a53b2591d0d9496f0",
+    "abi1351/cases.py": "c62415582151bf13bec2e8c88ca0efe000ac1b11b8fb359cd16089efdde59054",
+    "abi1351/focus.py": "8e227c7cc12ec0f8be8ecc61f7ee265f890f9cdde6a166c13315cd9a4b8c86d8",
+    "abi1351/inventory.json": "e931dad2d2a554e9ea16a69501e6512ecdfb93df9d0d9bdda17c1abe99cf5889",
+    "abi1351/measure.py": "1de2292c8ba6c208a7cfd262933408a59b598df91bb1c600f5535cbebf1490ec",
+    "abi1351/measure1/measure.html": "e67e852aca303f9728cd8261c0db4cbbc567d1c76afcfcf2e756f12268249297",
+    "abi1351/measure1/measure.json": "557c052faa70b8130884223119e506bc13b3c41ca661e2b61e2de2d8ef2bb8ef",
+    "abi1351/measure1/measure.log": "6331d83cda9e3b12799c559bbed84fc4f5f27e8b12ac1e0c4134f635ff430420",
+    "abi1351/measure1/pinned.json": "7aee567e806daff18329285ba9919de14cb11f1285ff5be647deb40b994b332b",
+    "abi1351/measure1/records.zip": "c922bde7ede22cd5a4f8b217e9f24eaf9d4ee97eab4c9bfab9e170e77cce32cf",
+    "abi1351/measure1/replay.html": "e67e852aca303f9728cd8261c0db4cbbc567d1c76afcfcf2e756f12268249297",
+    "abi1351/measure1/replay.json": "557c052faa70b8130884223119e506bc13b3c41ca661e2b61e2de2d8ef2bb8ef",
+    "abi1351/measure1/replay.log": "cab261bd6c0f1f446cc372faa6df5f1b3eb719827f6bf51f5cdea4b89a393039",
+    "abi1351/measure1/report.json": "e5fd3bc77d2b1986f523bd8f3592541c938a4307db0ed6922630def0749d336b",
+    "abi1351/module-size.json": "3fa33277e07404918eeb15c0b8daee7636063d877269502ffe3f0633825c4987",
+    "abi1351/parallel.py": "4ff7691c7ecd14375bf850628fd2c892f90eda5dd29493ed0958f304a90e89e0",
+    "abi1351/prior-suite/report.json": "43f58ca1b409dfdd1e43dff55eb4a34c3d61dc5e8e083e15aefe409c0326f74c",
+    "abi1351/probe.py": "079c0a2950be50e8965db64c2a4a215201fe73db8614649f905f795cb8aa72b1",
+    "abi1351/run2/build.log": "5c0def1383c3e2f6bde776e4103645fa1805853a24a9610c72f3f91098f72e57",
+    "abi1351/run2/compiler.json": "5f60ad7dac0ea091777c76bce999dcfec2034df2010968b2a2bd2a97ebf96a8c",
+    "abi1351/run2/contracts.log": "f6c9460e0cc2e561810c11ac7a32f33aa72a472cd4a2d098e75e788e0cb0568b",
+    "abi1351/run2/focused.json": "6f952fc1fcf83ee9e804aa3e74d3c496f59314105af4cec6dd9752f1e198cd29",
+    "abi1351/run2/modified.json": "8c79c7393ef1634874859ea3aa5d76b5c3123eef40956e6cd3639264e2ee7d20",
+    "abi1351/run2/templates.json": "80a59ff110b4a0096582afb33dd48c3117e14c226ece69d0f38c56c3e11de76e",
+    "abi1351/run2/version.log": "93655ce567c24f83fa625c85c525c5133f5a31010db1440d28125640ad5253b0",
+    "abi1351/run2-suite/report.json": "3f8739a3bfd628a6bfd4529dd220d7ae8135b00887c7431f47a38663feca8cc5",
+    "base1348/kit2/inputs.json": "64e793be5c1c5365320a4794ba489ab235ca8f311753fd6b01e7f2bbf92b8453",
+    "base1348/stage2/report.json": "0e9c21bd0f6085cc7d25274a2b69546b199d2cc568ed79ba90d46ba211ba8bc2",
+    "bench1350/check1/measure.json": "d4280cf21d12421384a4e1669fec4648cefe34e58ac68a17265ce0a5d37f789b",
+    "bench1350/check1/report.json": "fb87ee1ba9cf9367e247a9462d173544b5e2afd54efa908c78b2bd4ebb2c54a1",
+    "abi1351/run1/build.log": "84b82f2a6de7505d69850780b311c7f22ef9ab2219c1b9cab0c165c6f248dd07",
+    "abi1351/run1/modified.json": "8c79c7393ef1634874859ea3aa5d76b5c3123eef40956e6cd3639264e2ee7d20",
+    "abi1351/run1/templates.json": "80a59ff110b4a0096582afb33dd48c3117e14c226ece69d0f38c56c3e11de76e"
+  },
+  "savingsPerCall": {
+    "xhttp/dynamic/direct": 7,
+    "xhttp/dynamic/snapshot": 7,
+    "xhttp/dynamic/snapshot_cursor": 7,
+    "xhttp/dynamic/snapshot_text": 7,
+    "xhttp/static/direct": 7,
+    "xhttp/static/snapshot": 7,
+    "xhttp/static/snapshot_cursor": 7,
+    "xhttp/static/snapshot_text": 7,
+    "xws-client/dynamic/protocol_copy": 1,
+    "xws-client/static/protocol_copy": 1,
+    "xws-server/dynamic/protocol_copy": 1,
+    "xws-server/static/protocol_copy": 1
+  },
+  "variableControlCounts": [
+    "xws-server/dynamic/dispatch",
+    "xws-server/dynamic/dispatch_copy",
+    "xws-server/static/dispatch",
+    "xws-server/static/dispatch_copy"
+  ],
+  "pairCheck": "每组核对 7 对首次调用和 7 对热调用。列入 savingsPerCall 的场景在每一对中的 C 计数和 xlang 重分配计数均未变化。",
+  "build": "在隔离源码中用 GCC 并行编译，使用既有构建脚本生成资源。首轮按行切分响应文件时遇到一行多份源文件，未生成编译器。修正临时脚本后从干净目录重建。测试结束后清理临时 DLL。"
+}
