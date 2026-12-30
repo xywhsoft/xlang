@@ -1,6 +1,7 @@
 """Stage all 25 XRT packages together and type-check their lessons offline."""
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -131,7 +132,12 @@ def check_combined_imports(compiler, packages, out, env, timeout):
     return dict(packages=names, sha256=digest(probe), passed=True)
 
 
-def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120, report_only=False):
+def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120, report_only=False,
+          restore_from=None, progress_every=0):
+    if restore_from is not None and kit is None:
+        raise ValueError("restoring a check report requires the original kit")
+    if progress_every < 0:
+        raise ValueError("negative progress interval")
     if kit and out.resolve().is_relative_to(kit.resolve()):
         raise ValueError("stage outside the input kit")
     if out.exists() or out.is_symlink():
@@ -143,7 +149,8 @@ def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120, report_only=
     with TemporaryDirectory(dir=out.parent.resolve(), prefix="lessons-") as scratch:
         work = Path(scratch)
         runtime = work / ("win_x64" if os.name == "nt" else "linux_x64")
-        data = check_stage(xl, inputs, kit, runtime, jobs, timeout)
+        data = check_stage(xl, inputs, kit, runtime, jobs, timeout,
+                           restore_from=restore_from, progress_every=progress_every)
         passed = data["passed"] == data["total"]
         report = work / "report.json"
         report.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
@@ -156,7 +163,7 @@ def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120, report_only=
     return passed
 
 
-def check_stage(xl, inputs, kit, runtime, jobs, timeout):
+def check_stage(xl, inputs, kit, runtime, jobs, timeout, *, restore_from=None, progress_every=0):
     installed = None
     if kit:
         installed = copy_kit(kit, runtime, inputs, xl.parent / "include/xrt.h")
@@ -199,10 +206,27 @@ def check_stage(xl, inputs, kit, runtime, jobs, timeout):
         active = dict(env, TEMP=tmp, TMP=tmp, TMPDIR=tmp)
         combined = check_combined_imports(compiler, packages, runtime.parent, active, timeout)
 
+    # Only a complete, trusted original report can supply lesson results. The
+    # combined-import probe above is always a new compilation, outside the count.
+    previous = None
+    if restore_from is not None:
+        if not installed:
+            raise ValueError("restoring a check report requires the original kit")
+        raw = restore_from.read_bytes()
+        previous = json.loads(raw)
+        if not isinstance(previous, dict) or not isinstance(previous.get("examples"), dict):
+            raise ValueError("invalid prior lesson report")
+
     def verify(path):
         key = path.relative_to(runtime).as_posix()
         role = "support" if path.relative_to(root).as_posix() in helpers else "program"
         record = {"sha256": digest(path), "role": role}
+        if previous is not None:
+            checked = previous["examples"].get(key)
+            if (not isinstance(checked, dict) or checked.get("passed") is not True
+                    or checked != dict(record, passed=True)):
+                raise ValueError(f"missing, failed or changed lesson in prior report: {key}")
+            return key, checked
         with TemporaryDirectory(dir=runtime.parent, prefix="check-") as tmp:
             active = dict(env, TEMP=tmp, TMP=tmp, TMPDIR=tmp)
             record.update(type_check(compiler, path, active, timeout))
@@ -211,7 +235,12 @@ def check_stage(xl, inputs, kit, runtime, jobs, timeout):
         return key, record
 
     with ThreadPoolExecutor(jobs) as pool:
-        results = dict(pool.map(verify, examples))
+        results = {}
+        for number, (key, record) in enumerate(pool.map(verify, examples), 1):
+            results[key] = record
+            if progress_every and (number % progress_every == 0 or number == len(examples)):
+                action = "Compared" if previous is not None else "Checked"
+                print(f"{action} {number}/{len(examples)} lesson files", flush=True)
     passed = sum(item["passed"] for item in results.values())
     data = dict(revision=inputs["revision"], scope="xl check only", packages=packages,
                 toolchain=tools, exampleCounts=counts, combinedImports=combined,
@@ -222,6 +251,16 @@ def check_stage(xl, inputs, kit, runtime, jobs, timeout):
         data["extlibsSha256"] = tree_hash(runtime / "extlibs")
         if data["extlibsSha256"] != tree_hash(kit / "runtime/extlibs"):
             raise ValueError("installed package changed during checks")
+    if previous is not None:
+        # Compare the entire receipt, including static providers, compiler,
+        # headers, roles and counts. JSON comparison distinguishes true from 1.
+        if json.dumps(data, sort_keys=True) != json.dumps(previous, sort_keys=True):
+            raise ValueError("prior report differs from the checked kit, SDK or lesson inventory")
+        if any(digest(runtime / key) != value for key, value in tools.items()):
+            raise ValueError("staged toolchain changed while restoring checks")
+        data["restoredFromSha256"] = hashlib.sha256(raw).hexdigest()
+        print(f"Restored {len(results)} prior lesson checks and rechecked combined imports")
+        return data
     programs = sum(row["programs"] for row in counts.values())
     print(f"{len(packages)} packages, {passed}/{len(results)} files passed xl check "
           f"(programs {programs}, support files {len(helpers)})")
@@ -235,13 +274,23 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--compiler-stamp", type=Path)
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--restore-from", type=Path, metavar="REPORT",
+                        help="restore a trusted, complete xl check report for the exact same kit and SDK, "
+                             "rerunning the combined import check")
+    parser.add_argument("--progress-every", type=int, default=0, metavar="N",
+                        help="report progress every N lesson files, excluding the combined import probe")
     parser.add_argument("--report-only", action="store_true",
                         help="keep report.json only, without the checked SDK for subsequent tools")
     parser.add_argument("--kit", type=Path, help="verify a stage_xrt_distribution.py output directory")
     parser.add_argument("--timeout", type=int, default=120, help="seconds per xl check")
     args = parser.parse_args()
+    if args.restore_from and not args.kit:
+        parser.error("--restore-from requires --kit")
+    if args.progress_every < 0:
+        parser.error("--progress-every must be nonnegative")
     if args.jobs < 1 or args.timeout < 1:
         parser.error("--jobs and --timeout must be positive")
     raise SystemExit(0 if check(args.xl.resolve(), args.xrt.resolve(), args.out.resolve(),
                                 args.jobs, args.compiler_stamp, kit=args.kit,
-                                timeout=args.timeout, report_only=args.report_only) else 1)
+                                timeout=args.timeout, report_only=args.report_only,
+                                restore_from=args.restore_from, progress_every=args.progress_every) else 1)

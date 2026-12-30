@@ -11357,3 +11357,13 @@ python tools/check_xrt_platforms.py --windows "$root/trial1246/audit2" --windows
 在[离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/trial1/xrt25-935.html)查找 `relay_connection`，运行后依次显示 `first 0` 和 `second 0`。关闭第一个槽后，第二个槽仍能查询连接状态。将第二次输出改为判断连接是否关闭，结果为 `second true`。两种写法均在副本上实际运行，见 [IDE 说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1296/ready1/preview/README.md)。
 
 [Windows 验收记录](../dev/release-materials/provenance/xrt-trial935-windows-20261230.json)包含 25 包联合导入、947 份源码检查、38 个包内程序和 17 份下载副本。后两组都通过 JIT 和独立运行。Linux 本次核对包内容，执行、Windows 全量运行和 IDE 界面任务分开记录。现用运行目录保持原样。
+
+## 2026-12-30 清理后恢复已检查的组包目录
+
+[工具](../tools/check_xrt_examples.py) · [验证记录](../dev/release-materials/provenance/xrt-restore-checked-stage-20261230.json)
+
+后续的运行、模块或手册检查需要完整目录时，可以给 `tools/check_xrt_examples.py` 同时传入 `--kit` 和 `--restore-from <原始报告>`。只使用自己保留的可信报告。工具重新审查上游输入、组装包和工具链，逐个比较范例的路径、角色和内容，再核对完整报告。编译器、头文件、包或计数不一致时停止。失败报告、缺项和二次恢复的报告都不能作为原始依据。省略 `--restore-from` 时重新编译检查全部范例。
+
+联合导入始终重新编译，`--progress-every 100` 只统计范例和辅助文件。恢复结果的 `restoredFromSha256` 记录原始报告摘要。只需报告时加 `--report-only`。后续检查要用完整目录时，可把 `--out` 设为本次临时目录下的新路径，用完随即清理。
+
+104 项测试通过。Windows 935 版复用了 947 份文件检查，重新验证联合导入，对照 935 个程序的预期输出清单，并实际运行 `relay_connection.xl`，输出 `first 0` 和 `second 0`。本次临时组包目录已经删除。

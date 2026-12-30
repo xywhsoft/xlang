@@ -1,5 +1,6 @@
 """Check the SDK inputs required by the isolated XRT example runner."""
 
+import io
 import json
 import os
 import subprocess
@@ -234,6 +235,110 @@ class ExampleCleanupTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             check(self.compiler, self.root, self.out, 1, report_only=True)
         self.assertEqual(data.read_bytes(), b"keep")
+
+
+class RestoreKitTests(unittest.TestCase):
+    def setUp(self):
+        from eco_packages import digest as tree_hash
+
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.compiler = self.root / "sdk/xl"
+        self.compiler.parent.mkdir()
+        self.compiler.write_bytes(b"compiler")
+        headers = self.compiler.parent / "include"
+        headers.mkdir()
+        for name in ("xrt.h", "xl_foreign_net.h", "xl_foreign_error.h"):
+            (headers / name).write_text(name, encoding="ascii")
+        self.kit = self.root / "kit"
+        runtime = self.kit / "runtime"
+        (runtime / "examples").mkdir(parents=True)
+        package = runtime / "extlibs/xa"
+        (package / "examples").mkdir(parents=True)
+        for name in ("first.xl", "helper.xl", "second.xl"):
+            (package / "examples" / name).write_text(name, encoding="ascii")
+        (package / "xlang.package.json").write_bytes(b"package")
+        self.inputs = dict(revision="rev", products={"xa": {}})
+        self.packages = runtime / "extlibs"
+        report = dict(revision="rev", runtimeSha256=tree_hash(runtime),
+                      packages={"xa": dict(sha256=tree_hash(package), examples=3)})
+        (self.kit / "report.json").write_text(json.dumps(report), encoding="utf8")
+        self.layout = (None, None, {"xa/examples/helper.xl"}, {"xa": {"programs": 2, "support": 1}})
+        self.out = self.root / "new"
+        self.prior = self.root / "initial/report.json"
+        self.calls = []
+        self.invoke(self.prior.parent)
+        self.assertEqual(self.calls, ["combined-imports.xl", "first.xl", "helper.xl", "second.xl"])
+        self.assertIn("Checked 2/3 lesson files", self.log.getvalue())
+        self.assertIn("Checked 3/3 lesson files", self.log.getvalue())
+        self.calls.clear()
+
+    def invoke(self, out, prior=None, *, fail_import=False, report_only=True):
+        def run(command, **kwargs):
+            self.calls.append(command[2].name)
+            return subprocess.CompletedProcess(command, int(fail_import), b"ok")
+
+        self.log = io.StringIO()
+        with patch("check_xrt_examples.audit", return_value=self.inputs), \
+                patch("check_xrt_examples.BINDINGS", self.packages), \
+                patch("check_xrt_examples.example_layout", return_value=self.layout), \
+                patch("check_xrt_examples.subprocess.run", side_effect=run), patch("sys.stdout", self.log):
+            self.assertTrue(check(self.compiler, self.root, out, 1, kit=self.kit,
+                                  report_only=report_only, restore_from=prior, progress_every=2))
+
+    def test_restore_reruns_imports_and_attributes_only_the_original_lesson_results(self):
+        original = self.prior.read_bytes()
+        self.invoke(self.out, self.prior, report_only=False)
+        self.assertEqual(self.calls, ["combined-imports.xl"])
+        self.assertIn("Compared 3/3 lesson files", self.log.getvalue())
+        self.assertNotIn("passed xl check", self.log.getvalue())
+        report = json.loads((self.out / "report.json").read_bytes())
+        self.assertEqual(report.pop("restoredFromSha256"), digest(self.prior))
+        self.assertEqual(report, json.loads(original))
+        self.assertEqual(original, self.prior.read_bytes())
+        self.assertEqual(report["combinedImports"]["sha256"], digest(self.out / "combined-imports.xl"))
+        self.assertTrue((self.out / ("win_x64" if os.name == "nt" else "linux_x64") / "xl").exists())
+        self.assertFalse(list(self.root.glob("lessons-*")))
+
+    def test_restore_requires_kit_and_rechecks_combined_before_publishing(self):
+        with self.assertRaisesRegex(ValueError, "requires the original kit"):
+            check(self.compiler, self.root, self.out, 1, restore_from=self.prior)
+        with self.assertRaisesRegex(ValueError, "combined XRT imports failed"):
+            self.invoke(self.out, self.prior, fail_import=True)
+        self.assertEqual(self.calls, ["combined-imports.xl"])
+        self.assertFalse(self.out.exists())
+        self.assertFalse(list(self.root.glob("lessons-*")))
+
+    def test_reject_drift_failure_extra_lessons_and_second_hand_results(self):
+        bad = self.root / "bad.json"
+        for key, value in (("revision", "other"), ("kitSha256", "other"), ("toolchain", {}),
+                           ("combinedImports", {}), ("passed", 2), ("packages", {}), ("total", 4),
+                           ("restoredFromSha256", "old"), ("examples", {}), ("exampleCounts", {})):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                bad.write_text(json.dumps(dict(json.loads(self.prior.read_bytes()), **{key: value})), encoding="utf8")
+                self.invoke(self.out, bad)
+        for key, value in (("role", "program"), ("sha256", "other"), ("passed", False),
+                           ("passed", 1), ("diagnostic", "timeout"), ("extra", True)):
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                prior = json.loads(self.prior.read_bytes())
+                rows = prior["examples"]
+                row = rows["extlibs/xa/examples/helper.xl"]
+                if key == "extra":
+                    rows["extra.xl"] = row
+                else:
+                    row[key] = value
+                bad.write_text(json.dumps(prior), encoding="utf8")
+                self.invoke(self.out, bad)
+        self.assertFalse(self.out.exists())
+        self.assertFalse(list(self.root.glob("lessons-*")))
+
+    def test_changed_compiler_requires_a_fresh_check(self):
+        self.compiler.write_bytes(b"new compiler")
+        with self.assertRaisesRegex(ValueError, "prior report differs"):
+            self.invoke(self.out, self.prior)
+        self.assertFalse(self.out.exists())
+        self.assertFalse(list(self.root.glob("lessons-*")))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,65 @@
+{
+  "platform": "win_x64",
+  "trial": "xrt-trial935-windows-20261230.json",
+  "tests": 104,
+  "restore": {
+    "revision": "519fb067ee700648833b44eb22c68fac54d66e3d",
+    "archive": "c2045fbd3dc26c2192c85d7c3483bbedda7dded62ad85fa9b9fd2e9f442561d5",
+    "original": "508f37cc36028706807d43e9f5c82d00432781655133f768bcac353f2aa9266e",
+    "restored": "cb3dd30665a23a3c75b41f730ed0dba7c0c37c59cc8dc2b378683aefee803d97",
+    "programs": 935,
+    "combined": {
+      "packages": [
+        "xacme",
+        "xcron",
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xhttp-server",
+        "ximap",
+        "xjwt",
+        "xllm",
+        "xllm-session",
+        "xmail",
+        "xmqtt",
+        "xoauth2",
+        "xpop3",
+        "xredis",
+        "xrpc",
+        "xrudp",
+        "xsmtp",
+        "xssh",
+        "xtp",
+        "xwork",
+        "xws",
+        "xws-client",
+        "xws-group",
+        "xws-server"
+      ],
+      "sha256": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+      "passed": true
+    },
+    "files": 947,
+    "sources": {
+      "tools/check_xrt_examples.py": "4613e26da492c620ed6eccf08b4287c080af9362ab3af2c8b826d79939459d9d",
+      "tools/test_check_xrt_examples.py": "f9bde85326809007aa4b113dd4cdd408a4e11485b762b1844056299928d3a9e3"
+    }
+  },
+  "checkedAgain": [
+    "combined-imports.xl"
+  ],
+  "ranAgain": [
+    "xhttp-server/relay_connection.xl"
+  ],
+  "scope": "947 lesson checks reused from a trusted complete report with identical kit, compiler, roles, counts and input hashes. All 935 program names and expected outputs matched the catalog. Recompiled combined imports and ran one independent JIT example on the rebuilt stage. Scratch trees removed.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "restore1300/before.json": "ab551599f1add8e2713c72b0f682ecfbe2b5e4ea494d14dd0409e4d05df7e89f",
+    "restore1300/verified.py": "86b0d582cb3c9f24cdaabb7b8ea2205bf1e9e87246b7649f6fabac97e0bb394f",
+    "restore1300/check3.log": "ced4a39389a187bc209143a0eba677676c047b3c68d555db5a1cdb40fe8796a1",
+    "restore1300/check3/demo.log": "aa56f40e05d36b2a600e9821ae90448bf333669a3539f7908525147297863b0c",
+    "restore1300/check3/restored.log": "ea96ac36ede08d3bab0c5d08667f1b9b8f623ae25387c04f529926dec07a29e8",
+    "restore1300/check3/summary.json": "00fb42bb18993334f05b044f03ebd2f236103726a49fa8c82931444ac6df3aec",
+    "restore1300/check3/unit.log": "c99616065489bb6ee355fa1a6a6c084b68d2fb3d401421c7bf51bed2759169c1"
+  }
+}
