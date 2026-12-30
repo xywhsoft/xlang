@@ -15,8 +15,8 @@
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
 | 在 Windows 上运行本机 MCP 工具 | [927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xlang-xrt25-windows-x64-927-r2.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xrt25-927-r2.html) | 25 个包全部通过联合导入，运行了 29 个包内程序和 8 个下载副本 |
-| 在 Windows IDE 中编辑范例 | [926 版使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/lessons) | [34 个 GUI 运行任务](#2026-12-30-windows-926-的-ide-预览)覆盖 25 个包。其中 2 个任务使用固定帧数复测通过 |
-| 在两个平台对照同一份源码 | [Linux 927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1223/trial1/xlang-xrt25-linux-x64-927-r2.tar.gz) · [Windows 927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xlang-xrt25-windows-x64-927-r2.zip) | 两端 939 份范例源码逐字节一致。[924 版双平台运行记录](#2026-12-30-两个平台的-924-版运行验证)另列 |
+| 在 Windows IDE 中编辑范例 | [927 修订版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1224/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1224/ready1/preview/lessons) | [36 个 GUI 任务](#2026-12-30-复测-927-修订版的-ide-和-linux-程序)覆盖 25 个包，含延长运行帧数后通过的 2 项 |
+| 在两个平台对照同一份源码 | [Linux 927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1223/trial1/xlang-xrt25-linux-x64-927-r2.tar.gz) · [Windows 927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xlang-xrt25-windows-x64-927-r2.zip) | 两端 939 份范例源码逐字节一致。[Linux 运行抽查](#2026-12-30-复测-927-修订版的-ide-和-linux-程序)覆盖 25 个包的 35 个程序 |
 | 查看 Windows 完整运行记录 | [926 版](#2026-12-30-windows-926-版完整运行) | 926 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 927](#2026-12-30-windows-927-的-258-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1218/matched1/measure.html) | 原版 927 试用包的 258 组中有 181 组首次和热调用均逐对一致。XWORK 复用记录可避免每轮额外的 8 次分配 |
 
@@ -10816,3 +10816,13 @@ Windows 检查了 939 份源码和 16,329 条扩展声明。25 个包导入成�
 - 181 组在首次和热调用中，每一对的 XRT 分配与重分配次数都一致。另有 77 组的热调用分配中位数高于 C，涉及 13 个包。
 - 新增 8 组 XWORK 子智能体读取测试。静态和动态链接下，新建记录每轮均多 8 次分配。改为提前创建记录后重复读取，静态热调用中位数从 34.83 微秒降至 6.67 微秒，动态从 33.49 微秒降至 6.63 微秒。复用时不复制字符串，XRT 分配次数与 C 同为零，耗时仍高于 C。另见 [Linux 复验](#2026-12-30-linux-复验-xwork-子智能体记录)。
 - 与 926 版共有的 250 组中，只有 XWS-Server 的 4 组异步分发出现分配中位数变化。两版均在共享主机上测量，耗时仅供参考。
+
+## 2026-12-30 复测 927 修订版的 IDE 和 Linux 程序
+
+[Windows IDE 使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1224/ready1/preview/README.md) · [读取查询参数](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1224/ready1/preview/lessons/xhttp/examples/read_snapshot_at.xl) · [复用子智能体记录](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1224/ready1/preview/lessons/xwork/examples/refresh_subagent.xl) · [验证记录](../dev/release-materials/provenance/xrt-trial927-r2-checks-20261230.json)
+
+Windows 预览保留命令行包的 2,012 个文件，提供 927 个程序和 12 个辅助文件的可编辑副本。命令目录有 16,329 条扩展声明。用命令行试改副本时，查询结果从 `id 17` 变为 `id 28`，子智能体的工作内容从“整理索引”变为“整理分类”。两次修改都只改变了相应的输出行。
+
+隐藏运行的 IDE 最终通过 36 个不同的任务，覆盖 25 个包。首轮有 5 项需要重跑，改用固定 3,600 帧后通过。下一轮的 XHTTP 查询参数拼接任务已完成，但帧数不符，XJWT 签发者与受众检查任务退出失败。两项关闭自动诊断后通过，再开启自动诊断并运行 4,800 帧也通过。原始失败日志保留，未更改 IDE 的等待上限。检查包括构建、执行、目标文件、退出状态和截图尺寸，未评定界面的视觉效果。
+
+Linux 在单核 QEMU TCG 中重新解压同版归档，逐文件核对输入。25 个包的 35 个程序通过 JIT 和独立编译运行，另重复执行 36 次，逐字节比较输出。运行后复核原目录。两组抽查有 25 个共同程序。完整运行、性能和迁移验收另计。

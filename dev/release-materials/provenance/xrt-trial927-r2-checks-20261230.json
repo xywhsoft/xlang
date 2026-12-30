@@ -1,0 +1,141 @@
+{
+  "trial": "xrt-trials927-r2-20261230.json",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "bindingsRevision": "12a4c8ada5918f19e8c5942f3f10f910025770c9",
+  "windows": {
+    "preview": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1224/ready1/preview",
+    "guide": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1224/ready1/preview/README.md",
+    "cliFiles": 2012,
+    "files": 3327,
+    "editablePrograms": 927,
+    "supportFiles": 12,
+    "guiSha256": "72968897366062f5dec5151db8349a174dc2d652cd1a097bf9c3c0702a75f0d5",
+    "catalog": {
+      "status": "passed",
+      "catalogSha256": "144f4b3d2d7709b7e013df6f785608edf0ef8e9e9849e6b0211948db8a584c2d",
+      "sourceIndexSha256": "96b15aa6c8896bd41d2350def86c81e09376ce26df11b057bb4701261576f13c",
+      "preservedNonExtensionEntries": 6188,
+      "publicPackages": 25,
+      "excludedPrivate": [],
+      "extensionEntries": 16329,
+      "addedEntries": 517,
+      "removedEntries": 312,
+      "documents": 42,
+      "availableSources": 255,
+      "extensionExporterSha256": "a0bdde322afbd31402c22d2b6a8b8c9eb7c0f72761414765a39c2c8ab6d1b169",
+      "inputsUnchanged": true
+    },
+    "exercise": {
+      "read_snapshot_at.xl": [
+        "alarm false note true",
+        "raw 0 255",
+        "id 17"
+      ],
+      "try_again.xl": [
+        "alarm false note true",
+        "raw 0 255",
+        "id 28"
+      ],
+      "refresh_subagent.xl": [
+        "reader 核对书名",
+        "保留 reader",
+        "editor 整理索引"
+      ],
+      "refresh_record.xl": [
+        "reader 核对书名",
+        "保留 reader",
+        "editor 整理分类"
+      ]
+    },
+    "guiBatches": {
+      "gui1": {
+        "passed": 9,
+        "failures": [
+          "extlibs/xhttp-client/examples/choose_retry_per_request.xl",
+          "extlibs/xhttp-client/examples/get_over_loopback.xl",
+          "extlibs/xhttp/examples/read_snapshot_at.xl",
+          "extlibs/xmqtt/examples/forward_a_local_mqtt_message.xl",
+          "extlibs/xtp/examples/interop/ws_write.xl"
+        ]
+      },
+      "gui2": {
+        "passed": 25,
+        "failures": [
+          "extlibs/xhttp/examples/append_query_safely.xl",
+          "extlibs/xjwt/examples/require_issuer_and_audience.xl"
+        ]
+      },
+      "gui3": {
+        "passed": 2,
+        "failures": []
+      },
+      "gui4": {
+        "passed": 2,
+        "failures": []
+      }
+    },
+    "distinctSuccessfulTasks": 36,
+    "packages": 25,
+    "finalFrames4800": [
+      "extlibs/xhttp/examples/append_query_safely.xl",
+      "extlibs/xjwt/examples/require_issuer_and_audience.xl"
+    ]
+  },
+  "linux": {
+    "platform": "linux_x64",
+    "execution": "QEMU TCG 1 vCPU, loopback, no NIC",
+    "archiveSha256": "08c5fdb15329ffc28c3bc0a6e54c2c120c64ed5aac01f19e10e7a32ad590e61a",
+    "files": 1988,
+    "packages": 25,
+    "jit": 35,
+    "standalone": 35,
+    "extraRuns": 36
+  },
+  "scope": "Bounded hidden GUI exercises with isolated copies. Checks task state, target and screenshot dimensions. Linux test compares exact output after extracting the archive, verifies input files before and after. These are distinct selections with 25 common programs.",
+  "limitations": [
+    "Only 36 GUI and 35 Linux tasks of 927 programs. No visual assessment. No full XGE3 acceptance or production install.",
+    "Five initial task failures were rerun with a 3600 frame budget. In gui2 XHTTP finished with a different frame count and XJWT exited with an error. Both passed in gui3 with diagnostics disabled at 3600 frames and gui4 with normal diagnostics at 4800. Original failures retained."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "desk1224/ready1/manifest.json": "4542cd248407a1818a4f85db5229832fc5ab9f88b9eb88a4685708ae977dcae3",
+    "desk1224/ready1/catalog.json": "684af0052b8c0822bb8cbdea54975996634462e5a454c58f0bc49a0033d45ba3",
+    "desk1224/ready1/catalog.log": "94165ed259979f4ffca37a148253aa55a762357406e9f566727095e618754589",
+    "desk1224/ready1/exercise.json": "1db18557999b61910a12f4e03a75890611552279c004164b0f6aa30293d01a02",
+    "desk1224/copy1/lessons.json": "b1de17ff9d019cd68e9988b55abbe8e2fe361b68a43befa543bd6e8efee8ecaf",
+    "desk1224/ready1.log": "12810f06bf01c2a2e221ddc6f24844a206cba3ad80047a14ec21bce6deb813a9",
+    "desk1224/copy1.log": "13319347bef8107107bea59fe33bab7a978ebfa7a46de8f8049211c03d77d327",
+    "desk1224/preview.py": "a92d095b9b6460b3f1738ad9bf5003c06eca22a66715ad93b98797e9aab67b30",
+    "desk1224/copies.py": "4d91149037bd82af2967defa3854f379c5561ae10784495b1f9d97433df70061",
+    "desk1224/integrated.py": "48d88ddc21829af9eb4618a01c2a8c2414d1cfa0a5006c0ee43a1eb9a4df018a",
+    "desk1224/retry.py": "0e78c0c1fbd57a18c09af0349c93785610b27f7fb93bcdf1fff26924bbb415ae",
+    "desk1224/retest.py": "66b14b6c0b7c5d26510f323a60e5a2e3c0d4bff367172ff344945314007ab027",
+    "desk1224/normal.py": "2947b2049ef198ba84faa3dc83bf5e95a64de70183e24f641074621d38fc66ec",
+    "desk1224/gui1/inputs.json": "3ad35f2ca1e95da33ef3f4edf932d57953ebd8fc983f787cf7cece512d163982",
+    "desk1224/gui1/checks.json": "15e3b7976df8259d732ed9044083c8b903f143609f58e5edf409eb477795b52e",
+    "desk1224/gui1.log": "88d61276338ddb6cb12b810bfeaaac74125016d876f92228c3e76c6e537b63e3",
+    "desk1224/gui1.err": "193587e32e312df55725b1939730dc15cc1b3da264399bfe4434308eb6bf8a42",
+    "desk1224/gui2/inputs.json": "fd7f80d91d0790434579b3b42da9100180e43edb24f40ac29db78d8b54c05d13",
+    "desk1224/gui2/checks.json": "af71b893e6bd020a4de176cf0b12de231889f9f78010d845ba1e03ccdf9b5896",
+    "desk1224/gui2.log": "f036eacc9305a918e3966ac10c056966ada1d8669012bdb1335b580d55cc6c97",
+    "desk1224/gui2.err": "0c50bdc64aef052db15ccd0ac9fc582b9caa310540e5d6c1ae1340b649f2d16e",
+    "desk1224/gui3/inputs.json": "ab672011beff4a87132c0d2041fd73799ea91fe6dc423a91f0cedb505c0eb2ed",
+    "desk1224/gui3/checks.json": "7c2bac59a79b4c0462b4b0c1d0186425ed1b2fc0561e8c45681919b0886823b6",
+    "desk1224/gui3.log": "8b6d05f1ddd199fa868c4678a3b60f0d2bbcebfaec10bf15631d349a06cef9c0",
+    "desk1224/gui3.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "desk1224/gui4/inputs.json": "ab672011beff4a87132c0d2041fd73799ea91fe6dc423a91f0cedb505c0eb2ed",
+    "desk1224/gui4/checks.json": "ea6e28e2f09276010f24ba160506ddb99a76156336c2b3b362fbebbf6669a374",
+    "desk1224/gui4.log": "70809eeefa5a14e4f12b50fdc7141742e3258e0bf613fbacdcb85aa6840c2433",
+    "desk1224/gui4.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pass25e-558/reference.json": "dc315fa8a9e6e301d1371c29d34e0e45aff51b80b3a9d0021dd239db91aafbca",
+    "pass25e-558/verified.json": "ae4dc7d99239c60a45bd840a1d6fcec82ef3616e6eb2caa5c02b9d27753419b4",
+    "pass25e-558/report.json": "d610bbc88d6f6e677bed686bdebe2c99e5cd2158561fbc48db0c42330c57d631",
+    "pass25e-558/programs.json": "8d887df8d74b62f3351ccbc6c888aa82bca3c9e4fbfcbee46eca09c7425a9606",
+    "pass25e-558/pinned.json": "c89aa05567503e24693a0bfe7f6992487dde1c9364bb39da1dc155c7db0c3ffd",
+    "pass25e-558/host.py": "9f66c75a69294ab158c0ef9519261b3d931820e617932b8143a0b79a0bc6f9e8",
+    "pass25e-558/guest.py": "c1cb325ffcf84867b781dd1e72b9791c50412706b28d7d55dfa612024589f5fe",
+    "pass25e-558/check1.log": "ba881a6a7111f69fc6905051eac3a1eb2c9dba8a27289f9f9ba87a50a3bc5eb8",
+    "pass25e-558/vm.log": "57557d74887d08e5c309c92683b7703e5c3a31f66b0b9d6bfe6eeca41a5cc29f",
+    "pass25e-558/boot-local.py": "98e39d25af8e8bf09b60f71d4447ec5c3a20b6b26cad9979e8497a3a755f2da1"
+  }
+}
