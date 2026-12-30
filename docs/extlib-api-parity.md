@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 MongoDB OIDC 回调
+
+[MongoDB 2.76.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-oidc-hooks-20261230.json)覆盖 268 个主程序，其中 78 个是范例。[发货台](../lib/bindings/mongodb/examples/dispatch_identity.xl)检查配置，确认只创建客户端时不会索取凭据。驱动只保留原生对象地址，xlang 提供方随指定操作退出而解除借用。
+
+6 个专项程序和独立的合成请求测试均通过静态检查、JIT 和独立 AOT。原生测试在两档优化下各验证 14 组请求，涵盖超时、拒绝、重入、跨线程保护和副本生命周期。SDK 的 1,121 个名称中有 909 个直接声明或原生导入、85 个内联调用、127 个待核项。真实身份服务、刷新与缓存失效尚未验收。Linux 另验。
+
+[第 203 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261230-203.json)完成两轮静态检查，共 530 个范例。15 个库的 334 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,589 项，含 522 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 202 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 YAML 块序列注释
 
 [YAML 2.74.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-sequence-comments-20261230.json)包含 228 个主程序，其中 75 个是范例，另有 5 项绑定、常量和原生检查。[拣货单](../lib/bindings/yaml/examples/picking_steps.xl)给货位添加区域和包装说明，复核程序可直接读取货位编号。静态构建使用锁定源码生成的流式发射器副本，修复注释使后续值与短横线分行的问题。原始 SDK 保持不变。
