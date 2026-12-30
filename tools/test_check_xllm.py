@@ -100,10 +100,22 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((78, 132), (93, 65)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((78, 134), (93, 65)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
+
+    def test_stream_draft_markers_match_the_provider(self):
+        source, data = self.units["xllm"]
+        for key in ("XLLM_SSE_SERVER_DRAFT", "XLLM_SSE_TOOL_DRAFT"):
+            marker = key.removeprefix("XLLM_").lower()
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                language_mapping("xllm", data, source.replace(marker, "unclassified"))
+            original, = data["macros"][key]
+            wrong = {**original, "declaration": f'define {key} "unclassified"'}
+            changed = {**data, "macros": {**data["macros"], key: [wrong]}}
+            with self.subTest(macro=key), self.assertRaisesRegex(ValueError, key):
+                language_mapping("xllm", changed, source)
 
     def test_progress_widths_and_error_receipt(self):
         source, data = self.units["xllm"]

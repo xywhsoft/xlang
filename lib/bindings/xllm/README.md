@@ -109,6 +109,8 @@
 57. [判断中断位置](examples/stream_receipt.xl) 接收本机推送的正文和空白，服务端在结束标记之前关闭连接。输出 `local.42 200 unfinished`。检查 `Completion.result` 确认是否完成。`diagnosticResponseStatus` 保留收到的 HTTP 状态，`requestId` 用于关联这次请求。
 58. [区分流中断和服务商拒绝](examples/classify_stream_failure.xl) 用本地交换回调回放两条 Responses 事件流。两次都先收到正文，随后分别输出 `interrupted server_error` 和 `refused insufficient_quota`。检查 `issue.code` 决定如何处理草稿，查看 `issue.providerCode` 获得服务商的具体原因。即使允许三次尝试，两次回放各只发送一次请求。
 
+在 Responses 流中，服务端返回结构化错误时，可以查看 `issue.causeOperation`。`XLLM_SSE_SERVER_DRAFT` 表示已有文本草稿，`XLLM_SSE_TOOL_DRAFT` 表示正在组装尚未分派的工具调用。两者只用于诊断，不授权重发请求。[回放测试](test/stream_failure_contract.xl)也覆盖了没有正文、配额不足和明确拒绝的情况。
+
 `diagnosticLastProgressKind` 记录最近一次实时 SSE 的非空白增量，取值包括 `XLLM_PROGRESS_NONE`、`XLLM_PROGRESS_TEXT`、`XLLM_PROGRESS_REASONING` 和 `XLLM_PROGRESS_TOOL`。`diagnosticLastProgressMs` 从传输开始计时，单位是毫秒，同一毫秒内的有效增量也可能为零。重试回调的 `RetryDiagnostics` 可读 `responseStatus`、`lastProgressKind` 和 `lastProgressMs`。
 
 [工具参数校验](test/invalid_batch.xl) 在任何工具回调之前检查整批参数。若模型返回的参数 JSON 有误，`issue.code` 为 `XLLM_ERROR_TOOL_ARGUMENTS`，本次请求不能自动重发。工具回调自己写入无效参数时则报告 `XLLM_ERROR_HOOK`。
@@ -174,4 +176,4 @@
 - `Client.complete(request, issue)` 同步等待，返回的 `Completion.result` 保留上游成功、错误、超时或取消状态。请同时检查 `response` 是否为空。失败时从 `issue` 读取详细原因。请求在上游调用期间必须有效。返回后可关闭客户端及请求。
 - 只读 `Response` 从属于 `Completion`，在创建线程使用。多次读取时建议保留 `auto reply = outcome.response`。最后一个视图离开作用域后，重新取得视图会再次分配控制记录。关闭结果会释放上游响应，之前取得的所有别名随之失效。可先保存独立字符串或 `usage`、`stats` 值。用 `blockCount`、`toolCallCount` 检查索引范围，块顺序由上游决定。工具块的索引指向工具调用表。
 - `copyTo(message)` 要求目标消息没有已分配的文本、片段和工具表。非空时返回 `false` 并保留旧值，复制时分配失败会清理部分结果。成功后新消息独立拥有文本、片段和工具参数。
-- 当前候选已有 78/78 个函数的语言入口和 122 个模型常量，另有 10 个 XRT 信号及等待状态常量。已验证离线回放、本机回环、同步与异步事件。支持共享网络引擎和不可变的证书信任库快照。
+- 当前候选已有 78/78 个函数的语言入口和 124 个模型常量，另有 10 个 XRT 信号及等待状态常量。已验证离线回放、本机回环、同步与异步事件。支持共享网络引擎和不可变的证书信任库快照。

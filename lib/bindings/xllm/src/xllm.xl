@@ -150,6 +150,8 @@ export const string XLLM_RESPONSES_REPLAY_PREFIX = "{\"xllm_responses_v1\":\""
 export const string XLLM_ANTHROPIC_REPLAY_PREFIX = "{\"xllm_anthropic_v1\":\""
 export const string XLLM_COMPLETIONS_REPLAY_PREFIX = "{\"xllm_completions_v1\":\""
 export const string XLLM_CHECKPOINT_PREFIX = "{\"xllm_checkpoint_v1\":\""
+export const string XLLM_SSE_SERVER_DRAFT = "sse_server_draft"
+export const string XLLM_SSE_TOOL_DRAFT = "sse_tool_draft"
 
 export class Llm
     static func buildRequestJson(Client client, Request request, ModelError issue) as cstring?

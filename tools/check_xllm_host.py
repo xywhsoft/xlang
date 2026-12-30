@@ -1741,25 +1741,26 @@ def language_mapping(name, table, source):
     if types.keys() != constants.keys():
         raise ValueError(f"missing constants: {sorted(types.keys() - constants.keys())}")
     if session:
-        for key, marker in (("XLLM_SESSION_VERSION_PRERELEASE", ""),
-                            ("XLLM_SESSION_VERSION_STRING", "4.0.0"),
-                            ("XLLM_SESSION_COMPACTION_NO_PREFIX", "compaction.no_safe_prefix")):
-            if single(table["macros"][key]) != f'define {key} "{marker}"':
-                raise ValueError(f"unexpected session macro {key}")
-            constants[key] = marker
-            expected.append(f'export const string {key} = "{marker}"')
-            assertions.append(f'_Static_assert(__builtin_strcmp({key}, "{marker}") == 0, "{key}");')
-        session_records(table, expected)
+        markers = [("XLLM_SESSION_VERSION_PRERELEASE", ""),
+                   ("XLLM_SESSION_VERSION_STRING", "4.0.0"),
+                   ("XLLM_SESSION_COMPACTION_NO_PREFIX", "compaction.no_safe_prefix")]
     else:
+        markers = []
         for dialect in ("RESPONSES", "ANTHROPIC", "COMPLETIONS", "CHECKPOINT"):
             key = "XLLM_CHECKPOINT_PREFIX" if dialect == "CHECKPOINT" else f"XLLM_{dialect}_REPLAY_PREFIX"
-            marker = '{"xllm_' + dialect.lower() + '_v1":"'
-            literal = json.dumps(marker)
-            if single(table["macros"][key]) != f"define {key} {literal}":
-                raise ValueError(f"unexpected replay prefix {key}")
-            constants[key] = marker
-            expected.append(f"export const string {key} = {literal}")
-            assertions.append(f'_Static_assert(__builtin_strcmp({key}, {literal}) == 0, "{key}");')
+            markers.append((key, '{"xllm_' + dialect.lower() + '_v1":"'))
+        markers.extend([("XLLM_SSE_SERVER_DRAFT", "sse_server_draft"),
+                        ("XLLM_SSE_TOOL_DRAFT", "sse_tool_draft")])
+    for key, marker in markers:
+        literal = json.dumps(marker)
+        if single(table["macros"][key]) != f"define {key} {literal}":
+            raise ValueError(f"unexpected string macro {key}")
+        constants[key] = marker
+        expected.append(f"export const string {key} = {literal}")
+        assertions.append(f'_Static_assert(__builtin_strcmp({key}, {literal}) == 0, "{key}");')
+    if session:
+        session_records(table, expected)
+    else:
         expected.append("export class " + owner)
 
     def bind(symbol, result, args, declaration, conversion=""):
