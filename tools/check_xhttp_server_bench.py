@@ -38,6 +38,7 @@ WORKLOADS = {"request": ("direct", "slot"),
              "static": ("write", "map", "plan", "response", "try_write", "try_response"),
              "route_bytes": ("probe-bytes", "visit-bytes"),
              "route_visit": ("dispatch", "named", "nested", "copied"),
+             "route_scoped": ("lifecycle", "scoped"),
              "route_input": ("template", "invalid", "methods", "compare-methods"),
              "index": ("lifecycle", "validate", "miss", "lookup", "probe", "capture", "matches", "visit", "dispatch", "methods"),
              "router": ("http",), "router_tls": ("fixed", "selector"), "stream": ("inspect", "copy", "pause")}
@@ -161,7 +162,7 @@ def measure(xl, out, workload, mode, pairs, warm, *, xhttp_build=None):
     if workload == "tunnel_send":
         program = "tunnel"
         reference = "tunnel_reference.c"
-    if workload in {"route_input", "route_visit", "route_bytes"}:
+    if workload in {"route_input", "route_visit", "route_bytes", "route_scoped"}:
         program = "index"
         reference = "index_reference.c"
     measure_installed(xl, out, workload, mode, pairs, warm, source=BENCH / f"{program}_workload.xl",

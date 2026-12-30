@@ -346,6 +346,23 @@ static inline int xl6HttpRouterOpen(const xhttprouterconfig* config, xhttprouter
     return *output ? 0 : -1;
 }
 
+typedef bool (*XL6HttpScopedRouterVisit)(xhttprouter*, void*);
+
+/* The callback borrows the index until it returns. Drop it on every exit,
+   keeping the original reason if building or querying the index failed. */
+static inline bool xl6HttpRouterScoped(const xhttprouterconfig* config,
+    XL6HttpScopedRouterVisit visit, void* data)
+{
+    xhttprouter* router = xrtHttpRouterCreate(config);
+    if (!router) return false;
+    bool ok = visit(router, data);
+    xerror* cause = xrtTakeError();
+    xrtHttpRouterDestroy(router);
+    if (cause) xrtSetErrorTake(cause);
+    if (!ok && !xrtGetError()) xrtSetErrorKind(XERR_STATE);
+    return ok;
+}
+
 /* The native router stores this opaque tag without dereferencing or retaining it. */
 static inline bool xl6HttpRouterAdd(xhttprouter* router, xstrview method, xstrview pattern, size_t tag)
 {

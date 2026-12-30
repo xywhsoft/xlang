@@ -16,6 +16,7 @@
 ./xl run extlibs/xhttp-server/examples/route_parameters.xl
 ./xl run extlibs/xhttp-server/examples/route_values.xl
 ./xl run extlibs/xhttp-server/examples/route_input.xl
+./xl run extlibs/xhttp-server/examples/preview_routes.xl
 ```
 
 1. [单个模板](examples/route_pattern.xl) 输出 `lee a%2Fb/c`。`HttpRoute.validate` 返回捕获数。试着把末尾的 `{path...}` 改成 `{path}`，再观察为何没有输出。单段参数只匹配一个非空段，重复斜杠和尾斜杠都有意义。
@@ -25,6 +26,9 @@
 5. [按名字读取路由参数](examples/route_parameters.xl) 输出 `matched 7`。只比较值时用 `params.matches(name, value)`，名称区分大小写，值按路径原始字节比较，保留百分号转义。找不到名称时返回 `false`。
 6. [把页面对象关联到路由](examples/route_values.xl) 输出 `latest` 和 `book 1`。静态路径 `/books/latest` 优先于 `/books/{id}`。注册时将业务对象传给 `HttpRouteTable::<Page>` 的 `add`，冻结后按方法和路径取得原对象。
 7. [检查外部路径](examples/route_input.xl) 输出 `invalid`、`miss`、`match a%2Fb` 和 `HEAD true`。格式错误、合法路径未命中、原始参数以及允许的方法分别处理。把 `%ZZ` 改为合法转义时，先检查容量不足的状态。
+8. [预览路由优先级](examples/preview_routes.xl) 在一次回调内建立索引。先注册参数路径，再注册静态路径，仍会优先命中静态路径。输出 `latest 11` 和 `book 10 parameters 1`。
+
+`HttpRouter.scoped(config, preview)` 适合临时构建索引并立即查询。回调接收 `HttpScopedRouter`，支持与 `HttpRouter` 相同的注册、冻结和查询操作。成功时返回 `true`。返回 `false` 会使本次调用失败，抛出的异常会传回调用方。回调结束时索引自动销毁，保存的引用也随之失效，无需调用 `close()`。需要在多次请求间共享索引时，使用 `HttpRouter.open` 并在使用完毕后关闭。
 
 `HttpRoute.tryLookup` 和 `routes.tryMethods` 在输入格式错误时返回 `XHTTP_ROUTE_ERROR` 或 `XHTTP_ROUTER_ERROR`，第二个结果为零。传入路径的原始字节时使用 `tryLookupBytes` 或 `tryMethodsBytes`。路径以斜杠开始，不带查询串或片段，保留百分号编码。模板仍使用字符串。未冻结路由、分配失败和访问函数抛错仍会引发异常。`lookup` 和 `methods` 仍通过异常报告非法输入。
 

@@ -163,6 +163,13 @@ class ProgressTests(unittest.TestCase):
         self.assertTrue(previous < current)
         self.assertEqual(len(current), 258)
 
+    def test_scoped_router_adds_only_two_linkage_cases(self):
+        previous = progress.benchmark_workloads({"workloadVersion": 13})
+        current = progress.benchmark_workloads({"workloadVersion": 14})
+        self.assertEqual(current - previous, {"xhttp-server/static/scoped", "xhttp-server/dynamic/scoped"})
+        self.assertTrue(previous < current)
+        self.assertEqual(len(current), 260)
+
     def test_invalid_workload_versions(self):
         for version in (0, -1, WORKLOAD_VERSION + 1, False, True, "2", None):
             with self.subTest(version=version), self.assertRaisesRegex(ValueError, "workload version"):

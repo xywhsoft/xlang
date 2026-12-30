@@ -1,0 +1,105 @@
+import "xhttp-server" as http
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func expired(http.HttpScopedRouter routes)
+    bool rejected = false
+    try
+        auto count = routes.count
+        println("unexpected count", count)
+    catch failure
+        rejected = failure.message.length > 0
+    end
+    assert rejected
+end
+
+func populate(http.HttpScopedRouter routes) as bool
+    routes.add("GET", "/books/{id}", c_size(10))
+    routes.freeze()
+    return routes.frozen and routes.count == c_size(1)
+end
+
+func rollback()
+    for budget in range(96)
+        bool failed = false
+        bool rejected = false
+        try
+            assert failAfter(uint64(budget))
+            http.HttpRouter.scoped(http.HttpRouter.defaults(), populate)
+        catch failure
+            rejected = true
+        finally
+            failed = failureTriggered()
+            clearFailure()
+        end
+        assert failed == rejected
+        if not failed then
+            assert budget > 0
+            return
+        end
+        http.HttpRouter.scoped(http.HttpRouter.defaults(), populate)
+    end
+    throw RuntimeError "scoped route failure sweep did not finish"
+end
+
+func failure(bool raiseError)
+    http.HttpScopedRouter? saved = null
+    bool caught = false
+    try
+        http.HttpRouter.scoped(http.HttpRouter.defaults(), func(http.HttpScopedRouter routes) as bool
+            saved = routes
+            assert populate(routes)
+            if raiseError then throw RuntimeError "route preview stopped" end
+            return false
+        end)
+    catch error
+        caught = error.message.length > 0
+        if raiseError then assert error.message == "route preview stopped" end
+    end
+    auto old = saved
+    if old == null then throw RuntimeError "missing preview" end
+    assert caught
+    expired(old)
+end
+
+func main(...) as int
+    auto config = http.HttpRouter.defaults()
+    config.MaxRoutes = c_size(1)
+    http.HttpScopedRouter? saved = null
+    http.HttpRouter.scoped(config, func(http.HttpScopedRouter routes) as bool
+        saved = routes
+        routes.add("GET", "/books/{id}", c_size(12))
+        bool full = false
+        try
+            routes.add("POST", "/upload")
+        catch Error
+            full = true
+        end
+        assert full and routes.count == c_size(1)
+        routes.freeze()
+
+        // A nested index and parameter callback must not expire the outer one.
+        http.HttpRouter.scoped(config, populate)
+        auto code, size, flags, tag = routes.visit("GET", "/books/42", c_size(1),
+            func(http.HttpRouteParams params)
+                assert params.matches("id", "42")
+                assert routes.frozen
+            end)
+        return code == http.XHTTP_ROUTER_MATCH and size == c_size(1) and tag == c_size(12)
+    end)
+    auto old = saved
+    if old == null then throw RuntimeError "missing router" end
+    expired(old)
+    http.HttpRouter.scoped(config, func(http.HttpScopedRouter fresh) as bool
+        expired(old)
+        return populate(fresh)
+    end)
+    expired(old)
+    failure(false)
+    failure(true)
+    rollback()
+    println("scoped route index, expiry, callback errors and allocation retry passed")
+    return 0
+end

@@ -1,0 +1,98 @@
+{
+  "scope": "Windows x64 private copy of 927 R2 with the new xhttp-server header and package source. Matching static and dynamic libraries unchanged. Offline index only, no claim of equal speed. Linux checked separately.",
+  "trial": "xrt-trials927-r2-20261230.json",
+  "binding": "a076c8e2435320d4657345c7aad74609d502cd838bb1c84cc3973f86bb76a608",
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/src/server.xl": "3702bdf234aff1ddf252d96d66ff7a1079034bd6be1fa67f820633eb9922b50e",
+    "lib/bindings/xhttp-server/include/xlang_http_service.h": "2feac86f2ad8a29e8abc9c5e61cbd9fc09c50ed56f1e478bad3abcbc688fe2bd",
+    "lib/bindings/xhttp-server/bench/index_workload.xl": "60d7dcd38966b8f0e5b2d99bf8fdf54bf3e1b10813d7bb4fdf6202a22f31e9a4",
+    "lib/bindings/xhttp-server/examples/preview_routes.xl": "b1061407962cb584a87d7e1772af2bebd327afff7eae688b1b54fb638a95bd29",
+    "lib/bindings/xhttp-server/test/scoped_index.xl": "9fb9bb01c3532c656f0d5fd27cc0bfa10d64593221b9229c429f1dfbeaf4d1fa",
+    "tools/check_xhttp_server.py": "8bf245fde93c123cc5f01af2273bc7d419416c954955364cc843d52d64ebe1b5",
+    "tools/check_xrt_bench.py": "8b542ea9493bb9f6e7afb9c0e8dfb6cbc6b3c53ec87432e8cd53f57c93b3e47f",
+    "tools/test_check_xrt_bench.py": "220d06b07a5efb67f5d05a64518ad112af3b42cce68341ecf543c5ec32545821",
+    "tools/test_check_xrt_progress.py": "cee88b8f5a7e5f56476d70be5337b9bce73a42ff75dc828c35dd6e2dede20a7c",
+    "lib/bindings/xhttp-server/README.md": "b1c9f1e3f8d63558805a5beab30da92c081efeb85a29f2cb0cd93367dc4cc2ee",
+    "tools/check_xhttp_server_bench.py": "b745c48a237e2a285a565818a34e4c47dc76348969008abd900aa1cbd54c9261"
+  },
+  "tests": 240,
+  "surface": {
+    "equivalent": 8,
+    "internal": 3,
+    "limited": 15,
+    "mapped": 115
+  },
+  "runs": {
+    "jit": 12,
+    "executions": 18,
+    "builds": 6
+  },
+  "paired": {
+    "pairs": 7,
+    "warm": 128,
+    "processes": 56,
+    "workloadVersion": 14,
+    "summary": {
+      "static": {
+        "lifecycle": {
+          "c": {
+            "allocationsPerIteration": 6,
+            "warmMedianMs": 1.0215
+          },
+          "xlang": {
+            "allocationsPerIteration": 8,
+            "warmMedianMs": 2.2833
+          }
+        },
+        "scoped": {
+          "c": {
+            "allocationsPerIteration": 6,
+            "warmMedianMs": 0.9783
+          },
+          "xlang": {
+            "allocationsPerIteration": 6,
+            "warmMedianMs": 1.2594
+          }
+        }
+      },
+      "dynamic": {
+        "lifecycle": {
+          "c": {
+            "allocationsPerIteration": 6,
+            "warmMedianMs": 1.0099
+          },
+          "xlang": {
+            "allocationsPerIteration": 8,
+            "warmMedianMs": 2.3659
+          }
+        },
+        "scoped": {
+          "c": {
+            "allocationsPerIteration": 6,
+            "warmMedianMs": 0.98
+          },
+          "xlang": {
+            "allocationsPerIteration": 6,
+            "warmMedianMs": 1.2928
+          }
+        }
+      }
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "scoped1230/api1/report.json": "1f9e6dfa0849a895589942c73007844d1c70765d3a2780b42f6bc227eeaf4ab8",
+    "scoped1230/api1.log": "8294e178225a829d06246f2369669d8d08842df1fda01705b84c0c43d86e9043",
+    "scoped1230/try1/checks.json": "fe9da51d7d343ab93c54c0e164b69edbb61f5471bcc1eb5e9993e8870b3277a5",
+    "scoped1230/test1/checks.json": "8a12170a748b3622c88177ba0410ff2d789aa17a9d4c32dd5af5d71bfc862551",
+    "scoped1230/tests1/results.log": "1d590b2cbd36a3a9d2f04e51ac73b0237ce4398e01840117ebfaf362e051e7a4",
+    "scoped1230/pairs1/static.json": "44c2e5c4062aa3802f9621efea986dd98fb272ca112d4f927c29d4210a2c326e",
+    "scoped1230/pairs1/dynamic.json": "64b968e695b42d6d4fa8e86796a517248f974dcfe1b10275cc3da7735701501b",
+    "scoped1230/base.json": "94fd8072104acfcc9e315112483f74419ad2128e8b20c971e8858e28288f68a2",
+    "scoped1230/api.py": "9294e24d38ac5b08f78bd4111ecc1d980986bdc99a4ceb78cee9228208fd0f6f",
+    "scoped1230/suite.py": "9662f783681d51232613bd4af323e30254264456156dd64704cd1051f9629a90",
+    "scoped1230/measure.py": "6e13d796a27d6c84e6c9442d86c9b2fd1022486756b14ab7f303de582711132a",
+    "scoped1230/contract.py": "94c02e5c6a2e627cc2dfd08b5690a219abe28abc2a6af17137a7b31d6e36bbab",
+    "scoped1230/demo.py": "9feb90654dce5e340e89a0eb0d19472bc0fc1ac7720c7bc580feb8dd9f49011c"
+  }
+}

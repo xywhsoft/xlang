@@ -131,6 +131,21 @@ class PairedBenchTests(unittest.TestCase):
                 for file in (program.source + ".xl", program.reference + ".c"):
                     self.assertTrue((root / file).is_file(), (name, file))
 
+    def test_scoped_router_preserves_prior_index_scenarios(self):
+        old = bench.workload_catalog(13)
+        current = bench.workload_catalog(14)
+        self.assertEqual({k for k in current if current[k] != old[k]}, {"xhttp-server"})
+        index, = current["xhttp-server"].additional
+        self.assertEqual(driver.WORKLOADS["route_scoped"], ("lifecycle", "scoped"))
+        self.assertEqual(index.scenarios, old["xhttp-server"].additional[0].scenarios + ("scoped",))
+        for version in range(1, 14):
+            programs = bench.workload_catalog(version)["xhttp-server"].programs()
+            self.assertFalse(any("scoped" in p.scenarios for p in programs))
+        for mode in ("static", "dynamic"):
+            prefix = f"xhttp-server/{mode}/"
+            keys = {prefix + name: {} for name in driver.WORKLOADS["route_scoped"]}
+            self.assertEqual(bench.related_cases(keys)[prefix + "lifecycle"]["key"], prefix + "scoped")
+
     def test_subagent_reads_extend_the_existing_xwork_driver(self):
         from check_xwork_bench import WORKLOADS
         current = bench.workload_catalog(13)["xwork"]

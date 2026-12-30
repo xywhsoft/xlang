@@ -46,6 +46,7 @@ EXAMPLES = {
     "route_parameters": "matched 7",
     "route_pattern": "lee a%2Fb/c", "route_index": "GET /books/latest 11",
     "route_budget": "limit 2\nlatest 10",
+    "preview_routes": "latest 11\nbook 10 parameters 1",
     "choose_response_storage": "ref take body",
     "inspect_peer": "peer 127.0.0.1",
     "abort_one_connection": "aborted ready stopped",
@@ -150,6 +151,7 @@ CONTRACTS = {
     "route_input_contract": "xhttp-server invalid paths, capacity, method views and allocation retry passed",
     "route_values_contract": "xhttp-server typed route values, retry and release passed",
     "route_index_contract": "xhttp-server route templates, index, method selection and scoped reads passed",
+    "scoped_index": "scoped route index, expiry, callback errors and allocation retry passed",
     "route_index_failures": "xhttp-server index rollback, output failures and close during visit passed",
     "route_events_contract":
     "xhttp-server route phases, body policies, pause, copied bytes and scoped views passed",

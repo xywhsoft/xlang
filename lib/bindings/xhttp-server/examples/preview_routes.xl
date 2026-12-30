@@ -1,0 +1,18 @@
+// xl run lib/bindings/xhttp-server/examples/preview_routes.xl
+// 不启动服务器，先用临时路由表检查静态路径和参数路径的优先级。
+import "xhttp-server" as http
+
+func preview(http.HttpScopedRouter routes) as bool
+    routes.add("GET", "/books/{id}", c_size(10))
+    routes.add("GET", "/books/latest", c_size(11))
+    routes.freeze()
+    auto status, count, flags, tag = routes.probe("GET", "/books/latest")
+    assert status == http.XHTTP_ROUTER_MATCH and count == c_size(0)
+    println("latest", int(tag))
+    auto found, total, options, key = routes.probe("GET", "/books/42")
+    assert found == http.XHTTP_ROUTER_MORE and total == c_size(1)
+    println("book", int(key), "parameters", int(total))
+    return true
+end
+
+http.HttpRouter.scoped(http.HttpRouter.defaults(), preview)

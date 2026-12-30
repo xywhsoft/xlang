@@ -18,6 +18,7 @@ const int NESTED = 14
 const int COPIED = 15
 const int PROBE_BYTES = 16
 const int VISIT_BYTES = 17
+const int SCOPED = 18
 
 extern "IndexHeap" struct Heap @header("index_reference.h")
     uint64 Allocations
@@ -52,8 +53,14 @@ func create(string getMethod, string routePattern) as http.HttpRouter
     end
 end
 
+func buildBooks(http.HttpScopedRouter route) as bool
+    route.add("GET", "/books/{id}", c_size(10))
+    route.freeze()
+    return true
+end
+
 func nativeBatch(int task, point index, c_int n)
-    if task == LIFECYCLE then
+    if task == LIFECYCLE or task == SCOPED then
         assert cLifecycle(n)
     elseif task == VALIDATE then
         assert cValidate(n)
@@ -95,7 +102,11 @@ end
 func languageBatch(string getMethod, string headMethod, string routePattern, string path, string missing, bytes rawPath,
                    http.HttpRouteVisitor readId, http.HttpMethodsVisitor readMethods,
                    int task, http.HttpRouter? index, int n)
-    if task == LIFECYCLE then
+    if task == SCOPED then
+        for i in range(n)
+            http.HttpRouter.scoped(http.HttpRouter.defaults(), buildBooks)
+        end
+    elseif task == LIFECYCLE then
         for i in range(n)
             auto route = create(getMethod, routePattern)
             route.close()
@@ -213,6 +224,7 @@ end
 
 func selectTask(string name) as int
     if name == "lifecycle" then return LIFECYCLE end
+    if name == "scoped" then return SCOPED end
     if name == "validate" then return VALIDATE end
     if name == "miss" then return MISS end
     if name == "lookup" then return LOOKUP end
@@ -279,7 +291,7 @@ func main(...) as int
     point raw = null
     http.HttpRouter? index = null
     try
-        if task != LIFECYCLE and task != VALIDATE and task != TEMPLATE and task != INVALID then
+        if task != LIFECYCLE and task != SCOPED and task != VALIDATE and task != TEMPLATE and task != INVALID then
             if native then
                 raw = cOpen()
                 assert raw != null

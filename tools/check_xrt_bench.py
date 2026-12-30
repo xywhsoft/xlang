@@ -32,7 +32,7 @@ class Case:
 
 HTTP = ("xhttp", "xhttp-policy", "xhttp-client")
 WS = (*HTTP, "xws", "xws-client")
-WORKLOAD_VERSION = 13
+WORKLOAD_VERSION = 14
 SUBAGENT_READS = ("subagent-row", "subagent-policy", "subagent-literal", "subagent-reuse")
 QUERY_INDEXED = ("reader_flags", "reader_at")
 QUERY_SEARCHES = ("reader_index", "reader_value")
@@ -60,7 +60,7 @@ CASES = {
                          additional=(Case("index_workload",
                                           ("lifecycle", "validate", "miss", "lookup", "probe", "capture",
                                            "matches", "visit", "dispatch", "methods", "template", "invalid",
-                                           "compare-methods", "named", "nested", "copied"),
+                                           "compare-methods", "named", "nested", "copied", "scoped"),
                                           "index_reference", ("xhttp",)),)),
     "ximap": Case("wire", ("reply", "buffer"), dependencies=("xmail",)),
     "xjwt": Case("workload", ("verify", "header")),
@@ -96,6 +96,11 @@ def workload_catalog(version):
     if type(version) is not int or not 1 <= version <= WORKLOAD_VERSION:
         raise ValueError(f"unknown XRT workload version {version}")
     catalog = CASES.copy()
+    if version < 14:
+        server = catalog["xhttp-server"]
+        index, = server.additional
+        older = replace(index, scenarios=tuple(name for name in index.scenarios if name != "scoped"))
+        catalog["xhttp-server"] = replace(server, additional=(older,))
     if version < 13:
         catalog["xwork"] = replace(catalog["xwork"], scenarios=("snapshot-row", "snapshot-value"))
     if version < 12:
@@ -489,6 +494,7 @@ RELATED = {
         "matches": ("dispatch", "只需要编号和参数时，用 visit 跳过方法名和模板的复制。"),
         "methods": ("compare-methods", "只检查允许的方法时可以用 methods.matches，按字节区分大小写。"),
         "dispatch": ("named", "没有外部状态时，可直接传入具名函数。本组把闭包的创建放在计时之前。"),
+        "lifecycle": ("scoped", "临时索引可用 HttpRouter.scoped 在回调内注册和查询路由。回调结束后索引失效。"),
         "copied": ("named", "只比较路径段可用 params.matches。在回调结束后保留原始字节时仍需复制。"),
         "nested": ("named", "只比较值可直接调用 matches。要查看参数长度等属性时用 withParam。"),
         "retain": ("state", "已有有效引用且只需连接状态时可直接读 state。跨生命周期使用仍需保留引用。"),
