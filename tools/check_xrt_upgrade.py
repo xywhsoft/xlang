@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+from tempfile import TemporaryDirectory
 
 from check_xrt_companions import check as compare_pairs
 from check_xrt_examples import stage_toolchain
@@ -33,7 +34,7 @@ def check_program(xl, source, packages, folder, timeout, *, stdout, required_pac
         if (result.returncode or result.stderr
                 or result.stdout.decode("utf8").replace("\r\n", "\n") != want):
             detail = (result.stderr or result.stdout).decode("utf8", "replace").strip()[:500]
-            raise ValueError(f"{source.name} {label} failed (exit {result.returncode}), see {folder}\n{detail}")
+            raise ValueError(f"{source.name} {label} failed (exit {result.returncode})\n{detail}")
 
     binary = folder / ("example.exe" if os.name == "nt" else "example")
     inputs = folder / "inputs.json"
@@ -268,8 +269,38 @@ def verify(xl, upgrade, out, jobs, timeout, *, host_only=False):
     print(f"{len(host['runtimeSymbols'])} runtime symbols and {host['nativePackages']} native SDKs matched")
     if host_only:
         return True
+    with TemporaryDirectory(dir=out, prefix="verify-") as folder:
+        receipt = exercise_upgrade(xl, upgrade, out, jobs, timeout, report, report_hash, host, compiler_hash,
+                                   Path(folder).resolve())
+    if receipt is None:
+        return False
+    save(out / "verified.json", receipt)
+    return True
+
+
+def check_applications(compiler, examples, out, scratch, timeout):
+    """Keep the three small application reports, dropping each suite's build tree at once."""
+    for name, runner, args, filename in (
+            ("pairs", compare_pairs, (), "results.json"),
+            ("http", verify_http, (examples / "http_apps",), "report.json"),
+            ("http-c", check_http_c, (), "results.json")):
+        with TemporaryDirectory(dir=scratch, prefix=name + "-") as folder:
+            work = Path(folder) / name
+            try:
+                runner(compiler, *args, work, timeout)
+            except ValueError as exc:
+                # A companion may direct readers to this temporary directory.
+                detail = str(exc).removesuffix(f", see {work}")
+                raise ValueError(f"{name}: {detail}") from exc
+            target = out / name
+            target.mkdir()
+            shutil.copyfile(member(work, filename), target / filename)
+
+
+def exercise_upgrade(xl, upgrade, out, jobs, timeout, report, report_hash, host, compiler_hash, scratch):
+    source = member(upgrade, "runtime", True)
     platform = host["platform"]
-    runtime = out / platform
+    runtime = scratch / platform
     shutil.copytree(source, runtime)
     if tree_hash(runtime) != report["runtimeSha256"]:
         raise ValueError("installed package or example changed during copy")
@@ -289,7 +320,8 @@ def verify(xl, upgrade, out, jobs, timeout, *, host_only=False):
     if (len(installed) != report["total"] or not expected <= installed.keys()
             or RETIRED.intersection(installed)):
         raise ValueError("incorrect global package set")
-    combined = check_combined(compiler, packages, out, timeout, report.get("nativeSdks", {}))
+    with TemporaryDirectory(dir=scratch, prefix="imports-") as folder:
+        combined = check_combined(compiler, packages, Path(folder), timeout, report.get("nativeSdks", {}))
     save(out / "combined.json", dict(toolchain=tools, runtimeSha256=report["runtimeSha256"], **combined))
     print(f"{len(combined['packages'])} packages passed combined JIT and standalone AOT", flush=True)
     examples = runtime / "examples"
@@ -303,8 +335,8 @@ def verify(xl, upgrade, out, jobs, timeout, *, host_only=False):
     def exercise(row):
         key = row["path"]
         try:
-            result = check_lesson(compiler, member(learn, key), packages, row,
-                                  out / "lessons" / Path(key).parent, timeout)
+            with TemporaryDirectory(dir=scratch, prefix="lesson-") as folder:
+                result = check_lesson(compiler, member(learn, key), packages, row, Path(folder), timeout)
         except (OSError, KeyError, ValueError, subprocess.SubprocessError) as error:
             result = {"error": str(error)}
         print(key, result.get("error", "passed"), flush=True)
@@ -316,16 +348,13 @@ def verify(xl, upgrade, out, jobs, timeout, *, host_only=False):
     save(out / "lessons.json", dict(toolchain=tools, runtimeSha256=report["runtimeSha256"],
                                     selected=len(selected), skipped=skipped, passed=passed, results=results))
     print(f"{passed}/{len(results)} lessons passed, skipped {len(skipped)} for this platform")
-    compare_pairs(compiler, out / "pairs", timeout)
-    verify_http(compiler, examples / "http_apps", out / "http", timeout)
-    check_http_c(compiler, out / "http-c", timeout)
+    check_applications(compiler, examples, out, scratch, timeout)
     check_upgrade_inputs(upgrade, report_hash, report["runtimeSha256"], xl.parent, tools, runtime)
     if passed != len(results):
-        return False
-    save(out / "verified.json", dict(upgradeReportSha256=report_hash, runtimeSha256=report["runtimeSha256"],
-                                     toolchain=tools, selected=len(selected), passed=passed, skipped=skipped,
-                                     lessonsSha256=digest(out / "lessons.json"), combinedSha256=digest(out / "combined.json")))
-    return True
+        return None
+    return dict(upgradeReportSha256=report_hash, runtimeSha256=report["runtimeSha256"],
+                toolchain=tools, selected=len(selected), passed=passed, skipped=skipped,
+                lessonsSha256=digest(out / "lessons.json"), combinedSha256=digest(out / "combined.json"))
 
 
 if __name__ == "__main__":
@@ -334,7 +363,8 @@ if __name__ == "__main__":
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--upgrade", type=Path, help="staged global package migration")
     inputs.add_argument("--kit", type=Path, help="only check the distribution against the host before migration")
-    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path,
+                        help="new folder for JSON reports only, temporary SDK and build files are removed")
     parser.add_argument("--host-only", action="store_true",
                         help="check runtime exports and native SDK compatibility without running programs")
     parser.add_argument("--jobs", type=int, default=2)

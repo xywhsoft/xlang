@@ -84,6 +84,77 @@ class UpgradeInputTests(unittest.TestCase):
                 verify(self.sdk / "xl", self.upgrade, out, 1, 30, host_only=True)
         self.assertFalse(out.exists())
 
+    def test_verification_removes_only_private_sdk_before_publishing(self):
+        import check_xrt_upgrade as checker
+
+        seen = []
+        host = dict(runtimeSymbols={}, nativePackages=0)
+
+        def save_report(path, data):
+            if path.name == "verified.json":
+                self.assertFalse(seen[-1].exists())
+            path.write_text(json.dumps(data), encoding="utf8")
+
+        for mode in ("success", "failed", "interrupted"):
+            out = self.sdk.parent / mode
+
+            def exercise(*args):
+                work = args[-1]
+                self.assertEqual(work.parent, out)
+                seen.append(work)
+                shutil.copytree(self.installed, work / "sdk")
+                (work / "program.exe").touch()
+                (out / "lessons.json").write_bytes(b"{}")
+                if mode == "interrupted":
+                    raise KeyboardInterrupt()
+                return {"passed": 1} if mode == "success" else None
+
+            with self.subTest(mode=mode), patch.multiple(
+                    checker, exercise_upgrade=exercise, check_host=lambda *args: host, save=save_report):
+                if mode == "interrupted":
+                    with self.assertRaises(KeyboardInterrupt):
+                        verify(self.sdk / "xl", self.upgrade, out, 1, 30)
+                else:
+                    self.assertEqual(verify(self.sdk / "xl", self.upgrade, out, 1, 30), mode == "success")
+                self.assertFalse(seen[-1].exists())
+                self.assertTrue((out / "lessons.json").is_file())
+                self.assertEqual((out / "verified.json").exists(), mode == "success")
+                self.check()
+
+    def test_application_reports_survive_and_completed_suites_drop_their_builds(self):
+        import check_xrt_upgrade as checker
+
+        out = self.sdk.parent / "reports"
+        scratch = self.sdk.parent / "scratch"
+        out.mkdir()
+        scratch.mkdir()
+        keep = scratch / "unrelated"
+        keep.touch()
+
+        def run(compiler, *args):
+            work, timeout = args[-2:]
+            self.assertEqual(timeout, 45)
+            self.assertEqual(set(scratch.iterdir()), {work.parent, keep})
+            work.mkdir()
+            (work / "binary.exe").touch()
+            result = "report.json" if work.name == "http" else "results.json"
+            (work / result).write_bytes(b"{}")
+
+        with patch.multiple(checker, compare_pairs=run, verify_http=run, check_http_c=run):
+            checker.check_applications(self.sdk / "xl", self.source / "examples", out, scratch, 45)
+        self.assertEqual(set(scratch.iterdir()), {keep})
+        self.assertEqual({p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()},
+                         {"pairs/results.json", "http/report.json", "http-c/results.json"})
+
+        def fail(*args):
+            run(*args)
+            raise ValueError(f"Output mismatch for mqtt, see {args[-2]}")
+
+        with patch.object(checker, "compare_pairs", fail):
+            with self.assertRaisesRegex(ValueError, "^pairs: Output mismatch for mqtt$"):
+                checker.check_applications(self.sdk / "xl", self.source / "examples", out, scratch, 45)
+        self.assertEqual(set(scratch.iterdir()), {keep})
+
 
 class ImportTests(unittest.TestCase):
     def setUp(self):

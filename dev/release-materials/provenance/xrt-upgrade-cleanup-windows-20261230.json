@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "replay": "xrt-upgrade930-windows-20261230.json",
+  "tests": {
+    "modules": [
+      "test_check_xrt_upgrade",
+      "test_check_xrt_upgrade_host",
+      "test_check_xrt_workloads",
+      "test_check_xrt_calls",
+      "test_check_xrt_evidence",
+      "test_check_xrt_progress",
+      "test_check_xrt_platforms"
+    ],
+    "tests": 113,
+    "skipped": 0,
+    "files": {
+      "tools/check_xrt_upgrade.py": "74016c2e1979c4496890428fbf30857d73e563377ebe588e80462eefde9e4e89",
+      "tools/test_check_xrt_upgrade.py": "2b76ffe6d1ea97163a448798bfbacc3c8e09be007decf6bcd5df9698dda87b05"
+    }
+  },
+  "scope": "Verified migration with matched inputs. Cleanup uses private temporary trees for the SDK, each lesson, combined imports and each application suite. The CLI retains only report files. No in-place migration.",
+  "checks": {
+    "lessons": 57,
+    "combinedImports": 25,
+    "companions": 8,
+    "http": 6,
+    "httpC": 4
+  },
+  "keptBytes": {
+    "combined.json": 3376,
+    "host.json": 6019,
+    "lessons.json": 36792,
+    "verified.json": 968,
+    "http/report.json": 5986,
+    "http-c/results.json": 2291,
+    "pairs/results.json": 2835
+  },
+  "totalBytes": 58267,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "cleanup1244/stage1/before.json": "9c0d5e32551f577ce52ac58f4f0e12b115c6c5a6f141ea83b2df7d4e01afb069",
+    "cleanup1244/stage1/candidate/host.json": "2b4697a8c4700da18292cf65f5096fa99ca5dfb70065b05514797f0d5fe818e8",
+    "cleanup1244/stage1/combined.json": "14948d8a2407fc67620d24d11675aa3ba6b0a6b620bd753a1337f9addc798867",
+    "cleanup1244/stage1/existing-difference.json": "daea9681b7f7573cd05eb0d6b43ff1e9d356d330ab34b00b14e15c7a6e9c26b1",
+    "cleanup1244/stage1/host.json": "2dc14974467b70a2b430907adeaff4f2f27d6b9b72cc0821c9ebec9cbd16f9db",
+    "cleanup1244/stage1/http-c.json": "4783381e153d2592260dcf63b25a6326005d1599d88cb2a6ddd1699fb0f4bc0b",
+    "cleanup1244/stage1/http.json": "2e4a7afb5cd22b6f6b9941ddeb016d2f40de4da9d675ced58fa6024f4a2ffa35",
+    "cleanup1244/stage1/kept.json": "1252374584d45bdfb41fd012d52cc311b43debcfbe0c3fd9cafee59dc0c0680d",
+    "cleanup1244/stage1/lessons.json": "9ea48747dc3ffd082361ea0ac8e098f3bedd9621cf7427738a7e72325b1de723",
+    "cleanup1244/stage1/pairs.json": "9386ee490aa2870d51c6b01f381016fa56346e2767195b01b88970323678c4d2",
+    "cleanup1244/stage1/upgrade.json": "538ac3424ede173f75ec9cbf92575c4e88ea9c8c3db53e28de038b81fd17a33a",
+    "cleanup1244/stage1/verified.json": "e9ef91e2828be602dfe5ab272b5fa2876f88e67afe64e20194d502fe4e563c2e",
+    "cleanup1244/stage1.log": "554c7e399a92551c18bd4a82433ab6116d10c6848158329dd0b0dcaf3d1672ef",
+    "cleanup1244/verify.py": "d7152cd0f668e6536d3aea9739ddd7835f8aa2a0e24040671f1125702f67890c",
+    "cleanup1244/tests.json": "f8df226802788e6d22f096a3450e177fd6c2b4aecc170c67c7afad6005b40bba"
+  }
+}
