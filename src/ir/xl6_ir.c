@@ -28110,6 +28110,7 @@ int xl6IrCollectionReadRuntimeOpIs(XL6_IrRuntimeOp operation)
 {
     return operation==XL6_IR_RUNTIME_DICT_READ_SLOT || xl6IrListTypedReadRuntimeOpIs(operation) || xl6IrOwnedIndexReadRuntimeOpIs(operation) || xl6IrCollectionCountRuntimeOpIs(operation) || xl6IrArrayScalarReadRuntimeOpIs(operation) ||
            operation == XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64 ||
+           operation == XL6_IR_RUNTIME_ARRAY_READ_FOREIGN_VIEW ||
            operation == XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_STRING_COPY;
 }
 
@@ -28346,11 +28347,34 @@ const XL6_IrType* xl6IrArrayScalarReadReceiverType(
     return type && type->collectionAbi == XL6_IR_COLLECTION_ARRAY &&
         type->kind == XL6_IR_TYPE_GENERIC_INSTANCE && type->paramCount == 1 && type->params ? type : NULL;
 }
+/* Only owning view slots have this ABI. A callback's borrowed scope view
+ * has different storage and must never be retained as an owning pointer. */
+const XL6_IrType* xl6IrArrayForeignViewReadBase(
+    const XL6_IrModule* module,const XL6_IrType* array,XL6_IrTypeId element)
+{
+    if (!module || !array || !array->typeValueId || array->kind!=XL6_IR_TYPE_GENERIC_INSTANCE ||
+        array->collectionAbi!=XL6_IR_COLLECTION_ARRAY || array->paramCount!=1 ||
+        !array->params || array->params[0]!=element) return NULL;
+    const XL6_IrSequenceLayout* layout=&array->sequenceLayout;
+    if (layout->role!=XL6_IR_SEQUENCE_ROLE_ARRAY || layout->abi!=XL6_IR_SEQUENCE_LAYOUT_NATIVE_VALUE_V1 ||
+        layout->elementType!=element || layout->slotAbi!=XL6_IR_NATIVE_SLOT_FOREIGN_VIEW_V1) return NULL;
+    XL6_IrSequenceLayout expected=xl6IrSequenceLayoutForType(&module->types,array);
+    if (!xl6IrSequenceLayoutEqual(layout,&expected)) return NULL;
+    const XL6_IrType* result=xl6IrTypeGet(&module->types,element);
+    const XL6_IrType* base=xl6IrTypeGet(&module->types,layout->baseElementType);
+    if (!result || !result->typeValueId || !base || !base->typeValueId ||
+        base->nativeValueAbi!=XL6_IR_NATIVE_VALUE_FOREIGN_VIEW_V1 || !xl6IrNativeValuePlanForType(base))
+        return NULL;
+    if (layout->nullable)
+        return xl6IrNullableNativeValuePlan(&module->types,result) ? base : NULL;
+    return base==result ? base : NULL;
+}
 static int xl6IrArrayTypedReadRuntimeInstructionCompatible(
     const XL6_IrModule* module, const XL6_IrInstruction* instruction)
 {
     if (!module || !instruction || instruction->kind != XL6_IR_INSTR_RUNTIME_CALL ||
         (!xl6IrArrayScalarReadRuntimeOpIs(instruction->runtimeOp) &&
+         instruction->runtimeOp!=XL6_IR_RUNTIME_ARRAY_READ_FOREIGN_VIEW &&
          instruction->runtimeOp!=XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_STRING_COPY) ||
         instruction->result == XL6_IR_VALUE_INVALID ||
         instruction->immediateText || instruction->immediateData || instruction->immediateSize ||
@@ -28368,6 +28392,8 @@ static int xl6IrArrayTypedReadRuntimeInstructionCompatible(
     if (!receiver || !receiver->typeValueId || receiver->params[0] != instruction->type ||
         !index || index->cAbi != XL6_IR_C_ABI_I64 || index->nullAbi != XL6_IR_NULL_ABI_NONE ||
         !result || !result->typeValueId) return 0;
+    if (instruction->runtimeOp==XL6_IR_RUNTIME_ARRAY_READ_FOREIGN_VIEW)
+        return xl6IrArrayForeignViewReadBase(module,receiver,instruction->type)!=NULL;
     if (instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_STRING_COPY)
         return result->cAbi==XL6_IR_C_ABI_MANAGED_STRING &&
             result->kind!=XL6_IR_TYPE_NULLABLE &&
@@ -28735,6 +28761,8 @@ int xl6IrCollectionReadRuntimeInstructionCompatible(
         return xl6IrListIndexRuntimeInstructionCompatible(module,instruction);
     if (instruction && xl6IrArrayScalarReadRuntimeOpIs(instruction->runtimeOp))
         return xl6IrArrayScalarReadRuntimeInstructionCompatible(module,instruction);
+    if (instruction && instruction->runtimeOp==XL6_IR_RUNTIME_ARRAY_READ_FOREIGN_VIEW)
+        return xl6IrArrayTypedReadRuntimeInstructionCompatible(module,instruction);
     if (instruction && instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_STRING_COPY)
         return xl6IrArrayStringReadRuntimeInstructionCompatible(module,instruction);
     if (module == NULL || instruction == NULL ||
@@ -47955,6 +47983,9 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                     } else if (xl6IrArrayScalarReadRuntimeOpIs(instruction->runtimeOp)) {
                         if (!xl6IrArrayScalarReadRuntimeInstructionCompatible(module, instruction))
                             return xl6IrDiag(diags, NULL, "XLIR scalar Array read has no exact receiver, element or index ABI");
+                    } else if (instruction->runtimeOp==XL6_IR_RUNTIME_ARRAY_READ_FOREIGN_VIEW) {
+                        if (!xl6IrArrayTypedReadRuntimeInstructionCompatible(module,instruction))
+                            return xl6IrDiag(diags,NULL,"XLIR Array view read has no exact owning element ABI");
                     } else if ( instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_STRING_COPY ) {
                         if (!xl6IrArrayStringReadRuntimeInstructionCompatible(module,instruction))
                             return xl6IrDiag(diags, NULL,
@@ -54098,6 +54129,7 @@ case XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_OR_NULL: return "xvalue-array-at-i64-or-
     case XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_INTEGER: return "xvalue-array-at-i64-integer";
     case XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_BOOL: return "xvalue-array-at-i64-bool";
     case XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_F64: return "xvalue-array-at-i64-f64";
+    case XL6_IR_RUNTIME_ARRAY_READ_FOREIGN_VIEW: return "array-read-foreign-view";
     case XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_STRING_COPY: return "xvalue-array-at-i64-string-copy";
     case XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW: return "xvalue-array-append-new";
     case XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW: return "xvalue-array-set-i64-new";

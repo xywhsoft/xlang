@@ -55,6 +55,10 @@ def main():
     run('cgen', [driver, source, 'cgen-default', generated])
     run('ir', [driver, source, 'ir-lowered', out/'ir.json'])
     text = generated.read_text(encoding='utf-8-sig')
+    reads = [line for line in text.splitlines() if " = xl6ArrayReadForeignViewV1(" in line]
+    assert any(", false, &" in line for line in reads)
+    assert any(", true, &" in line for line in reads)
+    assert "xl6ArrayValueReadOrNullCopyV1(" in text
     assert 'managed_root_create(' in text and 'xl6ForeignViewCallBeginV1' in text
     assert 'xl6ForeignResultProbeReserveRootV1' in text and 'xl6ForeignResultProbeMaterializeRootV1' in text
     assert 'xl6ForeignViewBorrowChildV1' in text and 'xl6ForeignViewCreateRootProbedV1' not in text

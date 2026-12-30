@@ -293,6 +293,8 @@ static int xl6IrCgenVerifyRuntimeInstruction(const XL6_IrModule* module,
                   !xl6IrDictDirectSlotRuntimeInstructionCompatible(module,instruction)) ||
                  (xl6IrArrayScalarReadRuntimeOpIs(instruction->runtimeOp) &&
                   !xl6IrArrayScalarReadRuntimeInstructionCompatible(module, instruction)) ||
+                 (instruction->runtimeOp == XL6_IR_RUNTIME_ARRAY_READ_FOREIGN_VIEW &&
+                  !xl6IrCollectionReadRuntimeInstructionCompatible(module,instruction)) ||
                  (instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_STRING_COPY &&
                   !xl6IrArrayStringReadRuntimeInstructionCompatible(module,instruction)) ||
                  (instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW &&
@@ -642,6 +644,7 @@ static int xl6IrCgenVerifyRuntimeInstruction(const XL6_IrModule* module,
                   instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_U64 &&
                   instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_BOOL &&
                   instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_F64 &&
+                  instruction->runtimeOp != XL6_IR_RUNTIME_ARRAY_READ_FOREIGN_VIEW &&
                   instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_STRING_COPY &&
                   instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW &&
                    instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_ARRAY_SET_I64_NEW &&

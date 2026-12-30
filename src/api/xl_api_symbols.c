@@ -412,6 +412,7 @@ static int xlVisitDefaultTccApiSymbols(XL_ApiSymbolVisit visit, void* user)
     if (!visit(user, "xl6ForeignViewFindExistingRootV1", (const void*)xl6ForeignViewFindExistingRootV1)) return 0;
     if (!visit(user, "xl6ForeignViewRetainV1", (const void*)xl6ForeignViewRetainV1)) return 0;
     if (!visit(user, "xl6ForeignViewCopyValueV1", (const void*)xl6ForeignViewCopyValueV1)) return 0;
+    if (!visit(user, "xl6ArrayReadForeignViewV1", (const void*)xl6ArrayReadForeignViewV1)) return 0;
     if (!visit(user, "xl6ArrayExtractForeignViewV1", (const void*)xl6ArrayExtractForeignViewV1)) return 0;
     if (!visit(user, "xl6ForeignViewDropValueV1", (const void*)xl6ForeignViewDropValueV1)) return 0;
     if (!visit(user, "xl6ForeignViewEqualValueV1", (const void*)xl6ForeignViewEqualValueV1)) return 0;

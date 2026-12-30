@@ -2425,6 +2425,7 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_LOCAL_FS_DIR_ADVANCE,
     XL6_IR_RUNTIME_LOCAL_FS_DIR_SNAPSHOT,
     XL6_IR_RUNTIME_XVALUE_TO_F64_EXPLICIT,
+    XL6_IR_RUNTIME_ARRAY_READ_FOREIGN_VIEW,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8083,6 +8084,7 @@ XL6_IrCallErrorPhysicalAbi xl6IrRuntimeCollectionCountErrorPhysicalAbi(XL6_IrRun
 int xl6IrCollectionCountRuntimeInstructionCompatible(
     const XL6_IrModule* module, const XL6_IrInstruction* instruction);
 int xl6IrArrayScalarReadRuntimeOpIs(XL6_IrRuntimeOp operation);
+const XL6_IrType* xl6IrArrayForeignViewReadBase(const XL6_IrModule*,const XL6_IrType*,XL6_IrTypeId);
 XL6_IrCallErrorPhysicalAbi xl6IrRuntimeArrayScalarReadErrorPhysicalAbi(XL6_IrRuntimeOp operation);
 const XL6_IrType* xl6IrArrayScalarReadReceiverType(
     const XL6_IrModule* module, const XL6_IrInstruction* instruction);

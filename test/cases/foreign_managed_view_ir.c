@@ -19,6 +19,27 @@ int main(int argc,char** argv)
     assert(argc==2);XL6_CompileUnit unit;xl6CompileUnitInit(&unit);
     assert(xl6CompileUnitLoadFile(&unit,argv[1],1) && xl6IrLowerModule(&unit.ir,&unit.parse.diags));
     XL6_IrModule* module=&unit.ir;assert(xl6IrVerifyModule(module,NULL));
+    unsigned indexed=0,nullable=0;
+    for(size_t i=0;i<module->instructionCount;++i){
+        XL6_IrInstruction* op=&module->instructions[i];
+        if(op->kind!=XL6_IR_INSTR_RUNTIME_CALL || op->runtimeOp!=XL6_IR_RUNTIME_ARRAY_READ_FOREIGN_VIEW)continue;
+        assert(xl6IrCollectionReadRuntimeInstructionCompatible(module,op));
+        const XL6_IrType* owner=xl6IrArrayScalarReadReceiverType(module,op);
+        assert(owner);
+        ++indexed;
+        if(owner->sequenceLayout.nullable)++nullable;
+        XL6_IrTypeId saved=op->type;
+        op->type=saved==owner->sequenceLayout.baseElementType ?
+            XL6_IR_TYPE_INVALID : owner->sequenceLayout.baseElementType;
+        assert(!xl6IrCollectionReadRuntimeInstructionCompatible(module,op));
+        op->type=saved;
+        XL6_IrValueId* operands=module->operands+op->firstOperand;
+        XL6_IrValueId index=operands[1];
+        operands[1]=operands[0];
+        assert(!xl6IrCollectionReadRuntimeInstructionCompatible(module,op));
+        operands[1]=index;
+    }
+    assert(indexed>nullable && nullable>0);
     unsigned inputs=0,results=0,globals=0,frames=0;
     for(size_t i=0;i<module->callTargetCount;++i){
         XL6_IrCallTarget* target=&module->callTargets[i];

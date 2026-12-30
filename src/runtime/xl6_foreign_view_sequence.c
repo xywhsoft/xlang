@@ -2,6 +2,7 @@
 #include "xl6_sequence.h"
 #include "xl6_foreign_view_value_storage.h"
 #include "xl6_ownership_domain_impl.h"
+#include "xl6_array_index.h"
 #include "xl6_array_extract_view.h"
 #include "src/api/xl_foreign_error.h"
 #include <stdlib.h>
@@ -152,6 +153,76 @@ xvalue* xl6ForeignViewSequenceCreateV1(unsigned int role,uint64_t owner,
     return result;
 }
 XL6_OWNERSHIP_DOMAIN_POLICY(SequenceForeignView,Sequence,xl6ForeignViewSequenceAdmissionV1)
+
+static bool readTypedView(XL6_Sequence* pinned,const XL6_SequenceLayoutV1* layout,
+    const xvalueconverter* converter,uint64_t owner,uint64_t element,int64_t index,
+    uint64_t boxed,bool nullable,XL6_ForeignView** output,XL6_ForeignView** copyOut)
+{
+    const xrttype* type=xl6ForeignViewStorageTypeV1();
+    if(layout->identity!=owner || layout->elementIdentity!=element ||
+        layout->transfer!=XL6_SEQUENCE_TRANSFER_NATIVE_VALUE_V1 ||
+        layout->type!=type || layout->size!=type->Size ||
+        converter!=xl6ForeignViewSequenceConverterV1()){
+        xrtSetErrorKind(XERR_TYPE);return false;
+    }
+    xtypedarray* storage=xl6SequenceStorageV1(pinned);
+    size_t at,capacity=xrtTypedArrayCapacity(storage);
+    if(!xl6ArrayIndexV1(index,xrtTypedArrayCount(storage),false,&at))return false;
+    if(capacity>SIZE_MAX/type->Size){xrtSetErrorKind(XERR_STATE);return false;}
+    if(xrtMemRangesOverlap(xrtTypedArrayConstGet(storage,0),capacity*type->Size,output,type->Size)){
+        xrtSetErrorKind(XERR_ARGUMENT);return false;
+    }
+    XL6_SequenceAdmissionV3 policy={0};
+    if(!xl6SequenceAdmissionCopyV3(pinned,&policy))return false;
+    const ViewPolicy* actual=policy.ops==&admission ? policy.data : NULL;
+    bool ok=false;
+    if(!actual || actual->element!=element || actual->boxed!=boxed ||
+        policy.boxedIdentity!=boxed || actual->nullable!=nullable)xrtSetErrorKind(XERR_TYPE);
+    else {
+        const void* item=xrtTypedArrayConstGet(storage,at);
+        ok=xl6SequenceAdmitSlotV1(pinned,item) && copyFresh(item,copyOut);
+    }
+    xl6SequenceAdmissionDropV3(&policy);
+    return ok;
+}
+
+bool xl6ArrayReadForeignViewV1(const xvalue* source,uint64_t owner,uint64_t element,
+    int64_t index,uint64_t boxed,bool nullable,XL6_ForeignView** output)
+{
+    xl6_error_scope errors={0};if(!xl6ErrorScopeBegin(&errors))return false;
+    XL6_ForeignView* owned=NULL;bool ok=false;
+    if(!source || xrtValueType(source)==XVALUE_NULL || !owner || !element || !boxed ||
+        !output || (uintptr_t)output%_Alignof(XL6_ForeignView*) || *output)
+        xrtSetErrorKind(XERR_ARGUMENT);
+    else {
+        XL6_Sequence* pinned=NULL;XL6_SequenceLayoutV1 layout;
+        const xvalueconverter* converter=NULL;
+        int status=xl6SequenceBeginErasedReadRoleV1(source,XL6_SEQUENCE_ARRAY_V1,&pinned,&layout,&converter);
+        if(status>0){
+            ok=readTypedView(pinned,&layout,converter,owner,element,index,boxed,nullable,output,&owned);
+            xl6SequenceEndV1(pinned);
+        }else if(!status){
+            /* An ordinary value array already owns boxed elements. Apply the
+             * same nominal projection without changing the array or index. */
+            size_t at;
+            if(xrtValueType(source)!=XVALUE_ARRAY)xrtSetErrorKind(XERR_TYPE);
+            else if(xl6ArrayIndexV1(index,xrtValueCount(source),false,&at)){
+                const xvalue* item=xrtValueArrayGet(source,at);
+                if(!item)xrtSetErrorKind(XERR_STATE);
+                else ok=xl6ForeignViewUnboxV1(item,boxed,nullable,&owned);
+            }
+        }
+    }
+    if(!ok || xrtGetError() || errors.failed){
+        xl6ErrorScopeCaptureFailure(&errors);
+        release(owned);
+        owned=NULL;
+    }
+    xl6_error_result result=xl6ErrorScopeEnd(&errors);
+    if(!result.ok){xl6ErrorScopePropagateFailure(result);return false;}
+    *output=owned;
+    return true;
+}
 
 bool xl6ArrayExtractForeignViewV1(const xvalue* source,uint64_t owner,uint64_t element,
     int64_t index,bool pop,uint64_t boxed,bool nullable,XL6_ForeignView** output)

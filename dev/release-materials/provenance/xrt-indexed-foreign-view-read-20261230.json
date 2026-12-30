@@ -1,0 +1,99 @@
+{
+  "platform": "win_x64",
+  "abi": "xl6ArrayReadForeignViewV1",
+  "driverBase": "876a88581ba914ee569e64bced7f40d7be2b73bd",
+  "modifiedSourceSha256": {
+    "src/runtime/xl6_foreign_view_sequence.c": "df1c78adb142e21b247f6dd555358e182936f9ca80808435e6799626d53bf815",
+    "src/runtime/xl6_foreign_view_sequence.h": "5ba234358b0187fd43abedbb9384c51518068780e1d9783ca961bf07b4c5d65a",
+    "src/api/xl_api_symbols.c": "d7e7b059f65db7d8d5963771d4243a1e450efdec248af86eed7e7569439e2e7e",
+    "src/compile/xl6_artifact_runtime_symbols.inc": "0eda4354eec1c2ba120bbe692bec90df785dde9ff183edaeaa35ad046bbe141b",
+    "test/support/foreign_view_sequence.c": "445d7ae3b57e7f2f3c6bd307be7001887e18d118deb45c26f092802b702f12d5",
+    "src/ir/xl6_ir.h": "4fa21a2e10a8b6e9df7ccdc43126daa35221f9ad6cd0ce098ec7a6b1eb5a435b",
+    "src/ir/xl6_ir.c": "8be9e7ae559b8c8eb4625d5ec2ebb39b1e4d6fd1bf93302d596aa508aded103c",
+    "src/ir/xl6_ir_lifetime.c": "acb63d3f1bd9dc5cbdc44314c8ed3dd8173e5642cc65743817e49b2e2994d0ff",
+    "src/ir/xl6_ir_ownership.c": "1e1c6e69822f7158be98428fd6e3ab92edf5bf0edb951a42dbc4f4e5bd26384e",
+    "src/ir/xl6_ir_lower.c": "bb24a16c2a5d0727f0009334408ce4583c7cf2d6ab066188f4da7344142455ba",
+    "src/ir/xl6_ir_native_value.c": "1fa691781e1dda9dbb5e2483f201b78dda48060023d6e2df5bcd2f7da24d18b0",
+    "src/cgen/xl6_ir_cgen_shared_collection.c": "050901e4b87e4239a901508193cd59d9bdabb86171cdf3534e51c20ec582ba19",
+    "src/cgen/xl6_ir_cgen_verify_runtime_instruction.c": "60c7869507724cd5bd5bcdbf0df7d9317c1461445da6a2292ef22464501d6955",
+    "src/cgen/xl6_ir_cgen_native_dependencies.c": "961c6015e84085a5b393a2a4a223b1340dfda326be24a576d34a95c8074689ed",
+    "test/cases/foreign_managed_view.xl": "00f7395dd0c3a8c93d38ae070b77c04064a5055e0928d22fab84f3adc93c6789",
+    "test/cases/foreign_managed_view_ir.c": "0cb9d21295b651d7e504eccca511066469f9307e49eb38b66c5cf4650aa285ce",
+    "tools/check_foreign_managed_views.py": "3369e14a1bad9e814962d5529db76cf5168674183a094a999093fdc8a0fa6700"
+  },
+  "sourceUnits": 1531,
+  "compilerCases": 29,
+  "sequenceCases": [
+    "typed",
+    "indexed",
+    "nullable",
+    "erased",
+    "stack",
+    "cycle",
+    "allocation"
+  ],
+  "codegen": {
+    "indexed-emit": {
+      "direct": 2,
+      "safe": 0,
+      "boxed": 0
+    },
+    "publish-emit": {
+      "direct": 3,
+      "safe": 0,
+      "boxed": 11
+    },
+    "managed-emit": {
+      "direct": 5,
+      "safe": 1,
+      "boxed": 0
+    }
+  },
+  "managedViews": {
+    "jit": true,
+    "gcc": [
+      "O0",
+      "O2"
+    ],
+    "existingIrNegativeControlsPerBuild": 85,
+    "newIrChecks": [
+      "wrong element type",
+      "array passed as index"
+    ]
+  },
+  "scope": "Source driver, generated C and native lifetime checks. The isolated build script added an extra .c suffix. The first follow-up used the same stem for its generated C and xlang input, triggering sidecar discovery. The successful rerun used a separate C filename and the identical 1531 objects. Packaged compiler and Linux runs are separate.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "viewread1302/check2/sources.json": "8f993878d63f896e21c0324fd7586c6af392128a6dbc4be7c894cdfe431ef5b2",
+    "viewread1302/check2/test.log": "96afec71ab2efed0e4baa958d9b66cf77700c9085b7abb41bded8062a1c4eb7f",
+    "viewread1302/check2.log": "4e84acc55a13640d17c00cfc93de412e8bcc1c001c93d8a2587d9f3e713c096e",
+    "viewread1302/headers.py": "9de328b651eaa82f363d2b7814dd7c6716f0532ec8234424c825d4dc406807c0",
+    "lower1303/complete.py": "76e26dd00d7272dbcc471c7c56882ed5e989e316dc0877351ce58f54dafc2146",
+    "lower1303/build1.log": "dffa9457841e43a3762861cf25b67d01c2b1c2923521a00a7884ac677e1e3a26",
+    "lower1303/build1.err": "8aba1f3993ee96ffb0f736968daa6ca566df6c883c1de7a3fedba927c0a258ae",
+    "lower1303/build1/observed.json": "f2c7b3fb5dcebd45911861d5ebb34b848c30a44604a085f9484f8c014e31f172",
+    "lower1303/build1/modified.json": "e37bbd53cc7c6617883b65ce88eec6783b140ff91748ebd699ae556472724672",
+    "lower1303/build1/plan.json": "44c05f7870027bdd3e9fd2a165b37c37159c1109d0d9091529c9228b060b92f8",
+    "read1307/check1/indexed-run.log": "8fb768e7e955fe09a05e0b10b9f604629b1547ed12af88325a7db84b9f8352d6",
+    "read1307/recheck.py": "afbacc8b7c46463c64b71c37df5ee821b2817b2122a590253e72c286a4967960",
+    "read1307/check2.log": "b2436fd85965034cc05fc254685051e72574186e427f2aa99034ced226ebe68e",
+    "read1307/check2/fixture.json": "c1cc30558a03aa1836ebddac0822092b02abe1c762af716f30e31abcc79f0e67",
+    "read1307/check2/hostO0-link.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "read1307/check2/hostO0.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "read1307/check2/hostO2-link.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "read1307/check2/hostO2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "read1307/check2/indexed-emit.log": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830",
+    "read1307/check2/indexed-run.log": "757cbeecf5a83f0b19a515fd6b753c77f0b9ea7cb94b92edca3d65b48ea22d20",
+    "read1307/check2/irO0-link.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "read1307/check2/irO0.log": "b585d41856f07d21dd3e65d3bd4428a468858ce0fab13d30d9e3d11b71870d4e",
+    "read1307/check2/irO2-link.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "read1307/check2/irO2.log": "b585d41856f07d21dd3e65d3bd4428a468858ce0fab13d30d9e3d11b71870d4e",
+    "read1307/check2/link.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "read1307/check2/managed-emit.log": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830",
+    "read1307/check2/managed-run.log": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9",
+    "read1307/check2/modified.json": "e37bbd53cc7c6617883b65ce88eec6783b140ff91748ebd699ae556472724672",
+    "read1307/check2/objects.json": "c7e36886c2670e080461cc1614dc963110d3b1b7763e69f6425ce430671829f7",
+    "read1307/check2/publish-emit.log": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830",
+    "read1307/check2/results.json": "99ac9ef0c7587efb95bc1bb76fba629b169fd692788679d48dd76f95a8a429b4"
+  }
+}

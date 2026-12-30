@@ -1427,6 +1427,12 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
                 !visitor(context,"xl6DictValueSetTakeV1")) return 0;
             continue;
         }
+        if (instruction->kind==XL6_IR_INSTR_RUNTIME_CALL &&
+            instruction->runtimeOp==XL6_IR_RUNTIME_ARRAY_READ_FOREIGN_VIEW) {
+            if (!xl6IrCollectionReadRuntimeInstructionCompatible(module,instruction) ||
+                !visitor(context,"xl6ArrayReadForeignViewV1")) return 0;
+            continue;
+        }
         if (instruction->kind == XL6_IR_INSTR_RUNTIME_CALL &&
             (xl6IrArrayScalarReadRuntimeOpIs(instruction->runtimeOp) ||
              instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_STRING_COPY)) {

@@ -332,6 +332,19 @@ static int xl6IrCgenEmitSharedCollectionRuntime(
             (unsigned)module->operands[instruction->firstOperand],
             (unsigned long long)receiver->typeValueId,(unsigned long long)schema->typeValueId,
             (unsigned long long)element->typeValueId,(unsigned)module->operands[instruction->firstOperand+1]);
+    } else if (instruction->runtimeOp==XL6_IR_RUNTIME_ARRAY_READ_FOREIGN_VIEW) {
+        const XL6_IrType* array=xl6IrArrayScalarReadReceiverType(module,instruction);
+        const XL6_IrType* element=xl6IrTypeGet(&module->types,instruction->type);
+        const XL6_IrType* base=xl6IrArrayForeignViewReadBase(module,array,instruction->type);
+        if (!base) return -1;
+        unsigned result=(unsigned)instruction->result;
+        xl6OutputPrintf(out,
+            "    v%u = NULL;\n"
+            "    bool projection_ok_%u = xl6ArrayReadForeignViewV1(v%u, 0x%016llXULL, 0x%016llXULL, v%u, 0x%016llXULL, %s, &v%u);\n",
+            result,result,(unsigned)module->operands[instruction->firstOperand],
+            (unsigned long long)array->typeValueId,(unsigned long long)element->typeValueId,
+            (unsigned)module->operands[instruction->firstOperand+1],
+            (unsigned long long)base->typeValueId,array->sequenceLayout.nullable ? "true" : "false",result);
     } else if (xl6IrArrayScalarReadRuntimeOpIs(instruction->runtimeOp) ||
         instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64_STRING_COPY) {
         const XL6_IrType* receiver = xl6IrArrayScalarReadReceiverType(module, instruction);

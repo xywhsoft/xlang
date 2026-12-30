@@ -17,6 +17,10 @@ XL6_CODE_LEASE_API struct xvalue* xl6ForeignViewSequenceCreateV1(unsigned int ro
 XL6_CODE_LEASE_API const struct xvalueconverter* xl6ForeignViewSequenceConverterV1(void);
 XL6_CODE_LEASE_API const struct XL6_SequenceAdmissionOpsV2* xl6ForeignViewSequenceAdmissionV1(void);
 XL6_CODE_LEASE_API const struct XL6_OwnershipDomainV1* xl6OwnershipDomainSequenceForeignViewV1Get(void);
+/* Read an owned copy into a fresh slot. Unlike extraction this accepts
+ * negative indices and never removes an element. A nullable null is success. */
+XL6_CODE_LEASE_API bool xl6ArrayReadForeignViewV1(const struct xvalue*,uint64_t owner,
+    uint64_t element,int64_t index,uint64_t boxed,bool nullable,struct XL6_ForeignView**);
 XL6_CODE_LEASE_API bool xl6ArrayExtractForeignViewV1(const struct xvalue*,uint64_t owner,
     uint64_t element,int64_t index,bool pop,uint64_t boxed,bool nullable,struct XL6_ForeignView**);
 #endif

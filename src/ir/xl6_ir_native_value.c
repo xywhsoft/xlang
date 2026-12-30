@@ -182,6 +182,7 @@ const XL6_IrNativeValuePlan* xl6IrNullableNativeValuePlan(const XL6_IrTypePool* 
 XL6_IrCallErrorPhysicalAbi xl6IrRuntimeNativeValueErrorPhysicalAbi(XL6_IrRuntimeOp operation)
 {
     if (operation == XL6_IR_RUNTIME_NATIVE_VALUE_COPY ||
+        operation == XL6_IR_RUNTIME_ARRAY_READ_FOREIGN_VIEW ||
         operation == XL6_IR_RUNTIME_NATIVE_VALUE_PROJECT_CHECKED || operation == XL6_IR_RUNTIME_NATIVE_VALUE_PROJECT_TRY)
         return XL6_IR_CALL_ERROR_PHYSICAL_STATUS_OUTPUT;
     return operation == XL6_IR_RUNTIME_NATIVE_VALUE_BOX

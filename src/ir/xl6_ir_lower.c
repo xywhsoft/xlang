@@ -6113,8 +6113,12 @@ static XL6_IrValueId xl6IrLowerEmitRuntimeXValueIndexI64(
     operands[1] = indexValue;
     if ( operands[0] == XL6_IR_VALUE_INVALID || operands[1] == XL6_IR_VALUE_INVALID )
         return XL6_IR_VALUE_INVALID;
-    /* Preserve direct native scalar/string reads. All other Array element
-     * domains and safe indices share one owned Value projection boundary. */
+    /* Ordinary indices can retain a typed view without an intermediate
+     * boxed handle. Safe indices and erased receivers keep Value projection. */
+    if (node->sourceKind!=XL6_AST_SAFE_INDEX &&
+        xl6IrArrayForeignViewReadBase(ctx->module,receiverType,node->storageType))
+        return xl6IrLowerEmitRuntimeCall(ctx,origin,node->storageType,
+            XL6_IR_RUNTIME_ARRAY_READ_FOREIGN_VIEW,operands,2);
     if ((receiverType->collectionAbi==XL6_IR_COLLECTION_ARRAY ||
          xl6IrLowerTypeIsDynamicXValueBuiltin(ctx->module,receiver->storageType)) &&
         (node->sourceKind==XL6_AST_SAFE_INDEX || resultType->kind==XL6_IR_TYPE_NULLABLE ||

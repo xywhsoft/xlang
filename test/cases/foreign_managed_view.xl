@@ -18,6 +18,8 @@ extern "managed_method_reads" @header("test/cases/foreign_managed_view.h") @no_r
 extern "managed_children_live" @no_raise @nonblocking func childLive() as c_int
 extern "managed_child_destroy" @no_raise @nonblocking func rollbackChild(Child child)
 extern "managed_child_create" @no_raise @nonblocking @c_result("owner_view",0) @factory(2,0,rollbackChild) func createChild(Root root,c_int mode) as Child
+extern "managed_counter_begin" @no_raise @nonblocking func beginReadCount()
+extern "managed_counter_end" @no_raise @nonblocking func endReadCount()
 extern "managed_reset_failure" @no_raise @nonblocking func resetFailure()
 protocol ReaderApi
     func value(Root root) as c_int
@@ -66,6 +68,31 @@ func read(Root root) as c_int
 end
 class Box
     Root? value
+end
+func indexedCases()
+    Root root=create(0)
+    array<Root> values=[root]
+    array<Root?> optional=[null,root]
+    beginReadCount()
+    Root first=values[-1]
+    Root? last=optional[1]
+    Root? missing=optional[-2]
+    endReadCount()
+    assert first.value==42 and missing==null
+    assert last!=null
+    assert values?[9]==null
+    bool caught=false
+    try
+        Root absent=values[-2]
+    catch error
+        caught=true
+    end
+    assert caught and values.length==1 and optional.length==2
+    values.clear()
+    optional.clear()
+    Root owned=last as Root
+    assert owned.value==42
+    first.close()
 end
 func storageCases()
     Root r=create(0)
@@ -170,6 +197,8 @@ async func after(future<int> pending,Root root) as Root
     return root
 end
 func main(...) as int
+    assert live()==0
+    indexedCases()
     assert live()==0
     storageCases()
     assert live()==0

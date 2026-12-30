@@ -22,6 +22,8 @@ static void typed(void)
     for(unsigned i=0;i<200;++i){
         assert(xl6ArrayPushV1(array,LAYOUT,&view));XL6_ForeignView* out=NULL;
         assert(xl6ArrayReadV1(array,LAYOUT,0,&out) && out==view && xl6ForeignViewReleaseV1(out));out=NULL;
+        assert(xl6ArrayReadForeignViewV1(array,OWNER,ELEMENT,-1,BOXED,false,&out) && out==view);
+        assert(xl6ForeignViewReleaseV1(out));out=NULL;
         assert(xl6ArrayTakeV1(array,LAYOUT,0,&out) && out==view && xl6ForeignViewReleaseV1(out));
     }
     assert(xrtMemDebugFailAfter(-1));xrtMemDebugSnapshot(&after);
@@ -34,6 +36,38 @@ static void typed(void)
     XL6_ForeignView* out=NULL;assert(xl6ArrayReadV1(clone,LAYOUT,0,&out) && out==view && xl6ForeignViewReleaseV1(out));
     assert(xl6ArrayEqualsV1(array,clone,LAYOUT));
     xrtValueRelease(array);xrtValueRelease(clone);assert(xl6ForeignViewReleaseV1(view) && xl6ForeignViewDrainV1());
+}
+static void indexed(void)
+{
+    XL6_ForeignView* view=make();XL6_ForeignView* out=NULL;
+    xvalue* array=create(true);xvalue* wire=xrtValueArray();assert(wire);
+    assert(xl6ArrayPushV1(array,LAYOUT,&out) && xl6ArrayPushV1(array,LAYOUT,&view));
+    assert(xrtValueArrayAppendNew(wire,xrtValueNull()));
+    assert(xrtValueArrayAppendNew(wire,xl6ForeignViewBoxV1(view,BOXED)));
+    xvalue* inputs[]={array,wire};
+    for(size_t i=0;i<2;++i){
+        xvalue* src=inputs[i];
+        assert(xl6ArrayReadForeignViewV1(src,OWNER,ELEMENT,-2,BOXED,true,&out) && !out);
+        assert(!xl6ArrayReadForeignViewV1(src,OWNER,ELEMENT,0,BOXED,false,&out) && !out);xrtClearError();
+        assert(!xl6ArrayReadForeignViewV1(src,OWNER,ELEMENT,INT64_MIN,BOXED,true,&out) && !out);xrtClearError();
+        assert(!xl6ArrayReadForeignViewV1(src,OWNER,ELEMENT,2,BOXED,true,&out) && !out);xrtClearError();
+        assert(!xl6ArrayReadForeignViewV1(src,OWNER,ELEMENT,1,OTHER,true,&out) && !out);xrtClearError();
+        assert(xl6ArrayReadForeignViewV1(src,OWNER,ELEMENT,-1,BOXED,true,&out) && out==view);
+        assert(!xl6ArrayReadForeignViewV1(src,OWNER,ELEMENT,0,BOXED,true,&out) && out==view);xrtClearError();
+        assert(xl6ForeignViewReleaseV1(out));out=NULL;
+    }
+    assert(!xl6ArrayReadForeignViewV1(array,OTHER,ELEMENT,1,BOXED,true,&out) && !out);xrtClearError();
+    assert(!xl6ArrayReadForeignViewV1(array,OWNER,OTHER,1,BOXED,true,&out) && !out);xrtClearError();
+    assert(!xl6ArrayReadForeignViewV1(array,OWNER,ELEMENT,1,BOXED,false,&out) && !out);xrtClearError();
+    XL6_Sequence* pin=xl6SequenceBeginRoleV1(array,XL6_SEQUENCE_ARRAY_V1,LAYOUT);assert(pin);
+    XL6_ForeignView** first=(XL6_ForeignView**)xrtTypedArrayConstGet(xl6SequenceStorageV1(pin),0);
+    assert(first && !*first);xl6SequenceEndV1(pin);
+    assert(!xl6ArrayReadForeignViewV1(array,OWNER,ELEMENT,1,BOXED,true,first) && !*first);xrtClearError();
+    assert(xl6ArraySizeV1(array,LAYOUT,false)==2 && xrtValueCount(wire)==2);
+    xrtValueRelease(wire);assert(xl6ForeignViewReleaseV1(view));
+    assert(xl6ArrayReadForeignViewV1(array,OWNER,ELEMENT,1,BOXED,true,&out) && out==view);
+    xrtValueRelease(array);
+    assert(xl6ForeignViewCloseV1(out) && xl6ForeignViewReleaseV1(out) && xl6ForeignViewDrainV1());
 }
 static void nullable(void)
 {
@@ -82,6 +116,7 @@ static void stack(void)
     XL6_ForeignView* view=make();xvalue* value=xl6ForeignViewSequenceCreateV1(XL6_SEQUENCE_STACK_V1,OWNER,ELEMENT,BOXED,false);assert(value);
     assert(xl6StackReserveV1(value,LAYOUT,8) && xl6StackPushV1(value,LAYOUT,&view));
     XL6_ForeignView* out=NULL;bool found=false;
+    assert(!xl6ArrayReadForeignViewV1(value,OWNER,ELEMENT,0,BOXED,false,&out) && !out);xrtClearError();
     assert(xl6StackTryTakeV2(value,LAYOUT,0,&out,false,&found) && found && out==view && xl6ForeignViewReleaseV1(out));
     xvalue* projected=xl6StackErasedReadV1(value,0,true);assert(projected && xrtValueTypeId(projected)==BOXED);
     assert(xl6StackSizeV1(value,LAYOUT,false)==0 && xl6StackErasedPushV1(value,projected));
@@ -126,7 +161,7 @@ static void allocation(void)
 int main(int argc,char** argv)
 {
     assert(xrtMemDebugEnabled() || xrtMemDebugEnable(true));xmemdebugsnapshot before,after;xrtMemDebugSnapshot(&before);
-    const struct{const char* name;void(*run)(void);} cases[]={{"typed",typed},{"nullable",nullable},{"erased",erased},{"stack",stack},{"cycle",cycle},{"allocation",allocation}};
+    const struct{const char* name;void(*run)(void);} cases[]={{"typed",typed},{"indexed",indexed},{"nullable",nullable},{"erased",erased},{"stack",stack},{"cycle",cycle},{"allocation",allocation}};
     bool found=argc==1;for(size_t i=0;i<sizeof(cases)/sizeof(cases[0]);++i)if(argc==1 || !strcmp(argv[1],cases[i].name)){found=true;cases[i].run();}
     assert(found && argc<=2 && xl6ForeignViewDrainV1() && !xl6ForeignViewPendingV1(0));xrtClearError();xrtMemDebugSnapshot(&after);
     assert(before.LiveCount==after.LiveCount && before.LiveBytes==after.LiveBytes && before.InvalidFreeCount==after.InvalidFreeCount && before.DoubleFreeCount==after.DoubleFreeCount);
