@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 LevelDB 缓存键值切片
+
+[LevelDB 2.32.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-cache-slices-20261230.json)覆盖 72 个主程序，含 32 个范例。另测了 C++ 文件提供器、后台加载器和 8 项原生用例。[拣货位置查询](../lib/bindings/kv_native/examples/bin_lookup.xl)直接用一条扫描记录中的两个字段作为缓存键和值。范例删除缓存项后，用先前借出的句柄读取位置，并与数据库里的记录核对。
+
+专项覆盖空切片、内嵌零字节、清空源数据、替换旧条目、回调重入和借用过期。原生用例验证无效范围不会占用缓存，最后一个句柄释放时只调用一次删除回调。上游缓存内部分配失败及 Linux 行为仍需验证。
+
+[第 197 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261230-197.json)完成两轮静态检查，共 524 个范例。15 个库的 328 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,563 项，含 516 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 196 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 二进制字段
 
 [MongoDB 2.73.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-binary-numbers-20261230.json)覆盖 256 个主程序，其中 75 个是范例。[冷链记录](../lib/bindings/mongodb/examples/sensor_packet.xl)在关闭文档后，从二进制字段中读出通道号、报文序号和温度。每次按指定偏移读取，偏移错误后可以更正再试。
