@@ -192,6 +192,8 @@
 
 四种写入方法接收按列排列的名称、值和适用的查询 flags。`count=-1` 要求各列等长。显式数量在现有投影规则下选取可用前缀。编译器为非空输入分配一个原生记录数组并逐项写入指针和长度，字段内容由调用范围保活。查询额外扫描记录，将无等号项的空值转换为上游要求的空指针，必要时另分配并复制记录数组。
 
+[读取第二个同名表单字段](examples/repeated_form_values.xl)先把两个标签编码为 `tag=hot+tea&tag=tea%2Brice`。空格写成 `+`，字面加号写成 `%2B`。第一次调用 `FormCodec.findSize` 返回的偏移是下一次搜索的起点。把它传给 `findInto`，按返回长度缩短缓冲区，就能读到 `tea+rice`。这个值已经解码，再次解码会把加号变成空格。
+
 [原位解码表单](examples/form_in_place.xl) 先用 `FormCodec.measure(input)` 预检可写缓冲区并计算字段数，不修改输入。用这个数量创建 `FormIndex.open(capacity)` 后，`parseInPlace(input)` 在原来的字节位置解码，返回字段数。这两步都可再传入 `FormLimits`。示例输出 `space 32` 和 `sample 2 0 255`。
 
 `at(i)` 返回 `FormRange`，其中 `NameOffset`、`NameBytes`、`ValueOffset`、`ValueBytes` 都按字节计算。加号解码为空格，百分号编码解码后可能缩短。缓冲区总长不变，空隙里可能残留原始字节。只读取返回的范围。索引不持有输入，修改或复用缓冲区后，旧范围不再代表原内容。

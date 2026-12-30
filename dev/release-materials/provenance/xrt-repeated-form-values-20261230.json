@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "binding": {
+    "prior": {
+      "xhttp": "baef1371d3fa0f82c1d18aa4f376decffaf882234ffc1f0f77c6f89fbdef1b20"
+    },
+    "updated": {
+      "xhttp": "03790bdb465ed61a6c5c608adf380758fc1a8e2e87e28298df36134babf8fad8"
+    },
+    "files": {
+      "lib/bindings/xhttp/examples/repeated_form_values.xl": "ad3a4b61e628c983d43ea68c532adc4528ee0d118c518ec7bd1721f4254ebb7d",
+      "lib/bindings/xhttp/README.md": "169d562d014e24eea69647d45633d26214365d7fca73aaec41120a56ed7a157a",
+      "tools/check_xhttp_url.py": "c9ca70c7cc9a730322c14054c5a757814417d0367a4aae73b893ceb5cb5f87bc"
+    }
+  },
+  "scope": "New source example on an isolated Windows 935 SDK. Dynamic counters were checked separately against the instrumented Windows 934 XHTTP package. Internal native calls are included. The earlier reports and archives remain unchanged.",
+  "tests": 296,
+  "programs": 936,
+  "httpPrograms": 105,
+  "windows": {
+    "source": "ad3a4b61e628c983d43ea68c532adc4528ee0d118c518ec7bd1721f4254ebb7d",
+    "compiler": "7124ccfccd1ce3f4ddeee90ed4cfed816590925dc07435ec516b8b766a955217",
+    "archive": "c2045fbd3dc26c2192c85d7c3483bbedda7dded62ad85fa9b9fd2e9f442561d5",
+    "results": {
+      "auto": {
+        "image": "1b949cf5173699588bb74619877773d301de0d58d95ecc67b4b60922962a573b",
+        "inputs": "c9793598a9b784ea0060899b7b69b083f21c07b4607b0d08178fc4af26df97d4",
+        "provider": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+      },
+      "static": {
+        "image": "1b949cf5173699588bb74619877773d301de0d58d95ecc67b4b60922962a573b",
+        "inputs": "a347090ea730081b745efae1ad4be4f66663d45a78adc912794976253caadc87",
+        "provider": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+      },
+      "dynamic": {
+        "image": "f568dc48eb50179995d4a3b15b3dcab7b377782f37ade8b8076f878aa897a63f",
+        "inputs": "24284a3486a830d6fbf6f101691a61227923f90cf4e1804cdc4eed4c17cbe399",
+        "provider": "0e3d1b06e27aed820dc5740ed783257f19c47622e4c7f40336251af0a0e900f7"
+      }
+    },
+    "output": "tag=hot+tea&tag=tea%2Brice\nsecond tea+rice"
+  },
+  "instrumented": {
+    "calls": {
+      "xrtFormEncode": 3,
+      "xrtFormEncodeNew": 1,
+      "xrtFormDecode": 3,
+      "xrtFormDecodeNew": 1,
+      "xrtFormFind": 3
+    },
+    "source": "ad3a4b61e628c983d43ea68c532adc4528ee0d118c518ec7bd1721f4254ebb7d",
+    "prior": "166eeb4e090aff00842ca0f74b4b7a59dc04f17070b9500236477ad69b84597b",
+    "providers": "9c44b714962a3ac4465348f5154d65d1f67af4c18d6a1df07ad67487147f6398",
+    "runner": "61abc62dbad15c719341f10be9bf1e749078acc150648fec9f789c193891d518",
+    "compiler": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "counts": "c3a1435e1d96177e583fecc7c2d5319f557307dda13d36bb27809fcad8090338"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "form1325/verify.py": "507140eac27ce336eb49ce76731f381e69bdb4a9c8c72ba3302fd8ecc61b4edc",
+    "form1325/calls.py": "146bd08947eb817c9461f59b4a66c10d9dad65fbad9778b9ea4b42a20f064a7c",
+    "form1325/old1.log": "61c06c405a12f736f40035febf534c266a0fe5f49c23e3a06fe87095a63c7084",
+    "form1325/old1/proof.json": "e31d358feea2d5127c07ef4015c3c70e2503823e7169612dad11265b343b3a05",
+    "form1325/tests.py": "a691978617d981136af3026bfebeb8291a50788125c8eb1ff595c32971edacdc",
+    "form1325/unit2.log": "7b28a3adc83b9b1cbe0dfa4bc4f879b6a6a8cb7e5056ba3ed7e47c2552eb5add",
+    "form1325/profile1.log": "6e6d1556ad3f32cd6fa7ada7dcd1deb12dc087e884f25a475730a2e33993765e",
+    "form1325/profile1/result.json": "3c7d7c84efe2824014324dc8d743e1e6cd0a307facf993e10c4ff727f6ffdd32",
+    "form1325/profile1/xhttp/counts.json": "c3a1435e1d96177e583fecc7c2d5319f557307dda13d36bb27809fcad8090338",
+    "form1325/profile1/xhttp/counters/xhttp-hosted.gcda": "bd15fb876af46c4eb2e7184e83e051be7baf2447c2b7b953ed597f8fef38c3ae",
+    "form1325/profile1/xhttp/repeated_form_values/stdout": "ff737995314010142319bfab117070862ab590c9eb043affc701c7714d6c8b65"
+  }
+}

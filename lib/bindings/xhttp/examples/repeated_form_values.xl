@@ -1,0 +1,32 @@
+// xl run lib/bindings/xhttp/examples/repeated_form_values.xl
+// 同名标签可以重复。分别编码每个值，保留字段之间的 & 和 =。
+import xhttp
+
+func main(...) as int
+    string first = xhttp.FormCodec.encode("hot tea")
+    assert xhttp.FormCodec.decodeText(first) == "hot tea"
+
+    // 第二个值含有字面加号。复用缓冲区时只读取本次写入的字节。
+    auto scratch = Buffer(32)
+    assert scratch.resize(32)
+    auto written = xhttp.FormCodec.encodeInto(b"tea+rice", scratch)
+    assert scratch.resize(int(written))
+    string second = scratch.text()
+    string form = "tag=" + first + "&tag=" + second
+    println(form)
+
+    assert scratch.resize(32)
+    auto decoded = xhttp.FormCodec.decodeInto(second, scratch)
+    assert scratch.resize(int(decoded)) and scratch.text() == "tea+rice"
+
+    // findSize 返回下一次搜索的起点。findInto 已经解码了值。
+    auto found, offset, size = xhttp.FormCodec.findSize(form, b"tag")
+    assert found == xhttp.XFORM_FIND_FOUND and size == 7
+    assert scratch.resize(32)
+    auto nextTag, tail, length = xhttp.FormCodec.findInto(form, b"tag", offset, scratch)
+    assert nextTag == xhttp.XFORM_FIND_FOUND and scratch.resize(int(length))
+    println("second", scratch.text())
+    auto done, endOffset, remaining = xhttp.FormCodec.findSize(form, b"tag", tail)
+    assert done == xhttp.XFORM_FIND_END and endOffset == c_size(form.length)
+    return 0
+end
