@@ -10,6 +10,7 @@ import subprocess
 
 from check_xjwt import (BASELINE, BINDINGS, PACKAGE, binary_imports, dynamic_image,
                         prepare_dynamic_deployment, run, sha256, static_variant)
+from xrt_bench_records import run_standalone
 
 
 WORKLOADS = ("config_sign", "hmac_verify", "header_details", "key_parse_close")
@@ -196,11 +197,8 @@ def main():
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
     try:
-        out = args.out.resolve()
-        summary = bench(args.xl.resolve(), out, args.dynamic_package, args.static_package, args.timeout, reuse=args.reuse)
-        evidence = out / "summary.json"
-        evidence.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-        print(evidence)
+        run_standalone(bench, args.xl.resolve(), args.out, args.dynamic_package, args.static_package,
+                       args.timeout, reuse=args.reuse)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xjwt benchmark failed: {error}\n")
 

@@ -8,6 +8,7 @@ from statistics import median
 
 from check_xjwt import run, sha256
 from check_xmqtt_wire import PACKAGE
+from xrt_bench_records import run_standalone
 
 
 WORKLOADS = ("decode_reused", "encode_reused", "open_recover_snapshot_close", "decode_fresh_batch")
@@ -167,7 +168,8 @@ if __name__ == "__main__":
     mode.add_argument("--server-retained", action="store_true", help="compare retained commit setup, synchronous ACK and cross-thread completion")
     mode.add_argument("--server-transactions", action="store_true", help="compare native session commit and typed filter visits")
     args = parser.parse_args()
-    bench(args.xl.resolve(), args.out.resolve(), args.continuity, args.writer, args.online_checkpoint,
-          args.checkpoint_callbacks, args.tcp_client, args.static_only, args.tcp_store, args.tcp_dial, args.tcp_auth,
-          args.tcp_tls, args.tcp_ws, args.tcp_reconnect, args.subscriptions, args.durable_reconnect, args.server, args.server_tls, args.server_auth,
-          args.server_checkpoint, args.server_retained, args.server_transactions)
+    run_standalone(bench, args.xl.resolve(), args.out, args.continuity, args.writer, args.online_checkpoint,
+                   args.checkpoint_callbacks, args.tcp_client, args.static_only, args.tcp_store, args.tcp_dial,
+                   args.tcp_auth, args.tcp_tls, args.tcp_ws, args.tcp_reconnect, args.subscriptions,
+                   args.durable_reconnect, args.server, args.server_tls, args.server_auth,
+                   args.server_checkpoint, args.server_retained, args.server_transactions)

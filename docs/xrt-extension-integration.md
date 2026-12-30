@@ -11249,3 +11249,9 @@ python -B tools/check_xrt_allocation_platforms.py dev/release-materials/provenan
 `tools/check_xrt_examples.py --report-only` 先在独立目录检查全部包，结束后删除编译器、头文件、扩展和临时文件的副本。默认模式仅在整组通过时交付组包目录，便于后续运行和生成手册。范例检查失败会留下诊断报告，联合导入未通过时不生成组包目录。输入目录和已有结果均不覆盖。
 
 用 934 版 Windows 工具链检查主线 25 个源码包，联合导入和 912 个程序、10 个辅助文件全部通过。另一次加入不存在的包名，确认编译器报告缺失导入，失败目录和工具链副本已清理。234 项工具测试通过。[验收记录](../dev/release-materials/provenance/xrt-lesson-check-cleanup-20261230.json)按源码包统计，不含只随原生安装包提供的课程。
+
+## 2026-12-30 独立性能命令用完即清理
+
+对 XCRON、XHTTP、XHTTP-Client、XHTTP-Policy、XJWT、XMQTT 的三项检查、XOAUTH2 和 XWS-Client，命令行的 `--out` 只接收报告、编译输入清单和每轮的日志。程序和随附动态库用完即删除。编译、统计或记录校验失败时回收整个临时目录，不覆盖已有结果。供其他工具调用的 `bench()` 仍由调用方管理输出。
+
+124 项回归通过。用 Windows 934 版工具链实跑，首轮 9 个命令通过，保留 32 份日志。XHTTP-Policy 首轮暴露公共后缀测试的轮次顺序错误，失败目录已删除。修正采样顺序后，静态和动态两次复验又通过 8 组。逐项确认原程序目录已删除。[输入、结果和失败记录](../dev/release-materials/provenance/xrt-standalone-bench-cleanup-20261230.json)

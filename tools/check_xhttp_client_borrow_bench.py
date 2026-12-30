@@ -12,6 +12,7 @@ from check_xhttp_native import ENGINE_NAMES
 from check_xhttp_policy import artifacts
 from check_xjwt import BASELINE, binary_imports, run, sha256
 from check_xjwt_bench import MODES, summarize
+from xrt_bench_records import run_standalone
 
 
 WORKLOADS = ("worker_count", "engine_stats", "status", "header_count", "stream_defaults",
@@ -89,11 +90,7 @@ def main():
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
     try:
-        out = args.out.resolve()
-        result = bench(args.xl.resolve(), out, args.timeout, args.native_linkage)
-        report = out / "summary.json"
-        report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-        print(report)
+        run_standalone(bench, args.xl.resolve(), args.out, args.timeout, args.native_linkage)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xhttp-client benchmark failed: {error}\n")
 

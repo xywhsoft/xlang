@@ -9,6 +9,7 @@ import statistics
 
 from check_xjwt import run, sha256
 from check_xmqtt_wire import BASELINE, PACKAGE
+from xrt_bench_records import run_standalone
 
 
 PHASES = ("setup", "append_wait_poll", "retirement")
@@ -83,4 +84,4 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
-    bench(args.xl.resolve(), args.out.resolve(), args.timeout)
+    run_standalone(bench, args.xl.resolve(), args.out, args.timeout)

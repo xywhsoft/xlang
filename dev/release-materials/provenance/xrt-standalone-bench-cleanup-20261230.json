@@ -1,0 +1,49 @@
+{
+  "platform": "win_x64",
+  "toolchain": "xrt-trial934-windows-20261230.json",
+  "tests": 124,
+  "verified": {
+    "xhttp_client_borrow": 4,
+    "xjwt": 4,
+    "xmqtt_store": 2,
+    "xmqtt_worker": 2,
+    "xcron": 4,
+    "xhttp_structured": 4,
+    "xmqtt_wire": 4,
+    "xoauth2": 4,
+    "xws_client": 4
+  },
+  "suffixRetry": {
+    "dynamic": 4,
+    "static": 4
+  },
+  "retrySource": "8b797efe9f2ee1b8740ea7a570fc3d01078517eb4286f488b4773aac3af2437c",
+  "files": {
+    "tools/check_xcron_bench.py": "2999d87ff160bc545d105915aeacfaa046dfba260d755007a85bf938ae5c778c",
+    "tools/check_xhttp_client_borrow_bench.py": "0454da1acf2c5716287fb5e432c1258b5777b1d755dedcc26d62f27db4597154",
+    "tools/check_xhttp_policy_guard_bench.py": "5d1ba2186d8dfb536547d8d3522f95ac0b0a5e85c16033f874e96c37c12f795c",
+    "tools/check_xhttp_structured_bench.py": "d59f6f9fe1fe61a73a9dd591143b9be8f7675935fd0e022f2238424ae96c17a4",
+    "tools/check_xjwt_bench.py": "3ef9ed73a8a8da36d97bd657eaef5ef7191aa99bbe81553e0b9c4ea12683cd85",
+    "tools/check_xmqtt_store_bench.py": "b77cb921c308a874de47e6ca7824bbb1a1d706fd3349c03d6319a6be22bcc377",
+    "tools/check_xmqtt_wire_bench.py": "0ac4f07a611fcbea0e0fba45740c74c6974e08299e77e03111ee5b681c6e0f8b",
+    "tools/check_xmqtt_worker_bench.py": "d6336b39a603d6c2588f6ce6f60e85add865cf5193c87c44fa4e971f7ac25e1a",
+    "tools/check_xoauth2_bench.py": "86cc032db09c90b23bcd77d52f9d9ab8145ed8cab69f197ee3003d85a4958d12",
+    "tools/check_xws_client_bench.py": "1055093f0c2b4eb78402fc5c6edbaa88277b9242106220ea3e992f3c8ce6e555",
+    "tools/xrt_bench_records.py": "8aa16832cc126a7d2168d089eb8bf89635093af324dc4ff8892ccc0fedf9f237",
+    "tools/test_xrt_bench_records.py": "356f73f303e7afe5da24da6f13783a0205ecbe7d74914e1f8d401456f1c90b91"
+  },
+  "scope": "Ten CLI tools. Nine passed the initial run. The guard timing order failed and that scratch tree was discarded. Static and dynamic checks passed after correcting suffix round order. Measure callable APIs keep their prior output contract.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "clis1283/live1/evidence.json": "ceae92816b3f091081062c332f314854c8e0127f89cbfb5b79069372ede8c2d2",
+    "clis1283/live.py": "5a56ed3d7c19f0d1f2e3806e2a8a29c5d623fd46b161ce5e90740ab0322ff2a9",
+    "clis1283/live1.log": "7e504937b4d696c031b79ec3629b8569642d8fe4848f93fcd753140ee6883e00",
+    "suffix1284/check1/evidence.json": "6db3a038a1d03f03d189f6ecda69dcdff8a6546cf0c2eeeb50cabd0309d0bfe7",
+    "suffix1284/live.py": "5b2b3d3a80a90f258f887c2237ef7d0b88454c62bb42f2e362a2946a4b6ae1c3",
+    "suffix1284/check1.log": "5cb777854da50a4bccd8830343c03102d78d83c8235caee337050f8775855121",
+    "clis1283/units.py": "c78f81568e94586e8a929c2d9b6ac02d8cd76a5e5e737473e56ccccdbda1dc50",
+    "clis1283/units1.log": "d46141d04eea14556fc672f3e8574a5a329b490e37bd2b1b716174c2877fc2bc",
+    "clis1283/units1.json": "6e5aff08a036af28f7ad8a1f4b8076938d41ca9499d4ce99ea6f639b56bff81f",
+    "clis1283/live1.err": "75c8587159c8c0f31b7b04673a911151c8ab8861c0a12a13ae79a8ef86d61775"
+  }
+}
