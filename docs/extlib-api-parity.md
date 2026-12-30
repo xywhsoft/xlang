@@ -1105,6 +1105,12 @@ Windows 使用 MariaDB Connector/C 3.4.11，Linux 使用 3.4.9。首次 Linux �
 
 Windows 使用 libpq 18.7，Linux 使用 libpq 18.6，两端分别连接隔离的 PostgreSQL 18.6 服务。Linux 在无网卡的 QEMU 虚拟机内运行，额外验证了 glibc 分配失败。OAuth 使用测试验证器，未接入外部身份提供商或 GSS 服务。
 
+## 2026-12-30 第四十一批本地候选包
+
+[第四十一批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261230-41.json)对应 Windows 1,195 项、Linux 1,193 项。LevelDB 更新到 2.32.0，PDFio 更新到 2.21.0。另 13 个库与第四十批逐文件一致。每端有 412 个范例和 427 个有效本地链接。两次组装所得的同平台 ZIP、文件索引和验收清单逐字节一致。归档保存在 `E:/xlang-ext15-20261221/candidates-20261230-41/`。用于比对的第二份构建和运行临时目录均已删除。
+
+Windows 合并包的 412 个范例通过静态检查，其中 240 个离线范例通过 JIT 和独立 AOT。运行后再次校验归档。Linux 合并包沿用逐库验收记录。此批没有覆盖更新的 Windows 单端版本，也未修改安装目录或对外发布。
+
 ## 2026-12-30 第四十批本地候选包
 
 [第四十批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261230-40.json)对应 Windows 1,168 项、Linux 1,166 项。libusb 更新到 2.21.1，另外 14 个库与第三十九批逐文件相同。每端包含 401 个范例和 416 个有效本地链接。两次组装的同平台 ZIP、文件索引和验收清单逐字节一致。归档保存在 `E:/xlang-ext15-20261221/candidates-20261230-40/`，用于比对的第二份构建目录已删除。
