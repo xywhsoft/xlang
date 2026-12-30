@@ -1,0 +1,127 @@
+{
+  "platform": "linux_x64",
+  "execution": "QEMU x86_64",
+  "runtimeSource": "f047b749f9a02f825d96940ddb9ddfbdb5c1afe2",
+  "build": "xrt-indexed-catch-linux-exports-20261230.json",
+  "baseArchiveSha256": "53cd6c7221f64f4f528431952097ff297911eab139bf7145a645ebecadc29f84",
+  "baseInventorySha256": "a2fbf7f43497e7be5efb0adbcbbfbb340ca6e26e51390018ec21b11d4a540347",
+  "probe": {
+    "sha256": "509f1e152ab8d2231017ccea29cb5c1fc6b0b6897e52661b8d2cb5ca9364181b",
+    "files": {
+      "sequence": "968d751dbcc78fd5c3fb9d14089da9c574c8edb2f0d0dd1d3b2595c0482fb103",
+      "libxl.so": "d16088b50d3836e7aa62d082e58d57da3bab7829cde5d1b40c0950b3b0a3f3f5",
+      "libxlc.so": "f6d6cc049fb9c0688381d84269720ea64a006bda7cd3c08a8ccb95aada144019",
+      "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+    }
+  },
+  "required": [
+    "xl6ArrayReadForeignViewV1"
+  ],
+  "source": "b54a7e387127f5f46d515d9c223b4c43462d4a3a54e39e7933443d8045666bf0",
+  "handoffReads": 9,
+  "jit": "JIT OK 9 6860d31338394ab2569b002340d4060f86b8e708a9d42b33c83da9c7ee72911e",
+  "images": {
+    "static/standalone": {
+      "image": "4500d626964459a4ffef9074e8251ca2c8a974e3f1dd0873c0652b831933e81e",
+      "inputs": "9007341dad1eec3f7d7efaa4ec24677220eb8a3e8423d95691cc3056a7de4168"
+    },
+    "static/unloaded": {
+      "image": "5104b89be5a2be49c44804f891c3b5b17744829374476eebcae54cb223c95d28",
+      "inputs": "cf2687e535f4ecbe48c406c2b1e7ad64e6a7cf9500ee3524b7f5904e8c853050"
+    },
+    "dynamic/standalone": {
+      "image": "9029cc78ece7c3172b5dc574b1600f16b26ae67f05eea1e872a6209f1525935f",
+      "inputs": "1753ea34e9804f43f933010803dd78bcf5c04952f195225b1774b5775552bc99"
+    },
+    "dynamic/unloaded": {
+      "image": "eaa08a1327360d1e494456816899b3f99193fa1d2febfb557e46f1a0cb07407f",
+      "inputs": "9e8adbeefc4bd1033cbbef1ace12164a25bbd32b7e8e86b04cbe9a01686d33e1"
+    }
+  },
+  "standaloneRunsPerLinkage": 3,
+  "sharedCallsPerLinkage": 2,
+  "sharedReturn": 22604,
+  "physicalUnload": [
+    "static",
+    "dynamic"
+  ],
+  "samples": {
+    "static/publish": {
+      "pairs": 7,
+      "sha256": "9d075aad056d601b3f41bc5eee97c82ecd708042f5586e4f9f46c96ef3e7fc50"
+    },
+    "static/occupied": {
+      "pairs": 7,
+      "sha256": "99c083ee7c91c08cbfa93c83a956ce85f731b75ae551c35c7aa87939236ad367"
+    },
+    "static/local-publish": {
+      "pairs": 7,
+      "sha256": "4d00b83700148312724df8f1a5e14acec977c04c53c35aeb3a8f1670addd8a5f"
+    },
+    "static/local-occupied": {
+      "pairs": 7,
+      "sha256": "3991664712df3b47b8813767f8e465f31b16c11719ad95065cd2983c36ccd48a"
+    },
+    "dynamic/publish": {
+      "pairs": 7,
+      "sha256": "17b88545b539e0f33e8e7db0639d32ee027037b312283c4a1331928ab9e5e3b9"
+    },
+    "dynamic/occupied": {
+      "pairs": 7,
+      "sha256": "14262fa93dcdd8271ff70e6049c3040fdeb1e22edd14a0a927c5eacdb385b8fc"
+    },
+    "dynamic/local-publish": {
+      "pairs": 7,
+      "sha256": "aa794de1443295f3ff95c2fefaca2db9b1ea099f5b12eb296b8dfce0a7977727"
+    },
+    "dynamic/local-occupied": {
+      "pairs": 7,
+      "sha256": "1a91c08a7a125c73d9b4eda69e4d804384a22dc067fe138b08592c9cbdd8fd47"
+    }
+  },
+  "processes": 112,
+  "measuredRows": 224,
+  "requestsPerWarmRun": 128,
+  "windows": "xrt-indexed-catch-windows-20261230.json",
+  "combined": {
+    "processes": 224,
+    "measuredRows": 448,
+    "allocations": 0,
+    "reallocations": 0
+  },
+  "scope": "935 Linux kit with rebuilt compiler and runtime. All three executable toolchain files match the 937 Linux kit. Counts cover only XRT allocations and reallocations for publishing a retained connection to a local or indexed slot, available or occupied. No timing equivalence or full 937 execution claim.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-590/boot-local.log": "ca175246fcdfbc7b5469bb73672c76469d1430cb4769bb77fac27c573a92e6f0",
+    "pass25e-590/boot-local.py": "177162b9f101f0a6af1eb131c1c566536613c0527dae7229343862d2b3918294",
+    "pass25e-590/check1.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pass25e-590/check1.log": "43cd6a058a2f6e63d3881b9fd1fbd1aea1b20da744662373f44b1cd915522e81",
+    "pass25e-590/consumer.xl": "d427ad07602693ed31094140f6581aad78e1abd7b3be3b3047a416af2941ea01",
+    "pass25e-590/dynamic-local-occupied.jsonl": "1a91c08a7a125c73d9b4eda69e4d804384a22dc067fe138b08592c9cbdd8fd47",
+    "pass25e-590/dynamic-local-publish.jsonl": "aa794de1443295f3ff95c2fefaca2db9b1ea099f5b12eb296b8dfce0a7977727",
+    "pass25e-590/dynamic-occupied.jsonl": "14262fa93dcdd8271ff70e6049c3040fdeb1e22edd14a0a927c5eacdb385b8fc",
+    "pass25e-590/dynamic-publish.jsonl": "17b88545b539e0f33e8e7db0639d32ee027037b312283c4a1331928ab9e5e3b9",
+    "pass25e-590/guest.py": "b20e5268090899b5e8a0198445ddb972412211e15317611ca5c0488226d342e6",
+    "pass25e-590/host.py": "f0eed7d8d0f4106cccdbfc131db43e51fe291fc686c3310e9af0f4a91778582b",
+    "pass25e-590/image-local.log": "d3aa112fe7f4a4de67f4b8458c3ede33665b0a694430c6195319ddb928a7d24d",
+    "pass25e-590/image-local.py": "b1530d9b087b521744994e37c11c4839e877c6a1a1d23c3838e5ffaa7987598c",
+    "pass25e-590/indexed.xl": "58a5c9448dad806ae76667872676d22ee9a59c778dfe80715a174f94e963b302",
+    "pass25e-590/indexed_handoff.xl": "b54a7e387127f5f46d515d9c223b4c43462d4a3a54e39e7933443d8045666bf0",
+    "pass25e-590/loader.py": "d10b21c46be2363524da8e8c7418f38fe9e604f2b674f65ada6f750fde7254ea",
+    "pass25e-590/pinned.json": "102177127008a5130a03cd00be761f8e239aaa5185de95ef43a3ccf7aa96bdc2",
+    "pass25e-590/relay_reference.c": "53658a5ce0975b8b911d3be383ff4d3c7dff1d8715d7abf398503674d55e4bbe",
+    "pass25e-590/relay_reference.h": "771b0d1be86be63a522fa425352468a8da710204d4510cd328cbc3240cf3283b",
+    "pass25e-590/relay_workload.xl": "691b45115c2808ea735d769279c2b3c685d6e87e4bf2c20517df6c6a3d7c9cff",
+    "pass25e-590/report.json": "fa4cba2997ad5834daa7ea02a79d53980eb09edefbb471765363c5a98628f9f9",
+    "pass25e-590/samples.json": "65cd37b72ee5803537c81a51c3c9e1b6c1dcc23747a982c765836c96b69603af",
+    "pass25e-590/sources.json": "357af4750ae6433f44af8daf546828edebbf58082f8197de477ff82be0a4237f",
+    "pass25e-590/start": "0356d5bdec348b8cb3ba266d41551194ae008b692f3ef9125e305bcdc7d2fbd1",
+    "pass25e-590/static-local-occupied.jsonl": "3991664712df3b47b8813767f8e465f31b16c11719ad95065cd2983c36ccd48a",
+    "pass25e-590/static-local-publish.jsonl": "4d00b83700148312724df8f1a5e14acec977c04c53c35aeb3a8f1670addd8a5f",
+    "pass25e-590/static-occupied.jsonl": "99c083ee7c91c08cbfa93c83a956ce85f731b75ae551c35c7aa87939236ad367",
+    "pass25e-590/static-publish.jsonl": "9d075aad056d601b3f41bc5eee97c82ecd708042f5586e4f9f46c96ef3e7fc50",
+    "pass25e-590/tools.json": "7512cc3a7b85fe09f366d486471f90af864c318b585a8de8bf24d1db252b2971",
+    "pass25e-590/verified.json": "936673cbf9791766571f1ac9abb8dd750d5f9d3ab0d1cb22729c1c2471fefaee",
+    "pass25e-590/vm.log": "4a2b95d40fea5796b4a78d0f2923751db4c65c7a5212575da235aa9ab234a235"
+  }
+}

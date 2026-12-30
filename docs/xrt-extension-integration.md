@@ -11596,3 +11596,11 @@ python tools/check_xrt_platforms.py --windows "$root/trial1256/audit1" --windows
 把数组赋给 `var` 后，用负下标读取并转回原生视图。安全下标越界返回空值，清空原数组后已保留的视图仍能使用。生成的 C 中有 3 处非空、2 处可空直接读取，1 处静态类型数组的安全读取，2 处动态读取。验证脚本只数实际调用。
 
 修复版 Windows CLI 通过 JIT、3 次独立程序运行和 10 个应拒绝的声明用例。这里使用测试原生提供方，未执行独立公共 IR 驱动。
+
+## 2026-12-31 Linux 连接槽越界修复复验
+
+[Linux 运行与分配记录](../dev/release-materials/provenance/xrt-indexed-catch-linux-20261231.json) · [Windows 对照](../dev/release-materials/provenance/xrt-indexed-catch-windows-20261230.json) · [Linux 构建来源](../dev/release-materials/provenance/xrt-indexed-catch-linux-exports-20261230.json)
+
+在 Linux x64 虚拟机中，用 935 版扩展副本和修复后的工具链运行。核对了空值、动态类型转换、循环引用和内存分配失败后的回滚。真实连接槽用例通过 JIT，生成 9 处直接读取。静态和动态链接的独立程序分别连续运行 3 次。两种共享模块分别调用 2 次，捕获越界后均返回 22604，卸载后确认进程中已无对应模块。动态链接时还核对了两个依赖库的卸载。
+
+Windows 和 Linux 各验证 8 组操作，覆盖局部变量和数组槽、发布成功和目标已占用、静态和动态链接。每组 7 对进程，合计 224 个进程。首次调用和连续 128 次调用共 448 行计数，xlang 与手写 C 的 XRT 分配和扩容均为零。结论限于这些操作。Linux 专项使用的 `xl`、`libxl.so` 和 `libxlc.so` 与 937 版包内文件摘要一致。

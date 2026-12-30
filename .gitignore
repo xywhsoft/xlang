@@ -1240,6 +1240,7 @@
 !/dev/release-materials/provenance/xrt-bench-930-linux-20261230.json
 !/dev/release-materials/provenance/xrt-array-dynamic-views-20261230.json
 !/dev/release-materials/provenance/xrt-indexed-catch-windows-20261230.json
+!/dev/release-materials/provenance/xrt-indexed-catch-linux-20261231.json
 !/dev/release-materials/provenance/xrt-platforms933-20261230.json
 !/dev/release-materials/provenance/xrt-server-abort-command-20261230.json
 !/dev/release-materials/provenance/xrt-indexed-handoff-shared-gate-20261230.json
