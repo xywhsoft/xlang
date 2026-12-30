@@ -3184,6 +3184,18 @@ python tools/check_xrt_calls.py run --xrt $xrt --stage $counterKit --out $counte
 
 [Windows 调用统计](../dev/release-materials/provenance/xrt-example-calls-20261222.json)使用增加调度轮询、上传统计和握手拒绝范例之前的快照。24 个外部库的 754 个范例通过动态链接 JIT 和预期输出检查。复算 59 份原始数据后，3,331 条声明中有 2,248 条被本库范例触发，112 条仅被其他包范例触发，926 条计数为零。XACME 的 43 条和 XLLM-Session 与 XLLM 共用的 2 条无独立计数器。计数结果用于选取后续教学和测试场景，不能证明桥接成本或完整行为。
 
+### 清理构建目录后复核调用计数
+
+[归档回放工具](../tools/check_xrt_profile_archives.py)读取带有 `profiles`、`stageReport`、`evidenceSha256` 和 `replay` 的回执。机器上需要有与计数文件格式匹配的 `gcov`。保留回执指向的归档和 JSON 文件即可。整组材料移到其他位置后，可用 `--root` 指定新的材料根目录，保留各文件的相对路径。
+
+```powershell
+python -B tools/check_xrt_profile_archives.py --receipt $receipt
+```
+
+工具先核对归档、分包汇总和输入摘要，逐组检查范例和契约程序的源码及标准输出摘要，再把每组 `.gcda` 和对应的 `.gcno` 交给 `gcov`。每次回放仅使用临时目录。结果按包和函数名去重，区分范例、契约测试和专项测试，保留共享实现的调用来源。等价入口不会因为目标函数被调用而自动计为命中。
+
+回放检查已有运行记录。它不会重新执行程序或重测耗时。XACME 常驻组件使用单独的计数记录。
+
 ### 安装包的原生接口核对
 
 [check_xrt_kit_abi.py](../tools/check_xrt_kit_abi.py)逐包读取安装目录，使用当前平台的 GCC 对照锁定的 XRT 声明，检查函数和回调类型、字段类型与偏移、结构体大小与对齐、枚举值、宏和内联函数。对含原生库的包，还会核对动态库的导出名称和静态归档的全局函数定义。报告列出各包核对到的名称及当前配置排除的声明。建议在源码版检查时省略 `--require-all`。

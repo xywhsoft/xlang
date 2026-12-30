@@ -112,6 +112,14 @@ def summarize(declarations, groups):
     return result
 
 
+def profile_totals(groups, result):
+    return dict(programs=sum(len(group["cases"]) for group in groups.values()),
+                declared=sum(row["declared"] for row in result.values()),
+                observed=sum(row["observed"] for row in result.values()),
+                zero=sum(len(row["zero"]) for row in result.values()),
+                noCounter=sum(len(row["noCounter"]) for row in result.values()))
+
+
 def example_key(examples, path):
     """Use the same relative stem as the JIT and standalone example reports."""
     key = path.relative_to(examples).with_suffix("").as_posix()
@@ -323,11 +331,7 @@ def measure(xrt, stage, out, names, jobs, timeout, *, contracts=False):
         groups = dict(pool.map(process, programs))
     validate()
     result = summarize(declarations, groups)
-    totals = dict(programs=sum(len(group["cases"]) for group in groups.values()),
-                  declared=sum(row["declared"] for row in result.values()),
-                  observed=sum(row["observed"] for row in result.values()),
-                  zero=sum(len(row["zero"]) for row in result.values()),
-                  noCounter=sum(len(row["noCounter"]) for row in result.values()))
+    totals = profile_totals(groups, result)
     filename = "contracts.json" if contracts else "report.json"
     workload = "contract tests" if contracts else "examples"
     save(out / filename, dict(revision=report["revision"], platform=platform,
