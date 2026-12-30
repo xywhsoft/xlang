@@ -153,6 +153,8 @@ class WorkloadTests(unittest.TestCase):
             "absent": self.row(kind="resident", missing=True),
             "unknown": self.row(),
         }
+        self.rows["fallback"]["language"].update(package="p", path=["Entry.other", "bridge", "contract"])
+        self.rows["contract"]["language"].update(package="p", path=["Entry.direct", "contract"])
         self.evidence = {"packages": {"p": {"functions": self.rows}}}
         self.tests = self.group("contract", {"example": 4, "contract": 5})
         self.extra = self.group("mqtt", {"contract": 1, "specialist": 1, "unknown": 0})
@@ -180,11 +182,44 @@ class WorkloadTests(unittest.TestCase):
         self.assertEqual(functions["contract"]["suites"], ["mqtt"])
         self.assertEqual(functions["unknown"]["suites"], [])
 
+    def test_equivalent_target_counts_are_context_only(self):
+        self.rows["contract"]["callsByExamplePackage"] = {"another": 9}
+        result = self.report()
+        self.assertEqual(result["summary"]["observed"], 3)
+        row = result["packages"]["p"]["functions"]["fallback"]
+        self.assertEqual(row["state"], "equivalentZero")
+        self.assertEqual((row["examples"], row["contracts"], row["suites"]), ([], [], []))
+        self.assertEqual(row["equivalentTarget"], {
+            "symbol": "contract", "path": ["Entry.other", "bridge", "contract"],
+            "hits": {"examples": {"another": 9}, "contracts": {"contract": 5}, "suites": {"mqtt": 1}}})
+
+    def test_equivalent_target_may_be_unobserved(self):
+        self.tests = self.group("contract", {"example": 4, "contract": 0})
+        self.extra = {}
+        self.manifest["packages"] = summarize({"p": self.rows}, self.tests)
+        row = self.report()["packages"]["p"]["functions"]["fallback"]
+        self.assertEqual(row["equivalentTarget"]["hits"], {})
+        self.assertEqual(row["state"], "equivalentZero")
+
+    def test_reject_wrong_equivalent_owner_route_and_counter(self):
+        source = self.rows["fallback"]["language"]
+        target = self.rows["contract"]
+        for record, change in ((source, {"package": "other"}), (source, {"path": ["fallback"]}),
+                               (source, {"path": ["missing"]}), (source, {"path": []}),
+                               (target, {"provider": "other"}), (target["language"], {"path": []}),
+                               (target["language"], {"kind": "equivalent"}),
+                               (target["language"], {"path": ["mismatch"]}),
+                               (target, {"callsByExamplePackage": {"p": True}})):
+            with self.subTest(change=change), patch.dict(record, change):
+                with self.assertRaisesRegex(ValueError, "equivalent target"):
+                    self.report()
+
     def test_equivalent_entry_with_a_real_hit_keeps_its_origin(self):
         self.extra = self.group("mqtt", {"fallback": 1})
         result = self.report()
         self.assertEqual(result["packages"]["p"]["functions"]["fallback"]["state"], "additionalSuites")
         self.assertNotIn("equivalentZero", result["summary"])
+        self.assertNotIn("equivalentTarget", result["packages"]["p"]["functions"]["fallback"])
 
     def shared_rows(self):
         owner = self.rows["example"]

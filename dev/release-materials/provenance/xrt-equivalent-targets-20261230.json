@@ -1,0 +1,104 @@
+{
+  "scope": "926 Windows path and counter replay for equivalent declarations in xhttp-server and xmqtt. Contract and specialist counts only. Counts belong to the implementation target. They cannot identify the called wrapper.",
+  "tests": {
+    "modules": [
+      "test_check_xrt_workloads",
+      "test_check_xrt_calls",
+      "test_check_xrt_evidence",
+      "test_check_xrt_progress",
+      "test_check_xrt_platforms"
+    ],
+    "tests": 82,
+    "skipped": 0,
+    "files": {
+      "tools/check_xrt_workloads.py": "4fa9a69f9824fe5c56a133563ac64cebf3e76b8b9c8d3b3bb4e50f5acbe90986",
+      "tools/test_check_xrt_workloads.py": "fccb37fd9f902b7dab4b9566a7e906761abcd3095d45f5da1c2ac6f5233af806"
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trial1204/audit1/paths.json": "44fc1376cff28134d6b88608486d435b4582dc8939f4f15a93399c73c8a5f84b",
+    "calls1228/trial1/contracts.zip": "5a9e7c5a176da382aa322606d19d723d12d6bf785ae63c6e71498d1325166777",
+    "calls1228/trial1/contracts.json": "93144f6a631ec8954b4f9c9b4e12061861e343fdb70415df8f08fd3dd1c9d3a4",
+    "calls1228/six1/checked/suites.json": "76cb48e9f52ccb55eb6390c9dc4f57f65e8db738c78c4bfa4864350fc64bbe88"
+  },
+  "implementations": {
+    "xrtHttpServerRouteEvents": {
+      "contracts": {
+        "xhttp-server": 148,
+        "xws-server": 39
+      }
+    },
+    "xrtHttpServerUseOwned": {
+      "contracts": {
+        "xhttp-server": 30
+      }
+    },
+    "xmqttServerCompleteSessionCommit": {
+      "suites": {
+        "mqtt": 102
+      }
+    }
+  },
+  "paths": {
+    "xrtHttpServerRoute": [
+      "HttpServerRouter.route",
+      "xl6HttpServerRoute",
+      "native/server.c:registerRoute",
+      "xrtHttpServerRouteEvents"
+    ],
+    "xrtHttpServerUse": [
+      "HttpServerRouter.use",
+      "xl6HttpServerUse",
+      "xrtHttpServerUseOwned"
+    ],
+    "xrtHttpServerGet": [
+      "HttpServerRouter.get",
+      "xl6HttpServerGet",
+      "xl6HttpServerRoute",
+      "native/server.c:registerRoute",
+      "xrtHttpServerRouteEvents"
+    ],
+    "xrtHttpServerPost": [
+      "HttpServerRouter.post",
+      "xl6HttpServerPost",
+      "xl6HttpServerRoute",
+      "native/server.c:registerRoute",
+      "xrtHttpServerRouteEvents"
+    ],
+    "xrtHttpServerPut": [
+      "HttpServerRouter.put",
+      "xl6HttpServerPut",
+      "xl6HttpServerRoute",
+      "native/server.c:registerRoute",
+      "xrtHttpServerRouteEvents"
+    ],
+    "xrtHttpServerPatch": [
+      "HttpServerRouter.patch",
+      "xl6HttpServerPatch",
+      "xl6HttpServerRoute",
+      "native/server.c:registerRoute",
+      "xrtHttpServerRouteEvents"
+    ],
+    "xrtHttpServerDelete": [
+      "HttpServerRouter.delete",
+      "xl6HttpServerDelete",
+      "xl6HttpServerRoute",
+      "native/server.c:registerRoute",
+      "xrtHttpServerRouteEvents"
+    ],
+    "xrtHttpServerAny": [
+      "HttpServerRouter.any",
+      "xl6HttpServerAny",
+      "xl6HttpServerRoute",
+      "native/server.c:registerRoute",
+      "xrtHttpServerRouteEvents"
+    ],
+    "xmqttServerCompleteSessionReset": [
+      "ServerSessionRequest.complete",
+      "xl6XmqttServerSessionRequestComplete",
+      "native/server_transactions.c:complete",
+      "xmqttServerCompleteSessionCommit"
+    ]
+  }
+}

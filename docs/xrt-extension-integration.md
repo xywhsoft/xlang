@@ -10967,3 +10967,9 @@ python tools/check_xrt_platforms.py --windows "$root/trial1204/audit1" --windows
 选取 1,807 个教程中的 57 个，均通过且没有跳过。另通过 6 个 HTTP 应用、4 个 HTTP C 用例和 8 个 MQTT、Redis 用例。演练前后核对了现用工具链、扩展和范例目录的摘要。验证副本已删除。
 
 现用 SDK 的 XRT 头文件与候选包不匹配，运行库还缺少 `xl6AcmeProviderIndexV1`、`xl6ForeignNetDeferViewsV1`、`xl6NetRefFromBytesV1`。另外保留了原环境 `xge_shape_ex` 要求 `_xge_native` 2.0、实际已有 3.0 的依赖冲突记录。本次未原地安装或发布。
+
+## 2026-12-30 区分等价入口和目标函数的命中
+
+[调用报告工具](../tools/check_xrt_workloads.py)在等价入口自身计数为零时，另列实际执行路径、目标函数名和各来源组在目标上的计数。两个入口使用同一实现时，无法仅凭实现的计数判断运行了哪个入口。统计总数保持原口径。
+
+[926 版回放](../dev/release-materials/provenance/xrt-equivalent-targets-20261230.json)只使用契约测试和专项测试。XHTTP-Server 的路由注册及六个方法共用 `xrtHttpServerRouteEvents`，在 HTTP 服务端组和 WebSocket 服务端组分别命中 148 次和 39 次。中间件注册的目标 `xrtHttpServerUseOwned` 命中 30 次。XMQTT 的会话重置路径指向 `xmqttServerCompleteSessionCommit`，在 MQTT 专项命中 102 次。9 个等价入口仍各自计零。

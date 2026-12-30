@@ -157,6 +157,29 @@ def shared_provider_hits(package, symbol, row, declarations, contracts):
     return hits
 
 
+def equivalent_target(package, symbol, row, rows, cases, suites):
+    """Show observations at the implementation. They cannot identify the calling wrapper."""
+    mapping = row["language"]
+    path = mapping.get("path")
+    require(isinstance(path, list) and path and all(isinstance(step, str) and step for step in path),
+            f"{package}/{symbol}: invalid equivalent target route")
+    key = path[-1]
+    target = rows.get(key)
+    direct = target["language"] if target else {}
+    require(mapping.get("package") == row["provider"] == package and key != symbol and target is not None
+            and target["provider"] == direct.get("package") == package
+            and direct["kind"] == "paths" and direct.get("path") and direct["path"][-1] == key,
+            f"{package}/{symbol}: inconsistent equivalent target")
+    hits = {}
+    for source, counts in (("examples", target["callsByExamplePackage"]),
+                           ("contracts", cases.get(key, {})), ("suites", suites.get(key, {}))):
+        if counts:
+            require(all(type(count) is int and count > 0 for count in counts.values()),
+                    f"{package}/{symbol}: invalid equivalent target count")
+            hits[source] = dict(sorted(counts.items()))
+    return dict(symbol=key, path=path, hits=hits)
+
+
 def observations(evidence, tests, extra, manifest):
     """Classify each package declaration once. Retain all observed origins."""
     declarations = {k: v["functions"] for k, v in evidence["packages"].items()}
@@ -186,6 +209,8 @@ def observations(evidence, tests, extra, manifest):
             counts[state] += 1
             functions[symbol] = dict(state=state, kind=kind, provider=row["provider"], examples=sorted(own),
                                      contracts=sorted(cases.get(symbol, {})), suites=sorted(suites.get(symbol, {})))
+            if state == "equivalentZero":
+                functions[symbol]["equivalentTarget"] = equivalent_target(name, symbol, row, rows, cases, suites)
             if state == "noCounter" and kind == "shared":
                 hits = shared_provider_hits(name, symbol, row, declarations, contracts)
                 if hits:
@@ -253,7 +278,8 @@ def audit(args):
                 examplePrograms=evidence["summary"]["programs"], contractPrograms=sum(len(t["cases"]) for t in tests.values()),
                 suites=sorted(extra), **report,
                 scope="Per-product declaration union. Includes indirect and internal calls, not a branch, "
-                      "semantic, performance or delivery check. An equivalent implementation is not a native hit.")
+                      "semantic, performance or delivery check. Hits at an equivalent target do not prove "
+                      "that a particular wrapper ran and are never credited to it.")
 
 
 def main():
