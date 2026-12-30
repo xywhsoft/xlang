@@ -108,6 +108,50 @@ def collect(repository, ref):
     }
 
 
+def core_manifest_delta(repository, locked, candidate):
+    """Explain a changed core manifest without relaxing the byte-for-byte check."""
+    def load(record):
+        blob = read_blobs(repository, record["revision"], [MANIFEST])[MANIFEST]
+        if record["coreManifest"] != dict(path=MANIFEST, sha256=hashlib.sha256(blob).hexdigest()):
+            raise ValueError("Core manifest does not match its recorded digest")
+        data = json.loads(blob)
+        if not isinstance(data, dict) or not isinstance(data.get("modules"), list):
+            raise ValueError("Expected an XRT core module list")
+        modules = {}
+        for entry in data.pop("modules"):
+            name = entry.get("name") if isinstance(entry, dict) else None
+            if not isinstance(name, str) or not name or name in modules:
+                raise ValueError(f"Missing or duplicate core module name: {name!r}")
+            paths = entry.get("examples", [])
+            if not isinstance(paths, list) or not all(isinstance(p, str) for p in paths):
+                raise ValueError(f"Invalid examples in core module {name}")
+            modules[name] = entry
+        return data, modules
+
+    def fields(left, right):
+        return [k for k in sorted(left.keys() | right.keys())
+                if k not in left or k not in right
+                or json.dumps(left[k], sort_keys=True) != json.dumps(right[k], sort_keys=True)]
+
+    old, before = load(locked)
+    new, after = load(candidate)
+    top = fields(old, new)
+    changed = {}
+    examples = {}
+    for name in sorted(before.keys() & after.keys()):
+        diff = fields(before[name], after[name])
+        if diff:
+            changed[name] = diff
+        if "examples" in diff:
+            examples[name] = dict(before=before[name].get("examples"), after=after[name].get("examples"))
+    same_order = list(before) == list(after)
+    return dict(topLevel=top, added=sorted(after.keys() - before.keys()),
+                removed=sorted(before.keys() - after.keys()), sameModuleOrder=same_order,
+                changed=changed, examples=examples,
+                examplesOnly=bool(changed) and same_order and not top
+                and all(keys == ["examples"] for keys in changed.values()))
+
+
 def compare_inputs(repository, locked, candidate):
     """Compare committed extension inputs separately from changes to the core header."""
     revision = locked["revision"]
@@ -131,12 +175,15 @@ def compare_inputs(repository, locked, candidate):
         path = "single/xrt.h"
         return hashlib.sha256(read_blobs(repository, ref, [path])[path]).hexdigest()
 
-    return dict(lockedRevision=revision, comparedRevision=candidate["revision"],
-                extensionsMatch=not shared and not changed and before.keys() == after.keys(),
-                matchingProducts=len(common) - len(changed), matchingHeaders=matching,
-                sharedChanges=shared, added=sorted(after.keys() - before.keys()),
-                removed=sorted(before.keys() - after.keys()), changed=changed,
-                coreHeaderSha256=dict(locked=core(revision), compared=core(candidate["revision"])))
+    result = dict(lockedRevision=revision, comparedRevision=candidate["revision"],
+                  extensionsMatch=not shared and not changed and before.keys() == after.keys(),
+                  matchingProducts=len(common) - len(changed), matchingHeaders=matching,
+                  sharedChanges=shared, added=sorted(after.keys() - before.keys()),
+                  removed=sorted(before.keys() - after.keys()), changed=changed,
+                  coreHeaderSha256=dict(locked=core(revision), compared=core(candidate["revision"])))
+    if "coreManifest" in shared:
+        result["coreManifestDelta"] = core_manifest_delta(repository, locked, candidate)
+    return result
 
 
 def main():

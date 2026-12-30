@@ -1,0 +1,72 @@
+{
+  "lockedRevision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "comparedRevision": "da832798f081b918b85dcc8fe2aea14562c798f7",
+  "extensionsMatch": false,
+  "matchingProducts": 25,
+  "matchingHeaders": 50,
+  "sharedChanges": [
+    "coreManifest"
+  ],
+  "added": [],
+  "removed": [],
+  "changed": {},
+  "coreHeaderSha256": {
+    "locked": "dfec9946900e4779f3c8448eece446131833230502eeda4ee571edf87c318903",
+    "compared": "965f9c6f7c335f28634ef05c96fb2c585e1cf64fd6a5d4bf89d8365e984276e4"
+  },
+  "coreManifestDelta": {
+    "topLevel": [],
+    "added": [],
+    "removed": [],
+    "sameModuleOrder": true,
+    "changed": {
+      "coroutine": [
+        "examples"
+      ],
+      "coroutine_event": [
+        "examples"
+      ]
+    },
+    "examples": {
+      "coroutine": {
+        "before": [
+          "examples/concurrency/coroutine/main.c",
+          "examples/concurrency/coroutine_tour/main.c"
+        ],
+        "after": [
+          "examples/concurrency/coroutine/main.c"
+        ]
+      },
+      "coroutine_event": {
+        "before": [
+          "examples/concurrency/coroutine_event/main.c"
+        ],
+        "after": [
+          "examples/concurrency/coroutine_event/main.c",
+          "examples/concurrency/coroutine_tour/main.c"
+        ]
+      }
+    },
+    "examplesOnly": true
+  },
+  "checks": {
+    "tests": 75,
+    "suites": [
+      "test_snapshot_xrt_extlibs",
+      "test_inventory_xrt_extlibs",
+      "test_check_xrt_progress",
+      "test_check_xrt_bench"
+    ],
+    "portableDigests": 25,
+    "upstreamExtensionTreesUnchanged": true,
+    "baselineCheck": 0,
+    "baselineCompare": 0,
+    "upstreamCompare": 1
+  },
+  "files": {
+    "dev/extlibs/xrt-integration/upstream.json": "5e945fc9487bd93ee647569cffb9ddb8b77c91368aacde865366260a7fc1704e",
+    "dev/extlibs/xrt-integration/declarations.json": "a9967415d434ffb4bb1cf303ca2f04f5afced5d2c95f2570907eaa4f181cfa14",
+    "tools/snapshot_xrt_extlibs.py": "f5044bfef9fc0b42e9f1d816f6dfe7cd10294a349c5403a59e78fb8a50a7b17a",
+    "tools/test_snapshot_xrt_extlibs.py": "b1d2e5c3751f1354a847283c17efec388f381ef31f6998a0375875117b8f5b72"
+  }
+}

@@ -1,5 +1,6 @@
 """Keep the original XRT migration set stable when the upstream repository grows."""
 
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -61,6 +62,50 @@ class CompareInputs(unittest.TestCase):
         shared = self.compare(rootLicense="other")
         self.assertFalse(shared["extensionsMatch"])
         self.assertEqual(shared["sharedChanges"], ["rootLicense"])
+
+    def manifest(self, before, after):
+        blobs = {"old": json.dumps(before).encode(), "new": json.dumps(after, indent=2).encode()}
+        for record in (self.locked, self.current):
+            digest = hashlib.sha256(blobs[record["revision"]]).hexdigest()
+            record["coreManifest"] = dict(path=snapshot.MANIFEST, sha256=digest)
+
+        def read(_, ref, paths):
+            return {p: blobs[ref] if p == snapshot.MANIFEST else b"header" for p in paths}
+
+        with patch.object(snapshot, "read_blobs", side_effect=read):
+            result = self.compare()
+        self.assertFalse(result["extensionsMatch"])
+        self.assertEqual(result["sharedChanges"], ["coreManifest"])
+        self.assertEqual(result["matchingProducts"], 2)
+        return result["coreManifestDelta"]
+
+    def test_example_move_remains_a_shared_input_change(self):
+        a, b = dict(name="a", examples=["demo.c"]), dict(name="b", examples=[])
+        delta = self.manifest(dict(modules=[a, b]), dict(modules=[dict(a, examples=[]), dict(b, examples=["demo.c"])]))
+        self.assertTrue(delta["examplesOnly"])
+        self.assertEqual(delta["changed"], {"a": ["examples"], "b": ["examples"]})
+        self.assertEqual(delta["examples"]["a"], dict(before=["demo.c"], after=[]))
+        self.assertEqual(delta["examples"]["b"], dict(before=[], after=["demo.c"]))
+
+    def test_format_order_scope_and_module_changes_are_not_examples_only(self):
+        a, b = dict(name="a", examples=["demo.c"]), dict(name="b")
+        before = dict(schema=1, modules=[a, b])
+        edited = dict(a, examples=[])
+        for after in [before, dict(before, modules=[b, edited]), dict(before, modules=[edited]),
+                      dict(before, modules=[edited, b, dict(name="c")]), dict(schema=True, modules=[edited, b]),
+                      dict(before, modules=[edited, dict(b, optional=None)]),
+                      dict(before, modules=[dict(edited, depends=["b"]), b])]:
+            with self.subTest(after=after):
+                self.assertFalse(self.manifest(before, after)["examplesOnly"])
+
+    def test_invalid_core_manifest_cannot_hide_module_differences(self):
+        a = dict(name="a")
+        for modules in [[a, a], [{}], [dict(a, examples="bad")], [dict(a, examples=[None])], {}]:
+            with self.subTest(modules=modules), self.assertRaises(ValueError):
+                self.manifest(dict(modules=[a]), dict(modules=modules))
+        bad = dict(revision="old", coreManifest=dict(path=snapshot.MANIFEST, sha256="wrong"))
+        with self.assertRaisesRegex(ValueError, "digest"):
+            snapshot.core_manifest_delta(None, bad, bad)
 
     def test_mislabelled_baseline_is_rejected(self):
         with patch.object(snapshot, "collect", return_value=self.current):

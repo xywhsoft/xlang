@@ -10888,3 +10888,9 @@ XOAUTH2 第 13 课在内存中模拟服务商返回签名 ID 令牌。客户端�
 [33 项运行记录](../dev/release-materials/provenance/xrt-linux926-runs-20261230.json) · [Windows 同版完整运行](#2026-12-30-windows-926-版完整运行)
 
 在单核 QEMU TCG 中将 926 版 Linux 归档解压到包含中文和空格的路径。运行前后核对 1,987 个文件。来自 25 个包的 33 个程序全部通过 JIT 和独立运行，另有 8 项各重复执行 4 次。每个程序结束后清理独立程序和临时文件。逐项对照 Windows 同版记录，33 份范例源码的摘要一致，预期输出、JIT 输出和独立程序输出一致。此处未覆盖同版其余 893 个程序。
+
+## 2026-12-30 上游模块清单复核
+
+从锁定的 XRT `ca51cb40` 到 `da832798`，25 个扩展目录和 50 个发布头文件一致，25 个 xlang 包也分别匹配本地配方摘要。核心模块清单把 `examples/concurrency/coroutine_tour/main.c` 从 `coroutine` 调到 `coroutine_event`，模块顺序、依赖和源文件配置未变。核心单头文件另有改动，候选包仍配套原 SDK。
+
+用 `python tools/snapshot_xrt_extlibs.py --xrt D:/git/xrt --ref da832798 --compare` 可查看 [差异明细](../dev/release-materials/provenance/xrt-upstream-modules-20261230.json)。其中 `coreManifestDelta.examplesOnly` 只描述模块清单。任何共享输入变动仍返回 1，原提交的 `--check`、`--compare` 均返回 0。未更新上游锁、声明清单或运行目录。
