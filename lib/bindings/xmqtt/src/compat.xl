@@ -79,9 +79,17 @@ end
 export extern "xl6MqttPayloadRange" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"const void*","size_t") @c_output(2,1) func payloadRange(bytes frame) as ByteRange
 export extern "xl6MqttPayloadRange" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"const void*","size_t") @c_output(2,1) func payloadRange(Buffer frame) as ByteRange
 
+// used 是一帧的有效字节数，不能超过输入的可读长度。
+export extern "xl6MqttPayloadPrefixRange" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"const void*","size_t") @c_output(3,1) func payloadRange(bytes frame, c_size used) as ByteRange
+export extern "xl6MqttPayloadPrefixRange" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"const void*","size_t") @c_output(3,1) func payloadRange(Buffer frame, c_size used) as ByteRange
+
 // Write only the payload prefix. The output must be separate from the frame.
 export extern "xl6MqttPayloadInto" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"void*","size_t") @c_span(1,"const void*","size_t") @c_output(4,1) func payloadInto(Buffer output, bytes frame) as c_size
 export extern "xl6MqttPayloadInto" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"void*","size_t") @c_span(1,"const void*","size_t") @c_output(4,1) func payloadInto(Buffer output, Buffer frame) as c_size
+
+// used 是一帧的有效字节数，不能超过输入的可读长度。
+export extern "xl6MqttPayloadPrefixInto" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"void*","size_t") @c_span(1,"const void*","size_t") @c_output(5,1) func payloadInto(Buffer output, bytes frame, c_size used) as c_size
+export extern "xl6MqttPayloadPrefixInto" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"void*","size_t") @c_span(1,"const void*","size_t") @c_output(5,1) func payloadInto(Buffer output, Buffer frame, c_size used) as c_size
 
 export func payloadBytes(Buffer frame) as Buffer
     return __mq_buffer(__mq_payloadBytes(frame.data(), c_size(frame.len())))

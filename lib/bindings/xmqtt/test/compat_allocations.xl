@@ -18,6 +18,10 @@ func main(...) as int
     assert failAfter(uint64(0))
     try
         assert mqtt.payloadInto(target, sample) == 3
+        auto prefix = mqtt.payloadRange(sample, c_size(sample.len()))
+        assert prefix.Size == 3
+        assert mqtt.payloadInto(target, sample, c_size(sample.len())) == 3
+        assert mqtt.payloadInto(target, input, c_size(7)) == 2
         assert mqtt.payloadInto(target, input) == 2
     finally
         hit = triggered()

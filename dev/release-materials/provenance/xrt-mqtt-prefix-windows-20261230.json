@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "platform": "windows_x64",
+  "scope": "930 trial plus xmqtt language/header changes only. Isolated JIT and static/dynamic builds. No active installation or Linux claim.",
+  "archive": "718b67b27cddcbf8922ae5efb78543bc4c6100432f1faaab4c25b04692febb30",
+  "binding": "c4da20536c783bca1deb29a81719fd984cec5f4b846202656625841983d0c7eb",
+  "sources": {
+    "lib/bindings/xmqtt/src/compat.xl": "4d1b43d730aa9a2e6d632a9b9d934202f56f5d1f816460e581316b049e0549a3",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_compat.h": "879bd23f88ad1fcff41d3bf559d8b6eabc7e3cfadfe60f69faa39bed7a605a3d",
+    "lib/bindings/xmqtt/examples/read_publish_prefix.xl": "93b8f5148255325fa81078775db58f0b3dfa38b173fcdc1a76701939aad759a9",
+    "lib/bindings/xmqtt/test/publish_prefix.xl": "fd41b7e1235cfcfc81062f83a9297601dcb8d5975e85b20b08545124cb184310",
+    "lib/bindings/xmqtt/test/compat_allocations.xl": "c97deea1c197b3566d726f39a1033e3921fcb82e3a04ff26b44e440f0b972d7c",
+    "tools/check_xmqtt_wire.py": "6712aa6704ba3dc72dba8ed1773c21f475d0008a718309fc5b225d8382036163",
+    "lib/bindings/xmqtt/README.md": "a2b5245c51f1a64f1b9cc88561318798f26e1ad28f4cdfb5c505a76e0f70ad82"
+  },
+  "directory": "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\prefix1241",
+  "recordsSha256": {
+    "verify.py": "651a6857fe5eba27fa3af4483c746791f039111ad96deabc6fd10d36393d8f03",
+    "check1.log": "74e2d23cc2b3f4833eabe0e77c33c1d7676e6ce20a1b32e867bf24895ac02b2d",
+    "trace2.py": "52fe16ab2d75ed07e440db13cae284aee6223eff2de37d19effa450f8882b089",
+    "audit2.json": "3e6a71da8548a4c12629fd99397f128b4feb744870b64b0b922fec6d2a96f7a8",
+    "audit2.log": "33958b80198daa64209ce7f64a62e22f83281f31879797e21f0c74119fb9f048",
+    "measure.py": "63e4ed782960f46696ec767a5f9a0c493c560a0f9211c2f00e5f252a7494a4bf",
+    "pair1.log": "11ccc2f40fb95f4a8b44f571f29dc2dc7daef86602c5113807177f21d7b814af",
+    "pair1/static.json": "e25018bf44817e333e5eb3e455029ac7a5bfa2a782debac64b657b2bdb5b6d56",
+    "pair1/dynamic.json": "af50c88e01994c8363ab636d8b9a76a77fafb65880aef9462d1eea57c4985164",
+    "bench/compat.xl": "550702d1f1564a2a51643e0dd09fde9a7722aaefb9549121391c6a89c28af960",
+    "bench/compat_reference.c": "5a37675298c9ab6b1d78678a2a918900342d02b515f49c0a7e0a88e74177317d",
+    "bench/compat_reference.h": "d8543bfb577a544c5cd58dc2a68fad8ae73c59aa02532fbdbdb11c678b511476"
+  },
+  "tests": {
+    "examples": 8,
+    "contracts": 5,
+    "jit": 13,
+    "staticBuilds": 13,
+    "dynamicBuilds": 13,
+    "standaloneRuns": 78
+  },
+  "surface": {
+    "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+    "implementationSha256": "f291a294936ab3464690314ce9626244f731c5820f279e6902bea419a1fa63cc",
+    "declarations": 228,
+    "reachable": 227,
+    "equivalent": {
+      "xmqttServerCompleteSessionReset": "xmqttServerCompleteSessionCommit"
+    }
+  },
+  "catalogPrograms": 931,
+  "paired": {
+    "iterations": [
+      1,
+      128
+    ],
+    "alternatingPairsPerMode": 7,
+    "allocations": 0,
+    "reallocations": 0,
+    "medianTotalMicroseconds": {
+      "dynamic": {
+        "payload_range": {
+          "c": [
+            16.7,
+            20.6
+          ],
+          "xlang": [
+            29.8,
+            206.3
+          ]
+        },
+        "payload_into": {
+          "c": [
+            15.5,
+            21.1
+          ],
+          "xlang": [
+            30.0,
+            321.8
+          ]
+        }
+      },
+      "static": {
+        "payload_range": {
+          "c": [
+            10.4,
+            14.9
+          ],
+          "xlang": [
+            23.4,
+            206.9
+          ]
+        },
+        "payload_into": {
+          "c": [
+            10.8,
+            15.4
+          ],
+          "xlang": [
+            23.3,
+            327.3
+          ]
+        }
+      }
+    },
+    "scope": "C parses the exact 10-byte slice. xlang uses the first 10 bytes of a 12-byte buffer. Both use preallocated output. TCC application-loop times include assertions for xlang."
+  }
+}

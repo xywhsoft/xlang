@@ -1,0 +1,73 @@
+import xmqtt as mqtt
+
+func reject(Buffer frame, c_size used)
+    auto dest = Buffer.fromHex("a5a5a5")
+    auto original = frame.hex()
+    bool failed = false
+    try
+        mqtt.payloadRange(frame, used)
+    catch Error
+        failed = true
+    end
+    assert failed
+    failed = false
+    try
+        mqtt.payloadInto(dest, frame, used)
+    catch Error
+        failed = true
+    end
+    assert failed and dest.hex() == "a5a5a5" and frame.hex() == original
+end
+
+func main(...) as int
+    // 一帧二进制 PUBLISH，后接一帧 PINGREQ。
+    bytes data = b"\x32\x08\x00\x01t\x00\x07a\x00b\xc0\x00"
+    auto frame = Buffer(data)
+    auto used = c_size(mqtt.frameSize(frame))
+    assert used == 10
+    auto out = Buffer.fromHex("ffffffff")
+    auto one = mqtt.payloadRange(data, used)
+    auto two = mqtt.payloadRange(frame, used)
+    assert one.Offset == 7 and one.Size == 3
+    assert two.Offset == one.Offset and two.Size == one.Size
+    assert mqtt.payloadInto(out, data, used) == 3 and out.hex() == "610062ff"
+    assert mqtt.payloadInto(out, frame, used) == 3 and out.hex() == "610062ff"
+
+    // 空前缀、截断、夹带下一帧、超出缓冲区都不能写入输出。
+    reject(frame, c_size(0))
+    reject(frame, c_size(9))
+    reject(frame, c_size(11))
+    reject(frame, c_size(12))
+    reject(frame, c_size(13))
+
+    bool failed = false
+    try
+        mqtt.payloadRange(frame)
+    catch Error
+        failed = true
+    end
+    assert failed
+    auto small = Buffer.fromHex("aa")
+    failed = false
+    try
+        mqtt.payloadInto(small, data, used)
+    catch Error
+        failed = true
+    end
+    assert failed and small.hex() == "aa"
+    failed = false
+    try
+        mqtt.payloadInto(frame, frame, used)
+    catch Error
+        failed = true
+    end
+    assert failed and frame.hex() == "32080001740007610062c000"
+
+    // 合法的空载荷仍有非空的固定头和主题。
+    bytes empty = b"\x30\x03\x00\x01t\xff"
+    auto body = mqtt.payloadRange(empty, c_size(5))
+    assert body.Offset == 5 and body.Size == 0
+    assert mqtt.payloadInto(out, empty, c_size(5)) == 0 and out.hex() == "610062ff"
+    println("xmqtt publish prefix bounds and binary payload passed")
+    return 0
+end

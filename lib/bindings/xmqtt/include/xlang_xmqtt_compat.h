@@ -35,6 +35,27 @@ void* xl6MqttDisconnect(void);
 xvalue* xl6MqttParse(void* data, size_t size);
 int xl6MqttPayloadRange(const void* data, size_t size, XL6XmqttByteRange* range);
 int xl6MqttPayloadInto(void* output, size_t capacity, const void* data, size_t size, size_t* written);
+/* Preserve the strict single-frame decoder. Check the caller's prefix
+   before passing its length to the native reader. */
+static inline int xl6MqttPayloadPrefixRange(const void* data, size_t size, size_t used, XL6XmqttByteRange* range)
+{
+    if (used > size) {
+        xrtSetErrorKind(XERR_RANGE);
+        return 0;
+    }
+    return xl6MqttPayloadRange(data, used, range);
+}
+
+static inline int xl6MqttPayloadPrefixInto(void* output, size_t capacity, const void* data,
+                                           size_t size, size_t used, size_t* written)
+{
+    if (used > size) {
+        xrtSetErrorKind(XERR_RANGE);
+        return 0;
+    }
+    return xl6MqttPayloadInto(output, capacity, data, used, written);
+}
+
 void* xl6MqttPayload(void* data, size_t size);
 int64_t xl6MqttFrameSize(void* data, size_t size);
 

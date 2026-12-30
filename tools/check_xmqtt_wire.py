@@ -24,12 +24,14 @@ PROPERTY_CASES = {"properties_contract": "xmqtt property contract checks passed"
 PROPERTY_EXAMPLES = {"read_repeated_properties": "5\n1\n1",
                      "write_ordered_properties": "0e2600016e0001612600016e000162"}
 COMPAT_CASES = {
+    "publish_prefix": "xmqtt publish prefix bounds and binary payload passed",
     "compat_codec": "xmqtt legacy fields, subscriptions and binary copies passed",
     "compat_allocations": "xmqtt legacy allocation recovery passed",
     "compat_stream": "xmqtt legacy handshake, split frames and cancellation passed",
     "compat_abort": "xmqtt partial frames, receive limits and rejected handshakes abort the stream",
 }
 COMPAT_EXAMPLES = {
+    "read_publish_prefix": "first 10 3 1 255\nnext 8 1 42",
     "inspect_publish_payload": "7 2 256",
     "copy_publish_payload": "first 3 0100ff\nnext 2 8000",
     "compat_handshake": "status ready",

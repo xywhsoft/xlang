@@ -1,0 +1,19 @@
+import xmqtt as mqtt
+
+// 复用收发缓冲区。两条消息长度不同，尾部可能还保留上一次写入的数据。
+auto wire = Buffer()
+auto sample = Buffer()
+assert wire.resize(32) and sample.resize(8)
+
+auto used = mqtt.publishFrameInto(wire, 1, "t", b"\x01\x00\xff", 7)
+auto span = mqtt.payloadRange(wire, used)
+assert span.Offset + span.Size == used
+auto count = mqtt.payloadInto(sample, wire, used)
+assert count == 3 and sample[1] == 0
+println("first", used, count, sample[0], sample[2])
+
+// 只读取前 used 个字节。复制后也只消费前 count 个字节。
+used = mqtt.publishFrameInto(wire, 1, "t", b"\x2a", 8)
+count = mqtt.payloadInto(sample, wire, used)
+assert count == 1 and wire.len() == 32 and sample.len() == 8
+println("next", used, count, sample[0])
