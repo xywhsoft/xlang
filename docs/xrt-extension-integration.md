@@ -14,11 +14,15 @@ XWORK 的新范例[按生成步骤限制草稿重试](../lib/bindings/xwork/exam
 
 ## 当前候选进度
 
-[Windows 938 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/kit1/xlang-xrt25-windows-x64-938.zip) · [内容与试运行记录](../dev/release-materials/provenance/xrt-938-windows-kit-20261231.json)
+[Windows 938 第二版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/kit2/xlang-xrt25-windows-x64-938-r2.zip) · [接口和试运行记录](../dev/release-materials/provenance/xrt-938-windows-r2-20261231.json) · [首包记录](../dev/release-materials/provenance/xrt-938-windows-kit-20261231.json)
 
-Windows x64 新候选使用 XRT `6c39a9ab` 和本次更新的 DLL。已核对压缩包内 2,022 个文件，938 个独立程序和 12 份辅助源码均与当前范例一致。另含 48 个练习和 7 个迁移示例。XACME 使用常驻组件，其他 24 个包同时提供动态库和静态归档。
+Windows x64 第二版候选使用 XRT `6c39a9ab` 和本次更新的 DLL。已核对压缩包内 2,022 个文件，938 个独立程序和 12 份辅助源码均与当前范例一致。另含 48 个练习和 7 个迁移示例。XACME 使用常驻组件，其他 24 个包同时提供动态库和静态归档。
 
 将 ZIP 解压到新目录，在包根目录执行 `.\xl.exe run extlibs/xwork/examples/step_recovery.xl`。已从 ZIP 实测输出 `run 1 exhausted` 和 `step 2 三本书`。同版本编译器配合 XWORK 及其 5 个依赖包在自动、动态、静态三种链接方式下也都通过了此范例的 JIT 和独立运行。下方双平台与性能结果仍对应 937 版。
+
+第二版补齐了首包遗漏的 `XLLM_SSE_SERVER_DRAFT` 和 `XLLM_SSE_TOOL_DRAFT`。在包根目录运行 `.\xl.exe run extlibs/xllm/examples/classify_stream_failure.xl`，可看到中断与明确拒绝两种结果。[15 个错误场景](../lib/bindings/xllm/test/stream_failure_contract.xl)覆盖文本与工具草稿、配额不足、拒绝和不完整响应。测试检查每次只发起一次请求。草稿标记本身不授予自动重试权限。
+
+25 个包的 3,078 项常量断言全部通过 JIT 与独立运行。3,353 个函数声明均可追溯到实现，其中 3,297 项有调用路径、4 项共享实现、9 项有等效实现、43 项由常驻组件提供。此项核对覆盖映射关系，各函数的行为和性能须另行验证。
 
 ### 937 版双平台候选
 

@@ -1,0 +1,208 @@
+{
+  "platform": "win_x64",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "sourceCommit": "e392c4252adef8cb91dc8328bbe1db15cbbecbc3",
+  "hostReceipt": "xrt-refresh-20261231.json",
+  "precedingKit": "xrt-938-windows-kit-20261231.json",
+  "changed": [
+    "README.md",
+    "extlibs/xllm/README.md",
+    "extlibs/xllm/src/xllm.xl"
+  ],
+  "previousMissing": [
+    "XLLM_SSE_SERVER_DRAFT",
+    "XLLM_SSE_TOOL_DRAFT"
+  ],
+  "archive": "base1348/kit2/xlang-xrt25-windows-x64-938-r2.zip",
+  "sha256": "4376cde600eac1eb7bf98bd3ba5c5d30e35d3f460e11088b5d1609f24203b327",
+  "size": 37039137,
+  "toolchain": {
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6",
+    "xl.dll": "53590ccdd072cb4e26d3a7b64b59ab5554b2ac581ebdb362e7ff8382d1abf5e8",
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "b9153cd3d3043ff2dc8de1c108f667ce00a428e451c30e8c41ac86494858dc2e"
+  },
+  "checks": {
+    "archiveFiles": 2022,
+    "checkoutExamples": {
+      "byPackage": {
+        "xacme": 9,
+        "xcron": 13,
+        "xhttp": 105,
+        "xhttp-client": 26,
+        "xhttp-policy": 25,
+        "xhttp-server": 68,
+        "ximap": 29,
+        "xjwt": 10,
+        "xllm": 58,
+        "xllm-session": 72,
+        "xmail": 32,
+        "xmqtt": 51,
+        "xoauth2": 13,
+        "xpop3": 13,
+        "xredis": 41,
+        "xrpc": 21,
+        "xrudp": 37,
+        "xsmtp": 14,
+        "xssh": 146,
+        "xtp": 27,
+        "xwork": 96,
+        "xws": 16,
+        "xws-client": 9,
+        "xws-group": 9,
+        "xws-server": 10
+      },
+      "files": 950,
+      "normalizedSha256": "d5190b682ac14250903a5cf45902e4508deefe47024b821eee58f8acf1660ca0"
+    },
+    "files": 2008,
+    "inventorySha256": "64e793be5c1c5365320a4794ba489ab235ca8f311753fd6b01e7f2bbf92b8453",
+    "packages": 25,
+    "platform": "win_x64",
+    "runtimeSha256": "19bfe072a3b0b3a13491ab84b44692bb11180cc718b8a42d551d4a42e7b5ee97",
+    "staticVariants": 24
+  },
+  "programs": 938,
+  "support": 12,
+  "lessons": 48,
+  "migrated": [
+    "database/redis.xl",
+    "database/redis_live.xl",
+    "net/mqtt.xl",
+    "net/mqtt_tcp.xl",
+    "net/xmail.xl",
+    "net/xssh.xl",
+    "system/crontab.xl"
+  ],
+  "abi": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2375,
+      "fields": 5376,
+      "functions": 3353,
+      "inline": 45,
+      "macros": 706,
+      "records": 1190
+    },
+    "excluded": {}
+  },
+  "providerFunctions": 3308,
+  "tracing": {
+    "declared": 3353,
+    "equivalent": 9,
+    "paths": 3297,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "constants": {
+    "functionMacros": 3,
+    "matched": 3078,
+    "missing": 0,
+    "otherExports": 274
+  },
+  "constantRunsByPackage": {
+    "xacme": 38,
+    "xcron": 39,
+    "xhttp": 419,
+    "xhttp-client": 128,
+    "xhttp-policy": 255,
+    "xhttp-server": 118,
+    "ximap": 84,
+    "xjwt": 22,
+    "xllm": 124,
+    "xllm-session": 65,
+    "xmail": 74,
+    "xmqtt": 305,
+    "xoauth2": 14,
+    "xpop3": 27,
+    "xredis": 297,
+    "xrpc": 108,
+    "xrudp": 177,
+    "xsmtp": 28,
+    "xssh": 451,
+    "xtp": 72,
+    "xwork": 179,
+    "xws": 29,
+    "xws-client": 2,
+    "xws-group": 11,
+    "xws-server": 12
+  },
+  "runtimeSymbols": 69,
+  "nativePackages": 24,
+  "demos": [
+    {
+      "command": [
+        "xl.exe",
+        "run",
+        "extlibs/xwork/examples/step_recovery.xl"
+      ],
+      "stdout": "run 1 exhausted\nstep 2 三本书\n"
+    },
+    {
+      "command": [
+        "xl.exe",
+        "run",
+        "extlibs/xllm/examples/classify_stream_failure.xl"
+      ],
+      "stdout": "interrupted server_error\nrefused insufficient_quota\n"
+    }
+  ],
+  "xllm": {
+    "stream_failure_contract": {
+      "stdout": "xllm interrupted drafts and refusals classified without replay",
+      "modes": [
+        "source",
+        "auto",
+        "dynamic",
+        "static"
+      ]
+    },
+    "classify_stream_failure": {
+      "stdout": "interrupted server_error\nrefused insufficient_quota",
+      "modes": [
+        "source",
+        "auto",
+        "dynamic",
+        "static"
+      ]
+    }
+  },
+  "streamScenarios": 15,
+  "scope": "从归档核对范例与源文件，检查接口并运行常量断言及两个离线范例。静态路径不代表全部函数行为已执行。",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "base1348/assemble2.py": "09b8033272d3658cc988832bea55dede15f53dafeb0f52d863bc5b96e5ba1d21",
+    "base1348/draft.py": "0561223ff019270c8f4dfc2cee0412aac5b3e2858182f0a230ea9429d7bdbcb4",
+    "base1348/installedDraft1.json": "22244fdba391d20c02c9fcae1186d55e3b0ce0648c02d79d14f82461fc457083",
+    "base1348/kit2/checked.json": "53655461cf457930fa45097b2383e62c05db2f4751e0b3bd30024fd89c4fce66",
+    "base1348/kit2/inputs.json": "64e793be5c1c5365320a4794ba489ab235ca8f311753fd6b01e7f2bbf92b8453",
+    "base1348/kit2/kit.json": "6f6bccbc1e15279e0841c5bfc8769fa49f812620aadf0c7d35c5602a8b368904",
+    "base1348/kit2/xlang-xrt25-windows-x64-938-r2.zip": "4376cde600eac1eb7bf98bd3ba5c5d30e35d3f460e11088b5d1609f24203b327",
+    "base1348/migrate2/candidate/host.json": "64f6737ef545ae16d1f6c2ab0e4b62d15767fdc4d23c5b9c199f31e1bef48c94",
+    "base1348/migrate2/current/host.json": "64f6737ef545ae16d1f6c2ab0e4b62d15767fdc4d23c5b9c199f31e1bef48c94",
+    "base1348/models2/inputs.json": "15179d6ab3dcee044ab432a44f52538c66125341d1f22628aac341f8c40bacd2",
+    "base1348/models2/providers.zip": "ab3214b5578f6d8125641d475ef0e1bbe9f1ca5957f34b1b7f9a4106c2792091",
+    "base1348/models2/xhttp-client.json": "08170862bc100b0d21ab349a3d0acd8487e484ed9a87760e832b3399b2057845",
+    "base1348/models2/xhttp-policy.json": "31b0aad6bdc0599a5a33e3cb6b8d24bc2230172159a09d2524060fc449c482e4",
+    "base1348/models2/xhttp.json": "32f109d3ff730c295fba4feb04a2b610af63026dcb2fbb1aa37fbbd5636b30cd",
+    "base1348/models2/xllm-audit.json": "f2d35f5923b131041c2269148fe73b658d62a21db82a26cc7f00774be5cb3042",
+    "base1348/models2/xllm-session-audit.json": "5fe4c22a23e4231bfcb677adece241981281698ff38cd4b6d4172a109dd2e131",
+    "base1348/models2/xllm-session.json": "6c044a7817a47997923df3233125e8256bacf2bbd4fc9a399d25c42ead137b8d",
+    "base1348/models2/xllm.json": "bbab4c14efd77686429c54523081cbe2697907127e49ee85e33da82044f0a85e",
+    "base1348/readme938r2.md": "14a5c83fe93a5da738ba45785b0b4b2dfdfc68ccec9b383b3e6469d2e8a259ad",
+    "base1348/sample2/report.json": "e75ca8090c12995af82134f752d6426c605a421dc82f19fa77797ac07528c538",
+    "base1348/sampleLLM2/report.json": "f8190c7b78f1d57bf0f336fa00f7ccb173c0bcfbb5a6ef77f09098e402caad6e",
+    "base1348/sourceDraft4.json": "9e766adc6e10f1f4e2373cc045f1ae20253eaecddc9eec81009bc786236aa366",
+    "base1348/test2.py": "cbc9114479f33b5bb47e21bf29184e1f0dc2798f4ae1f2b11d6f5a2d39beb66a",
+    "base1348/trace1/abi.json": "cc556c75f9a098caf94e296ad3a9fc6f30ee3be012f87e3a98f18f8f6ed01aa0",
+    "base1348/trace1/paths.json": "1723f564e9f99497b55fbbc7f69b4da6ef2447e91440add36a1c62fce50ffc48",
+    "base1348/trace2/abi.json": "3a9dc9c2b73210e51aa45eaf9b296588a7c56bf1156062fc129da1fd5d38858e",
+    "base1348/trace2/inputs.json": "cfc65c0cd395cf7590e409dd3f49e09e45a90f1f3f94c02ab00e29899dc9884a",
+    "base1348/trace2/paths.json": "818bc6e6ad08a87694e476d9a8d92fa910ab015cb0996a9f213099a626049e6f"
+  }
+}
