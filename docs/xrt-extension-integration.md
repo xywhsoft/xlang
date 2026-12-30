@@ -2,7 +2,7 @@
 
 ## 当前候选进度
 
-[每个包先跑一个范例](xrt-quick-start.md) · [离线手册的“每包一例”](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xrt25-934.html)
+[每个包先跑一个范例](xrt-quick-start.md) · [离线手册的“每包一例”](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/trial1/xrt25-935.html)
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
@@ -10,13 +10,13 @@
 
 ### 选择试用版本
 
-运行路由参数复制、分段正文、邮件头缓冲区和 MQTT 有效长度范例时，请使用 934 版。解压到新目录，使用同一压缩包内的工具链、头文件和扩展包。
+运行连接转交、分段响应、路由参数复制和邮件缓冲区复用范例时，请使用 935 版。解压到新目录，使用同一压缩包内的工具链、头文件和扩展包。
 
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
-| 在 Windows 命令行运行 | [934 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xrt25-934.html) | 25 个包联合导入，946 份源码全部通过检查。36 个包内程序和 15 个下载副本通过 JIT 和独立运行 |
+| 在 Windows 命令行运行 | [935 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/trial1/xlang-xrt25-windows-x64-935.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/trial1/xrt25-935.html) | 25 个包联合导入，947 份源码全部通过检查。38 个包内程序和 17 个下载副本通过 JIT 和独立运行 |
 | 在 Windows IDE 中编辑范例 | [933 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/lessons) | [42 个 IDE 任务通过](#2026-12-30-windows-933-版-ide-验证)，覆盖 25 个包。可试改邮件正文和 MQTT 载荷 |
-| 在两个平台对照同一份源码 | [Linux 934](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1269/trial1/xlang-xrt25-linux-x64-934.tar.gz) · [Windows 934](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip) | 两端 946 份范例源码逐字节一致。[Linux 930 版的 38 个程序通过](#2026-12-30-linux-930-版代表程序) |
+| 在两个平台对照同一份源码 | [Linux 935](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1293/trial1/xlang-xrt25-linux-x64-935.tar.gz) · [Windows 935](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/trial1/xlang-xrt25-windows-x64-935.zip) | 两端 947 份范例源码逐字节一致。[Linux 930 版的 38 个程序通过](#2026-12-30-linux-930-版代表程序) |
 | 查看 Windows 完整运行记录 | [934 版](#2026-12-30-windows-934-版完整运行) | 934 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 934](#2026-12-30-windows-934-的-270-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/view1294/view1/compare.html) | 270 组中有 193 组首次和热调用均逐对一致。可查看 89 个场景的相关用法 |
 | 对照 Windows 与 Linux | [926 版逐包分配表](xrt-allocation-platforms.md) | 同版 250 组中，175 组在两个平台均逐对一致。6 组的具体差异记录随平台变化 |
@@ -11349,3 +11349,11 @@ python tools/check_xrt_platforms.py --windows "$root/trial1246/audit2" --windows
 从已核对的归档重新解压，25 个包的 934 个程序全部通过 JIT 和静态编译后的独立运行，共 1,868 次输出检查。每个程序重新编译，934 个产物摘要各不相同。12 个辅助源码文件单独计数。结束后复核原目录和归档，逐程序的编译目录均已清理。
 
 与 933 版共有的 933 个程序输出一致。共有的 xlang 源文件中只有 XHTTP-Server 的路由绑定发生变化。新增范例验证缓冲区不足时扩容重试，在回调结束后仍能读取路径参数。
+
+## 2026-12-30 双平台 935 版试用包与 IDE 工作副本
+
+[Windows 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/trial1/xlang-xrt25-windows-x64-935.zip)含 2,020 个文件，[Linux 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1293/trial1/xlang-xrt25-linux-x64-935.tar.gz)含 1,996 个。两端及 [IDE 工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1296/ready1/preview/lessons) 的 935 个程序和 12 个辅助文件逐字节一致。逐个复制后，119 个程序用到多个文件，其中 25 个需要其他包的源码。IDE 命令目录有 16,357 条扩展声明，较 934 版新增 `HttpConnectionRef.retainInto` 一条。
+
+在[离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/trial1/xrt25-935.html)查找 `relay_connection`，运行后依次显示 `first 0` 和 `second 0`。关闭第一个槽后，第二个槽仍能查询连接状态。将第二次输出改为判断连接是否关闭，结果为 `second true`。两种写法均在副本上实际运行，见 [IDE 说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1296/ready1/preview/README.md)。
+
+[Windows 验收记录](../dev/release-materials/provenance/xrt-trial935-windows-20261230.json)包含 25 包联合导入、947 份源码检查、38 个包内程序和 17 份下载副本。后两组都通过 JIT 和独立运行。Linux 本次核对包内容，执行、Windows 全量运行和 IDE 界面任务分开记录。现用运行目录保持原样。

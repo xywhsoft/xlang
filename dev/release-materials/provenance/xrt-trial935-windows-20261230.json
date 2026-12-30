@@ -1,0 +1,328 @@
+{
+  "platform": "win_x64",
+  "bindingsRevision": "519fb067ee700648833b44eb22c68fac54d66e3d",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/trial1/xlang-xrt25-windows-x64-935.zip",
+  "sha256": "c2045fbd3dc26c2192c85d7c3483bbedda7dded62ad85fa9b9fd2e9f442561d5",
+  "bytes": 38389955,
+  "guide": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/trial1/xrt25-935.html",
+  "guideSha256": "4d07a177284eb1e68ad1f18c9ba36e62e1fce5e3892e9e62e81f6a06063ccc2e",
+  "tree": {
+    "runtimeSha256": "7df23b3429a996952980233242a695a57478a7fc219dcf1d737c2de921b3b3de",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 2005,
+    "archiveFiles": 2020,
+    "inventorySha256": "cdf4857053f5e3d4b088ea06d76bdfbf5b8c3d06874002ff08536f35c7ab4154",
+    "checkedFiles": 947,
+    "guide": {
+      "programs": 935,
+      "support": 12,
+      "multiFile": 119
+    }
+  },
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "7124ccfccd1ce3f4ddeee90ed4cfed816590925dc07435ec516b8b766a955217",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "checkedFiles": 947,
+  "installedExamples": {
+    "xacme": {
+      "programs": 9,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 13,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 104,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 25,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 65,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 58,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 72,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 32,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 49,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 13,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 95,
+      "support": 0
+    },
+    "xws": {
+      "programs": 15,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 9,
+      "support": 1
+    }
+  },
+  "combinedImports": {
+    "packages": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmail",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xwork",
+      "xws",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "sha256": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+    "passed": true
+  },
+  "downloadedPrograms": [
+    "extlibs/xhttp-server/examples/copy_route_parameter.xl",
+    "extlibs/xhttp-server/examples/preview_routes.xl",
+    "extlibs/xhttp-server/examples/relay_connection.xl",
+    "extlibs/xhttp-server/examples/send_response_parts.xl",
+    "extlibs/xhttp/examples/append_query_safely.xl",
+    "extlibs/xhttp/examples/read_snapshot_at.xl",
+    "extlibs/xhttp/examples/wait_for_continue.xl",
+    "extlibs/xllm-session/examples/borrow_messages.xl",
+    "extlibs/xllm/examples/classify_stream_failure.xl",
+    "extlibs/xllm/examples/client_defaults.xl",
+    "extlibs/xmail/examples/copy_part_body.xl",
+    "extlibs/xmail/examples/reuse_header_buffer.xl",
+    "extlibs/xmqtt/examples/read_publish_prefix.xl",
+    "extlibs/xoauth2/examples/verify_login_nonce.xl",
+    "extlibs/xwork/examples/batch_resource.xl",
+    "extlibs/xwork/examples/mcp_stdio_count.xl",
+    "extlibs/xwork/examples/refresh_subagent.xl"
+  ],
+  "installedPrograms": 38,
+  "starters": 25,
+  "jit": 55,
+  "standalone": 55,
+  "frontendDeclarations": 16357,
+  "sameNativeFiles": 48,
+  "nativeBaseline": "xrt-trial934-windows-20261230.json",
+  "changedInstalledInputs": [
+    "README.md",
+    "examples/README.md",
+    "examples/packages/xhttp-server.md",
+    "extlibs/xhttp-server/README.md",
+    "extlibs/xhttp-server/examples/relay_connection.xl",
+    "extlibs/xhttp-server/examples/send_response_parts.xl",
+    "extlibs/xhttp-server/native/wire.c",
+    "extlibs/xhttp-server/src/wire.xl",
+    "xrt25-935.html"
+  ],
+  "linux": {
+    "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1293/trial1/xlang-xrt25-linux-x64-935.tar.gz",
+    "bytes": 34425346,
+    "display": "Linux x64 candidate, execution pending",
+    "runtime": {
+      "files": 1982,
+      "packages": 25,
+      "platform": "linux_x64",
+      "runtimeSha256": "1f0f7bf9087482b7fbd3ecbaae6d79fda5f28e716b64140bacc3c5daa434d748",
+      "staticVariants": 24
+    },
+    "sha256": "53cd6c7221f64f4f528431952097ff297911eab139bf7145a645ebecadc29f84",
+    "archiveFiles": 1996,
+    "identicalExampleFiles": 947
+  },
+  "ide": {
+    "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1296/ready1/preview",
+    "copies": 935,
+    "files": 947,
+    "multiFile": 119,
+    "crossPackage": 25,
+    "exercise": {
+      "read_snapshot_at.xl": [
+        "alarm false note true",
+        "raw 0 255",
+        "id 17"
+      ],
+      "try_again.xl": [
+        "alarm false note true",
+        "raw 0 255",
+        "id 28"
+      ],
+      "refresh_subagent.xl": [
+        "reader 核对书名",
+        "保留 reader",
+        "editor 整理索引"
+      ],
+      "refresh_record.xl": [
+        "reader 核对书名",
+        "保留 reader",
+        "editor 整理分类"
+      ],
+      "preview_routes.xl": [
+        "latest 11",
+        "book 10 parameters 1"
+      ],
+      "reversed.xl": [
+        "latest 11",
+        "book 10 parameters 1"
+      ],
+      "read_publish_prefix.xl": [
+        "first 10 3 1 255",
+        "next 8 1 42"
+      ],
+      "edit_read_publish_prefix.xl": [
+        "first 10 3 1 255",
+        "next 8 1 65"
+      ],
+      "reuse_header_buffer.xl": [
+        "tag 0 bytes 5 first 103",
+        "tag 1 bytes 3 first 114",
+        "empty true missing true"
+      ],
+      "edit_reuse_header_buffer.xl": [
+        "tag 0 bytes 5 first 103",
+        "tag 1 bytes 4 first 98",
+        "empty true missing true"
+      ],
+      "copy_part_body.xl": [
+        "note bytes 4",
+        "binary bytes 3 values 65 0 255"
+      ],
+      "edit_copy_part_body.xl": [
+        "note bytes 4",
+        "binary bytes 3 values 66 0 255"
+      ],
+      "relay_connection.xl": [
+        "first 0",
+        "second 0"
+      ],
+      "edit_relay_connection.xl": [
+        "first 0",
+        "second true"
+      ],
+      "copy_route_parameter.xl": [
+        "bytes 7",
+        "escaped true"
+      ],
+      "edit_copy_route_parameter.xl": [
+        "bytes 3",
+        "escaped false"
+      ]
+    }
+  },
+  "scope": "Windows CLI sample and independent downloads. All package, IDE lesson and Linux archive example sources matched byte for byte. Separate records required for GUI tasks, full runs and Linux execution. Existing runtime installation unchanged.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trial1292/trial1/version.json": "7b85e9f0cee3a230134f2a653c59c9eb377c78f8300074422835576594cec81d",
+    "trial1292/trial1/report.json": "508f37cc36028706807d43e9f5c82d00432781655133f768bcac353f2aa9266e",
+    "trial1292/trial1/artifact.json": "400e478cc07eb91da5c737b6a164923097843ddaf7e9e49c158089444586a662",
+    "trial1292/trial1/inputs.json": "cdf4857053f5e3d4b088ea06d76bdfbf5b8c3d06874002ff08536f35c7ab4154",
+    "trial1292/trial1/catalog.json": "d5ed349eca386be90f74652d3b0316cf017642fadec1f64fcdc9c4d7b42bb363",
+    "trial1292/trial1/additions.json": "3c69f1d48b4b249b644cd67944172be6d8ab4da455c33b433daad5cd34702efb",
+    "trial1292/trial1/checked.json": "378bf186f76dada8a6bdf44fc291fab3ac5fffc468200d0398e3bb35ac71f421",
+    "trial1292/trial1/kit.json": "8a4f376d6a4748b3834f786433d32670615152b8445e869787d4464320f8ee1f",
+    "portable1293/trial1/inputs.json": "a2fbf7f43497e7be5efb0adbcbbfbb340ca6e26e51390018ec21b11d4a540347",
+    "portable1293/trial1/kit.json": "2f5e0d2afffffb0356db6d8bffe6a7cf2112e292b38e7c54123385a181fb6127",
+    "portable1293/trial1/checked.json": "cc67017ecb2e4067c51f8f3d3094a50ac1cc929c5541e7950510d390b9052051",
+    "portable1293/trial1/delta.json": "2385a9dcf60f44742a1eb49f05d415a04055c26c0e50c714588c8d37c490990b",
+    "portable1293/trial1/examples.json": "503faa521b60080d3beb85be13547de7ef742cbe9f677faac74fc1efebc4696c",
+    "desk1296/ready1/manifest.json": "440d68c97a04ed5e60fc0ba9e7b722e4a72024a1e82b05e1e66b6b0a0f632eaf",
+    "desk1296/ready1/catalog.json": "b47a6759e9aa0e97441b255a695d9eb4b4972084533a615ce52b5487a9519868",
+    "desk1296/ready1/exercise.json": "6b041acd402cdeaeefcd4521f0e23534a4eb6f8d11ee7f69a6dabe3c042a7e0a",
+    "desk1296/copy2/lessons.json": "8c331f1f409b9e217450c01b2a03ce46a6d5fa5c273633b463e9464c14ead29a",
+    "desk1296/copy2.log": "cf90f5d0fed6ba11f8bb721578834f1bdd950ec5f0ec141d4ad5a7025122f775",
+    "desk1296/copy_current.py": "1406eae553d0d28f0d0393dc5852c475151fbf33983215cc5f1f7782d3ec8102",
+    "desk1296/preview.py": "72874aadc26ed85180ec38d7e3eb606e0cf36a4a5e61b7ee370b2fc355bf593f",
+    "trial1292/kit.py": "bf127b5270b704661b6398d78a75312dd0616787e3dee850d461de21caef47df",
+    "trial1292/review.py": "57b52696780701eaa376459df37e005d508e57cc7756dc3e34d30825c9f58fa7",
+    "trial1292/sample1/review.jsonl": "9ec3fcd0e291e6069d23db529d7c350ff1b832c1b80a2f32f8da4a9702f18290",
+    "trial1292/sample1/summary.json": "5306381778385ec543f593d564e8834fc54d91c3db20f62b46650a868cdcdfee",
+    "trial1292/sample1.log": "0fd8968d2f8f88af4c13121ab9abee31c3efa6e4ce2f57a7d2a4e3ab7f3dae42",
+    "portable1293/build.py": "19f0ad589c3dab802a76ba908c4bbc16539b2f5009e15a7552877b2e52fa9c7f"
+  }
+}
