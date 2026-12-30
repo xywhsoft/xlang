@@ -1,0 +1,61 @@
+{
+  "platform": "win_x64",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "kit": "xrt-938-windows-r2-20261231.json",
+  "guide": "base1348/browser1/xrt25-938-windows.html",
+  "archive": "4376cde600eac1eb7bf98bd3ba5c5d30e35d3f460e11088b5d1609f24203b327",
+  "catalog": "99de3c2d0c84de1c263247b546481e4845de7d785f2afc3fb9068c9af9b000c2",
+  "declarations": 16374,
+  "files": 950,
+  "multiFile": 120,
+  "page": "8da9e91cb18cb76fb1c2d6c536a32551ab521f44a83814fb97f46ddf41c383df",
+  "programs": 938,
+  "stage": "0e9c21bd0f6085cc7d25274a2b69546b199d2cc568ed79ba90d46ba211ba8bc2",
+  "starters": 25,
+  "step": [
+    "xwork/examples/step_recovery.xl",
+    "xwork/examples/toolcb_call.xl"
+  ],
+  "addedDeclarations": [
+    "xllm.XLLM_SSE_SERVER_DRAFT",
+    "xllm.XLLM_SSE_TOOL_DRAFT",
+    "xllm.RetryDiagnostics.openDraft",
+    "xllm.HookResponse.diagnosticOpenDraft",
+    "xllm.ModelError.diagnosticOpenDraft",
+    "xllm.Response.diagnosticOpenDraft",
+    "xllm_session.Compaction.retainedTokens",
+    "xwork.XWORK_MODEL_RETRY_HEADER_EOF",
+    "xwork.XWORK_MODEL_RETRY_STREAM_STEP",
+    "xwork.XWORK_MODEL_RETRY_HEADER_EOF_STEP",
+    "xwork.Work.modelHeaderEof",
+    "xwork.Work.modelToolDraftFault",
+    "xwork.Work.modelIdleStream",
+    "xwork.RuntimeEvent.diagnosticOpenDraft",
+    "xwork.AgentEvent.diagnosticOpenDraft",
+    "xwork.ModelRoute.enableStepRecovery",
+    "xwork.ModelRoute.allowHeaderEofRecovery"
+  ],
+  "removedDeclarations": 0,
+  "unitTests": 9,
+  "offlineChromeWidths": [
+    320,
+    390,
+    800,
+    1280
+  ],
+  "scope": "Windows 试用包配套的独立手册。离线浏览器测试包含不同平台标识与窗口宽度，不代表 Linux 原生运行。",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "base1348/browser1/commands.json.gz": "9e0052dda1823c5f38d2c058f2f4aad369c90aa614ac0a85cc2b1886e79a32a2",
+    "base1348/browser1/delta.json": "db79e534032ce193bce0f81fe5800db6d707eba6f8d4a51a4ef620f22480662b",
+    "base1348/browser1/frontend.log": "1e75c712fc95e88ec8a1735eebe50dfc612f17f4d70265e23faf805f85fe1439",
+    "base1348/browser1/offline.log": "2cebbb09b594a54f435fffa552498c6c669dd99ca9dc7a41affe9655e6b9d04d",
+    "base1348/browser1/unit.log": "153f0f09cdd6e145d7e755fcd1d900fc6b6232e5b4da1a2f6d5b5ceb6d19fde3",
+    "base1348/browser1/verified.json": "df3f393b39104432914c9538f93797f2bbda2ceeda2a7e04d06b1ec722fbe4f1",
+    "base1348/browser1/xrt25-938-windows.html": "8da9e91cb18cb76fb1c2d6c536a32551ab521f44a83814fb97f46ddf41c383df",
+    "base1348/browsercheck.py": "18b18e012a0b5451b7370e8eb9a78224ae70237c04f4ee1f3439e6b9748f6a17",
+    "base1348/guide2.py": "7b654ca423fed23682cf24fc3d10b4c78c39f72f51a9453ba1791b06380e57ad",
+    "base1348/kit2/inputs.json": "64e793be5c1c5365320a4794ba489ab235ca8f311753fd6b01e7f2bbf92b8453",
+    "base1348/stage2/report.json": "0e9c21bd0f6085cc7d25274a2b69546b199d2cc568ed79ba90d46ba211ba8bc2"
+  }
+}
