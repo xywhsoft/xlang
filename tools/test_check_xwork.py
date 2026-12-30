@@ -68,7 +68,7 @@ class WorkMapping(unittest.TestCase):
     def test_baseline(self):
         mapping, constants, fields = language_mapping(self.data, self.source)
         self.assertEqual(len(mapping), 217)
-        self.assertEqual((len(constants), len(fields)), (176, 10))
+        self.assertEqual((len(constants), len(fields)), (179, 10))
         self.assertEqual(constants["XWORK_VERSION_TEXT"], "4.0.0")
         self.assertEqual(set(mapping), set(self.data["functions"]))
 
