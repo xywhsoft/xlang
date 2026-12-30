@@ -1,0 +1,13 @@
+import faiss
+
+// 先按配送范围和库存筛选，再查找距离最近的门店。
+auto stores = faiss.Index(2)
+try
+    stores.addBatch([8,13,21,34],[[0.0,0.0],[1.0,0.0],[3.0,4.0],[6.0,0.0]])
+    auto hits = stores.search([0.0,0.0],2,allow=[13,21,34],exclude=[13])
+    assert hits.length == 2
+    assert hits[0].id == 21 and hits[0].score == 25.0
+    assert hits[1].id == 34 and hits[1].score == 36.0
+finally
+    stores.close()
+end

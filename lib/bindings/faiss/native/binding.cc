@@ -73,6 +73,19 @@ struct Store {
     }
 };
 
+// IDs in the public API are application labels. IndexIDMap2 translates its
+// internal row numbers for us. IVFFlat passes the labels stored in each list.
+struct LabelFilter final : faiss::IDSelector {
+    Ids labels;
+    bool restricted;
+
+    explicit LabelFilter(bool restricted) : restricted(restricted) {}
+
+    bool is_member(idx_t id) const override {
+        return (labels.count(id) != 0) == restricted;
+    }
+};
+
 struct Result {
     int rows;
     int stride;
@@ -214,15 +227,38 @@ int xl_faiss_add(void *handle, const size_t *ids, int count, const float *data, 
 }
 
 void *xl_faiss_search(void *handle, const float *data, int length, int k) {
+    return xl_faiss_subset(handle, data, length, k, nullptr, 0, -1);
+}
+
+void *xl_faiss_subset(void *handle, const float *data, int length, int k,
+                      const size_t *labels, int count, int allowed) {
     auto *s = static_cast<Store *>(handle);
-    if (!s || !s->index->is_trained || k < 1 || !s->valid(data, length)) return nullptr;
+    if (!s || !s->index->is_trained || k < 1 || !s->valid(data, length) ||
+        count < 0 || (count && !labels) || allowed < -1 || allowed > count) return nullptr;
     try {
-        int n = length / s->index->d;
-        int stride = static_cast<int>(std::min<idx_t>(k, s->index->ntotal));
+        // A negative split means no allow-list. Expire unknown labels before
+        // sizing the result matrix, and let exclusions take precedence.
+        LabelFilter filter(allowed >= 0);
+        for (int i = 0; i < count; ++i) {
+            if (labels[i] > size_t(std::numeric_limits<idx_t>::max())) return nullptr;
+            const auto id = static_cast<idx_t>(labels[i]);
+            if (!s->ids.count(id)) continue;
+            if (filter.restricted && i >= allowed)
+                filter.labels.erase(id);
+            else
+                filter.labels.insert(id);
+        }
+        const size_t eligible = filter.restricted ? filter.labels.size() : s->ids.size() - filter.labels.size();
+        const int n = length / s->index->d;
+        const int stride = static_cast<int>(std::min<size_t>(k, eligible));
         auto result = std::make_unique<Result>(n, stride);
         if (stride) {
             Threads threads(std::min(4, n));
-            s->index->search(n, data, stride, result->scores.data(), result->ids.data());
+            faiss::IVFSearchParameters params;
+            if (s->ivf) params.nprobe = s->ivf->nprobe;
+            if (eligible != s->ids.size()) params.sel = &filter;
+            s->index->search(n, data, stride, result->scores.data(), result->ids.data(),
+                             params.sel ? &params : nullptr);
             for (size_t i = 0; i < result->ids.size(); ++i)
                 if (result->ids[i] >= 0 && !std::isfinite(result->scores[i])) return nullptr;
         }

@@ -1,0 +1,100 @@
+{
+  "name": "faiss",
+  "platform": "win_x64",
+  "upstreamSha256": "65b5493d6b8cb992f104677cab255a9b71ef1e1d2ea3b1500dc995c68b429949",
+  "upstreamVersion": "1.10.0",
+  "nativeSha256": "de3ad8a4661283008a7903b1efed9b7de6d333a4ee4b0881b819a3ea9b32ad51",
+  "archive": "D:/xlang-dev-materials/core-extlibs/.core-wrap-2jltnnhw/faiss-win_x64-e3wy2bs7/faiss-win_x64.zip",
+  "archiveSha256": "4a35b3e176a7d78d4ba71a01b0813b30fd39296f8e3760c2461cd98f5b4d9131",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/delivery.xl": "17654f7a8b834da82731d4bf2f34cedd8e71b3d52663b05a135b2171cfb25ee0",
+    "examples/nearest.xl": "8d67f979b2a75ccb364b86397a218263b36e39b8ab5b4a05f2101770e69f5afb",
+    "include/xl_faiss.h": "12063c1f3ce20617e0c451b884cf8dd76ef4f582cd9d4b71a818efa488596186",
+    "native/binding.cc": "41f4b30d28a1cb4003c278efee3205365092ad9ba42e479d2e5a5d7a93dfb0a0",
+    "native/interop.cc": "cf7f929663e8d9405b97478ca2090549013c2a7e42e485eb90461af10cc2acb3",
+    "README.md": "e6d91448c31ee8489b90d9260b1d73a3795d5c2f76928f1d4d01f45b54e958ed",
+    "src/faiss.xl": "becaf59c1119da38205ed555abde4093fe39606d81e8bb5ca70a2f2e1e81bfe0",
+    "test/errors.xl": "d335df93d949b8ffc32df0946346318b0504f3a63c5c76e5b38b5921d4b49095",
+    "test/flat.xl": "077cc46d7133a872056b60a34c0a88ac3d6874b7f70c7cc5c3198ca866d3b80a",
+    "test/interop.xl": "9b0487b6a5cd97420a08c83bb1e21e8349bbf439f7004829c6f7f93f24fac501",
+    "test/ivf.xl": "7d7816ccc24cfc52cbd6281fba54f9aea12ff126bdef4793767ceabcd5f44162",
+    "test/subset.xl": "902b917633718859b47f905a401a7b6a1c1e6c3d9b77794e7f2cb22a81910fa5"
+  },
+  "tests": [
+    {
+      "source": "extlib_faiss.xl",
+      "sha256": "894453c029ecba99b94e496595d51674fde0c39589376ca48c37383fcb3e1371"
+    },
+    {
+      "source": "delivery.xl",
+      "sha256": "17654f7a8b834da82731d4bf2f34cedd8e71b3d52663b05a135b2171cfb25ee0"
+    },
+    {
+      "source": "nearest.xl",
+      "sha256": "8d67f979b2a75ccb364b86397a218263b36e39b8ab5b4a05f2101770e69f5afb"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "d335df93d949b8ffc32df0946346318b0504f3a63c5c76e5b38b5921d4b49095"
+    },
+    {
+      "source": "flat.xl",
+      "sha256": "077cc46d7133a872056b60a34c0a88ac3d6874b7f70c7cc5c3198ca866d3b80a"
+    },
+    {
+      "source": "interop.xl",
+      "sha256": "9b0487b6a5cd97420a08c83bb1e21e8349bbf439f7004829c6f7f93f24fac501"
+    },
+    {
+      "source": "ivf.xl",
+      "sha256": "7d7816ccc24cfc52cbd6281fba54f9aea12ff126bdef4793767ceabcd5f44162"
+    },
+    {
+      "source": "subset.xl",
+      "sha256": "902b917633718859b47f905a401a7b6a1c1e6c3d9b77794e7f2cb22a81910fa5"
+    },
+    {
+      "source": "01_compare_distance_and_direction.xl",
+      "sha256": "c1a42323439ef635e42c2855adb04a3fb17b16a3a64bfbb148438e06aecb7e2e"
+    },
+    {
+      "source": "02_find_nearest_in_small_collection.xl",
+      "sha256": "25defc0b84fec45c53483ec2d915bfe6631c453b0661cca015e155192e49582a"
+    },
+    {
+      "source": "exact_batch.xl",
+      "sha256": "29c9c32e11af5d5d8a6e6b070b7748e52c30c7be1db373a46627398ec903e457"
+    }
+  ],
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "native Faiss index exchange in both directions",
+    "Flat and full-probe IVFFlat, L2 and IP, 24 inputs after deletion",
+    "unfiltered, allow, exclude and both vs Python: 384 top-5 queries, 1920 IDs and scores per mode",
+    "byte-identical package in second directory with shared dependency cache",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "installed": false,
+  "blas": {
+    "archive": "OpenBLAS-0.3.29_x64.zip",
+    "sha256": "b42a74d1c9c77bdab2cf2688031b9bc4a322ade71c549427f4950d85fd590fca",
+    "licenseSha256": "190b5a9c8d9723fe958ad33916bd7346d96fab3c5ea90832bb02d854f620fcff"
+  },
+  "builders": {
+    "build_native_archive.py": "2ed26fb2e5c94271ff5b745831ac909c724c64487612fb12bb1ddddd10e05389",
+    "build_faiss_cpu.py": "6000d7d3da8f2e0a0dce2e3ba3dcdc8bc4c36fb98f831e2b69ce270a81f06039",
+    "check_ml_extlibs.py": "77a0806676fc8939b450f5d5fd874df122a1c39af3e27391617209ecc7126021"
+  },
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/.core-wrap-2jltnnhw/faiss-win_x64-repeat-4w9iqutb/faiss-win_x64.zip",
+    "archiveSha256": "4a35b3e176a7d78d4ba71a01b0813b30fd39296f8e3760c2461cd98f5b4d9131"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/4a35b3e176a7d78d4ba71a01b0813b30fd39296f8e3760c2461cd98f5b4d9131.zip"
+}

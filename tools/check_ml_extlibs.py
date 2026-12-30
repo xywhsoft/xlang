@@ -125,7 +125,7 @@ EXPORTS = {
                            "probability_label probability_value probability_free"),
     "hnswlib": ("xl_hnsw_", "create close count contains put remove grow ef query batch batch_row batch_free size label distance free load save"),
     "faiss": ("xl_faiss_", "create close load save width lists inner trained probes count contains "
-                           "remove train add search stride id score free"),
+                           "remove train add search subset stride id score free"),
     "sentencepiece": ("xl_spm_", "load close size special lookup piece encode normalize decode "
                                    "buffer append decode_pieces count field text free "
                                    "kind nbest choices take score sample train model"),
@@ -312,7 +312,7 @@ def build(name, source, work, cxx, fetch):
             command([cxx, *flags, source / "svm.cpp", source / f"svm-{cli}.c",
                      "-o", work / (cli + ".exe" if WINDOWS else cli)], work)
     spec = "native/" + library.name
-    versions = {"libsvm": "2.2.0", "hnswlib": "2.2.0", "sentencepiece": "2.1.0"}
+    versions = {"libsvm": "2.2.0", "hnswlib": "2.2.0", "sentencepiece": "2.1.0", "faiss": "2.1.0"}
     manifest = {
         "name": name, "version": versions.get(name, "2.0.0"), "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
@@ -515,18 +515,30 @@ def reference_faiss(work):
             lines.append(f'auto {index} = faiss.Index(8, "{metric}", {lists})')
             if lists:
                 lines.extend([f"{index}.train(data)", f"{index}.setProbes({lists})"])
-            lines.extend([f"{index}.addBatch(ids, data)", f"assert {index}.remove(9)",
-                          f"for hits in {index}.searchBatch(queries, 5)", "    assert hits.length == 5",
-                          "    for hit in hits", '        println(string(hit.id) + " " + string(int(hit.score)))',
-                          "        assert float(int(hit.score)) == hit.score", "    end", "end",
-                          f"{index}.close()"])
-            for query in queries:
-                scores = [(sum((x - y) ** 2 if metric == "l2" else x * y
-                               for x, y in zip(row, query)), i) for i, row in enumerate(rows) if i != 9]
-                scores.sort(reverse=metric == "ip")
-                if len({score for score, _ in scores[:6]}) != 6:
-                    raise ValueError("Ambiguous ranking in Faiss reference data")
-                expected.extend(f"{i} {score}" for score, i in scores[:5])
+            lines.extend([f"{index}.addBatch(ids, data)", f"assert {index}.remove(9)"])
+            allow = [i for i in range(len(rows)) if i % 3 == 0] + [9, 999]
+            exclude = [i for i in range(len(rows)) if i % 5 == 0] + [5, 999]
+            for allowed, excluded in ((None, None), (allow, None), (None, exclude), (allow, exclude)):
+                args = ""
+                if allowed is not None:
+                    args += f", allow={json.dumps(allowed)}"
+                if excluded is not None:
+                    args += f", exclude={json.dumps(excluded)}"
+                lines.extend([f"for hits in {index}.searchBatch(queries, 5{args})", "    assert hits.length == 5",
+                              "    for hit in hits", '        println(string(hit.id) + " " + string(int(hit.score)))',
+                              "        assert float(int(hit.score)) == hit.score", "    end", "end"])
+                candidates = set(range(len(rows))) - {9}
+                if allowed is not None:
+                    candidates.intersection_update(allowed)
+                candidates.difference_update(excluded or ())
+                for query in queries:
+                    scores = [(sum((x - y) ** 2 if metric == "l2" else x * y
+                                   for x, y in zip(rows[i], query)), i) for i in candidates]
+                    scores.sort(reverse=metric == "ip")
+                    if len({score for score, _ in scores[:6]}) != 6:
+                        raise ValueError("Ambiguous ranking in Faiss reference data")
+                    expected.extend(f"{i} {score}" for score, i in scores[:5])
+            lines.append(f"{index}.close()")
     source = work / "exact_batch.xl"
     source.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return source, "\n".join(expected) + "\n"
@@ -782,7 +794,8 @@ def main():
                                  "three metrics, empty graphs, bounded load, Unicode paths and invalid files"])
     if args.name == "faiss":
         report["checks"].extend(["native Faiss index exchange in both directions",
-                                 "Flat and full-probe IVFFlat top-5 IDs and scores after deletion: L2 and IP, 24 queries each"])
+                                 "Flat and full-probe IVFFlat, L2 and IP, 24 inputs after deletion",
+                                 "unfiltered, allow, exclude and both vs Python: 384 top-5 queries, 1920 IDs and scores per mode"])
         report["blas"] = ({"archive": OPENBLAS, "sha256": BLAS_SHA, "licenseSha256": BLAS_NOTICE_SHA}
                           if WINDOWS else {"system": "openblas"})
     if args.name == "sentencepiece":

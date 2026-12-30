@@ -1,4 +1,4 @@
-# faiss 2.0.0
+# faiss 2.1.0
 
 使用 [Faiss 1.10.0](https://github.com/facebookresearch/faiss/tree/v1.10.0) 的 CPU 索引做近邻检索。Flat 遍历全部向量，适合精确查询。IVFFlat 将向量分入倒排表，查询时可减少扫描的分区数，代价是可能漏掉近邻。
 
@@ -20,6 +20,27 @@ index.close()
 - 用 `contains(id)` 和 `count()` 检查数据，`dimensions()`、`metric()`、`lists()` 查看配置。每个实例按顺序使用。原生变更操作遇到内部异常会关闭实例，避免继续使用部分修改的索引。
 - `search(row, k)` 返回最多 k 个独立的 Hit。k 必须为正。空索引返回空数组。批量调用 `searchBatch(queries, k)` 按输入行顺序返回多组结果。查询临时内存与查询行数、维度和命中数有关，大批量时可分段查询。
 
+## 按业务 ID 筛选
+
+[配送门店范例](examples/delivery.xl)先限制配送范围，再排除缺货门店。距离最近的两家都不符合条件时，查询仍能返回其他可用门店。
+
+```xlang
+import faiss
+
+auto index = faiss.Index(2)
+try
+    index.addBatch([8,13,21,34],[[0.0,0.0],[1.0,0.0],[3.0,4.0],[6.0,0.0]])
+    auto hits = index.search([0.0,0.0],2,allow=[13,21,34],exclude=[13])
+    assert hits[0].id == 21 and hits[1].id == 34
+finally
+    index.close()
+end
+```
+
+- `search(query,k,allow=null,exclude=null)` 和 `searchBatch(queries,k,allow=null,exclude=null)` 都按写入时的业务 ID 筛选。单次批量查询共用一组条件。未指定 allow 时考虑全部现有 ID，空数组表示没有候选。exclude 优先于 allow。重复、已删除或未知的 ID 不产生额外结果，负数会抛出 `ValueError`。
+- Faiss 在计算近邻时应用标签条件。Flat 搜索所有合格向量。IVFFlat 仍只查 `setProbes` 选定的分区，可能漏掉其他分区的合格记录。查询结束后索引和探测数不变。
+- 不足 k 条时只返回实际命中。每个没有候选的查询返回空数组。空查询批次仍检查实例、训练状态、k 和筛选参数。
+
 ## 训练和存储
 
 传入正数 `lists` 创建 IVFFlat。先用有代表性的样本调用一次 `train(rows)`，样本数至少为分区数。实际使用建议每个分区准备数十条或更多样本。训练不写入待检索记录，`trained()` 为真后再添加数据。`setProbes(n)` 设置每次查询扫描的分区数，取值从 1 到 lists，扫描的候选不足时返回的命中会少于 k。见[分区、删除和保存范例](test/ivf.xl)。
@@ -30,12 +51,20 @@ index.close()
 
 ## 构建与验证
 
-在仓库根目录使用 Python 3.10+、带 OpenMP 的 g++ 和本机 x64 的 xlang 运行目录。Windows 使用 MinGW，需可静态链接 gfortran 和 quadmath。第一次执行会编译 Faiss CPU 源文件，后续按源文件和编译配置校验缓存。
+在仓库根目录使用 Python 3.10+、带 OpenMP 的 g++ 和本机 x64 的 xlang 运行目录。Windows 使用 MinGW，需可静态链接 gfortran 和 quadmath。验证器在独立临时目录编译 Faiss CPU 源文件，按源文件和编译配置校验重复构建使用的依赖，完成后删除该目录。
 
 ```powershell
-python -B tools/check_ml_extlibs.py faiss --work D:/xlang-dev-materials/core-extlibs --fetch
+python -B tools/core_package_store.py --check faiss --store D:/xlang-dev-materials/core-extlibs/packages --fetch
 ```
 
 Windows 包静态链接 [OpenBLAS 0.3.29](https://github.com/OpenMathLib/OpenBLAS/releases/tag/v0.3.29)，包内含两份上游许可。依赖归档校验 SHA-256，已缓存时可省略 `--fetch`。Linux 构建需要系统 OpenBLAS，尚待实机验证。
 
-验证程序解开候选包，运行旧版兼容测试、[查询范例](examples/nearest.xl)、异常及索引读写测试。另用直接链接 Faiss 的程序双向交换文件，并以独立穷举的前五项核对批量检索的 ID 和分数。试用时将脚本输出的包目录的父目录 `extlibs` 设为当前终端的 `XLANG_PACKAGE_PATH`。独立 Windows 程序需将 `native/xlang_faiss.dll` 放在 EXE 旁。
+验证程序解开候选包，运行旧版兼容测试、[查询范例](examples/nearest.xl)、异常及索引读写测试。另用直接链接 Faiss 的程序双向交换文件，并以独立穷举的前五项核对批量检索的 ID 和分数。[筛选测试](test/subset.xl)覆盖两种度量、两种索引、64 位标签、删除重加、探测数和存盘恢复。另用 Python 对照无筛选、只允许、只排除和二者结合的 384 次查询。候选包与记录保留在外部目录。
+
+使用保留的包运行配送范例。
+
+```powershell
+python -B tools/run_core_extlibs.py --store D:/xlang-dev-materials/core-extlibs/packages --packages faiss lib/bindings/faiss/examples/delivery.xl
+```
+
+独立 Windows 程序需将 `native/xlang_faiss.dll` 放在 EXE 旁。

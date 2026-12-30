@@ -13,6 +13,7 @@ extern "xl_faiss_remove" @no_raise func _remove(point handle, c_longlong id) as 
 extern "xl_faiss_train" @header("xl_faiss.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const float*","value") func _train(point handle, array<c_float> data, int length) as c_int
 extern "xl_faiss_add" @header("xl_faiss.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const size_t*","value") @c_array_group(3,3,1,"int",4) @c_array_input(3,0,"const float*","value") func _add(point handle, array<c_size> ids, int count, array<c_float> data, int length) as c_int
 extern "xl_faiss_search" @header("xl_faiss.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const float*","value") func _search(point handle, array<c_float> data, int length, c_int k) as point
+extern "xl_faiss_subset" @header("xl_faiss.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const float*","value") @c_array_group(4,4,1,"int",5) @c_array_input(4,0,"const size_t*","value") func _subset(point handle, array<c_float> data, int length, c_int k, array<c_size> labels, int count, c_int allowed) as point
 extern "xl_faiss_stride" @no_raise func _stride(point result) as c_int
 extern "xl_faiss_id" @no_raise func _id(point result, c_int row, c_int column) as c_longlong
 extern "xl_faiss_score" @no_raise func _score(point result, c_int row, c_int column) as c_double
@@ -31,6 +32,14 @@ end
 func fileName(string path) as string
     if path == "" or string.contains(path, "\0") then throw ValueError "Invalid index filename" end
     return path
+end
+
+func appendLabels(array<c_size> labels, array<int> ids)
+    if ids.length > 2147483647 - labels.length then throw ValueError "Too many Faiss labels" end
+    for id in ids
+        if id < 0 then throw ValueError "Negative ID" end
+        labels.push(c_size(id))
+    end
 end
 
 export class Index
@@ -152,11 +161,25 @@ export class Index
         return status == 1
     end
 
-    func searchBatch(array<array<float>> queries, int k) as array<array<Hit>>
+    func searchBatch(array<array<float>> queries, int k, array<int>? allow=null,
+                     array<int>? exclude=null) as array<array<Hit>>
         if not self.trained() then throw RuntimeError "Train the IVF index first" end
         if k < 1 or k > 2147483647 then throw ValueError "Invalid result count" end
+        array<c_size> labels = []
+        int allowed = -1
+        if allow != null
+            appendLabels(labels, allow)
+            allowed = labels.length
+        end
+        if exclude != null then appendLabels(labels, exclude) end
+        if queries.length == 0 then return [] end
         auto data = self.matrix(queries)
-        point result = _search(self.checked(), data, data.length, c_int(k))
+        point result = null
+        if allowed < 0 and labels.length == 0
+            result = _search(self.checked(), data, data.length, c_int(k))
+        else
+            result = _subset(self.checked(), data, data.length, c_int(k), labels, labels.length, c_int(allowed))
+        end
         if result == null then throw RuntimeError "Faiss search failed" end
         try
             int stride = int(_stride(result))
@@ -180,8 +203,8 @@ export class Index
         end
     end
 
-    func search(array<float> query, int k) as array<Hit>
-        auto batches = self.searchBatch([query], k)
+    func search(array<float> query, int k, array<int>? allow=null, array<int>? exclude=null) as array<Hit>
+        auto batches = self.searchBatch([query], k, allow, exclude)
         return batches[0]
     end
 

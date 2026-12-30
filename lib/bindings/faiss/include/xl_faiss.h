@@ -20,6 +20,8 @@ int xl_faiss_remove(void *handle, long long id);
 int xl_faiss_train(void *handle, const float *data, int length);
 int xl_faiss_add(void *handle, const size_t *ids, int count, const float *data, int length);
 void *xl_faiss_search(void *handle, const float *data, int length, int k);
+void *xl_faiss_subset(void *handle, const float *data, int length, int k,
+                      const size_t *labels, int count, int allowed);
 int xl_faiss_stride(void *result);
 long long xl_faiss_id(void *result, int row, int column);
 double xl_faiss_score(void *result, int row, int column);

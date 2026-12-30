@@ -1,0 +1,80 @@
+import faiss
+
+func badId(faiss.Index index, array<int>? allow, array<int>? exclude)
+    try
+        index.search([0.0,1.0],1,allow,exclude)
+        assert false, "negative label"
+    catch ValueError caught
+    end
+end
+
+func verify(faiss.Index index)
+    int big = 9223372036854775807
+    auto hits = index.search([1.0,1.0],10,allow=[big,404,17,17,91,20],exclude=[91,91,20,1])
+    assert hits.length == 2 and hits[0].id == 17 and hits[1].id == big
+    auto excluded = index.search([1.0,1.0],2,exclude=[91,20,17,404,1])
+    assert excluded.length == 1 and excluded[0].id == big
+    assert index.search([1.0,1.0],1,exclude=[])[0].id == 91
+    auto empty = index.searchBatch([[1.0,1.0],[0.0,0.0]],2,allow=[])
+    assert empty.length == 2 and empty[0].length == 0 and empty[1].length == 0
+    assert index.search([1.0,1.0],1,[20],[20]).length == 0
+    assert index.search([1.0,1.0],1,[404]).length == 0
+    assert index.searchBatch([],1,[20]).length == 0
+    assert index.search([1.0,1.0],2147483647,[17]).length == 1
+    badId(index,[-1],null)
+    badId(index,null,[-1])
+    badId(index,[],[-1])
+    try
+        index.search([1.0],1,allow=[])
+        assert false, "dimension mismatch"
+    catch ValueError caught
+    end
+end
+
+func exercise(string metric, int lists)
+    auto index = faiss.Index(2,metric,lists)
+    if lists > 0
+        array<array<float>> examples = []
+        for i in range(50)
+            examples.push([1.0,1.0])
+            examples.push([-1.0,-1.0])
+        end
+        index.train(examples)
+        index.setProbes(lists)
+    end
+    int big = 9223372036854775807
+    index.addBatch([1,20,91,17,big],[[0.5,0.0],[0.8,0.8],[1.0,1.0],[0.4,0.4],[-1.0,-1.0]])
+    assert index.remove(1)
+    verify(index)
+    if lists > 0
+        index.setProbes(1)
+        assert index.search([1.0,1.0],1,[big]).length == 0
+        index.setProbes(2)
+        assert index.search([1.0,1.0],1,[big])[0].id == big
+    end
+    auto temp = file.temp(".","labels-",".faiss")
+    string filename = temp.tempPath
+    assert temp.keep() and temp.close()
+    index.save(filename)
+    index.close()
+    auto copy = faiss.Index(filename)
+    verify(copy)
+    assert copy.remove(17)
+    assert copy.search([1.0,1.0],1,[17]).length == 0
+    copy.add(17,[0.0,0.0])
+    auto batch = copy.searchBatch([[1.0,1.0],[-1.0,-1.0]],2,[17,big])
+    assert batch.length == 2 and batch[0][0].id == 17 and batch[1][0].id == big
+    assert batch[0][1].id == big and batch[1][1].id == 17
+    copy.close()
+    try
+        copy.searchBatch([],1,allow=[])
+        assert false, "closed"
+    catch RuntimeError caught
+    end
+    assert file.delete(filename)
+end
+
+for metric in ["l2","ip"]
+    exercise(metric,0)
+    exercise(metric,2)
+end
