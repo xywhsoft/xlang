@@ -420,6 +420,8 @@ python -B tools/check_xhttp_server_relay.py --xl "$sdk/xl.exe" --records "$repor
 
 [明文回显](examples/upgrade_echo.xl)先返回 101，再通过同一条 TCP 连接收发数据。[TLS 回显](examples/upgrade_echo_tls.xl)使用公开教学证书和结构化响应。两个程序都只访问本机回环。
 
+[中止未知命令](examples/abort_unknown_command.xl)在完整请求回调中创建一个临时路由，用 `routes.dispatch(connection)` 把 `GET /command` 交给升级处理函数。普通路由服务可以直接用 `routes.start`，无需为每个请求建表。客户端等到 101 响应头结束再发送 `?`。这个单字节协议只接受 `Q`，其他命令触发 `event.abort()`。升级后不再返回 HTTP 错误页。客户端等到连接关闭，程序输出 `101 aborted`。
+
 `HttpTunnelEvent.send(buffer, size=-1, offset=0)` 可以直接发送接收缓冲区里的有效字节。偏移按字节计算，长度为 -1 时发送剩余部分，正数超过末尾时截到末尾。返回值包括状态和实际接收的字节数。TLS 可能只接受部分数据，重试时按已发送数量向后移动偏移。缓冲区只在调用期间借用，TCP 仍会复制数据，TLS 仍会编码记录。
 
 正式协议需要先验证请求方法、目标和双方可接受的协议名称。

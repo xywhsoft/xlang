@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "binding": {
+    "prior": {
+      "xhttp-server": "a37adde2dd0cff04cb3c7de73772e3c3580159ea59da81fbe72b3e6819d437f2"
+    },
+    "updated": {
+      "xhttp-server": "7b425b1741232ad9d9362c7248605ba3aea6abadc84a46fea241e9acbdcc38e9"
+    },
+    "files": {
+      "lib/bindings/xhttp-server/examples/abort_unknown_command.xl": "a405a86d291a5fe27c7d7c541b5567050369366058d9237a56a1618193d7be9f",
+      "lib/bindings/xhttp-server/README.md": "2e89a878022221214acdc2d5457f6a68aa812b600320fd26b9f4d6e04b0d221b",
+      "tools/check_xhttp_server.py": "e723a073949cc59c8a21e37b2602b0e54c4f703a29e1b1747087254c9214c24a"
+    }
+  },
+  "scope": "New standalone lesson on Windows 935 SDK copy and separate one-byte receive test. Isolated call counts on instrumented Windows 934 providers, compared with original lesson counters. No change to prior archives.",
+  "tests": 335,
+  "programs": 937,
+  "serverPrograms": 66,
+  "windows": {
+    "source": "a405a86d291a5fe27c7d7c541b5567050369366058d9237a56a1618193d7be9f",
+    "compiler": "7124ccfccd1ce3f4ddeee90ed4cfed816590925dc07435ec516b8b766a955217",
+    "archive": "c2045fbd3dc26c2192c85d7c3483bbedda7dded62ad85fa9b9fd2e9f442561d5",
+    "results": {
+      "auto": {
+        "image": "4dac0b6c7c8863733c5e27c79a0c727b6ab2e5b6b1e31b40115d6f4ae276eccd",
+        "inputs": "b0617d1e4464933d0797abd7ee769441daabf78a8a2ffa6369f03ff22ee0701a",
+        "providers": {
+          "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+          "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5"
+        }
+      },
+      "static": {
+        "image": "4dac0b6c7c8863733c5e27c79a0c727b6ab2e5b6b1e31b40115d6f4ae276eccd",
+        "inputs": "27ca0d0da4e0bf665b44a0fb1e320e6bba72015a8131dc0cf2fb0905243227bd",
+        "providers": {
+          "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+          "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5"
+        }
+      },
+      "dynamic": {
+        "image": "a177ea00cca592273ca9fee294b3f646383cbaf4a6850fd1aacd5243fd5b77b5",
+        "inputs": "35212d915a74349b8822dcf2ab753f2a1e690e24024e0463687b1e1bb2786248",
+        "providers": {
+          "xhttp": "0e3d1b06e27aed820dc5740ed783257f19c47622e4c7f40336251af0a0e900f7",
+          "xhttp-server": "5b1c4c1c2beef1560dd331934250f1208af033b00db610753ad49d9b2fae1142"
+        }
+      }
+    },
+    "output": "101 aborted"
+  },
+  "fragment": {
+    "package": "xhttp-server",
+    "compilerSha256": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "maxReadBytes": 1,
+    "passed": 1,
+    "cases": {
+      "abort_unknown_command": {
+        "sourceSha256": "90a450b22c7366626f0a2366418f51c3ee6740ca0423802b3fa2aa72bc34e26e",
+        "packages": [
+          "xhttp",
+          "xhttp-server"
+        ],
+        "archives": {
+          "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+          "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+        },
+        "binarySha256": "8f98fa6430d921305b4ed49a6391b11183460fb91b9d435f6cdfd3786a041aac",
+        "inputsSha256": "ffafc8e0ae2c885d4ae5a5a16daf56e328aa29a8080425dc3a125a1b3f0a2591",
+        "outputSha256": "146103206648940b2eb1db273b340307db9493b8b0b7b6dfcfb97fe9d76fb1e4",
+        "originalSha256": "a405a86d291a5fe27c7d7c541b5567050369366058d9237a56a1618193d7be9f"
+      }
+    }
+  },
+  "instrumented": {
+    "calls": {
+      "xrtHttpServerRouterDispatch": 1,
+      "xrtHttpUpgradeAbort": 1
+    },
+    "source": "a405a86d291a5fe27c7d7c541b5567050369366058d9237a56a1618193d7be9f",
+    "prior": "166eeb4e090aff00842ca0f74b4b7a59dc04f17070b9500236477ad69b84597b",
+    "providers": "89e2120b212b49123fa7e01c3e3b11ba4b5569c5b4155b0cf75c26db06367b8e",
+    "runner": "61abc62dbad15c719341f10be9bf1e749078acc150648fec9f789c193891d518",
+    "compiler": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "counts": "6ec6f0194997704289dd6de9f21785e5b3c7a5c2c0b7a91145d759ec06e7b364"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "tunnel1339/calls.py": "3190678b81cf009a5baf19b95149cb69329780c3739bce2b4e6e03664c0b7c28",
+    "tunnel1339/check_xhttp_server.py": "e723a073949cc59c8a21e37b2602b0e54c4f703a29e1b1747087254c9214c24a",
+    "tunnel1339/fragment.py": "c50a7f2191bab8aab3bb8b74be66e8d93712ed04eeb142c5df26e1e118f91ddf",
+    "tunnel1339/fragment1/cases/report.json": "c296394f1254e0be7660358d96867f9c2102f2cf1e897b04d1b6609ab0540d24",
+    "tunnel1339/fragment1.log": "43667a8786830681256f43e5ccf5264b8bbbfbda06be39cbb631acc6b312515b",
+    "tunnel1339/installed.json": "0e292232eca18fbf6eb5baca0372faff83b711f23f99558b5dbd9f31feabcb53",
+    "tunnel1339/old1/auto-0.log": "146103206648940b2eb1db273b340307db9493b8b0b7b6dfcfb97fe9d76fb1e4",
+    "tunnel1339/old1/auto-1.log": "146103206648940b2eb1db273b340307db9493b8b0b7b6dfcfb97fe9d76fb1e4",
+    "tunnel1339/old1/auto-2.log": "146103206648940b2eb1db273b340307db9493b8b0b7b6dfcfb97fe9d76fb1e4",
+    "tunnel1339/old1/build-auto.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tunnel1339/old1/build-dynamic.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tunnel1339/old1/build-static.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tunnel1339/old1/check.log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+    "tunnel1339/old1/dynamic-0.log": "146103206648940b2eb1db273b340307db9493b8b0b7b6dfcfb97fe9d76fb1e4",
+    "tunnel1339/old1/dynamic-1.log": "146103206648940b2eb1db273b340307db9493b8b0b7b6dfcfb97fe9d76fb1e4",
+    "tunnel1339/old1/dynamic-2.log": "146103206648940b2eb1db273b340307db9493b8b0b7b6dfcfb97fe9d76fb1e4",
+    "tunnel1339/old1/jit-auto.log": "146103206648940b2eb1db273b340307db9493b8b0b7b6dfcfb97fe9d76fb1e4",
+    "tunnel1339/old1/jit-dynamic.log": "146103206648940b2eb1db273b340307db9493b8b0b7b6dfcfb97fe9d76fb1e4",
+    "tunnel1339/old1/jit-static.log": "146103206648940b2eb1db273b340307db9493b8b0b7b6dfcfb97fe9d76fb1e4",
+    "tunnel1339/old1/proof.json": "ce0622504538c95b3ed97588adfa712341c5c5371c23a29e70bf322a0fd38990",
+    "tunnel1339/old1/static-0.log": "146103206648940b2eb1db273b340307db9493b8b0b7b6dfcfb97fe9d76fb1e4",
+    "tunnel1339/old1/static-1.log": "146103206648940b2eb1db273b340307db9493b8b0b7b6dfcfb97fe9d76fb1e4",
+    "tunnel1339/old1/static-2.log": "146103206648940b2eb1db273b340307db9493b8b0b7b6dfcfb97fe9d76fb1e4",
+    "tunnel1339/old1.log": "51306332fc3bcbe70769107d1fb14bf08b5e43f43501876dece54605e2f36ab8",
+    "tunnel1339/profile1/result.json": "875c879154ab9efaa494f015d5014b0673ef31d933d889e827fb1b789e8cd7a1",
+    "tunnel1339/profile1/xhttp-server/abort_unknown_command/stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tunnel1339/profile1/xhttp-server/abort_unknown_command/stdout": "146103206648940b2eb1db273b340307db9493b8b0b7b6dfcfb97fe9d76fb1e4",
+    "tunnel1339/profile1/xhttp-server/counters/service-hosted.gcda": "fc2ec3eccac71edfed155ebab69b476bfc6c0a39879a399765cb1b01555ce1c0",
+    "tunnel1339/profile1/xhttp-server/counters/xhttp-hosted.gcda": "cdd6189d7c9ef33bc97c92129bc018c2de3114997e78ccd55064e1bcd55a5a76",
+    "tunnel1339/profile1/xhttp-server/counts.json": "6ec6f0194997704289dd6de9f21785e5b3c7a5c2c0b7a91145d759ec06e7b364",
+    "tunnel1339/profile1.log": "c898e974b22dabea4211524a7373921f0bc1c410c16c2e4980d484c352f86fa4",
+    "tunnel1339/tests.py": "0f39bd6fde6545f58008ecf00f600408eccac652319dd30e296d025fd0a0170f",
+    "tunnel1339/unit1.log": "0cb8c7c8264c7ec1b4afb2b2eb24021c931894911ac7e836d758c45f51148d7e",
+    "tunnel1339/verify.py": "0e7c32301b2045b4cab21a342cdedf87a9131e0950a257f269aca7af3601f917",
+    "calls1337/trial1/providers.json": "89e2120b212b49123fa7e01c3e3b11ba4b5569c5b4155b0cf75c26db06367b8e",
+    "calls1285/trial3/joined.json": "166eeb4e090aff00842ca0f74b4b7a59dc04f17070b9500236477ad69b84597b"
+  }
+}

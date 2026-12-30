@@ -1,0 +1,96 @@
+// xl run lib/bindings/xhttp-server/examples/abort_unknown_command.xl
+// 先按路径分发请求，再由升级后的协议处理一个字节的命令。预期输出 101 aborted。
+import "xhttp-server" as server
+
+func command(server.HttpTunnelEvent event, sem rejected)
+    if event.kind == server.HTTP_TUNNEL_END then
+        assert event.close()
+        return
+    end
+    if event.kind != server.HTTP_TUNNEL_OPEN and event.kind != server.HTTP_TUNNEL_READ then return end
+    // 请求头之后可能已经带有第一条命令。
+    if event.available == c_size(0) then return end
+    auto code = Buffer()
+    assert code.resize(1)
+    auto status, count = event.readInto(code)
+    assert status == server.XNET_RESULT_OK and count == c_size(1)
+    if code.toBytes() == b"Q" then
+        assert event.close()
+    else
+        // 未知命令只中止当前隧道，此时已不能发送 HTTP 错误响应。
+        event.abort()
+        assert rejected.post()
+    end
+end
+
+func dispatch(server.HttpConnection connection, sem rejected)
+    // 在处理完整请求的线程创建并冻结路由，显式分发当前连接。
+    auto routes = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    try
+        routes.get("/command", func(server.HttpServerControl service, server.HttpConnection peer,
+                                     server.HttpRequestView request, server.HttpRouteParams params)
+            bytes head = b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: xl-command\r\n\r\n"
+            assert peer.upgradeRaw(head, func(server.HttpTunnelEvent event)
+                command(event, rejected)
+            end) == server.XNET_RESULT_OK
+        end)
+        routes.freeze()
+        assert routes.dispatch(connection) == server.XHTTP_ROUTER_MATCH
+    finally
+        routes.close()
+    end
+end
+
+func tryUnknownCommand(NetEngine engine, int port, sem rejected)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        assert peer.send(b"GET /command HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: xl-command\r\n\r\n") == NetStatus.ok
+        auto wire = Buffer()
+        auto marker = Buffer(b"\r\n\r\n")
+        while wire.indexOf(marker) < 0
+            auto part = peer.recv(128, 10000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert wire.indexOf(Buffer(b"HTTP/1.1 101 ")) == 0
+        assert peer.send(b"?") == NetStatus.ok
+        assert rejected.waitTimeout(10000)
+        // 中止也可能表现为连接重置，观察连接状态即可。
+        uint64 deadline = time.monotonic() + uint64(10000)
+        while peer.state != TcpStreamState.closed and time.monotonic() < deadline
+            time.sleep(1)
+        end
+        assert peer.state == TcpStreamState.closed
+    finally
+        peer.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto rejected = sem(0, 1)
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+                dispatch(connection, rejected)
+            end)
+        try
+            tryUnknownCommand(engine, int(service.localPort()), rejected)
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(10000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("101 aborted")
+    return 0
+end

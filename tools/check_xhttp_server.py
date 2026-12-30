@@ -27,6 +27,7 @@ EXAMPLES = {
     "serve_worker_addresses": "127.0.0.1 worker-0\n127.0.0.2 worker-1",
     "serve_two_addresses": "127.0.0.1 public\n127.0.0.2 staff",
     "upgrade_echo": "101 hello", "upgrade_echo_tls": "101 secure hello",
+    "abort_unknown_command": "101 aborted",
     "static_defaults": "/ 16 index.html\n/docs 2",
     "share_static_pool": "5 206 ead",
     "serve_shared_site": "200 ready",
