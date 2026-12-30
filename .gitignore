@@ -1259,6 +1259,8 @@
 !/dev/release-materials/provenance/xrt-finally-compiler-windows-20261230.json
 !/dev/release-materials/provenance/xrt-relay-workload18-windows-20261230.json
 !/dev/release-materials/provenance/xrt-trial935-windows-20261230.json
+!/dev/release-materials/provenance/xrt-trial937-windows-20261231.json
+!/dev/release-materials/provenance/xrt-bench-937-windows-20261231.json
 !/dev/release-materials/provenance/xrt-restore-checked-stage-20261230.json
 !/dev/release-materials/provenance/xrt-upgrade935-windows-20261230.json
 !/dev/release-materials/provenance/xrt-abi-linkage935-windows-20261230.json

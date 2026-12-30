@@ -1,0 +1,425 @@
+{
+  "platform": "win_x64",
+  "bindingsRevision": "b3898e10fefd7d587a8b8d2ee14dcaedb110f3c4",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "declarationsSha256": "a9967415d434ffb4bb1cf303ca2f04f5afced5d2c95f2570907eaa4f181cfa14",
+  "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1340/trial1/xlang-xrt25-windows-x64-937.zip",
+  "sha256": "985dfa63e6f9d9af98250b10e49c0819c3506268826ddb1908aa2c32b4d163dc",
+  "bytes": 38391201,
+  "guide": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1340/trial1/xrt25-937.html",
+  "guideSha256": "bbc5c079bba0fc334f79ea717c0eae2b22531ebebe94ad6cf7a12be5786baa81",
+  "tree": {
+    "runtimeSha256": "81781d05d2db609b9805cbef5d15e7cb971d4e6169c6e2c58a6a01aada5935fa",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 2007,
+    "archiveFiles": 2022,
+    "inventorySha256": "6c5cf62c22f27e756afed2a6d593da1ca42b8e886c51ab7806fa37bc375aca2e",
+    "checkoutExamples": {
+      "files": 949,
+      "byPackage": {
+        "xacme": 9,
+        "xcron": 13,
+        "xhttp": 105,
+        "xhttp-client": 26,
+        "xhttp-policy": 25,
+        "xhttp-server": 68,
+        "ximap": 29,
+        "xjwt": 10,
+        "xllm": 58,
+        "xllm-session": 72,
+        "xmail": 32,
+        "xmqtt": 51,
+        "xoauth2": 13,
+        "xpop3": 13,
+        "xredis": 41,
+        "xrpc": 21,
+        "xrudp": 37,
+        "xsmtp": 14,
+        "xssh": 146,
+        "xtp": 27,
+        "xwork": 95,
+        "xws": 16,
+        "xws-client": 9,
+        "xws-group": 9,
+        "xws-server": 10
+      },
+      "normalizedSha256": "4751f1e01e264d6fc163cfb2161b9046415d2af4ff6f1c01641ed3ffe28badd1"
+    },
+    "checkedFiles": 949,
+    "verifiedOutputs": 937,
+    "guide": {
+      "programs": 937,
+      "support": 12,
+      "multiFile": 119
+    }
+  },
+  "toolchain": {
+    "xl.exe": "1f02799b3156cb6c06980ca2e15da019814628ec9f9c329bb3dd7e7b4854f52c",
+    "xlc.dll": "5a90ae9cad57c1367f9286de8f44d3bf0fbf480a4c9b9bd607d0a9ba42b445e4",
+    "xl.dll": "20bfa7be97f28cd5edee6cdac0ae031dd5fac8208f96ed766d48e62b526597e9",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "checkedFiles": 949,
+  "installedExamples": {
+    "xacme": {
+      "programs": 9,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 13,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 105,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 25,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 66,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 58,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 72,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 32,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 49,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 13,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 95,
+      "support": 0
+    },
+    "xws": {
+      "programs": 15,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 9,
+      "support": 1
+    }
+  },
+  "combinedImports": {
+    "packages": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmail",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xwork",
+      "xws",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "sha256": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+    "passed": true
+  },
+  "installedPrograms": 937,
+  "jit": 937,
+  "standalone": 937,
+  "addedPrograms": {
+    "xhttp/repeated_form_values": "tag=hot+tea&tag=tea%2Brice\nsecond tea+rice",
+    "xhttp-server/abort_unknown_command": "101 aborted"
+  },
+  "frontendDeclarations": 16357,
+  "abi": {
+    "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+    "sdkSha256": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "checked": {
+      "functions": 3352,
+      "inline": 42,
+      "callbacks": 118,
+      "callbackFields": 85,
+      "records": 1190,
+      "aliases": 161,
+      "enumerators": 2372,
+      "macros": 704,
+      "fields": 5375
+    },
+    "constants": {
+      "matched": 3073,
+      "missing": 0,
+      "functionMacros": 3,
+      "otherExports": 274
+    },
+    "providerFunctions": 3307,
+    "routes": {
+      "declared": 3352,
+      "paths": 3296,
+      "shared": 4,
+      "equivalent": 9,
+      "resident": 43,
+      "untraced": 0
+    }
+  },
+  "starters": {
+    "dynamicJit": 25,
+    "standalone": 50,
+    "sharedModules": 50,
+    "invocationsPerModule": 2,
+    "physicalUnload": true,
+    "unchangedFiles": 2022
+  },
+  "isolatedUpgrade": {
+    "original": 218,
+    "total": 224,
+    "added": 17,
+    "retired": 11,
+    "replaced": 8,
+    "preserved": 196,
+    "selected": 57,
+    "passed": 57,
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ],
+    "installedIntoRelease": false
+  },
+  "linux": {
+    "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1341/trial1/xlang-xrt25-linux-x64-937.tar.gz",
+    "sha256": "6390e74d3298f46e369c08290be542f55bda7c0a26067867ef850714a87f7fa8",
+    "bytes": 34435747,
+    "runtime": {
+      "runtimeSha256": "8c8a992f96f02a5d201688ca8ba7aec021fecf8ad9e7b652bdf80cd90900d832",
+      "platform": "linux_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1984,
+      "archiveFiles": 1998,
+      "inventorySha256": "3ebb85421a3a5cd40c20c2cc1fdd6d79bc8878757bee10089e13a92be8586d9b",
+      "checkoutExamples": {
+        "files": 949,
+        "byPackage": {
+          "xacme": 9,
+          "xcron": 13,
+          "xhttp": 105,
+          "xhttp-client": 26,
+          "xhttp-policy": 25,
+          "xhttp-server": 68,
+          "ximap": 29,
+          "xjwt": 10,
+          "xllm": 58,
+          "xllm-session": 72,
+          "xmail": 32,
+          "xmqtt": 51,
+          "xoauth2": 13,
+          "xpop3": 13,
+          "xredis": 41,
+          "xrpc": 21,
+          "xrudp": 37,
+          "xsmtp": 14,
+          "xssh": 146,
+          "xtp": 27,
+          "xwork": 95,
+          "xws": 16,
+          "xws-client": 9,
+          "xws-group": 9,
+          "xws-server": 10
+        },
+        "normalizedSha256": "4751f1e01e264d6fc163cfb2161b9046415d2af4ff6f1c01641ed3ffe28badd1"
+      }
+    },
+    "identicalExampleFiles": 949,
+    "sharedSdkHeaders": 3,
+    "xlangFiles": 1218,
+    "bindingFilesDifferingOnlyByLineEndings": 60,
+    "strictSourceParity": false,
+    "execution": "Preflight passed. Full 937 execution pending at closeout.",
+    "formProbeOn935": {
+      "jit": 3,
+      "standaloneRuns": 9
+    },
+    "handoff": "xrt-indexed-catch-linux-20261231.json"
+  },
+  "previousCoverage934": {
+    "contracts": 1000,
+    "examples": 925,
+    "separateSuites": [
+      "http",
+      "jwt",
+      "mqtt",
+      "oauth",
+      "stdio",
+      "store"
+    ],
+    "combined": false,
+    "reason": "Different instrumented provider builds. Original driver shadowed a function after six successful suite replays. The corrected offline driver passed syntax and name checks only.",
+    "correctedDriver": "calls1337/resume_fixed.py"
+  },
+  "scope": "Isolated candidate. Windows installed catalog validated with the packaged compiler and runtime. ABI routes are static evidence, separate from executed calls. Linux full execution and the live release upgrade are excluded.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "calls1285/trial3/contracts.json": "3b229bd1644535c0a1a8b181c2f2277cee1fc2599350d66ce637fb985b98b023",
+    "calls1285/trial3/contracts.zip": "a8a2ddafcf92eb8344813abd3f4bfe35f7f6f3a9e9cc3e70a9ce6ce09bc6afa0",
+    "calls1285/trial3/examples.zip": "7f4dc840f414f79883e4f072055e002663353efbef0288c33788bfa0b36dcc9c",
+    "calls1285/trial3/inputs.json": "0438afc4ee868bacca68a1f1b84dae9c40f68ef425a20d13cb1bbc1d1c589955",
+    "calls1285/trial3/notes.zip": "c8742eab66722e4aa7b9383035a10067aac74db388947d79b3df453f16c62a73",
+    "calls1285/trial3/providers.json": "9c44b714962a3ac4465348f5154d65d1f67af4c18d6a1df07ad67487147f6398",
+    "calls1285/trial3/report.json": "022a246c7bb93b41fc0f3a97f18ce258be388884c487303d76f472ccdd4381b0",
+    "calls1285/trial3/restored.json": "396821bdc1b99f504dc057baa14485d7e0ec96f7d296e28079936035484bb4ed",
+    "calls1337/resume.py": "de06be4e5663b698610c1ae505f4211628828fa539ad53eac0e281d8ee410fce",
+    "calls1337/resume_fixed.py": "5a7ab460c9cac4426827a241ea3bde11c86a197d3dba2bfdf9000e3de8a8ebbf",
+    "calls1337/trial1/checked/http/counts.json": "6a8ba7d396fc6c001b9874eed4a8327cb2719946250035ae5413858c442d1609",
+    "calls1337/trial1/checked/http/run/report.json": "1cafa86b385cc7af99d0f61d6f0d4668dbfac6e5355422d96580df2d1e10b47f",
+    "calls1337/trial1/checked/jwt/counts.json": "65375dd161a0907d0388dfbd608e18112ec31ed9abe9c3eb93955e0936470319",
+    "calls1337/trial1/checked/jwt/run/checks.json": "db5963744f00ed7c2de78bb8e17604610729f92f68148e64cca3810479dbca3a",
+    "calls1337/trial1/checked/mqtt/counts.json": "2dcf49f3b038bc81a60dcb3e135fa0330b1f13238deca6c58b7556dec713481a",
+    "calls1337/trial1/checked/mqtt/run/checks.json": "922082c96d3af389f6d707b8c1562a7b2b0cdb03916a2274520eb2f27cba9776",
+    "calls1337/trial1/checked/oauth/counts.json": "b42e933f4b11582263ebc698c6230246b3d06748417dfa369045d366c0abbc3c",
+    "calls1337/trial1/checked/oauth/run/report.json": "b88399f505a209ccd40e7743dfdf72c02aab90638e8638a48ed92ddda7ad922d",
+    "calls1337/trial1/checked/stdio/counts.json": "679b25b2ed6526f6d92c5b6dc1122f56bbf62e5f894924b3f4cb6eee6d98b239",
+    "calls1337/trial1/checked/stdio/run/report.json": "276ca3c34954f0404fc4caf5e26e80a20b784b52e1c904131d1c9fc674cb0d19",
+    "calls1337/trial1/checked/store/counts.json": "d7d8e2a3ecefa9e19bb229842996a3196b4685d772bf2696cbf6dd32d7f7db5d",
+    "calls1337/trial1/checked/store/run/checks.json": "5d9aa0cf0a2679909a360a2c863cf637cdc61bfe437dae3fef05e3d35ed07cdd",
+    "calls1337/trial1/checked/suites.json": "4e05385ae7d758ba4c61c5f52c6bb6415d1aece934e822eaf548627332fa9fec",
+    "calls1337/trial1/inputs.json": "eb9f1ccb87accb21609f3a8b2d5f1e8a01625bbbd34fed1c5c084e31cfe17423",
+    "calls1337/trial1/notes.zip": "90db1c1788ab3981f490a2d4358e8f51f2c07c6c2b74d03601c480f2edb22841",
+    "calls1337/trial1/providers.json": "89e2120b212b49123fa7e01c3e3b11ba4b5569c5b4155b0cf75c26db06367b8e",
+    "calls1337/trial1/restored.json": "396821bdc1b99f504dc057baa14485d7e0ec96f7d296e28079936035484bb4ed",
+    "calls1337/trial1.err": "79c5d91e2f8d1beed33cbf2fd7db2f3ba707056357363a83370849c54827b538",
+    "calls1337/trial1.log": "08ba81c79442ce255f089742377021851e7380e3203c4b4e98f2d57ea4861fa7",
+    "native1344/check1/shared/report.json": "2bccdda774f35155f5e1c7a53d57f29effee1464528da4c0535128a903039179",
+    "native1344/check1/standalone/report.json": "c79091c5e030aff542f172d5cdeb10ace0b420a30f53fc8a58b126aa464ab54d",
+    "native1344/check1/summary.json": "b732e6d3c3f44d23878221c3b2ded2a3734bc54708d3cc02d951bdd487f7af4f",
+    "native1344/check1.log": "518851d33a04a1fee45938513005feae23aed58dec3726eceb19957aa13d1adb",
+    "paired1340/audit1/abi.json": "30226bc7033e9a78ace738deaab535aa5f2e3cbd8a0c2ce3e69626e580d932c5",
+    "paired1340/audit1/inputs.json": "7ed9b86bbd298b2eda2094a822169e2591dba013dd7c179c61ca94300666e469",
+    "paired1340/audit1/paths.json": "5f7bee37c334ffa1cc58e7dde620615783bc5c40b3750dc60125c3e1e3fb6bc6",
+    "paired1340/audit1.log": "b7f905d3a2e0f2ef00af4eaed313e810a7d119af2d08def7f6c042aa3549b5f7",
+    "paired1340/full1/cases/report.json": "dd6330a296f4cf10eaefc87173dad74acdef81c36b28f83b3c6593f65cd9ce9d",
+    "paired1340/full1/results.json": "86e60876bcdd88c285ca6e4683433a52d5cad07dc93ee8231c71fec4f6a56201",
+    "paired1340/full1/tools.json": "3a20bbf112c0559e5ed08a252dbbb19dc61f60dc06d3ace640be0d9a76892c56",
+    "paired1340/full1.log": "9f1eaaabecb5779578e69201601fc524a9148cc2f314e827d0ee5dec2750f3d1",
+    "paired1340/trial1/additions.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "paired1340/trial1/artifact.json": "bccd43a1f20fa30c38207ea13266f843d4f630283adbd336d2d101cf11d7d084",
+    "paired1340/trial1/catalog.json": "4b21fa72fc85bb5ea1f0b70e23044256f123c21703217aa9e4c140f7d0d68db5",
+    "paired1340/trial1/checked.json": "7467bf789140ad693d1a95a5d157005cbf03fa4fb5136c7b49660ed81c42e7fc",
+    "paired1340/trial1/compiler.json": "427fbbc8ec655090f2af514166a14052fe1afea89da776fc908aa36e13f1287d",
+    "paired1340/trial1/edits.json": "4f61a9bcdd3306b281b341c6206f25d9dffc44d046c27f6617541c4eb5622d9f",
+    "paired1340/trial1/inputs.json": "6c5cf62c22f27e756afed2a6d593da1ca42b8e886c51ab7806fa37bc375aca2e",
+    "paired1340/trial1/kit.json": "10ddcbeed1119663dd49a5db39b57507eddd420d28ff9e28030ba4570fd41fd6",
+    "paired1340/trial1/report.json": "62ce4a2919cd55413bc562dcc4738b2ca2c78a522dbbf7f09f9a60d6a59de679",
+    "paired1340/trial1/source-map.json": "696c6fa4e4396b1b33190375d753107003877031c5fed249f48ab9beec7f5936",
+    "paired1340/trial1/version.json": "e99e4136aff5c6b09c2ae27e6888e2d38ca8dc11b3cfda362ded820a45ce7038",
+    "paired1340/trial1.log": "434ebca04cc3cc2ad3b21a87a33199b5f835a5945b9e7dff7061d97fe8d15f2a",
+    "paired1341/trial1/checked.json": "ca176aea8b3047158a5fb8a144877534181cf3322382fc91d5e482434cb6ced7",
+    "paired1341/trial1/delta.json": "8e30deccc25b8d4abca219530aee7e477a2daf8fdc818b9c8109c3915bbdf560",
+    "paired1341/trial1/edits.json": "c32d7292b8c2981252ebe6fccca55ab4be7ec553a049d149e40cb8f33aac4e1c",
+    "paired1341/trial1/examples.json": "8e6678218fddb46a3dda09bbc67aa6d9e90dec1ce01fbce378212086b515005a",
+    "paired1341/trial1/inputs.json": "3ebb85421a3a5cd40c20c2cc1fdd6d79bc8878757bee10089e13a92be8586d9b",
+    "paired1341/trial1/kit.json": "e9d45d5170123cf9740e306e408fdf5c091cb16701571781f9abcbce3607bd9f",
+    "paired1341/trial1/version.json": "e99e4136aff5c6b09c2ae27e6888e2d38ca8dc11b3cfda362ded820a45ce7038",
+    "paired1341/trial1.log": "52c355e46b086bd06d0b3c7b19881ff6e5f3942f076e259cd6d67c47a90f523f",
+    "pass25e-589/check1.log": "a0077734bb5d247320667b986abde7e27ba0ac56c08cd78962e7b55225e162b5",
+    "pass25e-589/pinned.json": "54b03d2a57c9b914e6a07877dfec23a5743986e8bfea2284cec01af9b5452b07",
+    "pass25e-589/report.json": "4e67243cc60c6cabe0b482ca4e72b11ee81c48dcfd0b5fb6eea3aacc893c488d",
+    "pass25e-589/sources.json": "46a6517e0a45f0de8fbfd03a51564c259dea4a95941106eb52cf4c424cdc0abd",
+    "pass25e-589/verified.json": "858876c380125f608a526fb5ecbba15dc733d40d4164dce2a57b4eead481ee23",
+    "pass25e-589/vm.log": "e0da047f870a3b358142b5a0840e162cd08e930c915afcf45fe82e7a59fffa72",
+    "pass25e-592/guest.py": "bc3920796d54d789cd5448af6c67efcbf95b3e0ae3e6bbbd6b47c1c151fb844b",
+    "pass25e-592/platform.json": "d4543fd5cedb8d21338740c169abec2e3105e0f4e6aa7793c40f3f75c86a48a5",
+    "pass25e-592/start_platform.py": "e93bbf1a89935f1bc32b6443f5a8be3e204a8f876ac37814a83895f57549fe76",
+    "upgrade1343/check1/before.json": "53f4df35ed2a799f487bedb909d6bb37b088b53acd941d672f4d3bcd4d24c265",
+    "upgrade1343/check1/combined.json": "6937f3e9e8619515c7b8bd70fdbbfa68069c292f1fc00cdf98aac6ffe258ea0d",
+    "upgrade1343/check1/existing-difference.json": "daea9681b7f7573cd05eb0d6b43ff1e9d356d330ab34b00b14e15c7a6e9c26b1",
+    "upgrade1343/check1/host.json": "c028be854a049215ea37b912cb3e9d9fd7612ba2614a0c9d9e7833f541ddc09d",
+    "upgrade1343/check1/http.json": "518b05b3a48f9b13911096f6ef181b0feec2f6573f4f2e07287c44bcbe63f2a3",
+    "upgrade1343/check1/lessons.json": "c1b0f72d64298fc8e1720c702a20ffbd974cc9ab9887e49ff72f72f014ac1108",
+    "upgrade1343/check1/upgrade.json": "c8d706feaddefb978752578b4eb62f4996310fc4c762477f7c0162b25ce182ad",
+    "upgrade1343/check1/verified.json": "75c5eafc5b45f2f301dd4c3e36c03a66c939e1919648d3fb2f924c0d7eae7ca4",
+    "upgrade1343/check1.log": "6e4b7652ff76a997958f9de82e78699957ab68a279abef7d99f4b747cc14674d"
+  }
+}
