@@ -1,5 +1,6 @@
 """Exercise the XRT paired workload index and the result verifier without a compiler."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -675,6 +676,89 @@ class PairedBenchTests(unittest.TestCase):
                 bench.measure(new_xl, *args, verify_only=True, recorded_roots=(original, original / "other"))
         self.assertEqual({p.name: p.read_bytes() for p in out.iterdir()}, before)
         self.assertFalse(original.exists())
+
+    def test_foreign_compact_inputs_use_recorded_paths_and_library_names(self):
+        for roots, compiler, libraries, external in [
+            (("/model", "/model/temp/sdk"), "xl", ("libxlc.so", "libxl.so"), "/usr/include/header.h"),
+            ((r"E:\code", r"E:\code\temp\sdk"), "xl.exe", ("xlc.dll", "xl.dll"), r"C:\sdk\header.h"),
+        ]:
+            with self.subTest(compiler=compiler):
+                here = self.root / compiler
+                xl = here / compiler
+                for key in (compiler, *libraries, "include/xrt.h"):
+                    path = here / key
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(key.encode())
+                with patch.object(bench, "ROOT", self.root):
+                    locations = bench.replay_locations(roots, here)
+                self.assertEqual(set(bench.toolchain(xl, locations)), {compiler, *libraries, "include/xrt.h"})
+                self.assertEqual(bench.input_path(roots[0] + "/test/ref.c", locations), self.root / "test/ref.c")
+                self.assertEqual(bench.input_path(roots[1] + "/include/xrt.h", locations), here / "include/xrt.h")
+                self.assertNotIsInstance(bench.input_path(external, locations), Path)
+                with self.assertRaisesRegex(ValueError, "escapes"):
+                    bench.input_path(roots[1] + "/../stale.h", locations)
+                with self.assertRaisesRegex(ValueError, "absolute"):
+                    bench.input_path("stale.h", locations)
+
+    @patch.dict(bench.CASES, xcron=bench.workload_catalog(7)["xcron"])
+    def test_cross_platform_replay_uses_the_original_compiler_receipts(self):
+        # Generate two small local scenarios, then encode the paths as the other OS would.
+        windows = os.name != "nt"
+        remote = bench.PureWindowsPath("D:/sources") if windows else bench.PurePosixPath("/model")
+        cli = "xl.exe" if windows else "xl"
+        libs = ("xlc.dll", "xl.dll") if windows else ("libxlc.so", "libxl.so")
+        repo = self.root / "checkout"
+        bindings = repo / "lib/bindings"
+        driver_dir = bindings / "xcron/bench"
+        driver_dir.mkdir(parents=True)
+        for filename in ("workload.xl", "reference.c"):
+            (driver_dir / filename).write_text(filename)
+        helper = repo / "shared.xl"
+        helper.write_text("helper")
+        sdk = repo / "sdk"
+        xl, _, collect = self.replay_fixture(sdk=sdk, extras=(helper,))
+        dest = self.root / "records"
+        args = (dest, ["xcron"], "static", 1, 4)
+        with patch.object(bench, "ROOT", repo), patch.object(bench, "BINDINGS", bindings), \
+                patch.object(bench, "measure_installed", side_effect=collect):
+            data = bench.measure(xl, *args)
+        for key in (cli, *libs):
+            (sdk / key).write_bytes(b"test")
+        data["toolchain"] = {k: bench.digest(sdk / k) for k in (cli, *libs, "include/xrt.h")}
+        archive = dest / "records.zip"
+        with bench.ZipFile(archive) as z:
+            entries = {key: z.read(key) for key in z.namelist()}
+        inputs = "xcron/static/inputs.json"
+        info = json.loads(entries[inputs])
+        for row in info["files"]:
+            row["path"] = str(remote.joinpath(*Path(row["path"]).relative_to(repo).parts))
+        info["artifact"]["path"] = str(remote / ("xcron-bench.exe" if windows else "xcron-bench"))
+        entries[inputs] = json.dumps(info).encode()
+        group = data["packages"]["xcron"]["static"]
+        group["inputsSha256"] = hashlib.sha256(entries[inputs]).hexdigest()
+        for scenario, case in group["scenarios"].items():
+            key = f"xcron/static/{scenario}/report.json"
+            raw = json.loads(entries[key])
+            raw["inputsSha256"] = group["inputsSha256"]
+            entries[key] = json.dumps(raw).encode()
+            case["reportSha256"] = hashlib.sha256(entries[key]).hexdigest()
+        with bench.ZipFile(archive, "w") as z:
+            for key, entry in entries.items():
+                z.writestr(key, entry)
+        data["recordsSha256"] = bench.digest(archive)
+        (dest / "report.json").write_text(json.dumps(data))
+        replay = dict(verify_only=True, recorded_roots=(str(remote), str(remote / "sdk")))
+        with patch.object(bench, "ROOT", repo), patch.object(bench, "BINDINGS", bindings), \
+                patch.object(bench, "measure_installed", side_effect=AssertionError("unexpected build")):
+            self.assertEqual(bench.measure(sdk / cli, *args, **replay), data)
+            helper.write_text("different")
+            with self.assertRaisesRegex(ValueError, "benchmark input"):
+                bench.measure(sdk / cli, *args, **replay)
+
+    def test_mixed_platform_recorded_roots_are_invalid(self):
+        for roots in (("/repo", "C:/sdk"), ("D:/repo", "/sdk")):
+            with self.assertRaisesRegex(ValueError, "distinct absolute"):
+                bench.replay_locations(roots, self.root)
 
     def test_relocation_rejects_invalid_roots_and_non_archived_runs(self):
         xl, _, collect = self.replay_fixture()

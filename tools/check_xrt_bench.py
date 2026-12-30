@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import subprocess
 from tempfile import TemporaryDirectory
@@ -154,8 +154,12 @@ def selection(names, linkage):
             for mode in (("resident",) if name == "xacme" else modes)]
 
 
-def toolchain(xl):
-    libraries = ("xlc.dll", "xl.dll") if os.name == "nt" else ("libxlc.so", "libxl.so")
+def recorded_windows(locations):
+    return isinstance(locations[0][0], PureWindowsPath) if locations else os.name == "nt"
+
+
+def toolchain(xl, locations=()):
+    libraries = ("xlc.dll", "xl.dll") if recorded_windows(locations) else ("libxlc.so", "libxl.so")
     return {name: digest(xl.parent / name) for name in (xl.name, *libraries, "include/xrt.h")}
 
 
@@ -163,7 +167,9 @@ def replay_locations(recorded_roots, sdk):
     """Map archived paths without requiring the original checkout or SDK to exist."""
     if recorded_roots is None:
         return ()
-    repo, kit = map(Path, recorded_roots)
+    # Keep the original path grammar even when the records are reviewed on another OS.
+    flavor = PureWindowsPath if PureWindowsPath(recorded_roots[0]).is_absolute() else PurePosixPath
+    repo, kit = map(flavor, recorded_roots)
     if repo == kit or any(not p.is_absolute() or ".." in p.parts for p in (repo, kit)):
         raise ValueError("recorded roots must be distinct absolute paths without '..'")
     # An installed SDK can live inside the source tree. Match the longer prefix first.
@@ -172,14 +178,22 @@ def replay_locations(recorded_roots, sdk):
 
 
 def input_path(path, locations):
+    if not locations:
+        return Path(path).resolve()
+    path = type(locations[0][0])(path)
+    if not path.is_absolute():
+        raise ValueError(f"expected absolute recorded input: {path}")
     for recorded, current in locations:
         if path.is_relative_to(recorded):
             relative = path.relative_to(recorded)
-            candidate = (current / relative).resolve()
+            if os.name == "nt" and any("\\" in part or ":" in part for part in relative.parts):
+                raise ValueError(f"benchmark input escapes its recorded root: {path}")
+            candidate = current.joinpath(*relative.parts).resolve()
             if ".." in relative.parts or not candidate.is_relative_to(current):
                 raise ValueError(f"benchmark input escapes its recorded root: {path}")
             return candidate
-    return path.resolve()
+    # A system header outside the recorded roots is not a local file.
+    return path
 
 
 def verify_sources(inputs, packages, name, case, source, reference, mode, *, archived=False, locations=()):
@@ -188,7 +202,7 @@ def verify_sources(inputs, packages, name, case, source, reference, mode, *, arc
         raise ValueError("incomplete or overridden benchmark inputs")
     files = {}
     for row in proof["files"]:
-        path = input_path(Path(row["path"]), locations)
+        path = input_path(row["path"], locations)
         stamp = row["sha256"].lower()
         if path in files and files[path] != stamp:
             raise ValueError(f"conflicting benchmark input: {path}")
@@ -294,13 +308,14 @@ def measure_program(xl, packages, compiler, work, name, mode, case, pairs, warm,
     archived = verify_only and schema == 3
     proof = verify_sources(work / "inputs.json", packages, name, case, source, ref, mode,
                            archived=archived, locations=locations)
-    image = work / (name + ("-bench.exe" if os.name == "nt" else "-bench"))
+    image = work / (name + ("-bench.exe" if recorded_windows(locations) else "-bench"))
     artifact = proof["artifact"]
     image_hash = artifact["sha256"].lower()
     if archived:
         # The live image was verified before deletion. Match the original
         # compiler receipt against the scenario reports and run summary.
-        if Path(artifact["path"]).name != image.name or not re.fullmatch("[0-9a-f]{64}", image_hash):
+        flavor = PureWindowsPath if recorded_windows(locations) else PurePosixPath
+        if flavor(artifact["path"]).name != image.name or not re.fullmatch("[0-9a-f]{64}", image_hash):
             raise ValueError(f"invalid recorded benchmark image for {name}")
     elif Path(artifact["path"]).resolve() != image.resolve() or image_hash != digest(image):
         raise ValueError(f"benchmark image does not match compiler inputs: {image}")
@@ -336,7 +351,7 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *,
         raise ValueError("--recorded-roots requires --verify-only")
     locations = replay_locations(recorded_roots, xl.parent)
     packages = xl.parent / "extlibs"
-    chain = toolchain(xl)
+    chain = toolchain(xl, locations)
     compiler = chain[xl.name]
     installed = tree_hash(packages)
     results = {}
@@ -391,7 +406,7 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *,
                     rows = result.pop("scenarios")
                     primary["scenarios"].update(rows)
                     primary.setdefault("additionalPrograms", {})[program.source] = dict(result, scenarios=list(rows))
-        if tree_hash(packages) != installed or toolchain(xl) != chain:
+        if tree_hash(packages) != installed or toolchain(xl, locations) != chain:
             raise ValueError("the installed kit changed during benchmarking")
     result = dict(schema=schema, toolchain=chain, extlibsSha256=installed, pairs=pairs, warm=warm,
                   packages=results, scope="Selected workloads. Cold is the first measured call after setup.")
@@ -591,9 +606,9 @@ if __name__ == "__main__":
     parser.add_argument("--xhttp-build", type=Path)
     parser.add_argument("--verify-only", action="store_true",
                         help="recheck --out with the original SDK, sources and options without running programs")
-    parser.add_argument("--recorded-roots", type=Path, nargs=2, metavar=("REPO", "SDK"),
+    parser.add_argument("--recorded-roots", nargs=2, metavar=("REPO", "SDK"),
                         help="with --verify-only, map the original absolute checkout and SDK paths to this checkout "
-                             "and the directory of --xl when replaying compact records")
+                             "and the directory of --xl when replaying compact Windows or Linux records")
     parser.add_argument("--allocation-pairs", type=Path, metavar="FILE",
                         help="save per-pair differences in cold and warm allocation counts to a new JSON file")
     parser.add_argument("--html", type=Path, metavar="FILE",
