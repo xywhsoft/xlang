@@ -19,7 +19,7 @@
 | 在两个平台对照同一份源码 | [Linux 935](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1293/trial1/xlang-xrt25-linux-x64-935.tar.gz) · [Windows 935](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/trial1/xlang-xrt25-windows-x64-935.zip) | 两端 947 份范例源码逐字节一致。[Linux 930 版的 38 个程序通过](#2026-12-30-linux-930-版代表程序) |
 | 查看 Windows 完整运行记录 | [935 版](#2026-12-30-windows-935-版完整运行) | 935 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 935](#2026-12-30-windows-935-的-278-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/review1309/view1/compare.html) | 278 组中有 197 组首次和热调用均逐对一致。可查看 93 个场景的相关用法 |
-| 对照 Windows 与 Linux | [930 版逐包分配表](xrt-allocation-platforms.md) | 同版 260 组中，183 组在两个平台均逐对一致。6 组的具体差异记录随平台变化 |
+| 对照 Windows 与 Linux | [932 版逐包分配表](xrt-allocation-platforms.md) | 同版 266 组中，188 组在两个平台均逐对一致。7 组的具体差异记录随平台变化 |
 | 核对函数调用来源 | [Windows 926 版](#2026-12-30-windows-926-版逐函数调用复核) | 24 个动态库命中 3,298 条声明，常驻组件、共享实现和等价入口单列 |
 
 ### 已有范例
@@ -11510,3 +11510,17 @@ Linux x64 在 935 版临时副本中换入配套的 `xl`、`libxlc.so` 和 `libx
 [交叉构建和导出表记录](../dev/release-materials/provenance/xrt-indexed-catch-linux-exports-20261230.json)以 Linux 935 版 SDK 为基础，同时修正按下标读取和取出失败时的异常交接，重编 4,719 个目标文件。在 Windows 上用 `nm -D` 读取实际 ELF 文件。旧编译器可配新旧运行库，新编译器配新运行库通过，配旧运行库时准确报出缺失的数组读取入口。另核对了 69 个扩展运行时符号和 24 个原生包。
 
 将构建输入的 `src` 以及 XRT、xruntime 单头文件共 2,770 份与 `f047b749f` 统一换行后比较。只有 `src/api/xl_clang.inc` 沿用 Linux 935 版，主线增加了 Windows 宿主的长命令行处理。编译和检查目录已清理。这里记录的是构建与匹配检查，运行结果另计。
+
+## 2026-12-30 在 Windows 复核 Linux 和 Windows 932 版性能记录
+
+[双平台对照](../dev/release-materials/provenance/xrt-bench-932-linux-20261230.json)覆盖 25 个包、266 组场景。每端 59 个程序，交替运行 7 对，共 3,724 个进程。每个进程分别记录首次调用和连续 128 次调用。Windows 有 189 组、Linux 有 188 组在全部样本中与手写 C 的 XRT 分配和扩容次数相同，两端共同通过 188 组。7 组差异明细随平台变化。XWS-Group 的 `static/batch` 仅 Linux 出现一次额外分配，来自连续调用记录中编号为 6 的样本。另 6 组是 XHTTP-Client 的 `open` 和 XWS-Server 的 `dispatch`、`dispatch_copy`，各有静态与动态两种链接。Linux 在 QEMU 内执行，未用模拟环境的耗时判断原生速度。
+
+首次重放误用 930 版的工作负载版本 14，工具拒绝了记录。按 932 版原始报告锁定为 15，并保留完整报告相等检查。原编译目录清理后，在 Windows 上从压缩包和指定提交恢复输入，逐项核对二进制摘要、编译记录和样本。457 份对照测试输入及另外 6 个被引用的范例中，462 份只差换行符，1 份字节相同。重放时分别使用各自原始字节，复算结果与两端原始报告相符。126 项工具测试通过。
+
+`tools/check_xrt_bench.py --verify-only --recorded-roots` 的两个位置参数依次填写原仓库和原 SDK 的绝对路径。路径格式需与记录的系统一致。`--xl` 指向本机解压的原工具链，例如 Linux 记录使用包内的 `xl`。重放只读取文件，不执行该程序。新建的临时目录在验证结束后清理。
+
+[逐包分配表](xrt-allocation-platforms.md)可用下列命令复验。
+
+```sh
+python -B tools/check_xrt_allocation_platforms.py dev/release-materials/provenance/xrt-bench-932-linux-20261230.json --check docs/xrt-allocation-platforms.md
+```
