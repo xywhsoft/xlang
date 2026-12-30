@@ -1031,7 +1031,9 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 [Sciter 运行验证记录](../dev/release-materials/provenance/extlib-verification-storage-sciter-20261229.json)核对了 6 个隔离目录中的 16 个程序和 15 份运行库、引擎副本。程序与源码均按原测试记录的哈希核对，依赖副本与保留的原件一致。
 [Sciter ABI 检查记录](../dev/release-materials/provenance/extlib-verification-storage-sciter-abi-20261229.json)另核对 13 个目录的 26 个探测程序，每对程序分别与 277 个经典接口名称和 278 个标准接口名称匹配。两批共保留 166 个小文件，包括生成的 C++ 源码、接口清单和日志。清理的程序与依赖副本共 260,868,291 字节。
 
-运行 `python tools/check_extlib_verification_storage.py` 可核对各份索引中 `builds` 列出的清单、保留记录及可比对的候选包原件。若连同候选包迁移了记录，传入 `--ledger-root 新的清单目录`。已删除的构建产物只能核对清理前登记的摘要格式和字节数合计，无法再次按原文件计算摘要。此检查不需要重新创建原验证目录。
+[FreeType 清理记录](../dev/release-materials/provenance/extlib-verification-storage-freetype-20261230.json)覆盖 8 个目录。4 个原生测试程序与 2.28.0 验收记录一致。另一个字体流试验程序的摘要不同，未将它计入验收。两个预览包中的动态库分别与各自的清单一致，521 份重复文件与保留的候选包逐一比对。共清理 25,161,463 字节，保留了 5 份有差异的源码、说明和清单。
+
+运行 `python tools/check_extlib_verification_storage.py` 可核对各份索引中 `builds` 列出的清单、保留记录及可比对的候选包原件。若连同候选包迁移了记录，按各份索引中的 `ledgerRoot` 分组，指定索引路径并传入对应的 `--ledger-root 新的清单目录`。已删除的构建产物只能核对清理前登记的摘要格式和字节数合计，无法再次按原文件计算摘要。此检查不需要重新创建原验证目录。
 
 临时编译产物只保留删除前的大小与摘要。复测时要从对应提交重新编译。重复构建的 47,334 个文件已与交付副本逐个比对，复核交付文件请使用各批次报告的 `localDirectory`。新一轮复建在比对结束后自动删除临时副本。服务测试只清理本任务创建且已停止的临时实例数据。
 

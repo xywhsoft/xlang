@@ -1,0 +1,96 @@
+{
+  "schema": "xlang-extlib-verification-storage-v1",
+  "date": "2026-12-30",
+  "published": false,
+  "releaseModified": false,
+  "ledgerRoot": "E:/xlang-ext15-20261221/continuation25/verification-records-20261230",
+  "builds": [
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/ft228preview",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261230/ft228preview",
+      "ledger": "ft228preview.json",
+      "ledgerSha256": "2ee2f97c3031e29cd3ef295421c899dbad310f1b858fc96245f7a7cf309038ad",
+      "removedFiles": 1,
+      "binaryBytes": 205381,
+      "stagingCopies": 261,
+      "copyBytes": 12194212
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/ft227probe",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261230/ft227probe",
+      "ledger": "ft227probe.json",
+      "ledgerSha256": "6ea1bb7ab7d762e6acb0083cabf7ae501bf3ed292a5ed62cebe27a2bf201fd85",
+      "removedFiles": 1,
+      "binaryBytes": 201882,
+      "stagingCopies": 260,
+      "copyBytes": 12241548
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/ft228-input/native228-auto_hint_native",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261230/ft228-native228-auto_hint_native",
+      "ledger": "ft228-native228-auto_hint_native.json",
+      "ledgerSha256": "ccf64eea027ed0d5b6f675081d691c07d0e0ca12e82dc2cc34feb51ec5c9ee81",
+      "removedFiles": 1,
+      "binaryBytes": 83656,
+      "stagingCopies": 0,
+      "copyBytes": 0,
+      "acceptance": "extlib-api-parity-windows-glyphs-styles-20261227.json"
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/ft228-input/native228-error_codes_native",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261230/ft228-native228-error_codes_native",
+      "ledger": "ft228-native228-error_codes_native.json",
+      "ledgerSha256": "7c8722f09d09b13b145942108821227f11e5ac757dfc11f09a0ab08e848d2e42",
+      "removedFiles": 1,
+      "binaryBytes": 61739,
+      "stagingCopies": 0,
+      "copyBytes": 0,
+      "acceptance": "extlib-api-parity-windows-glyphs-styles-20261227.json"
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/ft228-input/native228-face_predicates_native",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261230/ft228-native228-face_predicates_native",
+      "ledger": "ft228-native228-face_predicates_native.json",
+      "ledgerSha256": "49b959c73d7fa6d07cc1dac368b6d6a35aa6c56dbbe02e56ed0397d188bef569",
+      "removedFiles": 1,
+      "binaryBytes": 46897,
+      "stagingCopies": 0,
+      "copyBytes": 0,
+      "acceptance": "extlib-api-parity-windows-glyphs-styles-20261227.json"
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/ft228-input/native228-font_stream_native",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261230/ft228-native228-font_stream_native",
+      "ledger": "ft228-native228-font_stream_native.json",
+      "ledgerSha256": "a869e2aa0c43f6e85208fc317607f36ad064625673abd865ed6f72858bf6e178",
+      "removedFiles": 1,
+      "binaryBytes": 63074,
+      "stagingCopies": 0,
+      "copyBytes": 0,
+      "acceptance": "extlib-api-parity-windows-glyphs-styles-20261227.json"
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/ft228-input/native2",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261230/ft228-native2",
+      "ledger": "ft228-native2.json",
+      "ledgerSha256": "569c51c68b0aa9a6dc0ef51b1db3db383ec6cf5891c15cc4eedad3bcffdf490a",
+      "removedFiles": 1,
+      "binaryBytes": 63074,
+      "stagingCopies": 0,
+      "copyBytes": 0
+    },
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/ft228-input/native1",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261230/ft228-native1",
+      "ledger": "ft228-native1.json",
+      "ledgerSha256": "be595d218ba65f85a8c47bde16c9d8b15fab16f9973ea16646a1fee5ba9a8053",
+      "removedFiles": 0,
+      "binaryBytes": 0,
+      "stagingCopies": 0,
+      "copyBytes": 0
+    }
+  ],
+  "verification": [
+    "Four native programs match the FreeType 2.28.0 Windows receipt. A separate font stream trial has a distinct checksum and was excluded from test evidence. The two temporary bridges match their own preview manifests. All 521 duplicated files match the retained candidate trees. The five differing source, documentation and manifest files were preserved in the ledger archive."
+  ]
+}
