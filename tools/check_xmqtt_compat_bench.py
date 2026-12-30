@@ -4,7 +4,8 @@ from check_xhttp_server_bench import measure_installed, run_cli
 from check_xmqtt_wire import PACKAGE
 
 
-WORKLOADS = {"compat": ("header", "publish", "payload", "payload_range", "payload_into", "reuse", "buffer", "buffer_size")}
+WORKLOADS = {"compat": ("header", "publish", "payload", "payload_range", "payload_into", "reuse", "buffer", "buffer_size",
+                        "prefix_range", "prefix_into")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

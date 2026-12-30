@@ -170,6 +170,14 @@ class ProgressTests(unittest.TestCase):
         self.assertTrue(previous < current)
         self.assertEqual(len(current), 260)
 
+    def test_mail_and_mqtt_buffer_scenarios_are_separate_in_both_linkages(self):
+        before = progress.benchmark_workloads({"workloadVersion": 14})
+        current = progress.benchmark_workloads({"workloadVersion": 15})
+        self.assertEqual(len(current), 266)
+        self.assertEqual(current - before, {
+            f"{package}/{mode}/{case}" for mode in ("static", "dynamic")
+            for package, case in (("xmail", "header-into"), ("xmqtt", "prefix_range"), ("xmqtt", "prefix_into"))})
+
     def test_invalid_workload_versions(self):
         for version in (0, -1, WORKLOAD_VERSION + 1, False, True, "2", None):
             with self.subTest(version=version), self.assertRaisesRegex(ValueError, "workload version"):

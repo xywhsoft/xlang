@@ -1,0 +1,139 @@
+{
+  "platform": "win_x64",
+  "workloadVersion": 15,
+  "tests": {
+    "modules": [
+      "test_check_xrt_bench",
+      "test_check_xrt_workloads",
+      "test_check_xrt_calls",
+      "test_check_xrt_evidence",
+      "test_check_xrt_progress",
+      "test_check_xrt_platforms"
+    ],
+    "tests": 122,
+    "skipped": 0,
+    "files": {
+      "lib/bindings/xmqtt/bench/compat.xl": "16d1f74a1c0e56eed9e1db1976f3ed6d50ad5251c1a99ea0215ce6c829461b73",
+      "tools/check_xmqtt_compat_bench.py": "19350a7ab5aabb1a63a2651c75dcd7395cd972450afea993151db1ace6459b83",
+      "tools/check_xrt_bench.py": "e166e6d6c675c468800aa87a35524a47d0cddfed0ef0c53648fef356dfb9a46e",
+      "tools/test_check_xrt_bench.py": "3cbbd54e5f550e5faa5cabb9aea356ee75ed6a7d3c65a829327ef96b4bcf90c7",
+      "tools/test_check_xrt_progress.py": "471a4bcef68ee73a66f0c55b2a1c566b163677a22a5365c93650e8effddf54d0"
+    }
+  },
+  "priorScenarios": 260,
+  "scenarios": 266,
+  "added": [
+    "xmail/dynamic/header-into",
+    "xmail/static/header-into",
+    "xmqtt/dynamic/prefix_into",
+    "xmqtt/dynamic/prefix_range",
+    "xmqtt/static/prefix_into",
+    "xmqtt/static/prefix_range"
+  ],
+  "scope": "Focused checks with the Windows 930 toolchain and revised package headers. The full v15 suite is not represented here.",
+  "mqtt": {
+    "iterations": [
+      1,
+      128
+    ],
+    "pairs": 7,
+    "allocations": 0,
+    "reallocations": 0,
+    "medianTotalMicroseconds": {
+      "dynamic": {
+        "payload_range": {
+          "c": [
+            17.8,
+            18.4
+          ],
+          "xlang": [
+            37.2,
+            197.0
+          ]
+        },
+        "prefix_range": {
+          "c": [
+            16.9,
+            20.4
+          ],
+          "xlang": [
+            25.2,
+            207.6
+          ]
+        },
+        "payload_into": {
+          "c": [
+            17.0,
+            20.6
+          ],
+          "xlang": [
+            32.7,
+            339.7
+          ]
+        },
+        "prefix_into": {
+          "c": [
+            17.6,
+            20.8
+          ],
+          "xlang": [
+            28.6,
+            330.8
+          ]
+        }
+      },
+      "static": {
+        "payload_range": {
+          "c": [
+            10.0,
+            14.9
+          ],
+          "xlang": [
+            22.9,
+            193.2
+          ]
+        },
+        "prefix_range": {
+          "c": [
+            10.1,
+            14.1
+          ],
+          "xlang": [
+            15.9,
+            176.0
+          ]
+        },
+        "payload_into": {
+          "c": [
+            10.3,
+            14.7
+          ],
+          "xlang": [
+            26.9,
+            323.4
+          ]
+        },
+        "prefix_into": {
+          "c": [
+            10.3,
+            15.3
+          ],
+          "xlang": [
+            20.0,
+            318.2
+          ]
+        }
+      }
+    },
+    "scope": "xlang selects the first ten of twelve bytes. The same native C reader starts with the exact ten-byte packet."
+  },
+  "mail": "xrt-mail-header-value-windows-20261230.json",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "workloads1248/measure.py": "8b179c1d109e4658762c2be304c366161882a70810005efe30e2a751545609e9",
+    "workloads1248/tests.json": "d16244a1e320b3ebbe57767977353863d3d2f6df460acb4c82cdd760809700b3",
+    "workloads1248/pair1.log": "7cd49c2dfe8fdd470e68866a6fe763ca78833f758e22be42cd93fa7a19433ef0",
+    "workloads1248/pair1/static.json": "6e281c67be8381858ed672474207872720af1791697f51ab026c3d3ff1d6fc84",
+    "workloads1248/pair1/dynamic.json": "a92e64962a300c982d01ad47a23ea502c4749282a4ff86cae81571df2cde0631"
+  }
+}

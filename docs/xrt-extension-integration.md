@@ -11016,3 +11016,9 @@ Windows 上 4 个测试和 4 个范例通过 JIT 和两种链接方式，独立�
 [升级工具](../tools/check_xrt_upgrade.py)的 `--out` 现在只保留 JSON 报告。每个教程完成后立即释放独立的编译目录。联合导入和各组应用也有自己的临时目录。最后复核运行目录和源文件，清理临时 SDK，成功后才生成 `verified.json`。校验失败或收到 Python 中断时也会退出临时目录。既有运行包、输入副本和历史报告保持原样。
 
 [Windows 930 版实测](../dev/release-materials/provenance/xrt-upgrade-cleanup-windows-20261230.json)用相同的迁移输入和工具链重跑。57 个教程的源码、输出和依赖选择与上轮一致，25 包联合导入和 18 个应用及配套检查通过。输出目录只留下 7 份报告，共 58,267 字节。113 项工具测试通过，包括中断和保留无关内容。
+
+## 2026-12-30 性能清单第 15 版
+
+[新增场景与专项结果](../dev/release-materials/provenance/xrt-workloads15-bounded-reads-20261230.json)覆盖 XMAIL 的 `header-into` 和 XMQTT 的 `prefix_range`、`prefix_into`。按静态和动态链接分别统计，清单从 260 组增加到 266 组。第 1 至 14 版按原清单读取。上方性能表仍采用已有的完整测量。
+
+MQTT 用同一条 10 字节 PUBLISH 做对照。带长度的读法把后续 2 字节 PINGREQ 留在输入缓冲区中，C 直接读取前一帧。Windows 另跑了原来的整帧查询和复制。每种链接方式、每种读法各 7 对进程，首次和连续 128 次调用均没有 XRT 分配或扩容。

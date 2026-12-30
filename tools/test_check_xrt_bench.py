@@ -164,6 +164,23 @@ class PairedBenchTests(unittest.TestCase):
                 for file in (program.source + ".xl", program.reference + ".c"):
                     self.assertTrue((root / file).is_file(), (name, file))
 
+    def test_bounded_reads_preserve_older_mail_and_mqtt_workloads(self):
+        import check_xmail_bench as mail
+        import check_xmqtt_compat_bench as mqtt
+
+        current = bench.workload_catalog(15)
+        self.assertEqual(current["xmqtt"].scenarios, mqtt.WORKLOADS["compat"])
+        self.assertTrue(set(current["xmail"].scenarios) <= set(mail.WORKLOADS["message"]))
+        for name, added in (("xmail", ("header-into",)), ("xmqtt", ("prefix_range", "prefix_into"))):
+            case = current[name]
+            for version in range(1, 15):
+                self.assertEqual(bench.workload_catalog(version)[name].scenarios + added, case.scenarios)
+            for mode in ("static", "dynamic"):
+                prefix = f"{name}/{mode}/"
+                links = bench.related_cases({prefix + key: {} for key in case.scenarios})
+                source, target = ("header-into", "header-info") if name == "xmail" else ("prefix_into", "prefix_range")
+                self.assertEqual(links[prefix + source]["key"], prefix + target)
+
     def test_scoped_router_preserves_prior_index_scenarios(self):
         old = bench.workload_catalog(13)
         current = bench.workload_catalog(14)
