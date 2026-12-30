@@ -74,6 +74,17 @@ def macro_definitions(text):
             replacement=replacement.rstrip()[:-1]+'\n'+lines[i];i+=1
         yield m[1],first+1,replacement
 
+def list_view_metrics_status(name, path, body, definitions):
+    """Both public setters now return the status from the same private implementation."""
+    if name not in ('xuiListViewSetItemHeight', 'xuiListViewSetMetrics'):
+        return False
+    helper = '__xuiListViewSetMetrics'
+    if helper not in definitions or not re.search(r'\breturn\s+__xuiListViewSetMetrics\s*\(', body):
+        return False
+    source, implementation = definitions[helper]
+    return source == path and bool(re.search(r'\breturn\s+XUI_OK\s*;', implementation))
+
+
 def native_function_sha(text,name):
     m=re.search(r'(?m)^[A-Za-z_][\w \t*]*?\b'+re.escape(name)+r'\s*\([^;{}]*\)\s*\{',text)
     if not m:return None
@@ -1120,7 +1131,7 @@ def generate_xui(root,header,records,types,primitive,param,reserved,reviewed_spa
     for path in Path(header['header']).parents[1].joinpath('src/xui').rglob('*.c'):
         sources[path]=clean(path.read_text(encoding='utf-8-sig'))
         text=sources[path]
-        for m in re.finditer(r'(?m)^[A-Za-z_][\w \t*]*?\b(xui[A-Z]\w*)\s*\([^;{}]*\)\s*\{',text):
+        for m in re.finditer(r'(?m)^[A-Za-z_][\w \t*]*?\b(xui[A-Z]\w*|__xuiListViewSetMetrics)\s*\([^;{}]*\)\s*\{',text):
             depth=1;end=m.end();quote=None
             while depth and end<len(text):
                 if quote:
@@ -1161,7 +1172,7 @@ def generate_xui(root,header,records,types,primitive,param,reserved,reviewed_spa
         if f['name'] in native_bodies:
             path,body=native_bodies[f['name']]
             font_slot_status=f['name'].endswith('SetFont') and bool(re.search(r'\bxuiInternalFontSlot(?:Begin|Prepare)\(',body))
-            return dict(file=str(path),sha256=hashlib.sha256(path.read_bytes()).hexdigest(),statusZero=font_slot_status or bool(re.search(r'\breturn\s+XUI_OK\s*;',body)))
+            return dict(file=str(path),sha256=hashlib.sha256(path.read_bytes()).hexdigest(),statusZero=font_slot_status or list_view_metrics_status(f['name'],path,body,native_bodies) or bool(re.search(r'\breturn\s+XUI_OK\s*;',body)))
         return {}
     constructors=[]
     for f in functions:

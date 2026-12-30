@@ -6,7 +6,7 @@ No generated package is installed or copied back into the repository.
 """
 from pathlib import Path
 import argparse,copy,hashlib,json,os,shutil,sys,time
-from check_xge3_bindings import storage_review_match,native_function_sha,annotate_existing_bindings,write_binding_manifest,reviewed_fixed_output_count,authored_binding_index,record_extent_constants,inventory,generate
+from check_xge3_bindings import list_view_metrics_status,storage_review_match,native_function_sha,annotate_existing_bindings,write_binding_manifest,reviewed_fixed_output_count,authored_binding_index,record_extent_constants,inventory,generate
 from xge_replay_contracts import CONTRACTS,validate as validate_xge_contracts
 from stage_xge3_replay_contracts import compare_selected
 from xui_managed_contracts import validate as validate_managed,METHODS,CALLBACKS,RECORDS,TYPE_SHAPES,managed_units
@@ -161,6 +161,19 @@ def main():
         check('authored-registry-rejects-source-escape',reject_registry);manifest.write_bytes(old)
         synthetic=dict(functionMacros=[],constants=[dict(name='AXES',expression='8'),dict(name='AXES_ALIAS',expression='AXES'),dict(name='TEXT',expression='"8"'),dict(name='CYCLE1',expression='CYCLE2'),dict(name='CYCLE2',expression='CYCLE1')])
         check('record-extents-resolve-integers-not-text-or-cycles',lambda:require(record_extent_constants(synthetic)=={'AXES':8,'AXES_ALIAS':8}))
+        def metrics_status():
+            source = Path('xui_list_view.c')
+            helper = '__xuiListViewSetMetrics'
+            body = 'return __xuiListViewSetMetrics(w, data, base, true);'
+            valid = {helper: (source, 'return XUI_OK;')}
+            for name in ('xuiListViewSetItemHeight', 'xuiListViewSetMetrics'):
+                require(list_view_metrics_status(name, source, body, valid))
+                require(not list_view_metrics_status(name, source, body, {}))
+                require(not list_view_metrics_status(name, source, body, {helper: (source, 'return 3;')}))
+                require(not list_view_metrics_status(name, source, 'return 0;', valid))
+                require(not list_view_metrics_status(name, Path('other.c'), body, valid))
+            require(not list_view_metrics_status('xuiListViewGetItemCount', source, body, valid))
+        check('list-view-metrics-forwarded-status', metrics_status)
         # The current reviewed entry, all its dependencies and each independent
         # mutation are tested against the exact native source cohort.
         actual=dict(reviews['entries']['xuiSurfaceDrawText'],nativeHelper='xuiSurfaceDrawText')
