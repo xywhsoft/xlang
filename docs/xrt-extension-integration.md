@@ -11496,3 +11496,11 @@ Linux x64 在 935 版临时副本中换入配套的 `xl`、`libxlc.so` 和 `libx
 将 `hot tea` 和 `tea+rice` 分别编码，再拼成 `tag=hot+tea&tag=tea%2Brice`。用第一次查找返回的偏移继续读，得到 `second tea+rice`。输出区按写入长度截取，避免读到上次操作留下的字节。查找已经完成解码，再次解码会把原有的加号变成空格。
 
 使用 935 版 Windows SDK 的临时副本，自动、静态、动态链接各执行一次 JIT，独立程序各执行三次。另用 934 版计数环境单独运行，命中原范例集未覆盖的 `xrtFormEncode`、`xrtFormEncodeNew`、`xrtFormDecode`、`xrtFormDecodeNew` 和 `xrtFormFind`，含内部调用。XHTTP 现有 105 个独立范例。这个新增程序尚未计入 935 版归档。
+
+## 2026-12-30 XMQTT 本机消息转发教程的平台核对
+
+[归档检查](../tools/check_xrt_portable.py) · [错包复现和重新生成记录](../dev/release-materials/provenance/xrt-mqtt-guide-target-20261230.json)
+
+935 版 Linux 压缩包内的 `examples/packages/xmqtt.md` 沿用了 Windows 的平台说明。旧清单也记录了该页的摘要，单独比对摘要会漏掉这个问题。现在归档检查读取该页的本机转发说明，要求平台唯一且与目标相符。原始压缩包保留，Windows 通过，Linux 在该页被拒绝。ZIP、tar.gz 和手册相关测试共 43 项通过。
+
+936 版按各自的原生包清单生成教程。Linux 在这页仅将 `win_x64` 改成 `linux_x64`。两次预组装的 936 个程序和 12 个辅助文件逐个同名同摘要。编译器重建、完整归档和执行结果另计。

@@ -8,6 +8,7 @@ import io
 import json
 from pathlib import Path
 import posixpath
+import re
 import stat
 import tarfile
 import zipfile
@@ -312,6 +313,13 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
             content = stream.read()
             hashes[key] = hashlib.sha256(content).digest()
             contracts[key] = content.decode("utf8")
+        elif key == "examples/packages/xmqtt.md":
+            # A copied guide can agree with the inventory but describe the other SDK.
+            content = stream.read()
+            targets = re.findall(r"^此目录包含 `([^`\n]+)`", content.decode("utf8"), re.MULTILINE)
+            if targets != [platform]:
+                raise ValueError(f"XMQTT guide must describe {platform}, found {targets}")
+            hashes[key] = hashlib.sha256(content).digest()
         elif key.endswith("/xlang.package.json"):
             content = stream.read()
             hashes[key] = hashlib.sha256(content).digest()

@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-30",
+  "testCount": 43,
+  "checks": {
+    "tests": [
+      "test_check_xrt_portable",
+      "test_xrt_example_guide",
+      "test_xrt_example_browser"
+    ],
+    "win_x64": {
+      "archive": "xlang-xrt25-windows-x64-935.zip",
+      "sha256": "c2045fbd3dc26c2192c85d7c3483bbedda7dded62ad85fa9b9fd2e9f442561d5",
+      "inventory": "cdf4857053f5e3d4b088ea06d76bdfbf5b8c3d06874002ff08536f35c7ab4154",
+      "accepted": {
+        "runtimeSha256": "7df23b3429a996952980233242a695a57478a7fc219dcf1d737c2de921b3b3de",
+        "platform": "win_x64",
+        "packages": 25,
+        "staticVariants": 24,
+        "files": 2005,
+        "archiveFiles": 2020,
+        "inventorySha256": "cdf4857053f5e3d4b088ea06d76bdfbf5b8c3d06874002ff08536f35c7ab4154"
+      }
+    },
+    "linux_x64": {
+      "archive": "xlang-xrt25-linux-x64-935.tar.gz",
+      "sha256": "53cd6c7221f64f4f528431952097ff297911eab139bf7145a645ebecadc29f84",
+      "inventory": "a2fbf7f43497e7be5efb0adbcbbfbb340ca6e26e51390018ec21b11d4a540347",
+      "rejected": "XMQTT guide must describe linux_x64, found ['win_x64']"
+    }
+  },
+  "page": "examples/packages/xmqtt.md",
+  "preparation936": {
+    "source": "b88fb2824c92114bca38801cdbd9d543a7d3868c",
+    "sharedExampleSources": 948,
+    "programs": 936,
+    "original": "b5cead978316feae3364bef40ebdcafcb9df4dd3cad0ec2787521c5004660c6e",
+    "windows": "b5cead978316feae3364bef40ebdcafcb9df4dd3cad0ec2787521c5004660c6e",
+    "linux": "2475a044eb3f56324db41a0cbe36d2109d248161d1ab063b498c477231061d88",
+    "onlyPageEdit": "win_x64 -> linux_x64",
+    "scope": "Rebuilt runtime content only, before CLI packaging or execution."
+  },
+  "records": [
+    "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/guides1335/check1/checks.json",
+    "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/guides1335/check1/tests.log"
+  ]
+}

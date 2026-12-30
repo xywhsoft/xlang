@@ -112,6 +112,20 @@ class PortableTreeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no example sources for xa"):
             portable.compare_examples({}, self.root)
 
+    def test_mqtt_guide_must_match_target_even_with_matching_tree_digest(self):
+        page = self.runtime / "examples/packages/xmqtt.md"
+        page.parent.mkdir()
+        linux = "此目录包含 `linux_x64` 的动态库和静态归档。"
+        windows = linux.replace("linux_x64", "win_x64")
+        for as_zip in (False, True):
+            page.write_text("# xmqtt\n\n" + linux, encoding="utf8")
+            portable.check_tree(self.archive(as_zip), "kit", "linux_x64", digest(self.runtime))
+            for body in (windows, windows + "\n" + linux, ""):
+                with self.subTest(as_zip=as_zip, body=body):
+                    page.write_text("# xmqtt\n\n" + body, encoding="utf8")
+                    with self.assertRaisesRegex(ValueError, "XMQTT guide must describe linux_x64"):
+                        portable.check_tree(self.archive(as_zip), "kit", "linux_x64", digest(self.runtime))
+
     def test_same_tree_in_both_formats(self):
         for kind in (False, True):
             result = portable.check_tree(self.archive(kind), "kit/", "linux_x64", self.expected)
