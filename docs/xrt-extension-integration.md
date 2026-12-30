@@ -18,7 +18,7 @@
 | 在 Windows IDE 中编辑范例 | [930 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/lessons) | 930 个程序的复制检查通过，含 119 个多文件程序。可试改路由顺序、字段值和子智能体配置 |
 | 在两个平台对照同一份源码 | [Linux 930](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1232/trial1/xlang-xrt25-linux-x64-930.tar.gz) · [Windows 930](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xlang-xrt25-windows-x64-930.zip) | 两端 942 份范例源码逐字节一致。[927 修订版的 Linux 运行记录](#2026-12-30-复测-927-修订版的-ide-和-linux-程序)另列 |
 | 查看 Windows 完整运行记录 | [927 版](#2026-12-30-windows-927-版完整运行) | 927 个程序全部通过 JIT、静态编译和独立运行 |
-| 对照手写 C 分配次数 | [Windows 927](#2026-12-30-windows-927-的-258-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1218/matched1/measure.html) | 原版 927 试用包的 258 组中有 181 组首次和热调用均逐对一致。XWORK 复用记录可避免每轮额外的 8 次分配 |
+| 对照手写 C 分配次数 | [Windows 927](#2026-12-30-windows-927-的-258-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/related1236/review3/compare.html) | 原版 927 试用包的 258 组中有 181 组首次和热调用均逐对一致。XWORK 复用记录可避免每轮额外的 8 次分配 |
 
 ### 已有范例
 
@@ -10908,3 +10908,13 @@ XOAUTH2 第 13 课在内存中模拟服务商返回签名 ID 令牌。客户端�
 打开[离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xrt25-930.html)可检索 `preview_routes`、`wait_for_continue` 和 `verify_login_nonce`。三个程序均在 Windows 包内和下载后通过 JIT 与独立运行。试着交换两条路由的注册顺序，静态路径仍命中 11，带参数的路径命中 10。另两项练习分别把字段值从 17 改为 28、把“整理索引”改为“整理分类”。详见 [IDE 说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/README.md)。
 
 Windows 本轮运行 32 个包内程序和 11 个下载副本，共 86 次。另对 942 份源码做了编译检查。这里的[试用包回执](../dev/release-materials/provenance/xrt-trial930-windows-20261230.json)只统计上述范围，完整回归、IDE 实际任务及 Linux 运行分开记录。未替换现用运行目录。
+
+## 2026-12-30 查看相关用法的逐对测量
+
+[交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/related1236/review3/compare.html)沿用 Windows 927 版的 258 组实测结果。选“有相关用法”可筛出 79 组。点击场景名，再展开对应的配对明细，可以在同一链接方式和测量阶段查看各自与 C 的比较。原始测量值和分配差异记录保持不变。
+
+- 搜索 `subagent-row`，对照完整快照、复用输出记录和按值读取策略。需要保留旧目录时请选择快照。
+- 搜索 `xhttp-server/static/visit`，对照返回方法名和模板、仅访问捕获参数和只比较参数值三种需求。
+- 相关用法可能改变准备工作、返回内容或资源寿命。每组只与自己的 C 实现逐对比较，不能直接把两组耗时之差归为桥接开销。
+
+[复核记录](../dev/release-materials/provenance/xrt-related-bench-20261230.json)涵盖 74 项测试和两种窗口宽度下的离线浏览器操作。

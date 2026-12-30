@@ -1,0 +1,39 @@
+{
+  "tests": 74,
+  "cases": 258,
+  "related": 79,
+  "new": [
+    "xhttp-server/dynamic/visit",
+    "xhttp-server/static/visit",
+    "xwork/dynamic/subagent-reuse",
+    "xwork/dynamic/subagent-row",
+    "xwork/static/subagent-reuse",
+    "xwork/static/subagent-row"
+  ],
+  "widths": [
+    1366,
+    390
+  ],
+  "input": "fb992c595078e50cf6b56e26e627a184358937b451578eb3aca74b0869906108",
+  "html": "bd9aa5f3ba2cfa05b1f999fa0f535b61961cd340d25d589af115ce2895c330dd",
+  "sources": {
+    "check_xrt_bench.py": "45fec77051705b7e353a5ac09e0175a693c41e27dfca964e0d7e4416dec81e3f",
+    "test_check_xrt_bench.py": "dd9beca9013f89c66be474f3bede7fe78754c46cbd12c370e7f014f91bb45144",
+    "xrt_bench_report.html": "6903c406a53badff5ee706c019713dde52732b45c41b8d7f9bbf76aab8a28aa1"
+  },
+  "report": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/related1236/review3/compare.html",
+  "original": "xrt-bench-927-windows-20261230.json",
+  "platform": "win_x64",
+  "scope": "Offline re-render of the 258 verified measurements, with all original measurement fields unchanged. Three chains, two linkage modes, two phases and two viewport widths. Also exercised a single-row report without related data.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "related1236/review3/verified.json": "37b2dc75df99b928d7ee64fa8279d080e5a5d325c34e4d18abbb8354a2de0358",
+    "related1236/review3/layout.log": "e26488f2ee79841030026f3b84dcec42ddcf27bf45cadb02ec05bbad333e745f",
+    "related1236/review3/tests.log": "5ee9b6cc94a10d0cab00496f8bc65baa28478a72eae83a0de265dc31feb50966",
+    "related1236/audit.py": "283607a495bf0fb225213f24fddbcff323c7bc4e199bc3ee7783f482893f0d60",
+    "related1236/offline.js": "fec70e474c681dc7afd3786b0db574aa479f91629f61caad83882a408d0a249f",
+    "paired1218/matched1/measure.json": "ae4052443d7df672e951b720ff597389279684b5eb406430e59d6ae1841ff7fb",
+    "paired1218/matched1/report.json": "fb992c595078e50cf6b56e26e627a184358937b451578eb3aca74b0869906108",
+    "paired1218/matched1/measure.html": "437a06c2e833cad4c33b61d1882be2aba032f8c88dfc4365cf6f8ce0c1f7c03f"
+  }
+}

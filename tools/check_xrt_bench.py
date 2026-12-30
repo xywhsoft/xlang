@@ -491,6 +491,7 @@ RELATED = {
     "xhttp-server": {
         "lookup": ("probe", "只查路由编号、标志和所需容量时可用 probe，省去复制方法名和模板。"),
         "capture": ("matches", "取到路由信息后，只比较捕获值可用 params.matches。需要保留值时仍需复制。"),
+        "visit": ("nested", "只在回调中读取参数时，可用 visit 配合 withParam。需要返回方法名和路由模板时仍用 lookup。"),
         "matches": ("dispatch", "只需要编号和参数时，用 visit 跳过方法名和模板的复制。"),
         "methods": ("compare-methods", "只检查允许的方法时可以用 methods.matches，按字节区分大小写。"),
         "dispatch": ("named", "没有外部状态时，可直接传入具名函数。本组把闭包的创建放在计时之前。"),
@@ -517,6 +518,12 @@ RELATED = {
     },
     "xoauth2": {
         "client": ("configure", "已有可复用客户端时可用 useCustom 更新端点。独立配置要分开保存。"),
+    },
+    "xwork": {
+        "subagent-row": ("subagent-reuse", "只读当前目录时，在循环外创建一次 SubagentDefinitionInfo，"
+                         "再用 subagentDefinitionAt 覆写。需要保留旧目录时仍应获取快照。"),
+        "subagent-reuse": ("subagent-policy", "只读权限和轮次上限时可用 subagentPolicyAt 按值取得策略。"
+                           "需要名称、说明或提示词时请读取完整记录。"),
     },
     "xws-client": {
         "protocol_copy": ("protocol", "只验证协商结果时用 matchesProtocol。需要在握手后保留名称时再复制。"),

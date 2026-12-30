@@ -47,6 +47,9 @@ td button{padding:0;background:none;height:auto;border:0;font-weight:600;color:#
 .related p{margin:5px 0}
 .related div{display:grid;grid-template-columns:minmax(152px,1fr) 1fr 1fr 1fr;gap:4px 12px;max-width:740px;padding:4px 0;border-top:1px solid #e1e9e7;overflow-wrap:anywhere}
 .related span{text-align:right}
+.related summary{color:#006650;cursor:pointer;padding:4px 0}
+.related summary:hover{text-decoration:underline}
+.related details{border-bottom:1px solid #e1e9e7}
 .related p:last-child{color:#466161;font-size:12px}
 @media(max-width:760px){.related div{grid-template-columns:1fr 1fr}.related span:nth-child(3){text-align:left}}
 footer{padding-top:14px;overflow-wrap:anywhere}
@@ -88,7 +91,7 @@ footer{padding-top:14px;overflow-wrap:anywhere}
 <label>搜索<input type="search" id="search" placeholder="包名或场景，如 xws 或 visit"></label>
 <label>链接方式<select id="mode"><option value="">全部方式</option><option value="static">静态</option><option value="dynamic">动态</option><option value="resident">常驻</option></select></label>
 <label>测量阶段<select id="phase"><option value="warm">热循环</option><option value="cold">首次调用</option></select></label>
-<label>分配与重分配<select id="filter"><option value="">全部结果</option><optgroup label="当前阶段"><option value="extra">中位数有差异</option><option value="mixed">仅配对有差异</option><option value="equal">每对一致</option></optgroup>
+<label>分配与重分配<select id="filter"><option value="">全部结果</option><option value="related" hidden>有相关用法</option><optgroup label="当前阶段"><option value="extra">中位数有差异</option><option value="mixed">仅配对有差异</option><option value="equal">每对一致</option></optgroup>
 <optgroup label="首次调用和热循环"><option value="matched">两阶段均一致</option><option value="first">仅首次有差异</option><option value="later">仅热循环有差异</option><option value="both">两阶段都有差异</option></optgroup></select></label>
 <label>排序<select id="sort"><option value="delta">额外分配次数</option><option value="diff">耗时差值</option><option value="time">xlang 耗时</option><option value="pairs">不一致对数</option><option value="name">按包名</option></select></label>
 <button type="button" id="reset">重置</button>
@@ -104,7 +107,7 @@ footer{padding-top:14px;overflow-wrap:anywhere}
 <tbody id="rows"></tbody></table>
 <div id="empty" hidden>没有匹配的场景，请调整筛选条件。</div>
 </div>
-<div class="note">四个阶段筛选按钮按搜索内容和链接方式统计。任一对的分配或重分配次数不同，该阶段即有差异。点击场景名查看耗时范围和分配明细。部分场景另列相关用法与实测结果。表中耗时和次数均为每轮中位数，差值为 xlang 减去 C。每一对的分配与重分配按整段的原始整数比较。</div>
+<div class="note">四个阶段筛选按钮按搜索内容和链接方式统计。任一对的分配或重分配次数不同，该阶段即有差异。点击场景名查看耗时范围和分配明细。<span id="related-help" hidden>选择“有相关用法”可对照同一链接方式下的其他实测场景。</span>表中耗时和次数均为每轮中位数，差值为 xlang 减去 C。每一对的分配与重分配按整段的原始整数比较。</div>
 <footer>计数只覆盖 XRT 分配器。分配次数相等仍可能存在复制、同步、错误处理或资源管理成本。回环通信和系统负载也会影响耗时。<br>测量摘要 SHA-256　<span id="sha"></span></footer>
 </main>
 <script id="data" type="application/json">__XRT_MEASUREMENTS__</script>
@@ -118,6 +121,8 @@ const signed = n => (n>0 ? "+" : "") + time(n);
 const allocations = [ "medianAllocations", "medianReallocations" ];
 const headings = Array.from(document.querySelectorAll("th"), th => th.textContent);
 const all = Object.entries(data.cases);
+document.querySelector('option[value="related"]').hidden = !data.related;
+byId("related-help").hidden = !data.related;
 const packages = new Set(all.map(([key]) => key.split("/")[0]));
 byId("sha").textContent = data.sha256;
 if (data.identity) {
@@ -154,24 +159,47 @@ function compare([key, values], phase) {
         delta:x.medianAllocations-c.medianAllocations};
 }
 
+function showPairs(content, row) {
+    const bounds = item => item.microsecondsRange.map(time).join(" – ");
+    const lines = [`每轮耗时范围　C ${bounds(row.c)} μs　　 xlang ${bounds(row.x)} μs`];
+    if (row.pairs) {
+        lines.push("以下各对按整段统计，括号内依次为分配次数和重分配次数。");
+        for (const item of row.different)
+            lines.push(`第 ${item.pair} 对　 C (${item.c.join(", ")})　　 xlang (${item.xlang.join(", ")})`);
+    } else {
+        lines.push(`${data.pairs} 对进程的分配和重分配次数全部一致。`);
+    }
+    content.appendChild(document.createElement("pre")).textContent = lines.join("\n");
+}
+
 function showRelated(content, row, phase) {
-    const link = data.related?.[row.key];
-    if (!link) return;
-    const other = compare([link.key, data.cases[link.key]], phase);
+    if (!data.related?.[row.key]) return;
     const panel = document.createElement("div");
     panel.className = "related";
     panel.appendChild(document.createElement("strong")).textContent =
         "相关用法　" + modes[row.mode] + " · " + (phase==="warm" ? "热循环" : "首次调用");
-    panel.appendChild(document.createElement("p")).textContent = link.note;
-    for (const item of [row, other]) {
+    const seen = new Set();
+    let item = row;
+    while (!seen.has(item.key)) {
+        seen.add(item.key);
         const line = panel.appendChild(document.createElement("div"));
         line.appendChild(document.createElement("code")).textContent = item.name;
         line.appendChild(document.createElement("span")).textContent = time(item.time) + " μs";
         line.appendChild(document.createElement("span")).textContent = "分配 " + item.x.medianAllocations;
         line.appendChild(document.createElement("span")).textContent = "重分配 " + item.x.medianReallocations;
+        if (item !== row) {
+            const details = panel.appendChild(document.createElement("details"));
+            details.appendChild(document.createElement("summary")).textContent =
+                item.name + " 与手写 C 的配对明细 · " + item.pairs + " / " + data.pairs + " 对分配有差异";
+            showPairs(details, item);
+        }
+        const link = data.related[item.key];
+        if (!link || seen.has(link.key)) break;
+        panel.appendChild(document.createElement("p")).textContent = link.note;
+        item = compare([link.key, data.cases[link.key]], phase);
     }
     panel.appendChild(document.createElement("p")).textContent =
-        "上表为两种用法各自的 xlang 每轮中位数。准备工作、返回内容和对象生命周期可能不同。";
+        "上表为各用法的 xlang 每轮中位数。准备工作、返回内容和对象生命周期可能不同。";
     content.appendChild(panel);
 }
 
@@ -182,21 +210,12 @@ function expand(button, tr, row) {
         button.setAttribute("aria-expanded", "false");
         return;
     }
-    const bounds = item => item.microsecondsRange.map(time).join(" – ");
     const detail = document.createElement("tr");
     detail.className = "detail";
     const content = detail.insertCell();
     content.colSpan = 8;
+    showPairs(content, row);
     showRelated(content, row, byId("phase").value);
-    const lines = [`每轮耗时范围　C ${bounds(row.c)} μs　　 xlang ${bounds(row.x)} μs`];
-    if (row.pairs) {
-        lines.push("以下各对按整段统计，括号内依次为分配次数和重分配次数。");
-        for (const item of row.different)
-            lines.push(`第 ${item.pair} 对　 C (${item.c.join(", ")})　　 xlang (${item.xlang.join(", ")})`);
-    } else {
-        lines.push(`${data.pairs} 对进程的分配和重分配次数全部一致。`);
-    }
-    content.appendChild(document.createElement("pre")).textContent = lines.join("\n");
     tr.after(detail);
     button.setAttribute("aria-expanded", "true");
 }
@@ -212,7 +231,8 @@ function render() {
         button.setAttribute("aria-pressed", String(filter === pattern));
         button.querySelector("b").textContent = candidates.filter(row => row.pattern === pattern).length;
     }
-    const rows = candidates.filter(row => !filter || row.result===filter || row.pattern===filter);
+    const rows = candidates.filter(row => !filter || row.result===filter || row.pattern===filter
+        || (filter==="related" && data.related?.[row.key]));
     const title = phase==="warm" ? "热循环" : "首次调用";
     byId("median-label").textContent = title+" · 中位数一致";
     byId("exact-label").textContent = title+" · 每对一致";

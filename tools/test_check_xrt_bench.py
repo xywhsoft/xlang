@@ -3,6 +3,8 @@
 import json
 import os
 from pathlib import Path
+import shutil
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -28,6 +30,27 @@ class PairedBenchTests(unittest.TestCase):
         self.assertEqual(bench.related_cases({"xhttp/static/reader_new": {}}), {})
         self.assertEqual(bench.related_cases({"xhttp/static/direct/old": {}, "xhttp/static/match": {}}), {})
 
+    def test_follow_measured_alternatives_without_losing_scope(self):
+        for mode in ("dynamic", "static"):
+            for package, names in [("xwork", ("subagent-row", "subagent-reuse", "subagent-policy")),
+                                   ("xhttp-server", ("visit", "nested", "named"))]:
+                keys = [f"{package}/{mode}/{name}" for name in names]
+                links = bench.related_cases(dict.fromkeys(keys))
+                self.assertEqual(links[keys[0]]["key"], keys[1])
+                self.assertEqual(links[keys[1]]["key"], keys[2])
+                self.assertNotIn(keys[2], links)
+                self.assertEqual(bench.related_cases(dict.fromkeys(keys[::2])), {})
+
+    def test_related_measurements_have_no_cycles(self):
+        for package, comparisons in bench.RELATED.items():
+            for start in comparisons:
+                seen = set()
+                name = start
+                while name in comparisons:
+                    self.assertNotIn(name, seen, (package, start))
+                    seen.add(name)
+                    name = comparisons[name][0]
+
     def test_related_targets_belong_to_a_measured_program(self):
         for name, comparisons in bench.RELATED.items():
             available = {case for program in bench.CASES[name].programs() for case in program.scenarios}
@@ -37,6 +60,16 @@ class PairedBenchTests(unittest.TestCase):
                     self.assertIn(target, available)
                     self.assertNotEqual(source, target)
                     self.assertTrue(reason.strip())
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required to parse the report script")
+    def test_offline_report_script_parses(self):
+        path = self.root / "offline.html"
+        sample = dict(benchmarkSha256="a" * 64, differences={})
+        bench.write_html(path, dict(packages={}, pairs=1, warm=8), sample)
+        script = path.read_text(encoding="utf8").split("<script>")[1].split("</script>")[0]
+        result = subprocess.run(["node", "--check"], input=script, text=True,
+                                encoding="utf8", capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_only_reported_alternatives_are_embedded(self):
         for names in (["direct", "match"], ["direct"]):
