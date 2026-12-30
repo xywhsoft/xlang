@@ -1,0 +1,66 @@
+{
+  "platform": "win_x64",
+  "bindingRevision": "975f82ec1ac2e83545e470de63180f59f9c68aaf",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "trial": "xrt-trial934-windows-20261230.json",
+  "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip",
+  "archiveSha256": "334d7ad0826665fc3ed7a7fe6ca31e02046ad621687a0296b99d5f59112cefcc",
+  "counts": {
+    "xacme": 9,
+    "xcron": 13,
+    "xhttp": 104,
+    "xhttp-client": 25,
+    "xhttp-policy": 25,
+    "xhttp-server": 64,
+    "ximap": 29,
+    "xjwt": 10,
+    "xllm": 58,
+    "xllm-session": 72,
+    "xmail": 32,
+    "xmqtt": 49,
+    "xoauth2": 13,
+    "xpop3": 13,
+    "xredis": 40,
+    "xrpc": 21,
+    "xrudp": 35,
+    "xsmtp": 14,
+    "xssh": 146,
+    "xtp": 27,
+    "xwork": 95,
+    "xws": 15,
+    "xws-client": 8,
+    "xws-group": 8,
+    "xws-server": 9
+  },
+  "programs": 934,
+  "checks": {
+    "jit": 934,
+    "standalone": 934,
+    "combined": 1868,
+    "distinctImageDigests": 934,
+    "reused": 0
+  },
+  "previous": {
+    "programs": 933,
+    "changedSource": [
+      "extlibs/xhttp-server/src/server.xl"
+    ],
+    "prior": "db79bda11515fdb6a9a4d3aabfeb067a0b70b725991aec1356db4b4083c1a2a8",
+    "changedOutput": {},
+    "added": {
+      "xhttp-server/copy_route_parameter": "bytes 7\nescaped true"
+    }
+  },
+  "scope": "Fresh Windows trial runs, full package set. Installed inputs were rechecked after execution. Per-program builds removed immediately.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trial1268/trial1/inputs.json": "71972962a7fc7f3112baac77254b113e83efb5723d781e332e941095c685d49b",
+    "trial1268/trial1/report.json": "c15908f867a26847747b0ef5e637ae645040b788829c0769cc26a0892f468edf",
+    "trial1268/full1/results.json": "6029a65eaa7d467200825e132373749cb0a308e79365b8a213080f896e886c10",
+    "trial1268/full1/tools.json": "99694fdb11f29ebc1213ce52a97cfeb756a8eaf3d62c2b69583291610676072b",
+    "trial1268/full1/cases.jsonl": "e086b3ce138aecda5ac2160081adbbce02c55bdac19aeb765cb2bea4dc239e55",
+    "trial1268/full1/cases/report.json": "f818805a1e84823bb4dec7d3d8c8a245e43c5a7614b1abc733524e4c78c1e3d4",
+    "trial1268/full1.log": "e2478006f0b7f1829719c103f68d036441a310dec0d5546113089d0865dbcf4a",
+    "trial1268/all.py": "e5610faad1432ea5be6ab78839bf839b7ab70481714a8a4eac1b43bba4f10fc2"
+  }
+}

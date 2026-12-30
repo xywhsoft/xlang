@@ -17,7 +17,7 @@
 | 在 Windows 命令行运行 | [934 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xrt25-934.html) | 25 个包联合导入，946 份源码全部通过检查。36 个包内程序和 15 个下载副本通过 JIT 和独立运行 |
 | 在 Windows IDE 中编辑范例 | [933 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/lessons) | [42 个 IDE 任务通过](#2026-12-30-windows-933-版-ide-验证)，覆盖 25 个包。可试改邮件正文和 MQTT 载荷 |
 | 在两个平台对照同一份源码 | [Linux 934](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1269/trial1/xlang-xrt25-linux-x64-934.tar.gz) · [Windows 934](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip) | 两端 946 份范例源码逐字节一致。[Linux 930 版的 38 个程序通过](#2026-12-30-linux-930-版代表程序) |
-| 查看 Windows 完整运行记录 | [933 版](#2026-12-30-windows-933-版完整运行) | 933 个程序全部通过 JIT、静态编译和独立运行 |
+| 查看 Windows 完整运行记录 | [934 版](#2026-12-30-windows-934-版完整运行) | 934 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 934](#2026-12-30-windows-934-的-270-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/view1294/view1/compare.html) | 270 组中有 193 组首次和热调用均逐对一致。可查看 89 个场景的相关用法 |
 | 对照 Windows 与 Linux | [926 版逐包分配表](xrt-allocation-platforms.md) | 同版 250 组中，175 组在两个平台均逐对一致。6 组的具体差异记录随平台变化 |
 | 核对函数调用来源 | [Windows 926 版](#2026-12-30-windows-926-版逐函数调用复核) | 24 个动态库命中 3,298 条声明，常驻组件、共享实现和等价入口单列 |
@@ -11341,3 +11341,11 @@ python tools/check_xrt_platforms.py --windows "$root/trial1246/audit2" --windows
 `publish` 测量向空槽发布，`occupied` 测量向已占用槽重复发布。两者都在循环内用下标取槽，xlang 每次比分别对应的 C 实现多一次分配。报告可以跳转到 `local-publish` 和 `local-occupied`，这两组把取槽放在计时和分配统计之前，直接传入手头已有的槽，分配次数与 C 一致。前两组对整批计时，后两组逐次计时，两种计时结果不能直接相减。
 
 86 项工具测试通过。分别重放 934 版 270 组旧记录和本次 50 组新记录，分配差异明细和离线报告与各自原件一致。
+
+## 2026-12-30 Windows 934 版完整运行
+
+[逐包数量和摘要](../dev/release-materials/provenance/xrt-runs934-windows-20261230.json) · [逐条结果](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/full1/cases/report.json)
+
+从已核对的归档重新解压，25 个包的 934 个程序全部通过 JIT 和静态编译后的独立运行，共 1,868 次输出检查。每个程序重新编译，934 个产物摘要各不相同。12 个辅助源码文件单独计数。结束后复核原目录和归档，逐程序的编译目录均已清理。
+
+与 933 版共有的 933 个程序输出一致。共有的 xlang 源文件中只有 XHTTP-Server 的路由绑定发生变化。新增范例验证缓冲区不足时扩容重试，在回调结束后仍能读取路径参数。
