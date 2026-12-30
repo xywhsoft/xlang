@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 MongoDB 游标指定服务器
+
+[MongoDB 2.72.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-cursor-targets-20261229.json)覆盖 252 个主程序，含 74 个范例。[拣货查询计划](../lib/bindings/mongodb/examples/pick_routes.xl)演示如何复制查询，为两个服务器设置每批 12 项和 6 项。该范例不连接服务器。临时副本集另测原查询读取第一行后，指定服务器的副本从头开始读取，原位置保持不变。
+
+旧包把查询选项中的服务器编号 4294967297 截成 1。新版拒绝溢出的编号，允许过滤条件中的同名字段保存完整数值。两档优化下各做了 32 轮克隆失败与引用计数检查。旧接口 `hint` 与 `setHint` 复用当前的服务器编号读写方法，未把旧名称计作新的导入。Linux 运行待验。
+
+[第 190 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-190.json)完成两轮静态检查，共 517 个范例。15 个库的 322 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,538 项，含 509 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 189 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 YAML 分组内存用量
 
 [YAML 2.71.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-allocator-usage-20261229.json)包含 217 个主程序，其中 72 个是范例。另有 4 项绑定、常量和原生检查。[批次内存预算](../lib/bindings/yaml/examples/batch_budget.xl)回收暂存区后，两张已接受的标签保留 6 个有效字节。用量快照同时给出存活块数和底层占用量。已经关闭但仍持有数据块的分组也计入总量。
