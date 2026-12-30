@@ -17,7 +17,7 @@ def main():
     nested=root/'test/cases/foreign_counted_void_fields_nested.xl'
     env=dict(os.environ,XL6_NESTED_TEST_TEMP=str(out/"nested-temp"))
     (out/"nested-temp").mkdir()
-    paths={Path(__file__).resolve(),cli,runtime,a.cc.resolve(),a.cxx.resolve(),nested,source,source.with_suffix('.h'),root/'src/cgen/xl6_ir_cgen_identity_closure.c',root/'src/cgen/xl6_ir_cgen_type_call.c'}
+    paths={Path(__file__).resolve(),cli,runtime,a.cc.resolve(),a.cxx.resolve(),nested,source,source.with_suffix('.h'),root/'src/cgen/xl6_ir_cgen_identity_closure.c',root/'src/cgen/xl6_ir_cgen_call_abi.c',root/'src/cgen/xl6_ir_cgen_type_call.c'}
     paths.update(cli.parent.glob('*.dll'))
     report=dict(passed=False,shippingDelivery=False,compilerCohort='caller supplied; qualify independently',inputs={str(x):sha(x) for x in paths},rows=[])
     def save():(out/'results.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf8')

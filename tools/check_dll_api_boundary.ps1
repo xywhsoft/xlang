@@ -22,6 +22,7 @@ $irCgenHeaderPath = Join-Path $Root "src\cgen\xl6_ir_cgen.h"
 $irCgenVerifyPath = Join-Path $Root "src\cgen\xl6_ir_cgen_verify.c"
 $irCgenModuleEmitPath = Join-Path $Root "src\cgen\xl6_ir_cgen_module_emit.c"
 $irCgenNativeDependenciesPath = Join-Path $Root "src\cgen\xl6_ir_cgen_native_dependencies.c"
+$irCgenResidentSymbolsPath = Join-Path $Root "src\cgen\xl6_ir_cgen_resident_symbols.c"
 $docName = "DLL" + ([char]0x5D4C) + ([char]0x5165) + ([char]0x5F0F) + ([char]0x8FD0) + ([char]0x884C) + ([char]0x5E93) + ([char]0x8BBE) + ([char]0x8BA1) + ".md"
 $docPath = Join-Path (Join-Path $Root "docs") $docName
 $buildDllPath = Join-Path $Root "build_dll.bat"
@@ -256,6 +257,7 @@ foreach ( $path in @(
     $irCgenVerifyPath,
     $irCgenModuleEmitPath,
     $irCgenNativeDependenciesPath,
+    $irCgenResidentSymbolsPath,
     $docPath,
     $buildDllPath,
     $buildXrtPath,
@@ -284,7 +286,7 @@ if ( $failures.Count -eq 0 ) {
     $irCgenHeader = Read-Utf8Text $irCgenHeaderPath
     $irCgenVerify = Read-Utf8Text $irCgenVerifyPath
     $irCgenModuleEmit = Read-Utf8Text $irCgenModuleEmitPath
-    $irCgenNativeDependencies = Read-Utf8Text $irCgenNativeDependenciesPath
+    $irCgenNativeDependencies = (Read-Utf8Text $irCgenNativeDependenciesPath) + (Read-Utf8Text $irCgenResidentSymbolsPath)
     $doc = Read-Utf8Text $docPath
     $buildDll = Read-Utf8Text $buildDllPath
     $buildXrt = Read-Utf8Text $buildXrtPath
@@ -366,6 +368,7 @@ if ( $failures.Count -eq 0 ) {
         'xl6_ir_cgen_needs_analysis.c',
         'xl6_ir_cgen_needs_runtime_analysis.c',
         'xl6_ir_cgen_native_dependencies.c',
+        'xl6_ir_cgen_resident_symbols.c',
         'xl6_ir_cgen_module_emit.c',
         'xl6_ir_cgen_header_emit.c'
     ) ) {

@@ -164,7 +164,7 @@ if ((Read-Utf8 'src\cgen\xl6_ir_cgen_callable_contract.c').Contains('xl6IrCgenRu
 }
 foreach ($required in @('xl6ValueReadIntegerV1', 'xl6ValueBoxIntegerV1')) {
     if (!$callableResults.Contains($required) -or
-        !(Read-Utf8 'src\cgen\xl6_ir_cgen_native_dependencies.c').Contains($required)) {
+        !(Read-Utf8 'src\cgen\xl6_ir_cgen_resident_symbols.c').Contains($required)) {
         throw "Callable integer domains must use resident range/identity codecs and pruning: $required"
     }
 }
@@ -478,7 +478,7 @@ if (!$header.Contains('XL6_IR_ASYNC_FRAME_TRANSFER_BORROW_STORAGE') -or
 }
 $cellHeader = Read-Utf8 'src/runtime/xl6_cell.h'
 $cellRuntime = Read-Utf8 'src/runtime/xl6_cell.c'
-$cellTypeCallEmitter = (Read-Utf8 'src/cgen/xl6_ir_cgen_type_call.c') + (Read-Utf8 'src/cgen/xl6_ir_cgen_type_definitions.c')
+$cellTypeCallEmitter = (Read-Utf8 'src/cgen/xl6_ir_cgen_call_abi.c') + (Read-Utf8 'src/cgen/xl6_ir_cgen_type_call.c') + (Read-Utf8 'src/cgen/xl6_ir_cgen_type_definitions.c')
 $cellInstruction = Read-Utf8 'src/cgen/xl6_ir_cgen_identity_closure.c'
 foreach ($operation in @('initialize','exchange')) {
     $transferBody=[regex]::Match($cellRuntime,"(?ms)^static void cell_${operation}_body\(.*?^\}").Value

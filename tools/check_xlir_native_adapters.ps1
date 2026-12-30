@@ -28,7 +28,8 @@ try {
     $cliBuild=Invoke-XlirGccToLog ($flags+@('src/driver/xl6_xlc_shell.c')+$objects+$libs+@('-o',"$outputPath/xl.exe")) "$outputPath/cli-build.log"
     $contractBuild=Invoke-XlirGccToLog ($flags+@('test/cases/xlir_artifact_runtime_contract.c')+$objects+$libs+@('-o',"$outputPath/contract.exe")) "$outputPath/contract-build.log"
     $boundaryErrors=@()
-    $dependencySource=Get-Content -LiteralPath 'src/cgen/xl6_ir_cgen_native_dependencies.c' -Raw
+    $dependencySource=(Get-Content -LiteralPath 'src/cgen/xl6_ir_cgen_native_dependencies.c' -Raw) +
+        (Get-Content -LiteralPath 'src/cgen/xl6_ir_cgen_resident_symbols.c' -Raw)
     if($dependencySource-match 'XL6_Ast|strstr\(|ScanGenerated|ScanNode'){$boundaryErrors+='Native selector uses a source/text inference path'}
     $fields=[regex]::Matches((Get-Content -LiteralPath 'src/cgen/xl6_ir_cgen_needs.inc' -Raw),'XL6_IR_CGEN_NEED\([^,]+,\s*(\w+),\s*(\w+)\)')
     if($fields.Count-lt243-or@($fields|ForEach-Object {$_.Groups[1].Value}|Sort-Object -Unique).Count-ne$fields.Count){$boundaryErrors+='Missing or duplicate C implementation need descriptors'}
