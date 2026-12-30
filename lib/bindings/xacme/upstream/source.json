@@ -1,6 +1,6 @@
 {
   "repository": "xrt",
-  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
   "files": {
     "xacme.h": {
       "source": "single/extlibs/xacme.h",

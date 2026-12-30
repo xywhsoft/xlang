@@ -245,6 +245,7 @@ export extern "xllm_compaction*" class Compaction @header("xlang_xllm_session_da
     extern "xllmCompactionPrompt" @no_raise @c_const(0) @c_result("cstring") get prompt() as string?
     extern "xllmCompactionThroughSequence" @no_raise @c_const(0) get throughSequence() as uint64
     extern "xllmCompactionEstimatedTokens" @no_raise @c_const(0) get estimatedTokens() as uint64
+    extern "xllmCompactionRetainedTokens" @no_raise @c_const(0) get retainedTokens() as uint64
     extern "xllmCompactionSetUsage" @no_raise @c_ref(0) func setUsage(xllm.Usage usage) as bool
     extern "xllmCompactionEvaluateSummary" @no_raise @c_const(0) @c_cstr(0) func evaluateSummary(string summary, CompactionQuality output, xllm.ModelError issue) as bool
     extern "xl6EvaluateNormalized" @no_raise @c_const(0) @c_const(1) func evaluateSummary(NormalizedSummary summary, CompactionQuality output, xllm.ModelError issue) as bool

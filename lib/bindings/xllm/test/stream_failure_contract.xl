@@ -29,6 +29,8 @@ func check(c_uint provider, string first, string tail, c_uint expected, string c
             assert seen.calls == 1 and issue.diagnosticAttemptCount == 1
             assert issue.diagnosticModelDataDelivered and not issue.retryable()
             assert issue.code == expected and issue.providerCode == code
+            if expected == m.XLLM_ERROR_INCOMPLETE_RESPONSE then assert issue.diagnosticOpenDraft end
+            if string.contains(first, "refusal") then assert not issue.diagnosticOpenDraft end
         finally
             result.close()
         end

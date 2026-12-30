@@ -401,6 +401,7 @@ XL6_WORK_EVENT_GET(DiagnosticModelDataDelivered, bool, tDiagnostics.bModelDataDe
 XL6_WORK_EVENT_GET(DiagnosticReusedConnection, bool, tDiagnostics.bReusedConnection)
 XL6_WORK_EVENT_GET(DiagnosticContextAttached, bool, tDiagnostics.bContextAttached)
 XL6_WORK_EVENT_GET(DiagnosticToolCallDropped, bool, tDiagnostics.bToolCallDropped)
+XL6_WORK_EVENT_GET(DiagnosticOpenDraft, bool, tDiagnostics.bOpenDraft)
 XL6_WORK_EVENT_GET(DiagnosticTransportStatus, int, tDiagnostics.iTransportStatus)
 XL6_WORK_EVENT_GET(DiagnosticSystemError, int, tDiagnostics.iSystemError)
 XL6_WORK_EVENT_GET(DiagnosticStartedMs, uint64_t, tDiagnostics.uStartedMs)

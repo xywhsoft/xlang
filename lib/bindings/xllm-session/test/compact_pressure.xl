@@ -30,8 +30,14 @@ func main(...) as int
     auto txn = writer.prepareCompaction(false, issue)
     if txn == null then throw RuntimeError issue.message end
     assert txn.throughSequence == 2
+    assert txn.retainedTokens == uint64(18446744073709551615)
     assert txn.abort(issue)
     txn.close()
+    auto budgeted = writer.preparePrefixCompaction(true, uint64(6000), issue)
+    if budgeted == null then throw RuntimeError issue.message end
+    assert budgeted.retainedTokens > uint64(0) and budgeted.retainedTokens < uint64(8000)
+    assert budgeted.abort(issue)
+    budgeted.close()
     assert writer.summaryGeneration == 0 and writer.state == stable and writer.entryCount == 4
     assert not writer.buildRequest(request, issue) and issue.code == m.XLLM_ERROR_LIMIT
     request.close()

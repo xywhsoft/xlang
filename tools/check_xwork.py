@@ -1572,7 +1572,7 @@ def expected_methods():
                  "diagnosticAttemptCount=c_uint diagnosticMaxAttempts=c_uint diagnosticRetryAfterMs=c_uint"
                  " diagnosticRetryable=bool diagnosticRetryExhausted=bool diagnosticResponseStarted=bool"
                  " diagnosticModelDataDelivered=bool diagnosticReusedConnection=bool diagnosticContextAttached=bool"
-                 " diagnosticToolCallDropped=bool diagnosticTransportStatus=c_int diagnosticSystemError=c_int"
+                 " diagnosticToolCallDropped=bool diagnosticOpenDraft=bool diagnosticTransportStatus=c_int diagnosticSystemError=c_int"
                  " diagnosticStartedMs=uint64 diagnosticConnectedMs=uint64 diagnosticRequestSentMs=uint64"
                  " diagnosticFirstByteMs=uint64 diagnosticFirstTokenMs=uint64 diagnosticHeadersMs=uint64"
                  " diagnosticCompletedMs=uint64 diagnosticConnectDurationMs=uint64"

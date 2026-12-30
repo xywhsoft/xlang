@@ -1,5 +1,15 @@
 # XRT 扩展接入 xlang
 
+## 2026-12-31 源码基线更新
+
+核心与 25 个扩展库的源码已对齐 XRT 6c39a9ab。核心继续携带 [DER 错误诊断修复](../dev/extlibs/pkcs-oid/xrt-source.patch)，同步时校验补丁指纹。下文的候选包和验收记录仍对应各自标明的历史版本。
+
+- xllm 的诊断结构新增 `openDraft`。模型错误、响应和 xwork 事件可以通过 `diagnosticOpenDraft` 区分未结束的流式草稿。该字段不授予重试权限。
+- xllm-session 的 `Compaction.retainedTokens` 表示加入新摘要前预计保留的令牌数。请使用 `preparePrefixCompaction` 获取估算。普通压缩、自定义计划或缩短保留尾部时可能返回 `UINT64_MAX`，表示没有估计值。
+- xwork 公开 `XWORK_MODEL_RETRY_HEADER_EOF`、`XWORK_MODEL_RETRY_STREAM_STEP` 和 `XWORK_MODEL_RETRY_HEADER_EOF_STEP` 常量，原有路由默认行为保持不变。请求已上传后重新生成可能再次计费。
+
+更新原生提供程序时请一起重建 xllm、xllm-session 和 xwork。
+
 ## 当前候选进度
 
 [每个包先跑一个范例](xrt-quick-start.md) · [937 版离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1340/trial1/xrt25-937.html) · [连接槽双平台验证](#2026-12-31-linux-连接槽越界修复复验)

@@ -362,6 +362,7 @@ export extern "const xllm_diagnostics*" class RetryDiagnostics @header("xlang_xl
     extern "bReusedConnection" @c_field get reusedConnection() as bool
     extern "bContextAttached" @c_field get contextAttached() as bool
     extern "bToolCallDropped" @c_field get toolCallDropped() as bool
+    extern "bOpenDraft" @c_field get openDraft() as bool
     extern "iTransportStatus" @c_field get transportStatus() as c_int
     extern "iSystemError" @c_field get systemError() as c_int
     extern "uStartedMs" @c_field get startedMs() as uint64
@@ -428,6 +429,7 @@ export extern "xllm_response*" class HookResponse @header("xlang_xllm_data.h") @
     extern "xl6XllmResponseDiagnosticReusedConnection" @no_raise @c_const(0) get diagnosticReusedConnection() as bool
     extern "xl6XllmResponseDiagnosticContextAttached" @no_raise @c_const(0) get diagnosticContextAttached() as bool
     extern "xl6XllmResponseDiagnosticToolCallDropped" @no_raise @c_const(0) get diagnosticToolCallDropped() as bool
+    extern "xl6XllmResponseDiagnosticOpenDraft" @no_raise @c_const(0) get diagnosticOpenDraft() as bool
     extern "xl6XllmResponseDiagnosticTransportStatus" @no_raise @c_const(0) get diagnosticTransportStatus() as c_int
     extern "xl6XllmResponseDiagnosticSystemError" @no_raise @c_const(0) get diagnosticSystemError() as c_int
     extern "xl6XllmResponseDiagnosticStartedMs" @no_raise @c_const(0) get diagnosticStartedMs() as uint64
@@ -592,6 +594,7 @@ export extern "xllm_error*" class ModelError @header("xlang_xllm_data.h") @lifet
     extern "xl6XllmErrorDiagnosticReusedConnection" @no_raise @c_const(0) get diagnosticReusedConnection() as bool
     extern "xl6XllmErrorDiagnosticContextAttached" @no_raise @c_const(0) get diagnosticContextAttached() as bool
     extern "xl6XllmErrorDiagnosticToolCallDropped" @no_raise @c_const(0) get diagnosticToolCallDropped() as bool
+    extern "xl6XllmErrorDiagnosticOpenDraft" @no_raise @c_const(0) get diagnosticOpenDraft() as bool
     extern "xl6XllmErrorDiagnosticTransportStatus" @no_raise @c_const(0) get diagnosticTransportStatus() as c_int
     extern "xl6XllmErrorDiagnosticSystemError" @no_raise @c_const(0) get diagnosticSystemError() as c_int
     extern "xl6XllmErrorDiagnosticStartedMs" @no_raise @c_const(0) get diagnosticStartedMs() as uint64
@@ -876,6 +879,7 @@ export extern "xllm_response*" class Response @header("xlang_xllm_data.h") @life
     extern "xl6XllmResponseDiagnosticReusedConnection" @no_raise @c_const(0) get diagnosticReusedConnection() as bool
     extern "xl6XllmResponseDiagnosticContextAttached" @no_raise @c_const(0) get diagnosticContextAttached() as bool
     extern "xl6XllmResponseDiagnosticToolCallDropped" @no_raise @c_const(0) get diagnosticToolCallDropped() as bool
+    extern "xl6XllmResponseDiagnosticOpenDraft" @no_raise @c_const(0) get diagnosticOpenDraft() as bool
     extern "xl6XllmResponseDiagnosticTransportStatus" @no_raise @c_const(0) get diagnosticTransportStatus() as c_int
     extern "xl6XllmResponseDiagnosticSystemError" @no_raise @c_const(0) get diagnosticSystemError() as c_int
     extern "xl6XllmResponseDiagnosticStartedMs" @no_raise @c_const(0) get diagnosticStartedMs() as uint64

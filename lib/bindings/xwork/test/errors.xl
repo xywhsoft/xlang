@@ -1,6 +1,9 @@
 import "xwork" as w
 
 func main(...) as int
+    assert w.XWORK_MODEL_RETRY_HEADER_EOF == 6
+    assert w.XWORK_MODEL_RETRY_STREAM_STEP == 7
+    assert w.XWORK_MODEL_RETRY_HEADER_EOF_STEP == 8
     assert w.Work.errorCodeName(w.XWORK_ERROR_NONE) == "none"
     assert w.Work.errorCodeName(w.XWORK_ERROR_INVALID_ARGUMENT) == "invalid_argument"
     assert w.Work.errorCodeName(w.XWORK_ERROR_OUT_OF_MEMORY) == "out_of_memory"

@@ -33,6 +33,9 @@ export const c_uint XWORK_MODEL_RETRY_REACQUIRE = 2
 export const c_uint XWORK_MODEL_RETRY_RECONNECT = 3
 export const c_uint XWORK_MODEL_RETRY_STREAM = 4
 export const c_uint XWORK_MODEL_RETRY_ARGUMENTS = 5
+export const c_uint XWORK_MODEL_RETRY_HEADER_EOF = 6
+export const c_uint XWORK_MODEL_RETRY_STREAM_STEP = 7
+export const c_uint XWORK_MODEL_RETRY_HEADER_EOF_STEP = 8
 export const c_uint XWORK_SKILL_ACCESS = 0
 export const c_uint XWORK_SKILL_REQUIRE_TOOL = 1
 export const c_uint XWORK_SKILL_REQUIRE_MCP = 2
@@ -956,6 +959,7 @@ export extern "XL6WorkEvent*" class RuntimeEvent @header("xlang_xwork_data.h") @
     extern "xl6WorkEventDiagnosticReusedConnection" @no_raise @c_const(0) get diagnosticReusedConnection() as bool
     extern "xl6WorkEventDiagnosticContextAttached" @no_raise @c_const(0) get diagnosticContextAttached() as bool
     extern "xl6WorkEventDiagnosticToolCallDropped" @no_raise @c_const(0) get diagnosticToolCallDropped() as bool
+    extern "xl6WorkEventDiagnosticOpenDraft" @no_raise @c_const(0) get diagnosticOpenDraft() as bool
     extern "xl6WorkEventDiagnosticTransportStatus" @no_raise @c_const(0) get diagnosticTransportStatus() as c_int
     extern "xl6WorkEventDiagnosticSystemError" @no_raise @c_const(0) get diagnosticSystemError() as c_int
     extern "xl6WorkEventDiagnosticStartedMs" @no_raise @c_const(0) get diagnosticStartedMs() as uint64
@@ -1772,6 +1776,7 @@ export extern "const XL6WorkEvent*" class AgentEvent @header("xlang_xwork_data.h
     extern "xl6WorkEventDiagnosticReusedConnection" @no_raise get diagnosticReusedConnection() as bool
     extern "xl6WorkEventDiagnosticContextAttached" @no_raise get diagnosticContextAttached() as bool
     extern "xl6WorkEventDiagnosticToolCallDropped" @no_raise get diagnosticToolCallDropped() as bool
+    extern "xl6WorkEventDiagnosticOpenDraft" @no_raise get diagnosticOpenDraft() as bool
     extern "xl6WorkEventDiagnosticTransportStatus" @no_raise get diagnosticTransportStatus() as c_int
     extern "xl6WorkEventDiagnosticSystemError" @no_raise get diagnosticSystemError() as c_int
     extern "xl6WorkEventDiagnosticStartedMs" @no_raise get diagnosticStartedMs() as uint64

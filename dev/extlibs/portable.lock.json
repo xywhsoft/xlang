@@ -542,7 +542,7 @@
       "notices": [
         "upstream/LICENSE"
       ],
-      "sha256": "3ff91d974bb376aca5418376191b9ff86e403e9fcc4db8d91114cd8a515ed58f",
+      "sha256": "29081dc6a93c6af4c5ab03936aedc79936876825f12254ff0e53ed42a78ba1f9",
       "version": "1.0.0"
     },
     "xcron": {
@@ -699,7 +699,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "8a0cb3b7ad98de861a92f17389d1ba8f372c957e775645c1eceaa01fc9b5a40f",
+      "sha256": "41c65499062d824d8ecbed95dd1cf718c95c37f9964d8d8b2260c640c11452c4",
       "version": "4.0.0"
     },
     "xllm-session": {
@@ -714,7 +714,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "1b280dc5167c29704fe47386378d56aac17583b576c17f1c811b401cffc2fd41",
+      "sha256": "f54996323450787a6455cac6b0b10320364b6157c94723c66e0571c0a69f2664",
       "version": "4.0.0"
     },
     "xmail": {
@@ -771,7 +771,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "fdcf3927e38747e1edfb8e49ff438983f21e1eab1007740c5623909afad9fd90",
+      "sha256": "b3a6676bae37e21551c981e3c1f7e23fb897bb7706b39f7177d558b103aea731",
       "version": "1.0.0"
     },
     "xoauth2": {
@@ -911,7 +911,7 @@
         "test/notice_lifetime.xl",
         "vendor/LICENSE"
       ],
-      "sha256": "9f82cca8a26b0a897fd2df55763a289697d036a23197e758335612cb7e104e61",
+      "sha256": "7dcc874024beac24cec5bbd01131ae2522f3af600d94654757b94195b4635e4a",
       "version": "4.0.0"
     },
     "xws": {

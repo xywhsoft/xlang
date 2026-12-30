@@ -365,6 +365,10 @@ typedef enum xllm_error_stage {
 } xllm_error_stage;
 
 #define XLLM_ERROR_CAUSE_VERSION 1u
+/* Observed structured SSE server fault after text. Never grants replay. */
+#define XLLM_SSE_SERVER_DRAFT "sse_server_draft"
+/* Structured Responses server fault while assembling tool calls, before dispatch. */
+#define XLLM_SSE_TOOL_DRAFT "sse_tool_draft"
 
 /* Owned inline cause snapshot. It never stores request headers, bodies,
  * credentials, or xrt error data. Runtime kind/code are the numeric values
@@ -399,6 +403,7 @@ typedef struct xllm_diagnostics {
     bool bReusedConnection;
     bool bContextAttached;
     bool bToolCallDropped;  /* a lifecycle hook removed a tool call */
+    bool bOpenDraft; /* failed SSE exchange, no terminal event or refusal */
     int32_t iTransportStatus;
     int32_t iSystemError;
     uint64_t uStartedMs;
@@ -1628,6 +1633,7 @@ uint64_t xllm__json_u64(xvalue *pObject, const char *sKey);
 
 bool xllm__sse_feed(xllm_call *pCall, const void *pData, size_t iLen);
 bool xllm__sse_finish(xllm_call *pCall);
+bool xllm__sse_open_draft(const xllm_call *call);
 void xllm__sse_provider_error(xllm_call *call, xvalue *envelope, bool allowUntagged,
                               const char *message);
 void xllm__sse_reset(xllm_call *pCall);
@@ -4106,10 +4112,11 @@ static bool xllm__sse_interruption_tag(xstrview tag)
     return !tag.Size || xllm__view_is(tag, "stream_error") ||
            xllm__view_is(tag, "stream_disconnected") || xllm__view_is(tag, "server_error") ||
            xllm__view_is(tag, "internal_server_error") || xllm__view_is(tag, "overloaded_error") ||
-           xllm__view_is(tag, "service_unavailable");
+           xllm__view_is(tag, "service_unavailable") || xllm__view_is(tag, "gateway_timeout") ||
+           xllm__view_is(tag, "upstream_timeout") || xllm__view_is(tag, "bad_gateway");
 }
 
-static bool xllm__sse_open_draft(const xllm_call *call)
+bool xllm__sse_open_draft(const xllm_call *call)
 {
     const xllm_response *r = call->pResponse;
     return call->bSawEvent && !call->bDone && call->uHttpStatus >= 200 && call->uHttpStatus < 300 &&
@@ -4119,6 +4126,63 @@ static bool xllm__sse_open_draft(const xllm_call *call)
 /* A nested code can veto a generic temporary type. Preserve both fields,
  * including numeric provider codes. Only the Responses error event permits
  * an untagged interruption. A regular JSON error never comes through here. */
+static bool xllm__sse_nonbusiness_tag(xstrview type)
+{
+    static const char *const veto[] = {
+        "auth","permission","denied","forbid","request","invalid","unsupported","config",
+        "account","credential","key","token","quota","limit","rate","balance","billing",
+        "payment","credit","policy","safety","content","filter","refus","block","cancel",
+        "moderation","context","length","input","access","budget","subscription","exhaust",
+        "fund","insufficien","reject","restrict","disabled","usage","exceed","suspend",
+        "too_many","too_large","entitlement","prohibit","denial","expired",
+        "unauthor","license","banned","abuse","security","unsafe","malformed","forbidden",
+        "not_found","not_allowed","not_supported","misuse"
+    };
+    char tag[96];
+    if (type.Size >= sizeof(tag)) return false;
+    for (size_t i=0; i<type.Size; ++i) {
+        unsigned char c=(unsigned char)type.Data[i];
+        if (c < 33 || c >= 127) return false;
+        tag[i]=(char)(c>='A' && c<='Z' ? c+32 : c);
+    }
+    tag[type.Size]=0;
+    for (size_t i=0;i<sizeof(veto)/sizeof(veto[0]);++i)
+        if (strstr(tag,veto[i])) return false;
+    return true;
+}
+
+/* Attest to the shape of an unfinished Responses draft. Only the caller
+ * knows whether it can discard the generation without repeating effects. */
+static bool xllm__sse_server_fault(const xllm_call *call, xstrview code, xstrview type)
+{
+    if (call->pDialect != xllm__dialect_responses() || call->bCompactionTrigger ||
+        !call->pResponse || !xllm__view_is(type,"server_error") ||
+        !code.Data || !code.Size || code.Size >= sizeof(call->tError.sProviderCode)) return false;
+    if (xllm__view_is(code, "500") || xllm__view_is(code,"502") ||
+        xllm__view_is(code, "503") || xllm__view_is(code,"504")) return true;
+    if (!(code.Data[0]>='a' && code.Data[0]<='z') &&
+        !(code.Data[0]>='A' && code.Data[0]<='Z')) return false;
+    for (size_t i=1; i<code.Size; ++i) {
+        unsigned char c=(unsigned char)code.Data[i];
+        if (!((c>='a' && c<='z') || (c>='A' && c<='Z') || c=='_' || c=='-' || c=='.')) return false;
+    }
+    return xllm__sse_nonbusiness_tag(code);
+}
+
+static bool xllm__sse_failure_wrapper(const xllm_call *call, xstrview code, xstrview type)
+{
+    if (!code.Size) return false;
+    if (xllm__view_is(type, "api_error") || xllm__view_is(type, "error")) return true;
+    /* Some Responses relays put a provider-specific class around an explicit
+     * internal failure. Limit this exception to a structural draft. Refusals,
+     * invalid requests and billing errors must never be reclassified. */
+    if (call->pDialect != xllm__dialect_responses() ||
+        call->eLastProgress != XLLM_PROGRESS_NONE ||
+        !xllm__view_is(code, "internal_server_error") || !type.Data || type.Size >= 96u)
+        return false;
+    return xllm__sse_nonbusiness_tag(type);
+}
+
 void xllm__sse_provider_error(xllm_call *call, xvalue *envelope, bool allowUntagged,
                               const char *message)
 {
@@ -4144,13 +4208,31 @@ void xllm__sse_provider_error(xllm_call *call, xvalue *envelope, bool allowUntag
     if (type.Data) xllm__copy_view(error->sProviderType, sizeof(error->sProviderType), type);
     if (detail.Data) xllm__copy_view(error->sProviderMessage, sizeof(error->sProviderMessage), detail);
 
-    bool incomplete = xllm__sse_open_draft(call) &&
+    /* A wrapper is neutral only alongside a specific transient code.
+     * A conflicting business type or unknown code must still veto replay. */
+    bool wrapper = xllm__sse_failure_wrapper(call, code, type);
+    bool open = xllm__sse_open_draft(call) &&
         (!nested || xrtValueType(nested) == XVALUE_OBJECT) &&
         (!raw || code.Data) && (!xllm__json_get(nested, "type") || type.Data) &&
-        !(inner && outer) && (allowUntagged || code.Size || type.Size) &&
-        xllm__sse_interruption_tag(code) && xllm__sse_interruption_tag(type);
+        (!(inner && outer) || (code.Size && xrtStrEqual(code, xllm__json_text(envelope, "code")))) &&
+        (allowUntagged || code.Size || type.Size);
+    bool incomplete = open &&
+        xllm__sse_interruption_tag(code) && (wrapper || xllm__sse_interruption_tag(type));
     xllm__error_set(error, incomplete ? XLLM_ERROR_INCOMPLETE_RESPONSE : XLLM_ERROR_UPSTREAM,
                     incomplete ? "provider interrupted an unfinished response stream" : message);
+    if (open && !incomplete && xllm__sse_server_fault(call,code,type)) {
+        /* Deferred decoding has no live progress clock. Inspect the assembled
+         * blocks so mixed drafts never qualify as private text summaries. */
+        bool text = false, tool = call->pResponse->iToolCallCount != 0;
+        for (size_t i=0; i<call->pResponse->iBlockCount; ++i) {
+            const xllm_block *block = &call->pResponse->pBlocks[i];
+            if (block->eKind == XLLM_BLOCK_TOOL_CALL) tool = true;
+            if (block->eKind == XLLM_BLOCK_TEXT && block->sText &&
+                block->sText[strspn(block->sText," \r\n\t")]) text = true;
+        }
+        if (tool) strcpy(error->tCause.sOperation, XLLM_SSE_TOOL_DRAFT);
+        else if (text) strcpy(error->tCause.sOperation, XLLM_SSE_SERVER_DRAFT);
+    }
 }
 
 /* SSE framing: split the byte stream into lines, collect field values into
@@ -11934,8 +12016,10 @@ static uint64_t xllm__request_stamp(const xllm_client *Client, const xllm_reques
             !xllm__stamp_u64(&Hash, Client->bHasModelProfile) ||
             !xllm__stamp_u64(&Hash, Client->tModelProfile.uCapabilities) ||
             !xllm__stamp_text(&Hash, Client->sProfileId) ||
-            !xllm__stamp_u64(&Hash, Request->uMaxOutputTokens ?
-                             Request->uMaxOutputTokens : Client->uMaxOutputTokens))
+            /* A changing per-call output allowance does not retokenize
+             * the input. Keep the route default for existing checkpoints.
+             * The full request fingerprint below still covers the wire cap. */
+            !xllm__stamp_u64(&Hash, Client->uMaxOutputTokens))
             return 0;
     }
     else if (!xllm__stamp_text(&Hash, Request->sModel) ||
@@ -12583,6 +12667,8 @@ xllm_result xllmCallWait(xllm_call *pCall, xllm_response **ppResponse, xllm_erro
 
 done:
     xllm__capture_diagnostics(pCall, &pCall->tError.tDiagnostics);
+    pCall->tError.tDiagnostics.bOpenDraft =
+        eResult != XLLM_RESULT_OK && !pCall->bCallbackCancelled && xllm__sse_open_draft(pCall);
     /* Preserve a validated receipt even when the body never finished. A
      * successful response head is not an HTTP error for retry decisions. */
     if (eResult != XLLM_RESULT_OK && !pCall->tError.sRequestId[0] &&

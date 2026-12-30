@@ -962,13 +962,55 @@ typedef enum xwork_model_retry_mode {
     XWORK_MODEL_RETRY_STREAM,
     /* Allow the agent one synthetic correction per run, independent of HTTP
      * retries. Only a pre-hook XLLM_ERROR_TOOL_ARGUMENTS can qualify. */
-    XWORK_MODEL_RETRY_ARGUMENTS
+    XWORK_MODEL_RETRY_ARGUMENTS,
+    /* Explicitly allow a NEW, possibly billable generation after a complete
+     * upload and EOF before any response byte. Uses the stream budget. */
+    XWORK_MODEL_RETRY_HEADER_EOF,
+    /* Same separate permissions, with the limit scoped to one generation.
+     * Hosts may impose a stricter durable streak spanning worker restarts. */
+    XWORK_MODEL_RETRY_STREAM_STEP,
+    XWORK_MODEL_RETRY_HEADER_EOF_STEP
 } xwork_model_retry_mode;
+
+/* Transport evidence only. The route must separately authorize replacement.
+ * Keep ordinary transport retries and keyed receipt recovery independent. */
+static inline bool xworkModelHeaderEof(const xllm_error* error)
+{
+    if (!error || error->eCode != XLLM_ERROR_NETWORK || error->iHttpStatus ||
+        error->tCause.eDomain != XLLM_ERROR_DOMAIN_TRANSPORT ||
+        error->tCause.eStage != XLLM_ERROR_STAGE_HTTP ||
+        error->sProviderCode[0] || error->sProviderType[0] || error->sRequestId[0]) return false;
+    const xllm_diagnostics* d = &error->tDiagnostics;
+    return d->uRequestBytes && d->uRequestSentMs && !d->uFirstByteMs && !d->uHeadersMs &&
+        !d->uResponseStatus && !d->uResponseBodyBytes && !d->bModelDataDelivered &&
+        !d->bIdempotencyKeyPresent && !strcmp(d->sTransportPhase, "headers") &&
+        !strcmp(d->sTransportError, "unexpected_eof");
+}
+
+/* Explicit step-mode evidence. Neither predicate authorizes tool dispatch,
+ * ordinary transport replay, keyed resubmission or summary regeneration. */
+static inline bool xworkModelToolDraftFault(const xllm_error* error)
+{
+    return error && error->eCode == XLLM_ERROR_UPSTREAM &&
+        error->tDiagnostics.bOpenDraft && error->tDiagnostics.bModelDataDelivered &&
+        !error->tDiagnostics.bIdempotencyKeyPresent && error->tDiagnostics.uResponseStatus == 200 &&
+        !strcmp(error->tCause.sOperation, XLLM_SSE_TOOL_DRAFT);
+}
+
+static inline bool xworkModelIdleStream(const xllm_error* error)
+{
+    if (!error || error->eCode != XLLM_ERROR_TIMEOUT || error->sProviderCode[0] ||
+        error->sProviderType[0]) return false;
+    const xllm_diagnostics* d = &error->tDiagnostics;
+    return d->uResponseStatus == 200 && !d->bIdempotencyKeyPresent &&
+        !d->bModelDataDelivered && !d->uLastProgressKind && d->uRequestSentMs &&
+        !strcmp(d->sTransportPhase, "receive") && !strcmp(d->sTransportError, "deadline_exceeded");
+}
 
 typedef struct xwork_model_failure {
     xwork_model_retry_mode eMode;
     uint32_t uMinimumDelayMs; /* host cooldown, never shortens Retry-After */
-    uint32_t uStreamRetryLimit; /* absolute cap for XWORK_MODEL_RETRY_STREAM */
+    uint32_t uStreamRetryLimit; /* shared cap for stream and header EOF regeneration */
     char sCategory[64]; /* optional public diagnostic code, never raw provider text */
 } xwork_model_failure;
 
@@ -1145,7 +1187,7 @@ typedef struct xwork_agent_config {
     uint32_t uCompletionVerificationRetries; /* Premature final answers after a write; default 2. */
     bool bAsyncCompaction; /* overlap a soft checkpoint with a root read-only batch */
     uint32_t uCompactionQualityRetries;       /* Retries after a structurally rejected summary. */
-    uint32_t uModelRetries; /* Shared retry budget for all model attempts in a run. */
+    uint32_t uModelRetries; /* Maximum ordinary retries per model generation. */
     xwork_result_limits ResultLimits;
     xwork_process_limits ProcessLimits;
     xwork_read_recovery ReadRecovery;
@@ -1218,7 +1260,7 @@ typedef struct xwork_agent_definition_config {
     uint32_t uCompletionVerificationRetries;
     bool bAsyncCompaction; /* overlap a soft checkpoint with a root read-only batch */
     uint32_t uCompactionQualityRetries;
-    uint32_t uModelRetries; /* Shared retry budget for all model attempts in a run. */
+    uint32_t uModelRetries; /* Maximum ordinary retries per model generation. */
     xwork_result_limits ResultLimits;
     xwork_process_limits ProcessLimits;
     xwork_read_recovery ReadRecovery;
@@ -9463,7 +9505,7 @@ static bool xwork__bind_reconnect(xwork_reconnect *bound, const xwork_model_rout
     return true;
 }
 
-static xllm_result xwork__model_attempt(xwork_agent *pAgent, xwork_run_result *run, bool firstExchange,
+static xllm_result xwork__model_attempt(xwork_agent *pAgent, xwork_run_result *run, uint32_t attempts, uint32_t remaining,
                                   xwork_model_attempt_kind kind, bool correction, xwork_model_purpose purpose,
                                   const xllm_request *pRequest,
                                   const xllm_stream_callbacks *pCallbacks,
@@ -9624,7 +9666,7 @@ static xllm_result xwork__model_attempt(xwork_agent *pAgent, xwork_run_result *r
             *admission = xwork__model_admit(&route, &request, &stats, 0, pError);
             if (*admission != XWORK_MODEL_ADMIT) goto release;
         }
-        if (firstExchange)
+        if (!attempts)
         {
             char Fingerprint[17];
             xwork_event Event = {0};
@@ -9700,8 +9742,31 @@ static xllm_result xwork__model_attempt(xwork_agent *pAgent, xwork_run_result *r
         strcpy(pError->sProviderCode, "repeated_output");
         strcpy(pError->sMessage, "the model repeated the same output continuously");
     }
-    if (result == XLLM_RESULT_ERROR && !*ppResponse && route.OnFailure)
+    /* A private summary has no dispatched tools or published draft. Only
+     * the parser can attest to a structured, unfinished text server fault.
+     * Leave keyed requests, native checkpoints and normal replies alone. */
+    if (purpose == XWORK_MODEL_SUMMARY && !batch && result == XLLM_RESULT_ERROR && !*ppResponse) {
+        pError->tDiagnostics.uAttemptCount = attempts+1u;
+        if (!request.bCompactionTrigger && pError->eCode == XLLM_ERROR_UPSTREAM &&
+            pError->tDiagnostics.bOpenDraft && !pError->tDiagnostics.bIdempotencyKeyPresent &&
+            !strcmp(pError->tCause.sOperation,XLLM_SSE_SERVER_DRAFT))
+            pError->eCode = XLLM_ERROR_INCOMPLETE_RESPONSE;
+        if (pError->eCode == XLLM_ERROR_INCOMPLETE_RESPONSE) {
+            failure->uMinimumDelayMs = 1000u << (attempts < 2u ? attempts : 2u);
+            if (remaining == 1u) failure->eMode = XWORK_MODEL_RETRY_DENY;
+        }
+    }
+    /* Only an unfinished stream may opt into draft replacement. A caller
+     * deadline, a refused reply and a timeout before headers stay terminal. */
+    bool idle = xworkModelIdleStream(pError);
+    bool stalled = result == XLLM_RESULT_TIMEOUT && pError->eCode == XLLM_ERROR_TIMEOUT &&
+        protect && (pError->tDiagnostics.bOpenDraft || idle) && !xwork__is_cancelled(pAgent) &&
+        !xllmDeadlineExpired(request.uDeadline) && (!request.pCancel || !xrtCancelRequested(request.pCancel));
+    if ((result == XLLM_RESULT_ERROR || stalled) && !*ppResponse && route.OnFailure)
         route.OnFailure(route.pLease, pError, true, failure);
+    if (stalled && failure->eMode != XWORK_MODEL_RETRY_STREAM_STEP &&
+        (idle || failure->eMode != XWORK_MODEL_RETRY_STREAM))
+        failure->eMode = XWORK_MODEL_RETRY_DENY;
     if (failure->eMode == XWORK_MODEL_RETRY_RECONNECT &&
         !xwork__bind_reconnect(bound, &route, kind == XWORK_MODEL_RECONNECT))
         failure->eMode = XWORK_MODEL_RETRY_DENY;
@@ -9735,7 +9800,10 @@ xllm_result xwork__model_complete(xwork_agent *agent, xwork_run_result *run, uin
     bool correction = initial == XWORK_MODEL_CORRECTION || initial == XWORK_MODEL_ARGUMENT_CORRECTION;
     if (repairArguments) *repairArguments = false;
     bool replaced = false;
-    uint32_t attempts = 0, checkpoints = 0, probes = 0, reconnects = 0;
+    uint32_t attempts = 0, checkpoints = 0, probes = 0, reconnects = 0, stepStreams = 0;
+    /* The run counters are telemetry. Only consecutive retries of this
+     * generation spend its ordinary allowance. */
+    uint32_t consecutive = initial == XWORK_MODEL_CORRECTION ? 1u : 0u;
     xwork_reconnect bound = {0};
     for (;;)
     {
@@ -9750,7 +9818,7 @@ xllm_result xwork__model_complete(xwork_agent *agent, xwork_run_result *run, uin
         uint64_t before = run->uModelCalls;
         xwork_model_failure failure = {0};
         xwork_model_admission admission = XWORK_MODEL_REFUSE;
-        xllm_result result = xwork__model_attempt(agent, run, attempts == 0, kind, correction,
+        xllm_result result = xwork__model_attempt(agent, run, attempts, remaining ? *remaining : 0, kind, correction,
                                                   purpose, request, callbacks, reply, error, &failure, &admission, batch, &bound);
         if (batch) return result; /* background work never waits for recovery */
         if (admission == XWORK_MODEL_STORAGE_UNAVAILABLE && result == XLLM_RESULT_ERROR)
@@ -9778,7 +9846,12 @@ xllm_result xwork__model_complete(xwork_agent *agent, xwork_run_result *run, uin
         bool exchanged = before != run->uModelCalls;
         if (exchanged && remaining && !--*remaining) return result;
         if (exchanged && attempts < UINT32_MAX) ++attempts;
-        if (result != XLLM_RESULT_ERROR || *reply || xwork__is_cancelled(agent) ||
+        bool stepStream = failure.eMode == XWORK_MODEL_RETRY_STREAM_STEP;
+        bool stepHeader = failure.eMode == XWORK_MODEL_RETRY_HEADER_EOF_STEP;
+        bool stalled = result == XLLM_RESULT_TIMEOUT && error->eCode == XLLM_ERROR_TIMEOUT &&
+            ((error->tDiagnostics.bOpenDraft && (stepStream || failure.eMode == XWORK_MODEL_RETRY_STREAM)) ||
+             (stepStream && xworkModelIdleStream(error)));
+        if ((result != XLLM_RESULT_ERROR && !stalled) || *reply || xwork__is_cancelled(agent) ||
             xllmErrorIsContextLimit(error)) return result;
         /* A correction changes the input. Return to the agent to checkpoint
          * it and acquire a new route, never resubmit the malformed exchange. */
@@ -9790,7 +9863,10 @@ xllm_result xwork__model_complete(xwork_agent *agent, xwork_run_result *run, uin
         }
         bool renew = failure.eMode == XWORK_MODEL_RETRY_REACQUIRE;
         bool reconnect = failure.eMode == XWORK_MODEL_RETRY_RECONNECT;
-        bool stream = failure.eMode == XWORK_MODEL_RETRY_STREAM;
+        bool headerEof = stepHeader || failure.eMode == XWORK_MODEL_RETRY_HEADER_EOF;
+        if (headerEof && !xworkModelHeaderEof(error)) return result;
+        bool stream = headerEof || stepStream || failure.eMode == XWORK_MODEL_RETRY_STREAM;
+        uint64_t usedStreams = stepStream || stepHeader ? stepStreams : run->uStreamRetries;
         if (reconnect) {
             /* Probe failures cost no exchanges. Bound actual retransmissions
              * in case the status endpoint works but the upload path is broken. */
@@ -9812,20 +9888,28 @@ xllm_result xwork__model_complete(xwork_agent *agent, xwork_run_result *run, uin
                                    !error->tDiagnostics.uRetryAfterMs))) return result;
         /* Only an unfinished draft can be replaced. No tool has been dispatched.
          * A refused, malformed or length-limited generation requires a decision. */
-        bool draft = error->eCode == XLLM_ERROR_INCOMPLETE_RESPONSE ||
+        /* A host may opt in to a new generation after HTTP success with a
+         * broken body before the first SSE event. A missing response requires
+         * its own opt-in above. Neither path permits a partial upload. */
+        bool interruptedBody = stream && error->eCode == XLLM_ERROR_NETWORK &&
+            error->tDiagnostics.uResponseStatus == 200 && !error->sProviderCode[0] &&
+            !error->sProviderType[0] && !strcmp(error->tDiagnostics.sTransportPhase, "body") &&
+            !strcmp(error->tDiagnostics.sTransportError, "http_protocol");
+        bool draft = headerEof || stalled || interruptedBody || (stepStream && xworkModelToolDraftFault(error)) ||
+            error->eCode == XLLM_ERROR_INCOMPLETE_RESPONSE ||
             (error->eCode == XLLM_ERROR_NETWORK && error->tDiagnostics.bModelDataDelivered);
         if (!reconnect && !renew && !draft && !xllmErrorRetryable(error)) return result;
         if (stream) {
-            if (!draft || run->uStreamRetries >= failure.uStreamRetryLimit) return result;
+            if (!draft || usedStreams >= failure.uStreamRetryLimit) return result;
             kind = XWORK_MODEL_STREAM_RETRY;
-        } else if (!reconnect && run->uModelRetries >= agent->uModelRetries) return result;
+        } else if (!reconnect && consecutive >= agent->uModelRetries) return result;
         uint64_t wait = error->tDiagnostics.uRetryAfterMs;
         if (reconnect) {
             uint32_t backoff = 1000u << probes;
             if (probes < 5u) ++probes;
             if (wait < backoff) wait = backoff;
         }
-        uint64_t retries = stream ? run->uStreamRetries : run->uModelRetries;
+        uint64_t retries = stream ? usedStreams : consecutive;
         if (!wait) wait = 100u << (retries < 5 ? retries : 5);
         if (wait < failure.uMinimumDelayMs) wait = failure.uMinimumDelayMs;
         if (wait > 60000u) return result;
@@ -9866,8 +9950,8 @@ xllm_result xwork__model_complete(xwork_agent *agent, xwork_run_result *run, uin
             event.iTextLength = sizeof("stream_restart") - 1;
             if (!xwork__emit(agent, &event)) return XLLM_RESULT_CANCELLED;
         }
-        if (stream) ++run->uStreamRetries;
-        else if (!reconnect) ++run->uModelRetries;
+        if (stream) { ++stepStreams; ++run->uStreamRetries; }
+        else if (!reconnect) { ++consecutive; ++run->uModelRetries; }
     }
 }
 
@@ -26407,6 +26491,9 @@ static xwork_result xwork__compact_if_needed(xwork_agent *pAgent, uint64_t uTurn
      * one allowance per checkpoint instead of multiplying retry loops. */
     uint32_t remaining = 4u;
     bool pendingEvent=false;
+    bool optional=false, softMiss=false;
+    uint64_t lastBridge=0, toolCost=0;
+    bool measuredTools=false;
     uint64_t uSummaryBudget=0u;
     bool Shorter = false;
     char ShortSystem[sizeof(xwork__summary_system) + 160];
@@ -26420,7 +26507,7 @@ retry_compaction_prepare:
         xwork__set_error(pError, XWORK_ERROR_CONTEXT, "failed to inspect context pressure");
         return XWORK_RESULT_ERROR;
     }
-    if (!bForce && tStats.ePressure != XLLM_SESSION_PRESSURE_COMPACT &&
+    if (!bForce && !optional && tStats.ePressure != XLLM_SESSION_PRESSURE_COMPACT &&
         tStats.ePressure != XLLM_SESSION_PRESSURE_OVERFLOW)
         return XWORK_RESULT_OK;
     xllmErrorInit(&tSessionError);
@@ -26431,17 +26518,33 @@ retry_compaction_prepare:
         return XWORK_RESULT_ERROR;
     }
     if (!uSummaryBudget || uSummaryBudget>tBudget.uInputBudgetTokens) uSummaryBudget=tBudget.uInputBudgetTokens;
-    uint64_t uFixed = xllmEstimateTextTokens(xwork__summary_system)+24u+256u+tStats.uToolTokens;
+    /* A first request may not have bound a tool profile yet. Measure the
+     * current catalog before selecting a cut, never shrink fixed overhead. */
+    if (!measuredTools) {
+        xllmRequestInit(&tRequest);
+        if (!xwork__request_profile(pAgent,&tRequest,pError)) {
+            xllmRequestUnit(&tRequest);
+            return XWORK_RESULT_ERROR;
+        }
+        toolCost=xllmEstimateToolTokens(&tRequest);
+        xllmRequestUnit(&tRequest);
+        measuredTools=true;
+    }
+    uint64_t uFixed = xllmEstimateTextTokens(xwork__summary_system)+24u+256u;
+    uFixed = toolCost>UINT64_MAX-uFixed ? UINT64_MAX : uFixed+toolCost;
     if (uSummaryBudget<=uFixed)
     {
+        if (optional) return XWORK_RESULT_OK;
         xwork__set_error(pError,XWORK_ERROR_CONTEXT,"summary input budget cannot fit its required instructions");
         return XWORK_RESULT_ERROR;
     }
     pCompaction = xllmSessionPreparePrefixCompaction(
-        pAgent->pSession, bForce || tStats.ePressure == XLLM_SESSION_PRESSURE_OVERFLOW,
+        pAgent->pSession, optional || bForce || tStats.ePressure == XLLM_SESSION_PRESSURE_OVERFLOW,
         uSummaryBudget-uFixed, &tSessionError);
     if (!pCompaction)
     {
+        if (optional && (tSessionError.eCode == XLLM_ERROR_LIMIT ||
+            !strcmp(tSessionError.tCause.sOperation,XLLM_SESSION_COMPACTION_NO_PREFIX))) return XWORK_RESULT_OK;
         if (strcmp(tSessionError.tCause.sOperation, XLLM_SESSION_COMPACTION_NO_PREFIX) == 0)
         {
             if (!bForce && tStats.ePressure == XLLM_SESSION_PRESSURE_COMPACT)
@@ -26461,6 +26564,15 @@ retry_compaction_prepare:
         if (tSessionError.eCode==XLLM_ERROR_OUT_OF_MEMORY &&
             xwork__recover(pAgent,"resource",pError,++uPrepareRecoveries,true))goto retry_compaction_prepare;
         return XWORK_RESULT_ERROR;
+    }
+    /* A follow-up must preserve the configured tail and still promise
+     * meaningful net savings after allowing for another bridge. */
+    uint64_t beforeDemand=tStats.uDemandTokens;
+    uint64_t retained=xllmCompactionRetainedTokens(pCompaction);
+    if (optional && (retained >= beforeDemand || beforeDemand-retained <= lastBridge ||
+        beforeDemand-retained-lastBridge < tBudget.uInputBudgetTokens/10u)) {
+        eResult=XWORK_RESULT_OK;
+        goto cleanup;
     }
     memset(&tEvent, 0, sizeof(tEvent));
     tEvent.eKind = XWORK_EVENT_COMPACTION_START;
@@ -26538,15 +26650,16 @@ retry_summary_request:
         }
         /* The route owner negotiates the trigger before transport. */
         tRequest.bCompactionTrigger = !sRejectedSummary && xllmCompactionUsesPrefix(pCompaction);
-        if (xwork__request_input_tokens(&tRequest)>uSummaryBudget)
+        uint64_t uRejectedRequestTokens=xwork__request_input_tokens(&tRequest);
+        if (uRejectedRequestTokens>uSummaryBudget)
         {
             xllmRequestUnit(&tRequest);
+            softMiss=true;
             xwork__set_error(pError,XWORK_ERROR_CONTEXT,"complete summary request exceeds its input budget");
             goto cleanup;
         }
         xllmErrorInit(&tModelError);
         pendingEvent=true;
-        uint64_t uRejectedRequestTokens=xwork__request_input_tokens(&tRequest);
         eModelResult = xwork__model_complete(pAgent, pRun, &remaining, batch, XWORK_MODEL_SUMMARY,
                                             XWORK_MODEL_INITIAL, NULL, &tRequest, NULL, &pResponse, &tModelError);
         xllmRequestUnit(&tRequest);
@@ -26588,9 +26701,9 @@ retry_summary_request:
                 xllmCompactionDestroy(pCompaction); pCompaction=NULL;
                 free(sRejectedSummary); sRejectedSummary=NULL;
                 uint64_t uSmaller=uRejectedRequestTokens<uSummaryBudget?uRejectedRequestTokens:uSummaryBudget;
-                if (++uContextRecoveries<=pAgent->uCompactionQualityRetries && uSmaller>uFixed*2u)
-                { uSummaryBudget=uSmaller*3u/4u; goto retry_compaction_prepare; }
-                xwork__retry_exhausted(pAgent, "context", pError, uContextRecoveries);
+                if (remaining && ++uContextRecoveries<=pAgent->uCompactionQualityRetries && uSmaller>uFixed+1u)
+                { uSummaryBudget=uFixed+(uSmaller-uFixed)/2u; goto retry_compaction_prepare; }
+                if (!optional) xwork__retry_exhausted(pAgent, "context", pError, uContextRecoveries);
             }
             goto cleanup;
         }
@@ -26598,7 +26711,7 @@ retry_summary_request:
         {
             /* Never quote, normalize or commit a truncated draft. This is a
              * fresh prompt, separate from transport and quality retries. */
-            if (pResponse->eFinish == XLLM_FINISH_LENGTH && !pResponse->sRefusal && !Shorter && !batch && !pResponse->sCheckpoint)
+            if (remaining && pResponse->eFinish == XLLM_FINISH_LENGTH && !pResponse->sRefusal && !Shorter && !batch && !pResponse->sCheckpoint)
             {
                 xwork_event truncated={0};
                 truncated.eKind=XWORK_EVENT_COMPACTION_REJECTED;
@@ -26634,7 +26747,7 @@ retry_summary_request:
         }
         if (pResponse->iToolCallCount == 0u && tQuality.bAccepted)
             break;
-        if(uAttempt==uMaxAttempts&&pResponse->iToolCallCount==0u){
+        if((!remaining || uAttempt==uMaxAttempts)&&pResponse->iToolCallCount==0u){
             char *Normalized=NULL;
             if(xllmCompactionNormalizeSummary(pCompaction,pResponse->sContent,&Normalized,&tSessionError)){
                 free(pResponse->sContent);pResponse->sContent=Normalized;
@@ -26658,6 +26771,7 @@ retry_summary_request:
             goto cleanup;
         }
         if (batch) goto cleanup;
+        if (!remaining) { uMaxAttempts=uAttempt; break; }
         free(sRejectedSummary);sRejectedSummary=NULL;
         while(!(sRejectedSummary=xwork__strdup(pResponse->sContent?pResponse->sContent:""))){
             xwork__set_error(pError, XWORK_ERROR_OUT_OF_MEMORY,
@@ -26674,7 +26788,8 @@ retry_summary_request:
             "compaction summary failed quality policy after %u attempt(s); missing_sections=0x%08x",
             (unsigned)uMaxAttempts, (unsigned)tQuality.uMissingSections);
         xwork__set_error(pError, XWORK_ERROR_CONTEXT, sMessage);
-        xwork__retry_exhausted(pAgent, "compaction_quality", pError, uMaxAttempts);
+        softMiss=true;
+        if (!optional) xwork__retry_exhausted(pAgent, "compaction_quality", pError, uMaxAttempts);
         goto cleanup;
     }
     xllmErrorInit(&tSessionError);
@@ -26694,7 +26809,7 @@ retry_compaction_commit:
                 eResult = XWORK_RESULT_CANCELLED;
                 goto cleanup;
             }
-            if (!bForce && tStats.ePressure != XLLM_SESSION_PRESSURE_OVERFLOW) {
+            if ((!bForce || optional) && tStats.ePressure != XLLM_SESSION_PRESSURE_OVERFLOW) {
                 eResult = XWORK_RESULT_OK;
                 goto cleanup;
             }
@@ -26732,14 +26847,26 @@ retry_compaction_commit:
         goto cleanup;
     }
     eResult = XWORK_RESULT_OK;
-    /* One successful checkpoint satisfies this request. A soft warning
-     * alone must not consume more of the recent tail in the same step. */
-    if (tStats.ePressure == XLLM_SESSION_PRESSURE_OVERFLOW)
+    /* A half-budget target is best effort. Share the exchange allowance
+     * with transport and quality retries. Never loop on a marginal gain,
+     * a reduced-tail plan, a native checkpoint or background speculation. */
+    bool overflow = tStats.ePressure == XLLM_SESSION_PRESSURE_OVERFLOW;
+    optional = !overflow && !batch && remaining && !pResponse->sCheckpoint &&
+        retained <= tStats.uActiveTokens && tStats.uDemandTokens > tBudget.uInputBudgetTokens/2u &&
+        beforeDemand > tStats.uDemandTokens &&
+        beforeDemand-tStats.uDemandTokens >= tBudget.uInputBudgetTokens/10u;
+    if (optional) lastBridge=tStats.uActiveTokens-retained;
+    if (optional || (overflow && !batch && remaining))
     {
         xllmResponseDestroy(pResponse); pResponse=NULL;
         xllmCompactionDestroy(pCompaction); pCompaction=NULL;
         free(sRejectedSummary); sRejectedSummary=NULL;
+        Shorter=false;
         goto retry_compaction_prepare;
+    }
+    if (overflow && !batch) {
+        xwork__set_error(pError,XWORK_ERROR_CONTEXT,"compaction request budget exhausted above input limit");
+        eResult=XWORK_RESULT_ERROR;
     }
 cleanup:
     if (eResult!=XWORK_RESULT_OK && pCompaction && pendingEvent) {
@@ -26750,12 +26877,26 @@ cleanup:
         tEvent.sProviderCode=pError && pError->tModelError.sProviderCode[0] ?
             pError->tModelError.sProviderCode : "compaction_failed";
         if (pResponse) tEvent.tUsage=pResponse->tUsage;
-        (void)xwork__emit(pAgent,&tEvent);
+        if (!xwork__emit(pAgent,&tEvent)) {
+            xwork__set_error(pError,XWORK_ERROR_CANCELLED,"cancelled after summary rejection");
+            eResult=XWORK_RESULT_CANCELLED;
+        }
     }
     if (batch && eResult!=XWORK_RESULT_OK) xllmCompactionDefer(pCompaction);
     free(sRejectedSummary);
     xllmResponseDestroy(pResponse);
     xllmCompactionDestroy(pCompaction);
+    /* An unfinished optional summary cannot invalidate a durable, usable
+     * checkpoint. Cancellation, storage, task limits and refusals still win. */
+    if (optional && eResult==XWORK_RESULT_ERROR && pError &&
+        !xwork__is_cancelled(pAgent) && xllmSessionGetState(pAgent->pSession)!=XLLM_SESSION_STATE_RECOVERY_REQUIRED &&
+        ((pError->eCode==XWORK_ERROR_MODEL &&
+            (pError->tModelError.eCode==XLLM_ERROR_INCOMPLETE_RESPONSE ||
+             xllmErrorIsContextLimit(&pError->tModelError) || xllmErrorRetryable(&pError->tModelError))) ||
+         (pError->eCode==XWORK_ERROR_CONTEXT && softMiss))) {
+        xworkErrorInit(pError);
+        return XWORK_RESULT_OK;
+    }
     return eResult;
 }
 
@@ -27559,6 +27700,7 @@ retry_request_build:
         tCallbacks.pUserData = &tBridge;
         tCallbacks.OnEvent = xwork__stream_event;
         bool repairArguments = false;
+        uint64_t retriesBefore = tRun.uModelRetries;
         eModelResult = xwork__model_complete(pAgent, &tRun, NULL, NULL, XWORK_MODEL_AGENT, nextAttempt,
                                             &repairArguments, &tRequest, &tCallbacks, &pResponse, &tModelError);
         nextAttempt = XWORK_MODEL_INITIAL;
@@ -27622,7 +27764,7 @@ retry_request_build:
             bool repeated = tModelError.eCode == XLLM_ERROR_HOOK &&
                 !strcmp(tModelError.sProviderCode, "repeated_output");
             bool repairOutput = (empty || tModelError.eCode == XLLM_ERROR_OUTPUT_LIMIT || repeated) &&
-                !bRepairedOutput && tRun.uModelRetries < pAgent->uModelRetries;
+                !bRepairedOutput && tRun.uModelRetries - retriesBefore < pAgent->uModelRetries;
             if (!pResponse && (repairOutput || (repairArguments && !bRepairedArguments)) &&
                 (!pAgent->uMaxAgentTurns || tRun.uAgentTurns < pAgent->uMaxAgentTurns))
             {
