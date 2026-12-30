@@ -1,0 +1,77 @@
+{
+  "scope": "Win64 isolated compiler rebuild from pinned test inputs, with the same generator source as the checkout. No deployed compiler or existing archive replaced.",
+  "originalFailure": "console: unexpected XRT selection",
+  "objects": [
+    {
+      "recipe": "console.c",
+      "virtual": "__xl_objects/trimmed-native/69ee28cac060ad419fa0a0d1951ed7fb5373f6aaa0d56aa605260fc93722b678.o",
+      "bytes": 230917,
+      "sha256": "40c871249d3498da659c2090fdf847fbcdba682140f4258e1ad7567c1ec90415",
+      "recipeSha256": "69ee28cac060ad419fa0a0d1951ed7fb5373f6aaa0d56aa605260fc93722b678"
+    },
+    {
+      "recipe": "json-files.c",
+      "virtual": "__xl_objects/trimmed-native/6153a365dc3be60fdd7bef7ab889072c5f6823bb1c64f4a756a735cd5b40f716.o",
+      "bytes": 1598037,
+      "sha256": "df7bcd99ba757fc46c023eaf4a78e5ea60846ebac5b15e12452dc1f0e02d5f48",
+      "recipeSha256": "6153a365dc3be60fdd7bef7ab889072c5f6823bb1c64f4a756a735cd5b40f716"
+    }
+  ],
+  "resources": 4570,
+  "validation": {
+    "compiler": "0c8650056b3f59aec33b4cd7ec9182a884e94f54b54f9399c3e440fe99f08402",
+    "cases": [
+      {
+        "case": "console",
+        "profile": "console",
+        "binary": "aed761dea38fa7ab7df8985a27cf7ca8bcea29097ddc96b2d97275f84b25856a",
+        "implementation": "69ee28cac060ad419fa0a0d1951ed7fb5373f6aaa0d56aa605260fc93722b678"
+      },
+      {
+        "case": "json",
+        "profile": "json-files",
+        "binary": "f339ca9e27c5bc328b6d5e77152a8f4ced3c3dedacc0f3dbef794bdb36c8e5b7",
+        "implementation": "6153a365dc3be60fdd7bef7ab889072c5f6823bb1c64f4a756a735cd5b40f716"
+      },
+      {
+        "case": "unlisted",
+        "profile": null,
+        "binary": "2ddc24bbd6d9abbf77e2b8a68374e5574c9bf942cba66da6fa2e15d935a48e1a",
+        "implementation": "1cb09ea461b3a118705c2bc48195f86650046fbbd53af9c0aad0b883f3fb51e0"
+      },
+      {
+        "case": "gc",
+        "profile": null,
+        "binary": "f1405b3c08a9f1d85d18cd548b14faa37975fc46bc933d0dc952f634efcde071",
+        "implementation": "69ee28cac060ad419fa0a0d1951ed7fb5373f6aaa0d56aa605260fc93722b678"
+      },
+      {
+        "case": "includes",
+        "profile": null,
+        "binary": "2d1e9abfd1644ba086f301d81d7a3efc6f86cf74a6769d1b05c1153f4c7504a9",
+        "implementation": "69ee28cac060ad419fa0a0d1951ed7fb5373f6aaa0d56aa605260fc93722b678"
+      },
+      {
+        "case": "gc-cli",
+        "profile": null,
+        "binary": "f1405b3c08a9f1d85d18cd548b14faa37975fc46bc933d0dc952f634efcde071",
+        "implementation": "69ee28cac060ad419fa0a0d1951ed7fb5373f6aaa0d56aa605260fc93722b678"
+      }
+    ]
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "profile1226/build1/catalog.json": "9f383b9334189133de2423069784f6354b09c4bfb3e044b1e5b763998a0e883a",
+    "profile1226/build1/catalog.log": "34a6bd5514bd27b749eff1cbdbfc81c2b2d261a9b0eb50c357205dcf3f521a27",
+    "profile1226/build1/compiler.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "profile1226/build1/inputs.json": "7425f04d505d1e8f04486472c562f485f3a0e1a638a7a3522e1e49f4d6270011",
+    "profile1226/build1/objects.json": "a17ed3147c5e8692c98ad6061d22a9949954b08c74f39ab2383e0cc3cbefefa7",
+    "profile1226/build1/profiles.json": "f02ea74e4932078871df0b9b4b7c1209ce38d004e7184a30566f04661b0ce6fd",
+    "profile1226/build1/profiles.log": "46c634ab83301a2b46f5088d089513607596add5789aca94e7c74bd3f151273b",
+    "profile1226/verify.py": "71a0879f445bcedf778579e793951ea6cc6fbc36692bebbe45d6a2ffad0fd1aa",
+    "profile1226/build1.log": "198373ac4a8dedbcf1a69ea12cee8eed1bcba3b44b7bdc91b5e29ba352d386c0",
+    "scratch1225/check2.log": "c1673f243ffe5633875e47c0c10f74503ec0389e85f4107773414af74ad57958",
+    "scratch1225/view1.log": "ed5cc214c6f4a1c0f9c5f5a5abd77bbe1abc0c952ab848ab50347075e98c4a41",
+    "scratch1225/view2.log": "605f2cfd6e43debebc849e046231a788607beea7c025cc223b9e7a401d665625"
+  }
+}

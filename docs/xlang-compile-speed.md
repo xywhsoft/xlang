@@ -206,6 +206,8 @@ XRT 根据完整实现单元的 SHA-256 匹配对象，包括其中的宏、顺�
 
 Windows 按仓库流程运行 `build_dll.bat` 即可生成编译器内的对象。新增 XRT 组合前，先用 `xl build 输入文件.xl --save-temps` 确认真实的 `xl6_xrt_impl.c`。命中预编译时，同目录的 `xl6_xrt_object.txt` 会列出对象路径。配方保存在 `tools/xrt-profiles/`。应先评估该组合的使用率、编译收益和编译器体积增量。
 
+对象选择使用生成源码的完整摘要。修改 `src/compile/xl6_xrt_trim.c` 的输出时，同步核对 `console.c` 与 `json-files.c`。即使本次构建未启用 `XL6_BUILD_SHARED`，控制共享线程头文件和 `CreateThread` 的条件行也参与计算。重新生成对象并构建编译器后，运行下方的 `check_xrt_profiles.py`，同时检查匹配项和回退项。
+
 XHTTP 在目标平台上单独打包。以下 PowerShell 示例将结果放入一个空的开发目录。使用与目标编译器一致的 SDK，准备好 GCC、ar、nm 和 objdump。
 
 ```powershell
