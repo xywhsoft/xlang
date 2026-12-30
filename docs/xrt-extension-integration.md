@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | 在 Windows 命令行运行 | [932 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1246/trial1/xlang-xrt25-windows-x64-932.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1246/trial1/xrt25-932.html) | 25 个包联合导入，944 份源码全部通过检查。34 个包内程序和 13 个下载副本通过 JIT 和独立运行 |
 | 在 Windows IDE 中编辑范例 | [930 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/lessons) | [39 个 IDE 任务通过](#2026-12-30-windows-930-版-ide-验证)，覆盖 25 个包。可试改路由顺序、字段值和子智能体配置 |
-| 在两个平台对照同一份源码 | [Linux 932](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1247/trial1/xlang-xrt25-linux-x64-932.tar.gz) · [Windows 932](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1246/trial1/xlang-xrt25-windows-x64-932.zip) | 两端 944 份范例源码逐字节一致。[927 修订版的 Linux 运行记录](#2026-12-30-复测-927-修订版的-ide-和-linux-程序)另列 |
+| 在两个平台对照同一份源码 | [Linux 932](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1247/trial1/xlang-xrt25-linux-x64-932.tar.gz) · [Windows 932](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1246/trial1/xlang-xrt25-windows-x64-932.zip) | 两端 944 份范例源码逐字节一致。[Linux 930 版的 38 个程序通过](#2026-12-30-linux-930-版代表程序) |
 | 查看 Windows 完整运行记录 | [930 版](#2026-12-30-windows-930-版完整运行) | 930 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 930](#2026-12-30-windows-930-的-260-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/related1236/latest1/compare.html) | 260 组中有 183 组首次和热调用均逐对一致。可查看 81 个场景的相关用法 |
 | 核对函数调用来源 | [Windows 926 版](#2026-12-30-windows-926-版逐函数调用复核) | 24 个动态库命中 3,298 条声明，常驻组件、共享实现和等价入口单列 |
@@ -11060,3 +11060,9 @@ HTTP、HTTP C、MQTT 和 Redis 配套程序及旧包兼容测试现在逐例创�
 原编译目录清理后，在 Windows 上从压缩包和指定提交恢复输入，逐项核对二进制摘要、编译记录和样本。457 份对照测试输入及另外 6 个被引用的范例中，462 份只差换行符，1 份字节相同。重放时分别使用各自原始字节，复算结果与两端原始报告相符。194 项工具测试通过。
 
 `tools/check_xrt_bench.py --verify-only --recorded-roots` 的两个位置参数依次填写原仓库和原 SDK 的绝对路径。路径格式需与记录的系统一致。`--xl` 指向本机解压的原工具链，例如 Linux 记录使用包内的 `xl`。重放只读取文件，不执行该程序。新建的临时目录在验证结束后清理。
+
+## 2026-12-30 Linux 930 版代表程序
+
+[Linux 930 版压缩包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1232/trial1/xlang-xrt25-linux-x64-930.tar.gz) · [验证记录](../dev/release-materials/provenance/xrt-linux930-runs-20261230.json)
+
+在 QEMU 的 Linux x64 环境解压并复核 1,991 个文件。25 个包共选取 38 个独立程序，全部通过 JIT、独立编译和运行。13 个程序增加 42 次重复运行，独立程序合计运行 80 次。包括临时路由、等待上传许可、核对 nonce、刷新子智能体和本地 MCP 标准输入输出。每个程序的源码摘要和预期输出都与 Windows 930 版完整记录相符。执行目录、解压目录和虚拟机临时覆盖文件均已清理。
