@@ -1,0 +1,75 @@
+{
+  "platform": "win_x64",
+  "trial": "xrt-trial930-windows-20261230.json",
+  "bindingsRevision": "bcca1295bf9df3cbf56b3280c9841af563f4f973",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "sdkSha256": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+  "checked": {
+    "functions": 3352,
+    "inline": 42,
+    "callbacks": 118,
+    "callbackFields": 85,
+    "records": 1190,
+    "aliases": 161,
+    "enumerators": 2372,
+    "macros": 704,
+    "fields": 5375
+  },
+  "constants": {
+    "matched": 3073,
+    "missing": 0,
+    "functionMacros": 3,
+    "otherExports": 274
+  },
+  "providerFunctions": 3307,
+  "routes": {
+    "declared": 3352,
+    "paths": 3296,
+    "shared": 4,
+    "equivalent": 9,
+    "resident": 43,
+    "untraced": 0
+  },
+  "identity": {
+    "target": "x86_64-w64-mingw32",
+    "compiler": "gcc (GCC) 15.2.0",
+    "inputsSha256": {
+      "abi": "58ba3b1894cabd1c5962fb281377bf18fe96d51f5d49dcdfbea4bb4475c31f44",
+      "paths": "8bd8d31b0b1c5d7ce9983b1a8679c41ed93b9a6d3877fda6e4a03ab26b66b18f",
+      "kit": "bc63b8c848ace89905431f7be4293dae024d47e14c39be13b679171cccb64803",
+      "files": "b831d6058afbb68c3b0182fc58c399246c71b405b64d7a8054c00ca77673a417",
+      "inventory": "a9967415d434ffb4bb1cf303ca2f04f5afced5d2c95f2570907eaa4f181cfa14"
+    },
+    "archiveSha256": "718b67b27cddcbf8922ae5efb78543bc4c6100432f1faaab4c25b04692febb30"
+  },
+  "packages": 25,
+  "helperTests": 53,
+  "checks": {
+    "dynamicJit": 25,
+    "standalone": 50,
+    "sharedConsumers": 50,
+    "callsPerConsumer": 2,
+    "physicallyUnloaded": 50,
+    "distinctImages": 100,
+    "constantAssertionsPerMode": 3073
+  },
+  "unchangedFiles": 2015,
+  "scope": "Windows 930, one starter per package for runtime linkage. Language constants and verified routes cover the whole audited inventory. No performance or complete execution claim.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trial1231/trial1/inputs.json": "b831d6058afbb68c3b0182fc58c399246c71b405b64d7a8054c00ca77673a417",
+    "trial1231/trial1/kit.json": "bc63b8c848ace89905431f7be4293dae024d47e14c39be13b679171cccb64803",
+    "trial1231/trial1/report.json": "4c6633a026623476181311cb4ed762a3abb982108913a08469486f726b1dc070",
+    "trial1231/inspectkit.py": "4308fbac43414e9ad9edd773c6708a3c445dd8b9ea571e9968525373768e5109",
+    "trial1231/audit1.log": "a992f0e1becd68294a3075d2a30b413fb4a3fd38c94290bd2bd7f6e6e2b44dcd",
+    "trial1231/audit1/abi.json": "58ba3b1894cabd1c5962fb281377bf18fe96d51f5d49dcdfbea4bb4475c31f44",
+    "trial1231/audit1/paths.json": "8bd8d31b0b1c5d7ce9983b1a8679c41ed93b9a6d3877fda6e4a03ab26b66b18f",
+    "trial1231/audit1/inputs.json": "856a4bce657a41d4c6628e0df60bb412d710fe16a0306a5b8a5daed8b71b878f",
+    "native1237/trial1.log": "de4a4b1395a4ead82dddc1da56b34b055675b3992d6d238dad9e6ee82946c7c1",
+    "native1237/native.py": "d03b46843839f169fad11c0fedb2a85dd3bd1c0839065ee6e484e43193983580",
+    "native1237/trial1/summary.json": "8c2ede1114f966149f08778fd9a17da4fdfeefef5f84797037e140ccf692fcd0",
+    "native1237/trial1/shared/report.json": "efef43e863c47b4dea79d156d5adfdf3ed0e1c9561cbd77d9383dc3bb0e6cf40",
+    "native1237/trial1/standalone/report.json": "62e108c0e96e6cc66ace8621cbb9c9d571b18cc9b7b8017cebbd17360c7ca318",
+    "delta1209/trial1/standalone/report.json": "942b01a13be1c0328695057d3905ded6fe717f3919f4292823a04ae9a826634a"
+  }
+}

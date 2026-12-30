@@ -10937,3 +10937,9 @@ Windows 本轮运行 32 个包内程序和 11 个下载副本，共 86 次。另
 $root = 'D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803'
 python tools/check_xrt_platforms.py --windows "$root/trial1204/audit1" --windows-kit "$root/trial1204/trial1" --linux "$root/pass25e-552" --linux-kit "$root/portable1206/trial3"
 ```
+
+## 2026-12-30 Windows 930 版接口与模块卸载
+
+本轮从 Windows 930 压缩包重新建立 25 包的接口清单。核验 3,352 个函数、118 种回调、85 个回调字段、1,190 种记录和 5,375 个字段。核对静态库和动态库中的 3,307 个本地函数名。JIT、独立程序分别执行 3,073 个常量断言。3,296 个直接路径、4 个共享入口、9 个等价实现和 43 个常驻入口均可追溯。
+
+每包选一个入门程序，执行动态 JIT，另按静态和动态链接分别构建独立程序与共享模块。25 条 JIT 输出与两种独立程序一致。50 个共享模块各调用两次，输出相符且已确认物理卸载。100 个产物摘要各不相同。测试结束后临时目录已移除，2,015 个包内文件未变。[接口及模块回执](../dev/release-materials/provenance/xrt-abi-linkage930-windows-20261230.json)不计入全量范例执行次数。
