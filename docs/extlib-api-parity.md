@@ -978,7 +978,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 1168 个、Linux x64 有 1166 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 1186 个、Linux x64 有 1184 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -987,7 +987,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
 | --- | --- | ---: | ---: |
 | YAML | [2.61.0](../dev/release-materials/provenance/extlib-api-parity-yaml-composition-batches-20261227.json) | 189 | 189 |
-| LevelDB | [2.24.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-table-status-20261226.json) | 54 | 54 |
+| LevelDB | [2.32.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-cache-slices-20261230.json) | 72 | 72 |
 | MongoDB | [2.27.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-field-conversions-20261222.json) | 105 | 105 |
 | MySQL | [2.30.0](../dev/release-materials/provenance/extlib-api-parity-mysql-230-paired-20261228.json) | 103 | 103 |
 | PostgreSQL | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-text-lengths-20261227.json) | 52 | 52 |
@@ -1026,6 +1026,12 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 运行 `python tools/check_extlib_verification_storage.py` 可核对各份索引中 `builds` 列出的清单、保留记录及可比对的候选包原件。若连同候选包迁移了记录，传入 `--ledger-root 新的清单目录`。已删除的构建产物只能核对清理前登记的摘要格式和字节数合计，无法再次按原文件计算摘要。此检查不需要重新创建原验证目录。
 
 临时编译产物只保留删除前的大小与摘要。复测时要从对应提交重新编译。重复构建的 47,334 个文件已与交付副本逐个比对，复核交付文件请使用各批次报告的 `localDirectory`。新一轮复建在比对结束后自动删除临时副本。服务测试只清理本任务创建且已停止的临时实例数据。
+
+## LevelDB 2.32.0 双端切片与缓存验收
+
+[Windows 和 Linux x64 验收记录](../dev/release-materials/provenance/extlib-api-parity-leveldb-cache-slices-20261230.json)覆盖每端 72 个主程序，含 32 个范例。两端使用 LevelDB 1.23，逐一核对相同的 80 份源码输入和各自的运行库。[拣货位置查询](../lib/bindings/kv_native/examples/bin_lookup.xl)在删除缓存项后继续读取先前借出的句柄。测试也检查空切片、内嵌零字节、替换旧条目和删除回调的调用次数。
+
+每端另行验证 8 项原生测试、C++ 文件提供器和后台加载器。提供器程序通过静态检查、JIT 和独立 AOT。所有权、后台线程和模块卸载后的行为分别核对，未穷举引擎内部的分配失败。数据库字段切片属于更新的 2.33.0，未计入这次双端结果。
 
 ## libusb 2.21.1 双端存储查询与异步分配验收
 
