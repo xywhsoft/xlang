@@ -86,6 +86,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 验证目录和成品归档
 
+[CAN 总线、GPIO 和 Git 更新后的联测](../dev/release-materials/provenance/core-stored-packages-hardware-win-x64-20261230.json)复核 Windows x64 的 59 份候选归档、604 个既有测试入口的记录和 7 个 SDK 依赖。本次替换 canbus、gpio 和 git 三份归档，分 12 组核对导入来源，九个跨库范例均重新通过 JIT 和独立程序验证。Linux 设备测试另见[硬件设备候选](#硬件设备候选)。
+
 [磁盘检索、分类概率、分块转写和区域查找更新后的联测](../dev/release-materials/provenance/core-stored-packages-vectors-win-x64-20261230.json)复核 Windows x64 的 59 份候选归档、600 个既有测试入口的记录和 7 个 SDK 依赖。四份归档发生变化，embeddings 归档相同，联测记录已更新。分 12 组核对导入来源后，九个跨库范例均通过 JIT 和独立程序复跑。[饮品分类](../tools/fixtures/core_workflow.xl)增加模拟训练样本，核对普通分类及每类概率，再由三个索引检索、汇总订单。[文章检索](../tools/fixtures/core_articles.xl)将段落向量分行写入快照，两个查询共用一次扫描，然后从同一快照加载索引并生成推荐网页。两项范例的输出保持不变。本次还核对 CLIP 和句向量联测使用的 tokenizers 归档、ICU 联测使用的 HarfBuzz 归档，拒绝过期的依赖记录。
 
 [句向量与传感器时间校准更新后的联测](../dev/release-materials/provenance/core-stored-packages-calibration-win-x64-20261230.json)复核 Windows x64 的 59 份候选归档、591 个既有测试入口的记录和 7 个 SDK 依赖。本轮更新 embeddings、dataframe、ntp 和 influxdb。按组核对导入来源后，用 JIT 与独立程序重跑九个跨库范例。[设备时间校准](../tools/fixtures/core_calibration.xl)重放三个时间源的应答，剔除偏差过大的来源。使用估计偏差修正设备时间，以站点和生效时间关联校准记录，核对两条仅相隔一纳秒的读数分别使用新旧校准值，最后比较三行 InfluxDB 行协议。范例离线执行，真实数据库读写见 influxdb 单包记录。
