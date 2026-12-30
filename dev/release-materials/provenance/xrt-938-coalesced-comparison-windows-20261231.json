@@ -1,0 +1,606 @@
+{
+  "platform": "win_x64",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "bindingsRevision": "e392c4252adef8cb91dc8328bbe1db15cbbecbc3",
+  "compilerSource": "90bb23f21fc8a9cb798e9c602c512d3a53d93a4e",
+  "baseSource": "c8f1289ab5e9358e5e2a4a3fc5eb68b8dc5898d5",
+  "compilerInputs": {
+    "src/cgen/xl6_ir_cgen.c": "3d38e836db69dc382e12b80e3798250c360e657572fc123eaea799eb0091999d",
+    "src/cgen/xl6_ir_cgen_local_storage.c": "4ad84c82c74f14bcdab2c2b0fceb4e58f175197988e517a94d9a211ed113921b",
+    "src/cgen/xl6_ir_cgen_text_comparison.c": "75547c8c7755b8fcb20688f5e7b488b41325a1ed052d89490f717369e65413e4"
+  },
+  "trial": "xrt-938-borrowed-comparison-windows-20261231.json",
+  "trialReceiptSha256": "33427abf21dc6bcd5c11d9fd05b39fc5075d7d15edf78aefa82774d0f3769515",
+  "baseArchiveSha256": "a2d2a576fb6e810cba5ce16aff4cb1bb14cc9914f0bb92fc7f714f7aaee92891",
+  "patch": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/join1356/compiler-patch/xlang-938-r3-compiler-90bb23f21.zip",
+  "patchVerification": {
+    "archive": "xlang-938-r3-compiler-90bb23f21.zip",
+    "base": "a2d2a576fb6e810cba5ce16aff4cb1bb14cc9914f0bb92fc7f714f7aaee92891",
+    "bytes": 16131031,
+    "changed": [
+      "xlc.dll"
+    ],
+    "checked": 2022,
+    "checks": {
+      "debug": 192,
+      "debugReads": 256,
+      "debugSelection": 256,
+      "literals": 24,
+      "normal": 0,
+      "normalReads": 0,
+      "normalSelection": 0
+    },
+    "contents": {
+      "README.md": "ad2e556cbc139423f9f2b0d670ca41a898fb558116218ba200e7eb03add529ad",
+      "test/xrt/paired_sample.xl": "5ce2f33423dcec05d4263e22e69833ed5ffa9fed6c92400c77cfaffed113f8c1",
+      "test/xrt/text_comparison.xl": "9c060a3a9f7ce9313532a6ce9635488f7151c31190881b66ab0e4274b6ed1025",
+      "tools/check_xrt_text_comparison.py": "e3ebfc594e7d94fe45c804a96ce839711772998de1453374e1c0d5bf4c19ea58",
+      "xlc.dll": "6585db79e51f8fecd162a24880a98beb330810a9191f5b630bcc718074d33d89"
+    },
+    "jit": {
+      "extlibs/xhttp/examples/match_query_fields.xl": "true false true\ntrue true"
+    },
+    "original": "7e3cf5d3114b521e178e3435ab85368f155c04026871f862d29c513f9c072e2b",
+    "revision": "90bb23f21fc8a9cb798e9c602c512d3a53d93a4e",
+    "sha256": "ea2a093992b90d346cfd76e47c40884cedb7be00f564c1d3ec1fb3fc5cf67a74"
+  },
+  "toolchain": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "6585db79e51f8fecd162a24880a98beb330810a9191f5b630bcc718074d33d89",
+    "xl.dll": "53590ccdd072cb4e26d3a7b64b59ab5554b2ac581ebdb362e7ff8382d1abf5e8",
+    "include/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "extlibsSha256": "18b09ed90afcf69b2336f8bc6aafc698ebffc62bddd4ffbd7ac0f2d5fc21b735",
+  "contracts": {
+    "contracts": 3716,
+    "parameters": 7670,
+    "storedParameters": 3812,
+    "detailRecords": 782
+  },
+  "guards": [
+    "tools/check_cgen_module_size.ps1",
+    "tools/check_dll_api_boundary.ps1",
+    "tools/check_xlir_contract.ps1",
+    "tools/check_xlir_cgen_isolation_guard.ps1"
+  ],
+  "focus": {
+    "inputs": {
+      "check_xrt_text_comparison.py": "e3ebfc594e7d94fe45c804a96ce839711772998de1453374e1c0d5bf4c19ea58",
+      "text_comparison.xl": "9c060a3a9f7ce9313532a6ce9635488f7151c31190881b66ab0e4274b6ed1025",
+      "paired_sample.xl": "5ce2f33423dcec05d4263e22e69833ed5ffa9fed6c92400c77cfaffed113f8c1"
+    },
+    "compiler": "6585db79e51f8fecd162a24880a98beb330810a9191f5b630bcc718074d33d89",
+    "candidate": {
+      "literals": 24,
+      "normal": 0,
+      "normalReads": 0,
+      "normalSelection": 0,
+      "debug": 192,
+      "debugReads": 256,
+      "debugSelection": 256
+    },
+    "baselineCompiler": "7e3cf5d3114b521e178e3435ab85368f155c04026871f862d29c513f9c072e2b",
+    "baseline": {
+      "normal": 32,
+      "normalReads": 0,
+      "normalSelection": 224,
+      "debug": 192,
+      "debugReads": 256,
+      "debugSelection": 256
+    }
+  },
+  "tests": {
+    "xws-client/test/handshake_contract": "xws-client request cloning, handshake selection and rollback passed",
+    "xws-server/test/accept_contract": "xws-server owned Reply, protected headers, snapshot and Upgrade rollback passed",
+    "xhttp-server/test/indexed_handoff": "xhttp-server indexed handoff and independent slot lifetime passed",
+    "xllm/test/stream_failure_contract": "xllm interrupted drafts and refusals classified without replay",
+    "xwork/examples/step_recovery": "run 1 exhausted\nstep 2 三本书"
+  },
+  "linkages": [
+    "dynamic",
+    "static"
+  ],
+  "jitPerCompiler": 10,
+  "standalonePerCompiler": 10,
+  "system": {
+    "IPHLPAPI.DLL": "12cfa67d12cb37a6473411479b2afe30afa6a4e68b0fa17ec83de09d39a2d469",
+    "ole32.dll": "705c45994808bbd29ebb2ddaa7358138d68936cb1d11d20f4c243b668f3c0a94",
+    "ucrtbase.dll": "18ed36d47831baf05497058acbe4cf150e3fe3bf2ca25486978946b1308e6c45"
+  },
+  "measuredBase": "4376cde600eac1eb7bf98bd3ba5c5d30e35d3f460e11088b5d1609f24203b327",
+  "workloadVersion": 18,
+  "referenceFiles": 461,
+  "scenarios": 278,
+  "images": 61,
+  "pairs": 7,
+  "warm": 128,
+  "processes": 3892,
+  "mediansBefore": {
+    "all": 278,
+    "same": 201,
+    "extra": 75,
+    "other": 2
+  },
+  "mediansAfter": {
+    "all": 278,
+    "same": 202,
+    "extra": 76
+  },
+  "afterByPackage": {
+    "xacme": {
+      "all": 4,
+      "same": 3,
+      "extra": 1
+    },
+    "xcron": {
+      "all": 16,
+      "same": 8,
+      "extra": 8
+    },
+    "xhttp": {
+      "all": 50,
+      "extra": 20,
+      "same": 30
+    },
+    "xhttp-client": {
+      "all": 10,
+      "extra": 4,
+      "same": 6
+    },
+    "xhttp-policy": {
+      "all": 4,
+      "same": 4
+    },
+    "xhttp-server": {
+      "all": 50,
+      "same": 34,
+      "extra": 16
+    },
+    "ximap": {
+      "all": 4,
+      "same": 4
+    },
+    "xjwt": {
+      "all": 4,
+      "same": 4
+    },
+    "xllm": {
+      "all": 8,
+      "same": 6,
+      "extra": 2
+    },
+    "xllm-session": {
+      "all": 8,
+      "extra": 4,
+      "same": 4
+    },
+    "xmail": {
+      "all": 18,
+      "extra": 6,
+      "same": 12
+    },
+    "xmqtt": {
+      "all": 20,
+      "same": 16,
+      "extra": 4
+    },
+    "xoauth2": {
+      "all": 6,
+      "same": 4,
+      "extra": 2
+    },
+    "xpop3": {
+      "all": 4,
+      "same": 4
+    },
+    "xredis": {
+      "all": 4,
+      "same": 4
+    },
+    "xrpc": {
+      "all": 4,
+      "same": 4
+    },
+    "xrudp": {
+      "all": 4,
+      "same": 4
+    },
+    "xsmtp": {
+      "all": 4,
+      "same": 4
+    },
+    "xssh": {
+      "all": 4,
+      "same": 4
+    },
+    "xtp": {
+      "all": 4,
+      "same": 4
+    },
+    "xwork": {
+      "all": 12,
+      "same": 10,
+      "extra": 2
+    },
+    "xws": {
+      "all": 6,
+      "same": 6
+    },
+    "xws-client": {
+      "all": 6,
+      "same": 4,
+      "extra": 2
+    },
+    "xws-group": {
+      "all": 8,
+      "same": 8
+    },
+    "xws-server": {
+      "all": 16,
+      "same": 11,
+      "extra": 5
+    }
+  },
+  "pairsBefore": {
+    "allColdMatch": 201,
+    "allWarmMatch": 201,
+    "allMatch": 201
+  },
+  "pairsAfter": {
+    "allColdMatch": 201,
+    "allWarmMatch": 201,
+    "allMatch": 201
+  },
+  "resolved": [],
+  "newDifferences": [],
+  "changedPairRecords": [
+    "xhttp/dynamic/direct",
+    "xhttp/dynamic/snapshot",
+    "xhttp/dynamic/snapshot_cursor",
+    "xhttp/dynamic/snapshot_text",
+    "xhttp/static/direct",
+    "xhttp/static/snapshot",
+    "xhttp/static/snapshot_cursor",
+    "xhttp/static/snapshot_text",
+    "xws-server/dynamic/dispatch",
+    "xws-server/dynamic/dispatch_copy",
+    "xws-server/static/dispatch",
+    "xws-server/static/dispatch_copy"
+  ],
+  "consistentlySavedPerCall": {
+    "xhttp/dynamic/direct": 3,
+    "xhttp/dynamic/snapshot": 3,
+    "xhttp/dynamic/snapshot_cursor": 3,
+    "xhttp/dynamic/snapshot_text": 3,
+    "xhttp/static/direct": 3,
+    "xhttp/static/snapshot": 3,
+    "xhttp/static/snapshot_cursor": 3,
+    "xhttp/static/snapshot_text": 3
+  },
+  "otherChanges": [
+    "xws-server/dynamic/dispatch",
+    "xws-server/dynamic/dispatch_copy",
+    "xws-server/static/dispatch",
+    "xws-server/static/dispatch_copy"
+  ],
+  "sameMediansWithWarmDifferences": [
+    "xws-server/static/dispatch"
+  ],
+  "units": "Warm medians are [C, xlang] rows of [allocations, reallocations]. Savings require a uniform reduction in every cold and warm pair, unchanged C counts and unchanged reallocations.",
+  "changedWarmMedians": {
+    "xhttp/static/direct": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          10.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          7.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/static/snapshot": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          107.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          104.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/static/snapshot_cursor": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          26.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          23.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/static/snapshot_text": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          15.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          12.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/direct": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          10.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          7.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/snapshot": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          107.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          104.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/snapshot_cursor": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          26.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          23.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/snapshot_text": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          15.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          12.0,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/static/dispatch": {
+      "before": [
+        [
+          35.023438,
+          0.0
+        ],
+        [
+          34.945312,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          35.03125,
+          0.0
+        ],
+        [
+          35.03125,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/static/dispatch_copy": {
+      "before": [
+        [
+          35.03125,
+          0.0
+        ],
+        [
+          36.023438,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          35.015625,
+          0.0
+        ],
+        [
+          36.023438,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/dynamic/dispatch": {
+      "before": [
+        [
+          35.054688,
+          0.0
+        ],
+        [
+          35.023438,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          35.0,
+          0.0
+        ],
+        [
+          35.015625,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/dynamic/dispatch_copy": {
+      "before": [
+        [
+          35.03125,
+          0.0
+        ],
+        [
+          36.046875,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          35.015625,
+          0.0
+        ],
+        [
+          35.992188,
+          0.0
+        ]
+      ]
+    }
+  },
+  "html": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/join1356/measure1/measure.html",
+  "reportSha256": "77454c090c179a2ced2d55d29945b83c73c6ba4e86c5499c33ebe61128be7ab9",
+  "recordsSha256": "fed32f1ad0830c7c80362a1be27b0f16e8d3e17c5da4918bff95b875b1c0f598",
+  "linuxCrossCompile": {
+    "host": "0108ba0ed86733780fed5077456c0f3e35f9216e21b37bdd0647dac4d975a13a",
+    "static": "0108ba0ed86733780fed5077456c0f3e35f9216e21b37bdd0647dac4d975a13a"
+  },
+  "scope": "Windows 938 第三版的独立可选编译器补丁。性能实测和第三版采用相同的第二版归档作为输入，分别替换编译器。另从第三版实际解压后验证补丁、三组比较测试和 XHTTP 范例。报告不代替 938 个范例的全量执行记录和 Linux 实际运行验收，未安装到现用运行目录。",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "abi1351/inventory.json": "e931dad2d2a554e9ea16a69501e6512ecdfb93df9d0d9bdda17c1abe99cf5889",
+    "base1348/kit2/inputs.json": "64e793be5c1c5365320a4794ba489ab235ca8f311753fd6b01e7f2bbf92b8453",
+    "borrow1353/measure1/measure.json": "2881bb2c11be1e9dd90d3d860726db84647a7f7d9952ee40916e7bb1eab37262",
+    "borrow1353/measure1/pinned.json": "e97e1bace2029379cac3e79d764fd8fced0c8bbd9c4cc398f80c978d20b58b62",
+    "borrow1353/measure1/records.zip": "aaea4d48fa0df57d4eb8344fec10753d9ee250b3ff15574631104931de746e39",
+    "borrow1353/measure1/report.json": "07ba3c83c55ee4c277373f62001af70832e092e701f0742f83a1e371236efb43",
+    "borrow1353/run1-suite/report.json": "86eaae809d0230ad4a582ef97c6197d6129067a20ca6208823000c38c3ac7907",
+    "join1356/baseline.py": "fe4917cfdcb06614d36c22d098897693976d0773fc89fff7045479d224b2a6dd",
+    "join1356/build.py": "f0ab8858d5532f6050de1bf8c4d2685cc45a52a1a16c8d07f4fdeae0e55dd2a3",
+    "join1356/build_patch.py": "275e1c436def2f9aac61fb76d3b3cccc0cb0620c98dc61baa181b25b65ce7e93",
+    "join1356/cases.py": "24ad015713cedbc530b11f5204da923ce50b87ca80818e6a09179daa60be3967",
+    "join1356/compiler-patch/verified.json": "ef3db62ecad5770cbd30f8fb4097027a1b7f5a2ea15ab06455b635938396b96b",
+    "join1356/compiler-patch/xlang-938-r3-compiler-90bb23f21.zip": "ea2a093992b90d346cfd76e47c40884cedb7be00f564c1d3ec1fb3fc5cf67a74",
+    "join1356/compiler1/build.log": "4d53f9334b937a111688cda37cb7dfd2c38ed249f4f6dbbd8c558d8aad68c618",
+    "join1356/compiler1/compiler.json": "9a9a4baa6a89b35e09b33699231ebb2adb0063c41af52037c4402608793cd5c6",
+    "join1356/compiler1/contracts.log": "f6c9460e0cc2e561810c11ac7a32f33aa72a472cd4a2d098e75e788e0cb0568b",
+    "join1356/compiler1/focused.json": "4afa40ee24c68b7714a2195bc204fe87b5bab0220b7c848367595b9dc3dac45d",
+    "join1356/compiler1/modified.json": "cb18e9a1f9621ea46fc660f442358c6c9109835a7ed66bf1c08af07f5a521af6",
+    "join1356/compiler1/templates.json": "80a59ff110b4a0096582afb33dd48c3117e14c226ece69d0f38c56c3e11de76e",
+    "join1356/compiler1-suite/report.json": "76a4ca75639e0d49902f426802953b1c7077b7db654003ae5ab708de9e172e59",
+    "join1356/focus.py": "2369163fcd19f50b73eca0ad736c722fd836cdb8a9fb8f809b173ef566afd45c",
+    "join1356/guard-checks.json": "b02e637abbb02b34841d6f4ac2a3807aa73a96752c03bad49786f3d8fdc53d7c",
+    "join1356/linux-objects.json": "2d9a0ff46ad43ec74863eff897a2f9384d6183ff6f2ccac59b3496d953dc5a99",
+    "join1356/linux-objects.py": "eefa55266cabd1b9f802e413772f4ec1b16fd13611c427ee30db3b47a0f86dcb",
+    "join1356/measure.py": "cc41dbf27cce2907a253194081f978d61e934e4da628aeca1fd4817c1a4fa856",
+    "join1356/measure1/measure.html": "c5ec86a6458d917421eb9f54a5bc233da6d6da9dafcc2b70f8a263ef3f51d726",
+    "join1356/measure1/measure.json": "7bf8457426ae4f5787a3395766fc3499b2ef13b58cdea813699db4f3ba6bbd51",
+    "join1356/measure1/measure.log": "2076ccfe43482956f515bc39d0d6070f62b5cbcd794ab14c8d81d9c14ed82e3f",
+    "join1356/measure1/pinned.json": "d3bcc976cb1cb82b5aa1975d049b5b85b7a3133e6a902e3ba9f29c7b60d06360",
+    "join1356/measure1/records.zip": "fed32f1ad0830c7c80362a1be27b0f16e8d3e17c5da4918bff95b875b1c0f598",
+    "join1356/measure1/replay.html": "c5ec86a6458d917421eb9f54a5bc233da6d6da9dafcc2b70f8a263ef3f51d726",
+    "join1356/measure1/replay.json": "7bf8457426ae4f5787a3395766fc3499b2ef13b58cdea813699db4f3ba6bbd51",
+    "join1356/measure1/replay.log": "1f20e1fff67f96cc226a1d518502c3b1f968aad3cdf4bc56141fda2806839296",
+    "join1356/measure1/report.json": "77454c090c179a2ced2d55d29945b83c73c6ba4e86c5499c33ebe61128be7ab9",
+    "kit1354/kit3/checked.json": "14be210a82b6c67ca9ef159f73aee740e417c5296aa4d718f6fdd50bcba48f3b",
+    "kit1354/kit3/inputs.json": "f0e58f61bff309e82b58f2dd2ab95aa912da7a79df6f7397c0182fe6bf1b81d8",
+    "kit1354/stage3/report.json": "3f7cb0825219610119734878cd4214cf48e4c1e98c87ce85c87906be1b74db37"
+  }
+}
