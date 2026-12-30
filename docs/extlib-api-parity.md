@@ -994,7 +994,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 1186 个、Linux x64 有 1184 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 1195 个、Linux x64 有 1193 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -1013,7 +1013,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | GLAD | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-glad-materials-20261228.json) | 45 | 45 |
 | ImGui | [2.36.0](../dev/release-materials/provenance/extlib-api-parity-imgui-markers-20261229.json) | 147 | 147 |
 | Jieba | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-jieba-dictionary-edits-20261227.json) | 50 | 50 |
-| PDF | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-pdf-palettes-20261226.json) | 49 | 49 |
+| PDF | [2.21.0](../dev/release-materials/provenance/extlib-api-parity-pdf-palette-filters-20261230.json) | 58 | 58 |
 | Sciter | [2.43.1](../dev/release-materials/provenance/extlib-api-parity-sciter-styles-20261228.json) | 127 | 127 |
 | 独立 WebView | [2.15.1](../dev/release-materials/provenance/extlib-api-parity-webview-reentry-20261227.json) | 33 | 33 |
 | libusb | [2.21.1](../dev/release-materials/provenance/extlib-api-parity-libusb-inquiry-20261230.json) | 21 | 21 |
@@ -1050,6 +1050,12 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 [Windows 和 Linux x64 验收记录](../dev/release-materials/provenance/extlib-api-parity-leveldb-cache-slices-20261230.json)覆盖每端 72 个主程序，含 32 个范例。两端使用 LevelDB 1.23，逐一核对相同的 80 份源码输入和各自的运行库。[拣货位置查询](../lib/bindings/kv_native/examples/bin_lookup.xl)在删除缓存项后继续读取先前借出的句柄。测试也检查空切片、内嵌零字节、替换旧条目和删除回调的调用次数。
 
 每端另行验证 8 项原生测试、C++ 文件提供器和后台加载器。提供器程序通过静态检查、JIT 和独立 AOT。所有权、后台线程和模块卸载后的行为分别核对，未穷举引擎内部的分配失败。数据库字段切片属于更新的 2.33.0，未计入这次双端结果。
+
+## PDFio 2.21.0 双端颜色表解码验收
+
+[Windows 和 Linux x64 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-palette-filters-20261230.json)覆盖每端 58 个主程序，含 21 个范例。两端的 69 份源码输入相同，PDFio 1.6.6 的 195 个公开函数都有生成代码调用点，其中 146 个有直接声明，49 个由适配器调用。
+
+[充电负荷图](../lib/bindings/pdf/examples/load_band.xl)让图表和图例共用颜色表，16 个时段中有 3 个达到峰值。Windows 使用 PDFium 核对了 32 个颜色样本，并用 Poppler 对照整页。Linux 在隔离虚拟机中验证解码及错误路径。独立查看器的渲染对照只在 Windows 执行。
 
 ## libusb 2.21.1 双端存储查询与异步分配验收
 
