@@ -14,11 +14,15 @@ XWORK 的新范例[按生成步骤限制草稿重试](../lib/bindings/xwork/exam
 
 ## 当前候选进度
 
+[Windows 938 第三版专项试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1354/kit3/xlang-xrt25-windows-x64-938-r3.zip) · [比较测试与逐组结果](#2026-12-31-windows-938-第三版字符串比较复验)
+
+第三版含两次字符串比较优化。使用新编译器时请完整解压到新目录。选用此包可以验证减少分配的效果。需要逐个核对 938 个程序的 JIT 和独立运行记录时，请使用下方的第二版。
+
 [Windows 938 第二版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/kit2/xlang-xrt25-windows-x64-938-r2.zip) · [938 版离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html) · [接口和试运行记录](../dev/release-materials/provenance/xrt-938-windows-r2-20261231.json) · [938 个程序运行记录](../dev/release-materials/provenance/xrt-938-windows-programs-20261231.json) · [首包记录](../dev/release-materials/provenance/xrt-938-windows-kit-20261231.json)
 
 Windows x64 第二版候选使用 XRT `6c39a9ab` 和本次更新的 DLL。已核对压缩包内 2,022 个文件，938 个独立程序和 12 份辅助源码均与当前范例一致。另含 48 个练习和 7 个迁移示例。XACME 使用常驻组件，其他 24 个包同时提供动态库和静态归档。
 
-将 ZIP 解压到新目录，在包根目录执行 `.\xl.exe run extlibs/xwork/examples/step_recovery.xl`。已从 ZIP 实测输出 `run 1 exhausted` 和 `step 2 三本书`。同版本编译器配合 XWORK 及其 5 个依赖包在自动、动态、静态三种链接方式下也都通过了此范例的 JIT 和独立运行。[性能对照](#2026-12-31-windows-938-第二版的-278-组性能对照)使用第二版。双平台对照包仍为 937 版。后续[字符串比较优化](#2026-12-31-字符串比较的分配复验)已在隔离副本复验，尚未打入此包。
+将 ZIP 解压到新目录，在包根目录执行 `.\xl.exe run extlibs/xwork/examples/step_recovery.xl`。已从 ZIP 实测输出 `run 1 exhausted` 和 `step 2 三本书`。同版本编译器配合 XWORK 及其 5 个依赖包在自动、动态、静态三种链接方式下也都通过了此范例的 JIT 和独立运行。[性能对照](#2026-12-31-windows-938-第二版的-278-组性能对照)使用第二版。双平台对照包仍为 937 版。第二版保留优化前的编译器。
 
 第二版补齐了首包遗漏的 `XLLM_SSE_SERVER_DRAFT` 和 `XLLM_SSE_TOOL_DRAFT`。在包根目录运行 `.\xl.exe run extlibs/xllm/examples/classify_stream_failure.xl`，可看到中断与明确拒绝两种结果。[15 个错误场景](../lib/bindings/xllm/test/stream_failure_contract.xl)覆盖文本与工具草稿、配额不足、拒绝和不完整响应。测试检查每次只发起一次请求。草稿标记本身不授予自动重试权限。
 
@@ -11659,13 +11663,46 @@ Linux 版已完成清单与预检。排队的任务包括 949 份源码检查、
 
 934 版调用计数复查中，6 组专项通过采集和重放，随后脚本因局部变量遮蔽函数名而中止。修订脚本已通过语法和名称检查。另一批 1,000 个合同程序和 925 个范例使用的计数库摘要不同，保留两批独立记录，未合成总体命中率。
 
+## 2026-12-31 Windows 938 第三版字符串比较复验
+
+[试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1354/kit3/xlang-xrt25-windows-x64-938-r3.zip) · [验收记录](../dev/release-materials/provenance/xrt-938-borrowed-comparison-windows-20261231.json) · [性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/borrow1353/measure1/measure.html) · [测试源码](../test/xrt/text_comparison.xl)
+
+以第二版为基准，2,022 个文件中仅 `xlc.dll` 和根目录说明有变化。生成器的改动见 `49b3eb35d` 和 `c8f1289ab`。拆分生成器文件前后的 GCC 预处理输出逐字节一致。普通函数对局部变量和参数做字符串相等或不等比较时，若从读取到比较期间不会改变该值，可直接借用字节。如果右侧要执行用户函数，仍会先保存左值副本。调试模式保留原有处理。
+
+在源码仓库根目录运行 `python -B tools/check_xrt_text_comparison.py --xl <解压目录>/xl.exe`。每组运行 32 轮，JIT 与独立程序输出一致。下表单位为 XRT 分配次数，两组均未发生重分配。
+
+| 比较负载 | 第二版普通模式 | 第三版普通模式 | 两版调试模式 |
+| --- | ---: | ---: | ---: |
+| 96 次含字面量的比较 | 192 | 32 | 192 |
+| 128 次变量比较 | 256 | 0 | 256 |
+
+性能对照固定 25 个包和 461 份输入，覆盖 278 组场景。每组 7 对实测，每个进程先调用一次，再连续调用 128 次。复核 3,892 份进程输出后，回放生成的计数文件和 HTML 报告均与实测逐字节相同。
+
+下表按动态、静态链接分别计组，后三列是每次热调用的 XRT 分配中位数。与第二版相比，这 20 组在全部 7 对首次调用和热调用中均减少了相同的每次分配量，C 对照和重分配数保持不变。
+
+| 负载 | 组数 | 手写 C | 第二版 | 第三版 |
+| --- | ---: | ---: | ---: | ---: |
+| XHTTP `direct` | 2 | 0 | 21 | 10 |
+| XHTTP `snapshot` | 2 | 3 | 118 | 107 |
+| XHTTP `snapshot_cursor` | 2 | 3 | 37 | 26 |
+| XHTTP `snapshot_text` | 2 | 3 | 26 | 15 |
+| XHTTP-Server `lookup`、`matches`、`visit` | 6 | 0 | 6 | 2 |
+| XHTTP-Server `capture` | 2 | 0 | 7 | 3 |
+| XWS-Client 和 XWS-Server `protocol_copy` | 4 | 0 | 2 | 1 |
+
+相较[仅优化字面量的版本](#2026-12-31-字符串比较的分配复验)，本次改动使表中 16 组 HTTP 负载每次再少分配 4 次。4 组 WebSocket 协议复制的收益来自上次优化。另有 4 组 XWS-Server 分发负载的计数波动，不计入收益。与手写 C 逐对核对，201 组的分配和重分配次数一致，77 组仍有差异。分配次数不能直接换算为耗时改善。
+
+第三版通过了 950 份源码检查、25 包联合导入和 3,078 项常量的 JIT 与独立运行验证。3,353 个函数声明均可追溯到实现。每包抽取一个入门程序，检查动态 JIT、两种链接方式的 50 个独立程序和 50 个共享模块。每个模块调用两次，检查结果和卸载。另复验了握手、升级回滚、HTTP 数组槽越界、流中断和逐步恢复。
+
+本次保留第二版的全量运行基线。Linux x86-64 已交叉编译生成器目标文件，尚未运行第三版。本次没有替换现用运行目录。
+
 ## 2026-12-31 字符串比较的分配复验
 
-[编译器改动](../src/cgen/xl6_ir_cgen_instruction_emit.c) · [专项测试](../test/xrt/text_comparison.xl) · [逐组变化](../dev/release-materials/provenance/xrt-938-text-comparison-windows-20261231.json) · [候选编译器交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/abi1351/measure1/measure.html)
+[生成器源码](../src/cgen/xl6_ir_cgen_local_storage.c) · [专项测试](../test/xrt/text_comparison.xl) · [逐组变化](../dev/release-materials/provenance/xrt-938-text-comparison-windows-20261231.json) · [候选编译器交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/abi1351/measure1/measure.html)
 
 Windows x64 验证使用 938 第二版的隔离副本，只替换 `xlc.dll`。编译器源码为 `49b3eb35d`。若能证明字符串字面量只为这次比较创建，普通函数的等值和不等值比较会直接读取静态字节。左右两边分别检查，异常清理时跳过这些静态字节。调试模式、闭包和返回给调用方的字符串保留原有处理。
 
-用 `python -B tools/check_xrt_text_comparison.py --xl <新编译的 xl.exe 路径>` 复验。32 轮共 96 次比较，普通模式的 XRT 分配从 192 次降至 96 次，调试模式保持 192 次。JIT 和独立程序结果一致。另以动态和静态链接验证了客户端握手、服务端升级回滚、HTTP 数组槽越界、XLLM 流错误和 XWORK 逐步恢复。五个用例的新旧结果均一致。
+在 `49b3eb35d` 对应的源码和编译器下，32 轮共 96 次比较，普通模式的 XRT 分配从 192 次降至 96 次，调试模式保持 192 次。JIT 和独立程序结果一致。另以动态和静态链接验证了客户端握手、服务端升级回滚、HTTP 数组槽越界、XLLM 流错误和 XWORK 逐步恢复。五个用例的新旧结果均一致。
 
 | 场景 | 实测组数 | 手写 C | 原编译器 | 新编译器 |
 | --- | ---: | ---: | ---: | ---: |

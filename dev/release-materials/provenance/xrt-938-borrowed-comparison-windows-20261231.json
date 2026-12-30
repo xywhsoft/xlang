@@ -1,0 +1,1031 @@
+{
+  "platform": "win_x64",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "compilerSource": "c8f1289ab5e9358e5e2a4a3fc5eb68b8dc5898d5",
+  "buildBase": "f34c5ff96237e82e45c9803103610fddd3cfadba",
+  "buildOverrides": {
+    "src/cgen/xl6_ir_cgen.c": "f09f1e465f071b94726b9f8ddf0ff3e59757c9de2faaa9abd23546bf830c2e25",
+    "src/cgen/xl6_ir_cgen_instruction_emit.c": "54284ee097ad2be5316a3bd1d939f359b78921d10b05ab43927f727f7a3824c0",
+    "src/cgen/xl6_ir_cgen_local_storage.c": "de7cf67564093bf60cb5362f01f24ccd2da96ce57b96ee6503f4033eb402869d"
+  },
+  "preprocessed": {
+    "old": {
+      "bytes": 3940126,
+      "preprocessed": "411e7b01ef29ca2eede10b6fdb095bea30ce27eefea8217d3f8fa06846e536cd"
+    },
+    "rearranged": {
+      "bytes": 3940126,
+      "preprocessed": "411e7b01ef29ca2eede10b6fdb095bea30ce27eefea8217d3f8fa06846e536cd"
+    },
+    "built": {
+      "bytes": 3942224,
+      "preprocessed": "e4459033c69d039822d6890a6de1468e733565ace5484fdeaf497cf3ce15cb8a"
+    },
+    "candidate": {
+      "bytes": 3942224,
+      "preprocessed": "e4459033c69d039822d6890a6de1468e733565ace5484fdeaf497cf3ce15cb8a"
+    }
+  },
+  "buildNote": "构建时已拆出局部存储模块，另外三个模块随后拆分。GCC 预处理输出与提交中的文件逐字节一致。Linux x86-64 只核对了 Clang 预处理结果及目标文件生成。",
+  "linuxCrossCompile": {
+    "host": "cc0334e7cf7501d56e320c301c962a5a225f8b5983f274a897deea56c5545ab3",
+    "static": "cc0334e7cf7501d56e320c301c962a5a225f8b5983f274a897deea56c5545ab3"
+  },
+  "linuxExecuted": false,
+  "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1354/kit3/xlang-xrt25-windows-x64-938-r3.zip",
+  "sha256": "a2d2a576fb6e810cba5ce16aff4cb1bb14cc9914f0bb92fc7f714f7aaee92891",
+  "bytes": 37041526,
+  "archiveChecks": {
+    "archiveFiles": 2022,
+    "checkoutExamples": {
+      "byPackage": {
+        "xacme": 9,
+        "xcron": 13,
+        "xhttp": 105,
+        "xhttp-client": 26,
+        "xhttp-policy": 25,
+        "xhttp-server": 68,
+        "ximap": 29,
+        "xjwt": 10,
+        "xllm": 58,
+        "xllm-session": 72,
+        "xmail": 32,
+        "xmqtt": 51,
+        "xoauth2": 13,
+        "xpop3": 13,
+        "xredis": 41,
+        "xrpc": 21,
+        "xrudp": 37,
+        "xsmtp": 14,
+        "xssh": 146,
+        "xtp": 27,
+        "xwork": 96,
+        "xws": 16,
+        "xws-client": 9,
+        "xws-group": 9,
+        "xws-server": 10
+      },
+      "files": 950,
+      "normalizedSha256": "d5190b682ac14250903a5cf45902e4508deefe47024b821eee58f8acf1660ca0"
+    },
+    "files": 2008,
+    "inventorySha256": "f0e58f61bff309e82b58f2dd2ab95aa912da7a79df6f7397c0182fe6bf1b81d8",
+    "packages": 25,
+    "platform": "win_x64",
+    "runtimeSha256": "19bfe072a3b0b3a13491ab84b44692bb11180cc718b8a42d551d4a42e7b5ee97",
+    "staticVariants": 24
+  },
+  "changedFiles": [
+    "README.md",
+    "xlc.dll"
+  ],
+  "baseline": "xrt-bench-938-windows-20261231.json",
+  "baseArchiveSha256": "4376cde600eac1eb7bf98bd3ba5c5d30e35d3f460e11088b5d1609f24203b327",
+  "baselineCompiler": "b9153cd3d3043ff2dc8de1c108f667ce00a428e451c30e8c41ac86494858dc2e",
+  "toolchain": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "7e3cf5d3114b521e178e3435ab85368f155c04026871f862d29c513f9c072e2b",
+    "xl.dll": "53590ccdd072cb4e26d3a7b64b59ab5554b2ac581ebdb362e7ff8382d1abf5e8",
+    "include/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "extlibsSha256": "18b09ed90afcf69b2336f8bc6aafc698ebffc62bddd4ffbd7ac0f2d5fc21b735",
+  "inputs": "e392c4252adef8cb91dc8328bbe1db15cbbecbc3",
+  "workloadVersion": 18,
+  "referenceFiles": 461,
+  "contracts": {
+    "contracts": 3716,
+    "parameters": 7670,
+    "storedParameters": 3812,
+    "detailRecords": 782
+  },
+  "guards": [
+    "tools/check_cgen_module_size.ps1",
+    "tools/check_dll_api_boundary.ps1",
+    "tools/check_xlir_contract.ps1",
+    "tools/check_xlir_cgen_isolation_guard.ps1"
+  ],
+  "countedFieldChecks": {
+    "passed": 24,
+    "expectedRejections": 9
+  },
+  "sourcePackages": 25,
+  "checkedFiles": 950,
+  "combined": true,
+  "constantRuns": {
+    "functionMacros": 3,
+    "matched": 3078,
+    "missing": 0,
+    "otherExports": 274
+  },
+  "functionCoverage": {
+    "declared": 3353,
+    "equivalent": 9,
+    "paths": 3297,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "samples": [
+    {
+      "archive": "a2d2a576fb6e810cba5ce16aff4cb1bb14cc9914f0bb92fc7f714f7aaee92891",
+      "command": [
+        "xl.exe",
+        "run",
+        "extlibs/xwork/examples/step_recovery.xl"
+      ],
+      "exitCode": 0,
+      "stderr": "",
+      "stdout": "run 1 exhausted\nstep 2 三本书\n"
+    },
+    {
+      "archive": "a2d2a576fb6e810cba5ce16aff4cb1bb14cc9914f0bb92fc7f714f7aaee92891",
+      "command": [
+        "xl.exe",
+        "run",
+        "extlibs/xllm/examples/classify_stream_failure.xl"
+      ],
+      "exitCode": 0,
+      "stderr": "",
+      "stdout": "interrupted server_error\nrefused insufficient_quota\n"
+    }
+  ],
+  "starters": {
+    "unitTests": 54,
+    "packages": 25,
+    "dynamicJit": 25,
+    "standalone": 50,
+    "sharedModules": 50,
+    "invocationsPerModule": 2,
+    "physicalUnload": true,
+    "uniqueImages": 100,
+    "providers": {
+      "static": 24,
+      "dynamic": 24
+    },
+    "unchanged": 2022
+  },
+  "focus": {
+    "inputs": {
+      "check_xrt_text_comparison.py": "99cb443354b459a897d3cc347b137ab008ead4a85a4f383710e12676ceff2e7e",
+      "text_comparison.xl": "5818cce0bf355bc626ae52893f254ccfd564efcaf25ed0ae35c24c62f00862b9",
+      "paired_sample.xl": "5ce2f33423dcec05d4263e22e69833ed5ffa9fed6c92400c77cfaffed113f8c1"
+    },
+    "compiler": "7e3cf5d3114b521e178e3435ab85368f155c04026871f862d29c513f9c072e2b",
+    "candidate": {
+      "literals": 12,
+      "normal": 32,
+      "normalReads": 0,
+      "debug": 192,
+      "debugReads": 256
+    },
+    "baselineCompiler": "b9153cd3d3043ff2dc8de1c108f667ce00a428e451c30e8c41ac86494858dc2e",
+    "baseline": {
+      "normal": 192,
+      "normalReads": 256,
+      "debug": 192,
+      "debugReads": 256
+    }
+  },
+  "tests": {
+    "xws-client/test/handshake_contract": "xws-client request cloning, handshake selection and rollback passed",
+    "xws-server/test/accept_contract": "xws-server owned Reply, protected headers, snapshot and Upgrade rollback passed",
+    "xhttp-server/test/indexed_handoff": "xhttp-server indexed handoff and independent slot lifetime passed",
+    "xllm/test/stream_failure_contract": "xllm interrupted drafts and refusals classified without replay",
+    "xwork/examples/step_recovery": "run 1 exhausted\nstep 2 三本书"
+  },
+  "linkages": [
+    "dynamic",
+    "static"
+  ],
+  "jitPerCompiler": 10,
+  "standalonePerCompiler": 10,
+  "system": {
+    "IPHLPAPI.DLL": "12cfa67d12cb37a6473411479b2afe30afa6a4e68b0fa17ec83de09d39a2d469",
+    "ole32.dll": "705c45994808bbd29ebb2ddaa7358138d68936cb1d11d20f4c243b668f3c0a94",
+    "ucrtbase.dll": "18ed36d47831baf05497058acbe4cf150e3fe3bf2ca25486978946b1308e6c45"
+  },
+  "scenarios": 278,
+  "images": 61,
+  "pairs": 7,
+  "warm": 128,
+  "processes": 3892,
+  "mediansBefore": {
+    "all": 278,
+    "same": 201,
+    "extra": 77
+  },
+  "mediansAfter": {
+    "all": 278,
+    "same": 201,
+    "extra": 75,
+    "other": 2
+  },
+  "afterByPackage": {
+    "xacme": {
+      "all": 4,
+      "same": 3,
+      "extra": 1
+    },
+    "xcron": {
+      "all": 16,
+      "same": 8,
+      "extra": 8
+    },
+    "xhttp": {
+      "all": 50,
+      "extra": 20,
+      "same": 30
+    },
+    "xhttp-client": {
+      "all": 10,
+      "extra": 4,
+      "same": 6
+    },
+    "xhttp-policy": {
+      "all": 4,
+      "same": 4
+    },
+    "xhttp-server": {
+      "all": 50,
+      "same": 34,
+      "extra": 16
+    },
+    "ximap": {
+      "all": 4,
+      "same": 4
+    },
+    "xjwt": {
+      "all": 4,
+      "same": 4
+    },
+    "xllm": {
+      "all": 8,
+      "same": 6,
+      "extra": 2
+    },
+    "xllm-session": {
+      "all": 8,
+      "extra": 4,
+      "same": 4
+    },
+    "xmail": {
+      "all": 18,
+      "extra": 6,
+      "same": 12
+    },
+    "xmqtt": {
+      "all": 20,
+      "same": 16,
+      "extra": 4
+    },
+    "xoauth2": {
+      "all": 6,
+      "same": 4,
+      "extra": 2
+    },
+    "xpop3": {
+      "all": 4,
+      "same": 4
+    },
+    "xredis": {
+      "all": 4,
+      "same": 4
+    },
+    "xrpc": {
+      "all": 4,
+      "same": 4
+    },
+    "xrudp": {
+      "all": 4,
+      "same": 4
+    },
+    "xsmtp": {
+      "all": 4,
+      "same": 4
+    },
+    "xssh": {
+      "all": 4,
+      "same": 4
+    },
+    "xtp": {
+      "all": 4,
+      "same": 4
+    },
+    "xwork": {
+      "all": 12,
+      "same": 10,
+      "extra": 2
+    },
+    "xws": {
+      "all": 6,
+      "same": 6
+    },
+    "xws-client": {
+      "all": 6,
+      "same": 4,
+      "extra": 2
+    },
+    "xws-group": {
+      "all": 8,
+      "same": 8
+    },
+    "xws-server": {
+      "all": 16,
+      "same": 10,
+      "other": 2,
+      "extra": 4
+    }
+  },
+  "pairsBefore": {
+    "allColdMatch": 201,
+    "allWarmMatch": 201,
+    "allMatch": 201
+  },
+  "pairsAfter": {
+    "allColdMatch": 201,
+    "allWarmMatch": 201,
+    "allMatch": 201
+  },
+  "resolved": [],
+  "newDifferences": [],
+  "changedPairRecords": [
+    "xhttp-server/dynamic/capture",
+    "xhttp-server/dynamic/lookup",
+    "xhttp-server/dynamic/matches",
+    "xhttp-server/dynamic/visit",
+    "xhttp-server/static/capture",
+    "xhttp-server/static/lookup",
+    "xhttp-server/static/matches",
+    "xhttp-server/static/visit",
+    "xhttp/dynamic/direct",
+    "xhttp/dynamic/snapshot",
+    "xhttp/dynamic/snapshot_cursor",
+    "xhttp/dynamic/snapshot_text",
+    "xhttp/static/direct",
+    "xhttp/static/snapshot",
+    "xhttp/static/snapshot_cursor",
+    "xhttp/static/snapshot_text",
+    "xws-client/dynamic/protocol_copy",
+    "xws-client/static/protocol_copy",
+    "xws-server/dynamic/dispatch",
+    "xws-server/dynamic/dispatch_copy",
+    "xws-server/dynamic/protocol_copy",
+    "xws-server/static/dispatch",
+    "xws-server/static/dispatch_copy",
+    "xws-server/static/protocol_copy"
+  ],
+  "consistentlySavedPerCall": {
+    "xhttp-server/dynamic/capture": 4,
+    "xhttp-server/dynamic/lookup": 4,
+    "xhttp-server/dynamic/matches": 4,
+    "xhttp-server/dynamic/visit": 4,
+    "xhttp-server/static/capture": 4,
+    "xhttp-server/static/lookup": 4,
+    "xhttp-server/static/matches": 4,
+    "xhttp-server/static/visit": 4,
+    "xhttp/dynamic/direct": 11,
+    "xhttp/dynamic/snapshot": 11,
+    "xhttp/dynamic/snapshot_cursor": 11,
+    "xhttp/dynamic/snapshot_text": 11,
+    "xhttp/static/direct": 11,
+    "xhttp/static/snapshot": 11,
+    "xhttp/static/snapshot_cursor": 11,
+    "xhttp/static/snapshot_text": 11,
+    "xws-client/dynamic/protocol_copy": 1,
+    "xws-client/static/protocol_copy": 1,
+    "xws-server/dynamic/protocol_copy": 1,
+    "xws-server/static/protocol_copy": 1
+  },
+  "otherChanges": [
+    "xws-server/dynamic/dispatch",
+    "xws-server/dynamic/dispatch_copy",
+    "xws-server/static/dispatch",
+    "xws-server/static/dispatch_copy"
+  ],
+  "previousOptimization": {
+    "receipt": "xrt-938-text-comparison-windows-20261231.json",
+    "consistentlySavedPerCall": {
+      "xhttp-server/dynamic/capture": 4,
+      "xhttp-server/dynamic/lookup": 4,
+      "xhttp-server/dynamic/matches": 4,
+      "xhttp-server/dynamic/visit": 4,
+      "xhttp-server/static/capture": 4,
+      "xhttp-server/static/lookup": 4,
+      "xhttp-server/static/matches": 4,
+      "xhttp-server/static/visit": 4,
+      "xhttp/dynamic/direct": 4,
+      "xhttp/dynamic/snapshot": 4,
+      "xhttp/dynamic/snapshot_cursor": 4,
+      "xhttp/dynamic/snapshot_text": 4,
+      "xhttp/static/direct": 4,
+      "xhttp/static/snapshot": 4,
+      "xhttp/static/snapshot_cursor": 4,
+      "xhttp/static/snapshot_text": 4
+    },
+    "otherChanges": [
+      "xws-server/dynamic/dispatch",
+      "xws-server/dynamic/dispatch_copy",
+      "xws-server/static/dispatch",
+      "xws-server/static/dispatch_copy"
+    ]
+  },
+  "units": "Warm medians use [C, xlang] rows of [allocations, reallocations]. Savings require the same positive reduction in all seven cold and warm pairs with unchanged C and reallocations.",
+  "changedWarmMedians": {
+    "xhttp/static/direct": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          21.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          10.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/static/snapshot": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          118.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          107.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/static/snapshot_cursor": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          37.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          26.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/static/snapshot_text": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          26.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          15.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/direct": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          21.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          10.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/snapshot": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          118.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          107.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/snapshot_cursor": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          37.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          26.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/snapshot_text": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          26.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          15.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp-server/static/lookup": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp-server/static/capture": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          7.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp-server/static/matches": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp-server/static/visit": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp-server/dynamic/lookup": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp-server/dynamic/capture": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          7.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp-server/dynamic/matches": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp-server/dynamic/visit": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ]
+    },
+    "xws-client/static/protocol_copy": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ]
+    },
+    "xws-client/dynamic/protocol_copy": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/static/dispatch": {
+      "before": [
+        [
+          34.976562,
+          0.0
+        ],
+        [
+          35.046875,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          35.023438,
+          0.0
+        ],
+        [
+          34.945312,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/static/dispatch_copy": {
+      "before": [
+        [
+          34.976562,
+          0.0
+        ],
+        [
+          36.039062,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          35.03125,
+          0.0
+        ],
+        [
+          36.023438,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/static/protocol_copy": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/dynamic/dispatch": {
+      "before": [
+        [
+          34.9375,
+          0.0
+        ],
+        [
+          34.984375,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          35.054688,
+          0.0
+        ],
+        [
+          35.023438,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/dynamic/dispatch_copy": {
+      "before": [
+        [
+          34.929688,
+          0.0
+        ],
+        [
+          35.867188,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          35.03125,
+          0.0
+        ],
+        [
+          36.046875,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/dynamic/protocol_copy": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ]
+    }
+  },
+  "html": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/borrow1353/measure1/measure.html",
+  "scope": "Windows 938 第三版专项复验。以第二版为对照，仅替换编译器，试用包另更新说明。950 份源码通过检查，完整的 938 个程序运行记录仍对应第二版。未替换现用运行目录，未完成双平台及零开销总验收。",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "abi1351/inventory.json": "e931dad2d2a554e9ea16a69501e6512ecdfb93df9d0d9bdda17c1abe99cf5889",
+    "abi1351/measure1/measure.json": "557c052faa70b8130884223119e506bc13b3c41ca661e2b61e2de2d8ef2bb8ef",
+    "abi1351/measure1/pinned.json": "7aee567e806daff18329285ba9919de14cb11f1285ff5be647deb40b994b332b",
+    "abi1351/measure1/records.zip": "c922bde7ede22cd5a4f8b217e9f24eaf9d4ee97eab4c9bfab9e170e77cce32cf",
+    "abi1351/measure1/report.json": "e5fd3bc77d2b1986f523bd8f3592541c938a4307db0ed6922630def0749d336b",
+    "abi1351/prior-suite/report.json": "43f58ca1b409dfdd1e43dff55eb4a34c3d61dc5e8e083e15aefe409c0326f74c",
+    "abi1351/run2-suite/report.json": "3f8739a3bfd628a6bfd4529dd220d7ae8135b00887c7431f47a38663feca8cc5",
+    "base1348/full2/cases/report.json": "0591444f434ecc733f58e17cd0beaf022fc3c549b2742541f812849cf9fbcd9e",
+    "base1348/kit2/inputs.json": "64e793be5c1c5365320a4794ba489ab235ca8f311753fd6b01e7f2bbf92b8453",
+    "base1348/stage2/report.json": "0e9c21bd0f6085cc7d25274a2b69546b199d2cc568ed79ba90d46ba211ba8bc2",
+    "bench1350/check1/measure.json": "d4280cf21d12421384a4e1669fec4648cefe34e58ac68a17265ce0a5d37f789b",
+    "bench1350/check1/pinned.json": "b39e7fd88b49fad8a745ae2a3b6d2f5d5df02839b40a8c85341f4f4bf7ed0476",
+    "bench1350/check1/records.zip": "bde8c132e4619de6d0044662bd2aabcb6184641405cfb0f8587573249afb9e60",
+    "bench1350/check1/report.json": "fb87ee1ba9cf9367e247a9462d173544b5e2afd54efa908c78b2bd4ebb2c54a1",
+    "borrow1353/build.py": "ddc94246f783936e52376cd718d539e28949abfee45872537300687a7fc9a975",
+    "borrow1353/cases.py": "c62415582151bf13bec2e8c88ca0efe000ac1b11b8fb359cd16089efdde59054",
+    "borrow1353/equivalence.json": "959399ed24ba40e5e1c1f38c8ae5c01e7973023c161fad174bc1fd854f5bc0ec",
+    "borrow1353/focus.py": "65b46cee6c7cf8ba35594ce154fcb084f44a1874656a4385c9f51f6647ee22c7",
+    "borrow1353/guard-checks.json": "aa5c17f17ccfdb78d1169aef5153d8dbee48333740e493148aac6b27be4d8d4a",
+    "borrow1353/linux-objects.json": "0101b209c9858f94c67eaa8b6f3d589e6c3dd2778532dded62e340d9e77f385c",
+    "borrow1353/linux-objects.py": "92eb44da08d208fc39f00d3c3a447e264ae9a41e716b04bffabd3086ff86d566",
+    "borrow1353/measure.py": "7c34e9cf5bb125388c7abc09f4d913fef887df779eb88fc27807ab886a0533de",
+    "borrow1353/measure1/measure.html": "091a136863fe199727186cf3c294ff7121ef050150ec7cc3d6ef3c2ee0961872",
+    "borrow1353/measure1/measure.json": "2881bb2c11be1e9dd90d3d860726db84647a7f7d9952ee40916e7bb1eab37262",
+    "borrow1353/measure1/measure.log": "6331d83cda9e3b12799c559bbed84fc4f5f27e8b12ac1e0c4134f635ff430420",
+    "borrow1353/measure1/pinned.json": "e97e1bace2029379cac3e79d764fd8fced0c8bbd9c4cc398f80c978d20b58b62",
+    "borrow1353/measure1/records.zip": "aaea4d48fa0df57d4eb8344fec10753d9ee250b3ff15574631104931de746e39",
+    "borrow1353/measure1/replay.html": "091a136863fe199727186cf3c294ff7121ef050150ec7cc3d6ef3c2ee0961872",
+    "borrow1353/measure1/replay.json": "2881bb2c11be1e9dd90d3d860726db84647a7f7d9952ee40916e7bb1eab37262",
+    "borrow1353/measure1/replay.log": "cab261bd6c0f1f446cc372faa6df5f1b3eb719827f6bf51f5cdea4b89a393039",
+    "borrow1353/measure1/report.json": "07ba3c83c55ee4c277373f62001af70832e092e701f0742f83a1e371236efb43",
+    "borrow1353/optimized.txt": "de7cf67564093bf60cb5362f01f24ccd2da96ce57b96ee6503f4033eb402869d",
+    "borrow1353/parallel.py": "4ff7691c7ecd14375bf850628fd2c892f90eda5dd29493ed0958f304a90e89e0",
+    "borrow1353/pre-split-root.txt": "f09f1e465f071b94726b9f8ddf0ff3e59757c9de2faaa9abd23546bf830c2e25",
+    "borrow1353/probe.py": "079c0a2950be50e8965db64c2a4a215201fe73db8614649f905f795cb8aa72b1",
+    "borrow1353/run1/build.log": "273a40948d9ef961d7e34c38452717162e4f66396ebfda598c1d32362afff7f7",
+    "borrow1353/run1/compiler.json": "2de6ea19ea560384d9d4428d060c945987e59f7ac2fea4045295889db1b6cccd",
+    "borrow1353/run1/contracts.log": "f6c9460e0cc2e561810c11ac7a32f33aa72a472cd4a2d098e75e788e0cb0568b",
+    "borrow1353/run1/focused.json": "c2fbc974cfd4372555d3abcc7ffacb614f67734aff91cebcce6e09553f19c246",
+    "borrow1353/run1/modified.json": "2dd1ea053f7a8219664ec387e3c15889a430a110f3d9e8d8f789498ff740eca2",
+    "borrow1353/run1/templates.json": "80a59ff110b4a0096582afb33dd48c3117e14c226ece69d0f38c56c3e11de76e",
+    "borrow1353/run1/version.log": "93655ce567c24f83fa625c85c525c5133f5a31010db1440d28125640ad5253b0",
+    "borrow1353/run1-suite/report.json": "86eaae809d0230ad4a582ef97c6197d6129067a20ca6208823000c38c3ac7907",
+    "kit1354/check_fields.py": "fea51f51dd91085280e098b648d5bf4f8b06e5d535b6bc174a3f730828e322ea",
+    "kit1354/counted.json": "3221fb75287473d21ccde9564587fe1ccd7e755af93be073ee28737ae9e6293a",
+    "kit1354/kit3/checked.json": "14be210a82b6c67ca9ef159f73aee740e417c5296aa4d718f6fdd50bcba48f3b",
+    "kit1354/kit3/inputs.json": "f0e58f61bff309e82b58f2dd2ab95aa912da7a79df6f7397c0182fe6bf1b81d8",
+    "kit1354/kit3/kit.json": "6f6bccbc1e15279e0841c5bfc8769fa49f812620aadf0c7d35c5602a8b368904",
+    "kit1354/kit3/xlang-xrt25-windows-x64-938-r3.zip": "a2d2a576fb6e810cba5ce16aff4cb1bb14cc9914f0bb92fc7f714f7aaee92891",
+    "kit1354/native3.py": "6f86c9d8f74052a9fee4936486e9ef7101841cfb1c9462b96fc8ae54421a543e",
+    "kit1354/pack.py": "4e6012c397f4f50dd3d6837fccd6f5fb7967c1fc4320f83097d67829e7d5baee",
+    "kit1354/sample3/report.json": "ba69f978c6ed01aec5040d275aae1d19e7a7e5ab8d9ad0c076290dbc762b77cf",
+    "kit1354/sampleLLM3/report.json": "af4b9a06c2ab8dfd8143e58756b7d7b9693ef9be6cf91a7aeb3d27a9003d0ad2",
+    "kit1354/stage3/report.json": "3f7cb0825219610119734878cd4214cf48e4c1e98c87ce85c87906be1b74db37",
+    "kit1354/starters3/shared/report.json": "79f313f9e2bf9f466f36028cd394c7271b3a0bf1497624f3d4a27f2cf900fa83",
+    "kit1354/starters3/standalone/report.json": "337535b87d548648c18104313812061d15cc25fd088b3cfd6948fd71aa05bcc8",
+    "kit1354/starters3/summary.json": "7a2c8ba323ab3676ab02a6834e26e0fe1a4125243a7681ce8d3d0bf46eadb73d",
+    "kit1354/test3.py": "4aa04f8fe26b0828dc8a4273f85bcffe3913fee05e31d098e56502d96f4934c0",
+    "kit1354/trace3/abi.json": "721c8c80b1ec321af1dd4b0542a3390337ed298701369524930133c0f43a5e20",
+    "kit1354/trace3/inputs.json": "d7c68027fde23bcd2b1dbb5abfb21d448a02fb8b05fdb4a1e78f1dcccc14b119",
+    "kit1354/trace3/paths.json": "818bc6e6ad08a87694e476d9a8d92fa910ab015cb0996a9f213099a626049e6f"
+  }
+}
