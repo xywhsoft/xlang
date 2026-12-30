@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 ImGui 装车看板的列布局
+
+[ImGui 2.43.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-column-layout-20261230.json)覆盖 189 个主程序，其中 48 个是范例。[装车看板](../lib/bindings/imgui/examples/dispatch_columns.xl)将 3 份订单的 20 箱货物从分拣视图切换到装车视图，订单列保持不动。
+
+6 个专项程序在独立桌面通过静态检查、JIT 和独立 AOT。两次表头拖动核对了原始列号和锁定行为。5 次帧缓冲取样确认列显隐到下一帧生效。布局和单元格回调异常均未提交部分修改。另核对了 744 个导出入口，原生回归在 O1、O2 下通过。其他驱动和 Linux 运行待验。
+
+[第 201 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261230-201.json)完成两轮静态检查，共 528 个范例。15 个库的 332 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,581 项，含 520 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 200 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 按位置读取 BSON
 
 [MongoDB 2.75.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-field-index-20261230.json)覆盖 264 个主程序，其中 77 个是范例。[装箱复核](../lib/bindings/mongodb/examples/reconcile_scans.xl)按原始顺序读取重复键，计入一次冲销后还差 3 件。索引使用独立的 BSON 副本，原文档关闭后仍能使用。
