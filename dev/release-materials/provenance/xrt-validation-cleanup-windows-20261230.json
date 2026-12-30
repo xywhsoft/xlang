@@ -1,0 +1,44 @@
+{
+  "platform": "win_x64",
+  "archive": "e770223d2a1930948b84d6273836ebe9954aa6e43b3509c644d7aa15cf0325a3",
+  "sources": {
+    "tools/check_xrt_mqtt_kit.py": "42b98170af74c5ea90f708f4638778c9daa964f96b87d49515290b22a1567e22",
+    "tools/check_xrt_shared_consumer.py": "f954585861d3ec5945d81cdbfa9541140151ce4271eb7aba37c32fcc86b261e6",
+    "tools/test_check_xrt_runner_cleanup.py": "c4071c75fceac0b0a6def48e994e30e062393dfa55d2b944ae5e18b7be038af3"
+  },
+  "tests": 143,
+  "mqtt": {
+    "checked": 51,
+    "cases": {
+      "forward_a_local_mqtt_message": "forwarded sensors/room 21",
+      "forward_a_local_mqtt_message_over_tls": "forwarded sensors/room 21 over verified TLS",
+      "forward_a_local_mqtt_message_over_websocket": "forwarded sensors/tea 21 from WS to verified WSS"
+    },
+    "jit": 3,
+    "standalone": 9
+  },
+  "shared": {
+    "packages": [
+      "xmail",
+      "xmqtt"
+    ],
+    "linkages": [
+      "static",
+      "dynamic"
+    ],
+    "modules": 4,
+    "calls": 8,
+    "unloaded": 4
+  },
+  "cleanup": "Per check, JIT run and linked image. Shared source mirrors removed at task exit. Failure reports are saved outside temporary folders.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "cleanup1271/verify.py": "7ef13ce9857ea040b7c613288e75c7d7cdb8ed165eecc642fc2d1be81f920856",
+    "cleanup1271/tests.py": "738a731812642e22b630fc5dda9347a37e00624765f8ac186fa3b9df95c2d0d1",
+    "cleanup1271/tests1.log": "dfbac11c71b513060e74e1105906743a11f0a57a82b13d9ea2ffd65edb782e1f",
+    "cleanup1271/real1.log": "259680e3db6bb727b18f2f3b4d4c03bb668fbf153140f0b6c0bd175eafa93baf",
+    "cleanup1271/real1/forward.json": "afe674fc1985c7327b1440221a4567578e2dff543e8a5c8bc209e76406612d14",
+    "cleanup1271/real1/xmail.json": "6f9fb862a21283a88f02f00e4b6acf52334d4a556c6d579855a7a5088a23d6e0",
+    "cleanup1271/real1/xmqtt.json": "51254bfc4eb1bbe6b738c97dc80d88e81c7d703b7c9a9f899bf0842d806e5e4b"
+  }
+}

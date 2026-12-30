@@ -11166,3 +11166,9 @@ python tools/check_xrt_platforms.py --windows "$root/trial1231/audit1" --windows
 从已核对的归档重新解压，25 个包的 932 个程序全部通过 JIT 和静态编译后的独立运行，共 1,864 次输出检查。每个程序重新编译，932 个产物摘要各不相同。12 个辅助源码文件单独计数。结束后复核原目录和归档，逐程序的编译目录均已清理。
 
 与 930 版共有的 930 个程序输出一致。原有两份绑定文件更新，其他共有的 xlang 源文件未变。新增程序分别验证邮件头缓冲区复用和按有效长度读取 MQTT 载荷。
+
+## 2026-12-30 MQTT 与共享模块验证目录回收
+
+`tools/check_xrt_mqtt_kit.py` 每次检查源码、JIT 运行和独立程序运行都使用单独的临时目录。`tools/check_xrt_shared_consumer.py` 每测完一种链接方式就删除对应的模块、依赖副本和编译输入报告，整组结束时回收临时源码。成功只留下 `report.json`。加载失败时保留对应链接方式下的 `loader-failure.json`，可查看退出码和标准流。
+
+[Windows 933 版验证](../dev/release-materials/provenance/xrt-validation-cleanup-windows-20261230.json)通过 51 个 MQTT 源文件检查。TCP、TLS 和 WebSocket 回环各通过 JIT、自动链接、静态和动态链接。XMAIL 分段正文和 MQTT 有效长度测试的 4 个共享模块分别调用两次，均确认卸载。143 项工具测试通过，包含中断编译后的清理与加载失败记录保留。

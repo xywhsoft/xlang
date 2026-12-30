@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+from tempfile import TemporaryDirectory
 
 from check_xjwt import binary_imports, run, sha256
 from check_xrt_package_inputs import member
@@ -41,6 +42,10 @@ def providers(package):
     return shared, static
 
 
+def isolated(env, folder):
+    return dict(env, TEMP=str(folder), TMP=str(folder), TMPDIR=str(folder))
+
+
 def check(xl, out, timeout):
     package = xl.parent / "extlibs/xmqtt"
     shared, static = providers(package)
@@ -52,41 +57,41 @@ def check(xl, out, timeout):
     sources = package / "examples"
     checked = {}
     for src in sorted(sources.rglob("*.xl")):
-        invoke([xl, "check", src], out, env, "ok")
+        with TemporaryDirectory(dir=out, prefix="check-") as scratch:
+            invoke([xl, "check", src], Path(scratch), isolated(env, scratch), "ok")
         checked[src.relative_to(sources).as_posix()] = sha256(src)
     print(f"Checked {len(checked)} MQTT source files", flush=True)
     results = {}
     for name, expected in CASES.items():
         src = member(sources, name + ".xl")
-        case = out / name
-        case.mkdir()
-        row = {"jit": invoke([xl, "run", src], case, env, expected)}
+        with TemporaryDirectory(dir=out, prefix="jit-") as scratch:
+            row = {"jit": invoke([xl, "run", src], Path(scratch), isolated(env, scratch), expected)}
         print(name, "JIT passed", flush=True)
         for mode in ("auto", "static", "dynamic"):
-            folder = case / mode
-            folder.mkdir()
-            image = folder / ("example.exe" if os.name == "nt" else "example")
-            inputs = folder / "inputs.json"
-            invoke([xl, "build", src, "--native-linkage", mode, "--input-report", inputs, "-o", image],
-                   folder, env)
-            data = json.loads(inputs.read_bytes())
-            paths = {Path(f["path"]).resolve(): f["sha256"].lower() for f in data["files"]}
-            provider = shared if mode == "dynamic" else static
-            if (not data["complete"] or data.get("XLANG_PACKAGE_PATH") or paths.get(src) != checked[src.name]
-                    or paths.get(provider) != sha256(provider)):
-                raise ValueError(f"{name} {mode} did not use the selected MQTT provider and lesson")
-            imports = {lib.lower() for lib in binary_imports(image, folder, env, invoke)}
-            if ({"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"} & imports
-                    or (shared.name.lower() in imports) != (mode == "dynamic")):
-                raise ValueError(f"{name} {mode} unexpected imports: {sorted(imports)}")
-            active = dict(env)
-            if mode == "dynamic":
-                shutil.copy2(shared, folder / shared.name)
-                if os.name != "nt":
-                    active["LD_LIBRARY_PATH"] = str(folder)
-            output = invoke([image], folder, active, expected)
-            row[mode] = dict(stdout=output, provider=sha256(provider), inputs=sha256(inputs), image=sha256(image))
-            print(name, mode, "passed", flush=True)
+            with TemporaryDirectory(dir=out, prefix=mode + "-") as scratch:
+                folder = Path(scratch)
+                active = isolated(env, folder)
+                image = folder / ("example.exe" if os.name == "nt" else "example")
+                inputs = folder / "inputs.json"
+                invoke([xl, "build", src, "--native-linkage", mode, "--input-report", inputs, "-o", image],
+                       folder, active)
+                data = json.loads(inputs.read_bytes())
+                paths = {Path(f["path"]).resolve(): f["sha256"].lower() for f in data["files"]}
+                provider = shared if mode == "dynamic" else static
+                if (not data["complete"] or data.get("XLANG_PACKAGE_PATH") or paths.get(src) != checked[src.name]
+                        or paths.get(provider) != sha256(provider)):
+                    raise ValueError(f"{name} {mode} did not use the selected MQTT provider and lesson")
+                imports = {lib.lower() for lib in binary_imports(image, folder, active, invoke)}
+                if ({"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"} & imports
+                        or (shared.name.lower() in imports) != (mode == "dynamic")):
+                    raise ValueError(f"{name} {mode} unexpected imports: {sorted(imports)}")
+                if mode == "dynamic":
+                    shutil.copy2(shared, folder / shared.name)
+                    if os.name != "nt":
+                        active["LD_LIBRARY_PATH"] = str(folder)
+                output = invoke([image], folder, active, expected)
+                row[mode] = dict(stdout=output, provider=sha256(provider), inputs=sha256(inputs), image=sha256(image))
+                print(name, mode, "passed", flush=True)
         results[name] = row
     report = dict(compiler=sha256(xl), sources=checked, cases=results, shared=sha256(shared), static=sha256(static))
     (out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")

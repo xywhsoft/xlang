@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from check_xhttp_native import ENGINE_NAMES
 from check_xhttp_policy import artifacts
@@ -75,7 +76,7 @@ print('shared consumer and selected providers physically unloaded')
 """
 
 
-def exercise_module(image, deps, env, expected, timeout=180):
+def exercise_module(image, deps, env, expected, timeout=180, *, failure_path=None):
     """Keep the native exit status and both streams if a loader dies during retirement."""
     folder = image.parent
     command = [sys.executable, "-I", "-X", "faulthandler", "-c", LOADER, image, *deps]
@@ -101,7 +102,8 @@ def exercise_module(image, deps, env, expected, timeout=180):
                    harnessSha256=sha256(Path(__file__)), loader=LOADER,
                    stdout=stdout.decode("utf8", errors="replace"), stderr=stderr.decode("utf8", errors="replace"),
                    expected=[expected, expected, complete])
-    report = folder / "loader-failure.json"
+    report = failure_path if failure_path is not None else folder / "loader-failure.json"
+    report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(failure, indent=2) + "\n", encoding="utf8", newline="\n")
     cause = "timeout" if code is None else f"exit {code} ({status})" if code else "unexpected output"
     raise RuntimeError(f"{folder.name} shared consumer failed: {cause}, see {report}")
@@ -226,52 +228,54 @@ def verify(xl, out, package, case, expected, *, additional=()):
     out.mkdir(parents=True)
     program = test.read_text(encoding="utf8")
     dependencies = dependency_names(source_root, installed, additional)
-    entry, fixtures = stage_fixtures(program, out, source_root, installed, dependencies)
-    entry.write_text(shared_entry(program), encoding="utf8", newline="\n")
-    manifest = json.loads((source_root / "xlang.package.json").read_bytes())
-    peers = {name: artifacts(installed.parent / name) for name in dependencies}
-    sources = [*(Path(src) for src in manifest["artifact"]["xlSources"]), Path(f"vendor/{package}.h")]
-    env = dict(os.environ)
-    env.pop("XLANG_PACKAGE_PATH", None)
-    windows = os.name == "nt"
-    results = dict(compilerSha256=sha256(xl), testSha256=sha256(test), moduleSourceSha256=sha256(entry),
-                   harnessSha256=sha256(Path(__file__)), variants={})
-    for mode in ("static", "dynamic"):
-        target = out / mode
-        target.mkdir()
-        proof = target / "inputs.json"
-        image = target / ("consumer.dll" if windows else "consumer.so")
-        run([xl, "build", entry, "--shared", "--native-linkage", mode, "--input-report", proof, "-o", image],
-            target, env, timeout=360)
-        traced = json.loads(proof.read_bytes())
-        recorded = {Path(row["path"]).resolve(): row.get("sha256", "").lower() for row in traced["files"]}
-        if (not traced["complete"] or traced.get("XLANG_PACKAGE_PATH")
-                or recorded.get(providers[mode]) != sha256(providers[mode])
-                or any(recorded.get(peer[mode]) != sha256(peer[mode]) for peer in peers.values())
-                or recorded.get(entry) != sha256(entry)
-                or any(recorded.get(path) != digest for path, digest in fixtures.items())
-                or any(recorded.get(installed / path) != sha256(source_root / path) for path in sources)):
-            raise ValueError(f"unexpected {mode} shared inputs")
-        imports = binary_imports(image, target, env, run)
-        names = {lib.lower() for lib in imports}
-        libraries = [peer["dynamic"] for peer in (*peers.values(), providers)]
-        expected_names = {lib.name.lower() for lib in libraries}
-        if ENGINE_NAMES.intersection(names) or names & expected_names != (expected_names if mode == "dynamic" else set()):
-            raise ValueError(f"unexpected {mode} shared imports: {imports}")
-        active = dict(env)
-        deps = []
-        if mode == "dynamic":
-            for provider in libraries:
-                shutil.copy2(provider, target)
-                deps.append(target / provider.name)
-            if not windows:
-                active["LD_LIBRARY_PATH"] = str(target)
-        output = exercise_module(image, deps, active, expected)
-        results["variants"][mode] = dict(imports=imports, imageSha256=sha256(image), inputsSha256=sha256(proof),
-                                        providerSha256=sha256(providers[mode]), output=output.splitlines())
-        if peers:
-            results["variants"][mode]["dependencySha256"] = {key: sha256(v[mode]) for key, v in peers.items()}
-        print(package, mode, "called twice and unloaded")
+    with TemporaryDirectory(dir=out, prefix="sources-") as inputs:
+        entry, fixtures = stage_fixtures(program, Path(inputs), source_root, installed, dependencies)
+        entry.write_text(shared_entry(program), encoding="utf8", newline="\n")
+        manifest = json.loads((source_root / "xlang.package.json").read_bytes())
+        peers = {name: artifacts(installed.parent / name) for name in dependencies}
+        sources = [*(Path(src) for src in manifest["artifact"]["xlSources"]), Path(f"vendor/{package}.h")]
+        env = dict(os.environ)
+        env.pop("XLANG_PACKAGE_PATH", None)
+        windows = os.name == "nt"
+        results = dict(compilerSha256=sha256(xl), testSha256=sha256(test), moduleSourceSha256=sha256(entry),
+                       harnessSha256=sha256(Path(__file__)), variants={})
+        for mode in ("static", "dynamic"):
+            with TemporaryDirectory(dir=out, prefix=mode + "-") as scratch:
+                target = Path(scratch)
+                active = dict(env, TEMP=scratch, TMP=scratch, TMPDIR=scratch)
+                proof = target / "inputs.json"
+                image = target / ("consumer.dll" if windows else "consumer.so")
+                run([xl, "build", entry, "--shared", "--native-linkage", mode, "--input-report", proof, "-o", image],
+                    target, active, timeout=360)
+                traced = json.loads(proof.read_bytes())
+                recorded = {Path(row["path"]).resolve(): row.get("sha256", "").lower() for row in traced["files"]}
+                if (not traced["complete"] or traced.get("XLANG_PACKAGE_PATH")
+                        or recorded.get(providers[mode]) != sha256(providers[mode])
+                        or any(recorded.get(peer[mode]) != sha256(peer[mode]) for peer in peers.values())
+                        or recorded.get(entry) != sha256(entry)
+                        or any(recorded.get(path) != digest for path, digest in fixtures.items())
+                        or any(recorded.get(installed / path) != sha256(source_root / path) for path in sources)):
+                    raise ValueError(f"unexpected {mode} shared inputs")
+                imports = binary_imports(image, target, active, run)
+                names = {lib.lower() for lib in imports}
+                libraries = [peer["dynamic"] for peer in (*peers.values(), providers)]
+                expected_names = {lib.name.lower() for lib in libraries}
+                if ENGINE_NAMES.intersection(names) or names & expected_names != (expected_names if mode == "dynamic" else set()):
+                    raise ValueError(f"unexpected {mode} shared imports: {imports}")
+                deps = []
+                if mode == "dynamic":
+                    for provider in libraries:
+                        shutil.copy2(provider, target)
+                        deps.append(target / provider.name)
+                    if not windows:
+                        active["LD_LIBRARY_PATH"] = str(target)
+                output = exercise_module(image, deps, active, expected,
+                                         failure_path=out / mode / "loader-failure.json")
+                results["variants"][mode] = dict(imports=imports, imageSha256=sha256(image), inputsSha256=sha256(proof),
+                                                providerSha256=sha256(providers[mode]), output=output.splitlines())
+                if peers:
+                    results["variants"][mode]["dependencySha256"] = {key: sha256(v[mode]) for key, v in peers.items()}
+                print(package, mode, "called twice and unloaded")
     (out / "report.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf8")
 
 
