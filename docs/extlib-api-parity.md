@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 MongoDB 按位置读取 BSON
+
+[MongoDB 2.75.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-field-index-20261230.json)覆盖 264 个主程序，其中 77 个是范例。[装箱复核](../lib/bindings/mongodb/examples/reconcile_scans.xl)按原始顺序读取重复键，计入一次冲销后还差 3 件。索引使用独立的 BSON 副本，原文档关闭后仍能使用。
+
+6 个专项程序均通过静态检查、JIT 和独立 AOT。原生测试在两档优化下各核对 2,560 个字段，覆盖重复键、嵌入零字节的值、负时间、超出 32 位秒数的日期、损坏输入和分配失败。SDK 的 1,121 个名称中有 891 个直接声明或原生导入、85 个内联调用、145 个待核项。Linux 另验。
+
+[第 200 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261230-200.json)完成两轮静态检查，共 527 个范例。15 个库的 331 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,575 项，含 519 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 199 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 YAML 相对指针与位置快照
 
 [YAML 2.73.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-relative-pointers-20261230.json)包含 224 个主程序，其中 74 个是范例，另有 5 项绑定、常量和原生检查。[交班空档](../lib/bindings/yaml/examples/shift_gap.xl)从班次表中找出 15 分钟的空档。相对指针可以按数组下标向前或向后移动，`relativeLocation` 可以单独取回键名或下标，原有节点查找仍只返回节点。
