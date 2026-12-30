@@ -15,7 +15,7 @@
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
 | 在 Windows 命令行运行 | [934 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xrt25-934.html) | 25 个包联合导入，946 份源码全部通过检查。36 个包内程序和 15 个下载副本通过 JIT 和独立运行 |
-| 在 Windows IDE 中编辑范例 | [930 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/lessons) | [39 个 IDE 任务通过](#2026-12-30-windows-930-版-ide-验证)，覆盖 25 个包。可试改路由顺序、字段值和子智能体配置 |
+| 在 Windows IDE 中编辑范例 | [932 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1250/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1250/ready1/preview/lessons) | [41 个 IDE 任务通过](#2026-12-30-windows-932-版-ide-验证)，覆盖 25 个包。可试改邮件头和 MQTT 载荷 |
 | 在两个平台对照同一份源码 | [Linux 934](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1269/trial1/xlang-xrt25-linux-x64-934.tar.gz) · [Windows 934](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xlang-xrt25-windows-x64-934.zip) | 两端 946 份范例源码逐字节一致。[Linux 930 版的 38 个程序通过](#2026-12-30-linux-930-版代表程序) |
 | 查看 Windows 完整运行记录 | [932 版](#2026-12-30-windows-932-版完整运行) | 932 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 932](#2026-12-30-windows-932-的-266-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/table1259/view1/compare.html) | 266 组中有 189 组首次和热调用均逐对一致。可查看 85 个场景的相关用法 |
@@ -11214,3 +11214,11 @@ python tools/check_xrt_platforms.py --windows "$root/trial1231/audit1" --windows
 对 12 个位置的 4,096 种空段组合各提交一次，描述符数组的堆分配从 4,096 次降至 299 次。另逐项模拟分配、读取、保留和发送失败。两个版本共 40,960 次隔离调用，引用均已释放。用 `python -B -m unittest discover -s tools -p test_check_xhttp_server_vectors.py` 可检查新版的分配边界、顺序和回收。这项计数只包含适配器的描述符分配。
 
 [Windows 验收记录](../dev/release-materials/provenance/xrt-http-response-vectors-20261230.json)使用 934 版的工具链和原生库，单独替换发送适配器和范例。1 个测试、4 个范例通过 JIT、动态与静态编译，独立运行 30 次，另有 185 项工具测试通过。Linux 专项另行记录。
+
+## 2026-12-30 Windows 932 版 IDE 验证
+
+[使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1250/ready1/preview/README.md) · [可编辑的范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1250/ready1/preview/lessons) · [逐次运行记录](../dev/release-materials/provenance/xrt-desktop932-windows-20261230.json)
+
+从 25 个包选取的 41 个不同任务均已在独立的 IDE 副本上编译并运行，返回码为 0，帧数为 4,800。逐一复核目标文件、源码、日志和 1,280 × 820 截图，最后核对预览的 3,337 个文件。范例副本有 932 个独立程序和 12 个辅助文件。可试改邮件头第二个标签或 MQTT 载荷的末字节。
+
+首次有 21 个任务通过，9 个程序成功退出但渲染超过指定帧数，Redis 任务超时，另外 10 个任务未启动。第二轮通过 18 个，HTTP 和 SMTP 各一次超过帧数。最后两个任务用带进程回收的工具重跑后通过。三轮均使用默认诊断设置。超时和超帧均未计入通过数，原始失败记录保留。没有评定界面视觉效果。
