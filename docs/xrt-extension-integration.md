@@ -11578,3 +11578,13 @@ python -B tools/check_xhttp_server.py --xl "$XL" --out "$TEMP"/handoff --indexed
 $root = 'D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803'
 python tools/check_xrt_platforms.py --windows "$root/trial1256/audit1" --windows-kit "$root/trial1256/trial1" --linux "$root/pass25e-572" --linux-kit "$root/portable1257/trial1"
 ```
+
+## 2026-12-30 Windows 连接槽越界修复复验
+
+[运行、导出和分配记录](../dev/release-materials/provenance/xrt-indexed-catch-windows-20261230.json) · [共享模块反例](../dev/release-materials/provenance/xrt-indexed-handoff-shared-gate-20261230.json)
+
+用修复版工具链和 935 版扩展副本运行。原有 69 个扩展符号和 24 个原生包通过核对。新编译器配旧运行库会报告缺少 `xl6ArrayReadForeignViewV1`，其余三种版本组合通过导出检查。小程序生成两处直接读取，真实连接槽用例生成九处。首次独立复核因未复制用例而中止，补入与仓库摘要相同的文件后重跑成功。
+
+自动、静态、动态链接分别通过 JIT 和独立程序检查。常规验证和独立复核都确认静态、动态共享模块捕获越界后能正确返回，每次加载调用两次并实际卸载。原先失败的第一次调用现在返回 22604。
+
+对照数组槽与局部变量两种写法，每种都有成功发布和目标已占用两种情形。两种链接共 8 组，按每组 7 对启动 112 个进程，首次调用和连续 128 次调用共 224 行原始计数。逐行核对后，xlang 和手写 C 的 XRT 分配及扩容均为零。该结论仅适用于本组操作，不代表耗时相同。
