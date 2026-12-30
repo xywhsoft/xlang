@@ -8,6 +8,7 @@ import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from check_xrt_package_inputs import BINDINGS, ROOT, audit, digest, member
 from stage_xrt_source_package import stage
@@ -130,12 +131,32 @@ def check_combined_imports(compiler, packages, out, env, timeout):
     return dict(packages=names, sha256=digest(probe), passed=True)
 
 
-def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120):
+def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120, report_only=False):
     if kit and out.resolve().is_relative_to(kit.resolve()):
         raise ValueError("stage outside the input kit")
+    if out.exists() or out.is_symlink():
+        raise FileExistsError(f"output already exists: {out}")
     inputs = audit(xrt, stamp)
-    out.mkdir(parents=True, exist_ok=False)
-    runtime = out / ("win_x64" if os.name == "nt" else "linux_x64")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    # A complete SDK is also an input to the example browser and execution checks.
+    # Publish it only after validation. Failed or report-only runs never need a copy.
+    with TemporaryDirectory(dir=out.parent.resolve(), prefix="lessons-") as scratch:
+        work = Path(scratch)
+        runtime = work / ("win_x64" if os.name == "nt" else "linux_x64")
+        data = check_stage(xl, inputs, kit, runtime, jobs, timeout)
+        passed = data["passed"] == data["total"]
+        report = work / "report.json"
+        report.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
+        out.mkdir()
+        report.rename(out / report.name)
+        if passed and not report_only:
+            probe = work / "combined-imports.xl"
+            probe.rename(out / probe.name)
+            runtime.rename(out / runtime.name)
+    return passed
+
+
+def check_stage(xl, inputs, kit, runtime, jobs, timeout):
     installed = None
     if kit:
         installed = copy_kit(kit, runtime, inputs, xl.parent / "include/xrt.h")
@@ -174,13 +195,17 @@ def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120):
     env.pop("XLANG_PACKAGE_PATH", None)
     env.pop("XLANG_SDK_ROOT", None)
 
-    combined = check_combined_imports(compiler, packages, out, env, timeout)
+    with TemporaryDirectory(dir=runtime.parent, prefix="imports-") as tmp:
+        active = dict(env, TEMP=tmp, TMP=tmp, TMPDIR=tmp)
+        combined = check_combined_imports(compiler, packages, runtime.parent, active, timeout)
 
     def verify(path):
         key = path.relative_to(runtime).as_posix()
         role = "support" if path.relative_to(root).as_posix() in helpers else "program"
         record = {"sha256": digest(path), "role": role}
-        record.update(type_check(compiler, path, env, timeout))
+        with TemporaryDirectory(dir=runtime.parent, prefix="check-") as tmp:
+            active = dict(env, TEMP=tmp, TMP=tmp, TMPDIR=tmp)
+            record.update(type_check(compiler, path, active, timeout))
         if not record["passed"]:
             print("failed", key, record["diagnostic"][:300], flush=True)
         return key, record
@@ -197,11 +222,10 @@ def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120):
         data["extlibsSha256"] = tree_hash(runtime / "extlibs")
         if data["extlibsSha256"] != tree_hash(kit / "runtime/extlibs"):
             raise ValueError("installed package changed during checks")
-    (out / "report.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
     programs = sum(row["programs"] for row in counts.values())
     print(f"{len(packages)} packages, {passed}/{len(results)} files passed xl check "
           f"(programs {programs}, support files {len(helpers)})")
-    return passed == len(results)
+    return data
 
 
 if __name__ == "__main__":
@@ -211,6 +235,8 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--compiler-stamp", type=Path)
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--report-only", action="store_true",
+                        help="keep report.json only, without the checked SDK for subsequent tools")
     parser.add_argument("--kit", type=Path, help="verify a stage_xrt_distribution.py output directory")
     parser.add_argument("--timeout", type=int, default=120, help="seconds per xl check")
     args = parser.parse_args()
@@ -218,4 +244,4 @@ if __name__ == "__main__":
         parser.error("--jobs and --timeout must be positive")
     raise SystemExit(0 if check(args.xl.resolve(), args.xrt.resolve(), args.out.resolve(),
                                 args.jobs, args.compiler_stamp, kit=args.kit,
-                                timeout=args.timeout) else 1)
+                                timeout=args.timeout, report_only=args.report_only) else 1)

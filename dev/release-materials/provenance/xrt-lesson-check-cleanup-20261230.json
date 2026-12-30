@@ -1,0 +1,63 @@
+{
+  "platform": "win_x64",
+  "source": "5981e73d70e3f34f35c2ec2e2cac147d79fecf5e",
+  "toolchainTrial": "xrt-trial934-windows-20261230.json",
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "7124ccfccd1ce3f4ddeee90ed4cfed816590925dc07435ec516b8b766a955217",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "combined": {
+    "packages": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmail",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xwork",
+      "xws",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "sha256": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+    "passed": true
+  },
+  "programs": 912,
+  "support": 10,
+  "scope": "Source packages only, xl check. Explicit report-only validation and an extra missing import in a separate negative check. No executable or native delivery claim.",
+  "tests": 234,
+  "files": {
+    "tools/check_xrt_examples.py": "9332d231b10736d940363184d42f8082eb93ed850fca07c70717a9ab9a4c43c5",
+    "tools/test_check_xrt_examples.py": "734133829ffe3c993107da4815c61f70fb4cfb7c696116fd6f4991841b6d76d1"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "lessons1280/verify.py": "cca9672aeeb75194046e4cf5eecb00d5be1c12acebed557460768cb0659cc27a",
+    "lessons1280/source1.log": "22f88b217406a67c50305a7d3cc68e521fe75c85b8ef1aae9a70b261c94f7489",
+    "lessons1280/source1/report.json": "9f6062dddc0f27e411d3cf06783d0892c133fb2d0ddf45a30ba6f28b1cfbb683",
+    "lessons1280/negative.py": "45a55d687bdf5f78b979717715f4b87b76aa030117a1e628c48b45200810e622",
+    "lessons1280/missing1.log": "d72e5a03ca4f8e1d02b7b6961b98123f95927fd64f31b05eced565e5e7fc0a77",
+    "lessons1280/missing1.json": "36a87ede0b4fd32fc2616c81723999d6bc849931fdc5f436a3e8571de806e8ca",
+    "lessons1280/tests.py": "858f20d5854b3e241b54a74f6c93ce32fb941be132f4e563db87fc8fd71f4b8f",
+    "lessons1280/units1.log": "447934965b17878006fddd60216348925bc093232c2a6734f26a723286258118"
+  }
+}

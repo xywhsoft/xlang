@@ -4976,6 +4976,8 @@ python tools/check_xrt_examples.py --xrt D:/git/xrt --xl "$sdk/xl.exe" --kit bui
 python tools/check_xrt_sample_runs.py --stage build/xrt-native-checked --out build/xrt-native-runs --jobs 2 --timeout 900
 ```
 
+只做范例类型检查时，可以在第一条命令后加 `--report-only`，并省略第二条命令。该模式只留下 `report.json`。继续运行范例或生成手册时，用默认模式保留检查通过的组包目录，在最后一项验证结束后删除该临时目录。
+
 | Windows 安装目录 | 检查的范例文件（含辅助文件） | 起步程序 JIT | 起步程序独立 AOT | 自动选中原生归档 |
 | --- | ---: | ---: | ---: | ---: |
 | 源码版 | 723 | 25 | 25 | 0 |
@@ -11241,3 +11243,9 @@ python tools/check_xrt_platforms.py --windows "$root/trial1231/audit1" --windows
 ```powershell
 python -B tools/check_xrt_allocation_platforms.py dev/release-materials/provenance/xrt-bench-926-linux-20261230.json --check docs/xrt-allocation-platforms.md
 ```
+
+## 2026-12-30 只保留范例检查报告
+
+`tools/check_xrt_examples.py --report-only` 先在独立目录检查全部包，结束后删除编译器、头文件、扩展和临时文件的副本。默认模式仅在整组通过时交付组包目录，便于后续运行和生成手册。范例检查失败会留下诊断报告，联合导入未通过时不生成组包目录。输入目录和已有结果均不覆盖。
+
+用 934 版 Windows 工具链检查主线 25 个源码包，联合导入和 912 个程序、10 个辅助文件全部通过。另一次加入不存在的包名，确认编译器报告缺失导入，失败目录和工具链副本已清理。234 项工具测试通过。[验收记录](../dev/release-materials/provenance/xrt-lesson-check-cleanup-20261230.json)按源码包统计，不含只随原生安装包提供的课程。

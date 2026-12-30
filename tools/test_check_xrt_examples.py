@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from check_xrt_examples import (
-    check_combined_imports, check_kit_lessons, copy_kit, digest, stage_toolchain,
+    check, check_combined_imports, check_kit_lessons, copy_kit, digest, stage_toolchain,
 )
 
 
@@ -148,6 +148,92 @@ class ToolchainStagingTests(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "incomplete", check_kit_lessons, pkg, paths[:-1], row)
             paths[1].write_bytes(b"stale")
             self.assertRaisesRegex(ValueError, "stale", check_kit_lessons, pkg, paths, row)
+
+
+class ExampleCleanupTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.out = self.root / "result"
+        self.compiler = self.root / "xl"
+        self.compiler.write_bytes(b"compiler")
+        self.inputs = {"revision": "1", "products": {"xa": {"manifestSha256": digest(self.compiler)}}}
+        self.temporary = []
+
+    def stage(self, name, base):
+        package = base / name
+        (package / "examples").mkdir(parents=True)
+        (package / "xlang.package.json").write_bytes(b"compiler")
+        (package / "examples/run.xl").write_bytes(b"test")
+        return package
+
+    def invoke(self, response):
+        with patch("check_xrt_examples.audit", return_value=self.inputs), \
+                patch("check_xrt_examples.stage", side_effect=self.stage), \
+                patch("check_xrt_examples.stage_toolchain", return_value={}), \
+                patch("check_xrt_examples.BINDINGS", self.root / "bindings"), \
+                patch("check_xrt_examples.example_layout", return_value=(
+                    None, None, set(), {"xa": {"programs": 1, "support": 0}})), \
+                patch("check_xrt_examples.subprocess.run", side_effect=response):
+            self.stage("xa", self.root / "bindings")
+            return check(self.compiler, self.root, self.out, 1, report_only=self.report_only)
+
+    def exercise(self, cmd, *, env, **options):
+        tmp = Path(env["TMP"])
+        self.assertEqual(env["TEMP"], env["TMPDIR"])
+        self.assertEqual(env["TEMP"], str(tmp))
+        self.assertTrue(tmp.resolve().is_relative_to(self.root.resolve()))
+        self.assertFalse(any(p.exists() for p in self.temporary))
+        self.temporary.append(tmp)
+        (tmp / "compiler.tmp").write_bytes(b"temporary")
+        if cmd[2].name == "run.xl" and self.failure:
+            raise self.failure
+        return subprocess.CompletedProcess(cmd, 0, b"ok\n")
+
+    def assert_clean(self):
+        self.assertEqual(len(self.temporary), 2)
+        self.assertFalse(any(p.parent.exists() for p in self.temporary))
+        self.assertEqual(self.compiler.read_bytes(), b"compiler")
+        self.assertEqual((self.root / "bindings/xa/examples/run.xl").read_bytes(), b"test")
+
+    def test_report_only_discards_compiler_and_sources(self):
+        self.report_only, self.failure = True, None
+        self.assertTrue(self.invoke(self.exercise))
+        self.assertEqual(list(self.out.iterdir()), [self.out / "report.json"])
+        self.assert_clean()
+
+    def test_checked_stage_remains_usable_for_followup_tools(self):
+        self.report_only, self.failure = False, None
+        self.assertTrue(self.invoke(self.exercise))
+        runtime = self.out / ("win_x64" if os.name == "nt" else "linux_x64")
+        self.assertTrue((runtime / "extlibs/xa/examples/run.xl").is_file())
+        report = json.loads((self.out / "report.json").read_bytes())
+        self.assertEqual(report["combinedImports"]["sha256"], digest(self.out / "combined-imports.xl"))
+        self.assert_clean()
+
+    def test_timeout_retains_only_diagnostics(self):
+        self.report_only, self.failure = False, subprocess.TimeoutExpired("xl", 1)
+        self.assertFalse(self.invoke(self.exercise))
+        self.assertEqual(list(self.out.iterdir()), [self.out / "report.json"])
+        report = json.loads((self.out / "report.json").read_bytes())
+        self.assertEqual(report["examples"]["extlibs/xa/examples/run.xl"]["diagnostic"], "timeout")
+        self.assert_clean()
+
+    def test_interrupted_run_does_not_publish(self):
+        self.report_only, self.failure = False, KeyboardInterrupt()
+        with self.assertRaises(KeyboardInterrupt):
+            self.invoke(self.exercise)
+        self.assertFalse(self.out.exists())
+        self.assert_clean()
+
+    def test_preexisting_directory_is_not_reused(self):
+        self.out.mkdir()
+        data = self.out / "report.json"
+        data.write_bytes(b"keep")
+        with self.assertRaises(FileExistsError):
+            check(self.compiler, self.root, self.out, 1, report_only=True)
+        self.assertEqual(data.read_bytes(), b"keep")
 
 
 if __name__ == "__main__":
