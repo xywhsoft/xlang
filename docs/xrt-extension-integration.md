@@ -17,7 +17,7 @@
 | 在 Windows 上运行本机 MCP 工具 | [927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xlang-xrt25-windows-x64-927-r2.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xrt25-927-r2.html) | 25 个包全部通过联合导入，运行了 29 个包内程序和 8 个下载副本 |
 | 在 Windows IDE 中编辑范例 | [927 修订版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1224/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1224/ready1/preview/lessons) | [36 个 GUI 任务](#2026-12-30-复测-927-修订版的-ide-和-linux-程序)覆盖 25 个包，含延长运行帧数后通过的 2 项 |
 | 在两个平台对照同一份源码 | [Linux 927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1223/trial1/xlang-xrt25-linux-x64-927-r2.tar.gz) · [Windows 927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xlang-xrt25-windows-x64-927-r2.zip) | 两端 939 份范例源码逐字节一致。[Linux 运行抽查](#2026-12-30-复测-927-修订版的-ide-和-linux-程序)覆盖 25 个包的 35 个程序 |
-| 查看 Windows 完整运行记录 | [926 版](#2026-12-30-windows-926-版完整运行) | 926 个程序全部通过 JIT、静态编译和独立运行 |
+| 查看 Windows 完整运行记录 | [927 版](#2026-12-30-windows-927-版完整运行) | 927 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 927](#2026-12-30-windows-927-的-258-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1218/matched1/measure.html) | 原版 927 试用包的 258 组中有 181 组首次和热调用均逐对一致。XWORK 复用记录可避免每轮额外的 8 次分配 |
 
 ### 已有范例
@@ -10842,3 +10842,9 @@ Linux 在单核 QEMU TCG 中重新解压同版归档，逐文件核对输入。2
 原用例发起取消，等 Future 完成后只接受接收错误。在 4.0 组件上复现时，返回的是请求取消，结果码和错误码分别为 `-3` 和 `5`。现在令牌取消和直接取消共用同一组断言，分别核对取消和接收中断的结果、错误详情与资源释放。新增对照请求让服务端读完请求后关闭连接，客户端没有发起取消，必须得到 `-1`、`3`、`headers` 和 `unexpected_eof`。
 
 Windows 927 修订版使用本机回环运行。自动、静态、动态三种链接方式各通过 2 次 JIT 和 12 次独立程序运行，共 42 次。核对了编译输入、链接库和输出。更新了测试及包含测试文件的包摘要，未修改运行库。工具回归 199 项通过。
+
+## 2026-12-30 Windows 927 版完整运行
+
+从 [Windows 927 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1217/trial1/xlang-xrt25-windows-x64-927.zip) 解压后，对 25 个包的 927 个程序逐一执行 JIT、静态编译和独立运行。1,854 次运行均与预期输出一致，未复用先前的程序。编译输入和 927 个不同的程序摘要均已核对，每例完成即回收编译文件。另有 12 份辅助源码不单独运行。
+
+与 901 第二版的完整记录相比，本次多覆盖 26 个程序，原有程序中 0 个更新了预期输出。本轮包含 XWORK 复用子智能体记录。MCP 本机子进程范例的修订另行复测。见[完整运行回执](../dev/release-materials/provenance/xrt-runs927-windows-20261230.json)。
