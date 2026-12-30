@@ -11419,3 +11419,9 @@ Windows 重新编译 1,531 个源文件，29 次驱动调用成功。最初的�
 ```sh
 python -B tools/check_xrt_allocation_platforms.py dev/release-materials/provenance/xrt-bench-930-linux-20261230.json --check docs/xrt-allocation-platforms.md
 ```
+
+## 2026-12-30 Linux 数组视图入口与版本配对
+
+[交叉构建和导出表记录](../dev/release-materials/provenance/xrt-indexed-view-linux-exports-20261230.json)以 Linux 935 版 SDK 为基础，加入 `xl6ArrayReadForeignViewV1` 和循环退出清理修复，重编 4,719 个目标文件。在 Windows 上用 `nm -D` 读取实际 ELF 文件。旧编译器可配新旧运行库，新编译器配新运行库通过，配旧运行库时准确报出缺失的数组读取入口。另核对了 69 个扩展运行时符号和 24 个原生包。
+
+将构建输入的 `src` 以及 XRT、xruntime 单头文件共 2,770 份与 `a95d7b30c` 统一换行后比较。只有 `src/api/xl_clang.inc` 沿用 Linux 935 版，主线增加了 Windows 宿主的长命令行处理。编译和检查目录已清理。这里记录的是构建与匹配检查，运行结果另计。
