@@ -48,6 +48,32 @@ func replaceDuringComparison()
     assert current == "second"
 end
 
+func defaultName(bool fail) as string
+    if fail then throw RuntimeError "unexpected fallback" end
+    return "default"
+end
+
+func selectOwned(string? value) as string
+    return value ?? "default"
+end
+
+func checkSelection(string? value)
+    // Selecting a fallback must remain lazy, including the exceptional path.
+    assert (value ?? defaultName(true)) == "demo.v2"
+    auto before = heap()
+    assert (value ?? "default") == checkLeftSnapshot(before.AllocCount)
+    assert selectOwned(value) + "!" == "demo.v2!"
+    assert selectOwned(null) + "!" == "default!"
+    string? missing = null
+    bool caught = false
+    try
+        assert (missing ?? defaultName(true)) == "unused"
+    catch error
+        caught = true
+    end
+    assert caught and (missing ?? defaultName(false)) == "default"
+end
+
 func exercise(string binary, string protocol)
     assert matches(binary)
     assert not matches("协\0错")
@@ -59,6 +85,7 @@ func exercise(string binary, string protocol)
     auto start = heap()
     assert protocol == checkLeftSnapshot(start.AllocCount)
     replaceDuringComparison()
+    checkSelection(protocol)
     assert "" == "" and "a" != "b"
     string keep = owned()
     assert keep + "!" == "owned!"
@@ -110,6 +137,23 @@ func measureReads(string binary, string protocol, string? known)
     println(after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount)
 end
 
+func measureSelection(string binary, string protocol, string? known, string? missing)
+    string? local = known
+    auto before = heap()
+    for i in range(32)
+        assert (local ?? "错") == protocol
+        assert binary == (missing ?? "协\0议")
+        assert (missing ?? "") != (known ?? "-")
+        assert (known ?? "bad") != (missing ?? "协\0议")
+    end
+    auto after = heap()
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.DoubleFreeCount == after.DoubleFreeCount
+    assert before.InvalidFreeCount == after.InvalidFreeCount
+    assert before.UseAfterFreeCount == after.UseAfterFreeCount
+    println(after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount)
+end
+
 func main(...) as int
     auto before = heap()
     exercise("协\0议", "demo.v2")
@@ -117,5 +161,6 @@ func main(...) as int
     assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
     measure("协\0议", "demo.v2")
     measureReads("协\0议", "demo.v2", "demo.v2")
+    measureSelection("协\0议", "demo.v2", "demo.v2", null)
     return 0
 end

@@ -1,4 +1,4 @@
-"""Check borrowed comparison literals, exceptional cleanup and debug ownership."""
+"""Check borrowed string operands, nullable selection, cleanup and debug ownership."""
 
 import argparse
 from collections import Counter
@@ -58,14 +58,15 @@ def check(xl):
             run(xl, "build", case, *flags, "-o", exe)
             standalone = run(exe)
             lines = jit.splitlines()
-            if (lines != standalone.splitlines() or len(lines) != 2
+            if (lines != standalone.splitlines() or len(lines) != 3
                     or not all(re.fullmatch(rb"\d+ 0", line) for line in lines)):
                 raise ValueError(f"{variant} JIT {jit!r}, standalone {standalone!r}")
-            report[variant], report[variant + "Reads"] = [int(line.split()[0]) for line in lines]
-        # Each of the 32 passes makes three literal and four variable
-        # comparisons. Only the coalesced result may still need a copy.
-        if (report["normal"] > 32 or report["normalReads"] != 0
-                or report["debug"] != 192 or report["debugReads"] != 256):
+            for suffix, line in zip(("", "Reads", "Selection"), lines):
+                report[variant + suffix] = int(line.split()[0])
+        # Each ordinary comparison borrows both inputs, including either
+        # branch of a coalesced input. Debug retains two owning temporaries.
+        if (any(report["normal" + key] for key in ("", "Reads", "Selection"))
+                or [report[k] for k in ("debug", "debugReads", "debugSelection")] != [192, 256, 256]):
             raise ValueError(f"unexpected XRT allocations {report}")
         return report
 

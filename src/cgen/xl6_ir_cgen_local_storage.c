@@ -744,73 +744,8 @@ static bool xl6IrCgenEnsureTextPlan(const XL6_IrModule* module,XL6_IrCgenValueIn
     return table->textSlots && table->textValues;
 }
 
-/* Only borrow a direct local or parameter read. Even a pure-looking call
- * can run user code and replace an earlier operand before equality. */
-static const XL6_IrInstruction* xl6IrCgenComparisonReadStart(const XL6_IrModule* module,
-    const XL6_IrFunction* function,const XL6_IrInstruction* copy)
-{
-    const XL6_IrInstruction* first=module->instructions+function->firstInstruction;
-    if (copy<=first || copy->operandCount!=1) return NULL;
-    const XL6_IrInstruction* read=copy-1;
-    if (read->result!=module->operands[copy->firstOperand] || read->type!=copy->type) return NULL;
-    if (read->kind==XL6_IR_INSTR_NULLABLE_UNWRAP) {
-        const XL6_IrCgenValueSite* unwrapped=xl6IrCgenValueSite(module,read->result);
-        if (read==first || read->operandCount!=1 || !unwrapped || unwrapped->reassigned ||
-            unwrapped->useCount!=1 || read[-1].result!=module->operands[read->firstOperand]) return NULL;
-        --read;
-    }
-    if (read->kind!=XL6_IR_INSTR_LOAD) return NULL;
-    const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,read->result);
-    const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,read->targetSymbol);
-    if (!site || site->reassigned || site->useCount!=1 || !slot || slot->type!=read->type ||
-        slot->owner!=function->declaration || slot->cellType ||
-        (slot->kind!=XL6_IR_STORAGE_PARAMETER && slot->kind!=XL6_IR_STORAGE_LOCAL)) return NULL;
-    return read;
-}
-
-/* Work backwards from equality. A copy can borrow its source only if the
- * unique success edge stores and loads the comparison temporary immediately
- * before the already proven suffix. Static literals have no lifetime limit. */
 static bool xl6IrCgenPlanComparisonInput(const XL6_IrModule* module,const XL6_IrFunction* function,
-    XL6_IrCgenValueIndex* table,XL6_IrValueId input,const XL6_IrInstruction** suffix)
-{
-    const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,input,NULL);
-    if (!load || load->kind!=XL6_IR_INSTR_LOAD || table->sites[input].useCount!=1 ||
-        table->sites[input].reassigned) return false;
-    const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,load->targetSymbol);
-    if (!slot || slot->kind!=XL6_IR_STORAGE_TEMPORARY || slot->cellType ||
-        slot->owner!=function->declaration || slot->type!=load->type) return false;
-    const XL6_IrInstruction* store=NULL;
-    size_t end=function->firstInstruction+function->instructionCount;
-    for (size_t i=function->firstInstruction;i<end;++i) {
-        const XL6_IrInstruction* ins=&module->instructions[i];
-        if (ins->targetSymbol!=slot->symbol || ins==load || ins->kind==XL6_IR_INSTR_RELEASE) continue;
-        if (store || ins->kind!=XL6_IR_INSTR_STORE || ins->operandCount!=1 || ins>=load) return false;
-        store=ins;
-    }
-    if (!store) return false;
-    const XL6_IrInstruction* source=xl6IrCgenValueDefinition(module,module->operands[store->firstOperand],NULL);
-    if (!source || source<module->instructions+function->firstInstruction || source+1>=store ||
-        source->kind!=XL6_IR_INSTR_RUNTIME_CALL || source->type!=slot->type ||
-        table->sites[source->result].useCount!=2 || table->sites[source->result].reassigned) return false;
-    bool literal=source->runtimeOp==XL6_IR_RUNTIME_STRING_FROM_UTF8;
-    if (!literal && source->runtimeOp!=XL6_IR_RUNTIME_STRING_COPY) return false;
-    const XL6_IrBlock* success=xl6IrCgenUniqueCheckedSuccess(module,function,source+1,source->result);
-    if (!success || &module->instructions[success->firstInstruction]!=store) return false;
-    bool contiguous=success->instructionCount>=3 && store+1==load && load+1==*suffix;
-    const XL6_IrInstruction* first=source;
-    if (!literal) {
-        if (!contiguous) return false;
-        first=xl6IrCgenComparisonReadStart(module,function,source);
-        if (!first) return false;
-    }
-    if (!xl6IrCgenEnsureTextPlan(module,table)) return false;
-    table->textSlots[slot-module->storages]=(XL6_IrCgenTextSlot){.borrowed=true};
-    table->textValues[source->result]=(XL6_IrCgenTextValue){0,
-        literal ? XL6_TEXT_VALUE_LITERAL : XL6_TEXT_VALUE_COMPARE_VIEW};
-    if (contiguous) *suffix=first;
-    return true;
-}
+    XL6_IrCgenValueIndex* table,XL6_IrValueId input,const XL6_IrInstruction** suffix);
 
 typedef struct XL6_IrCgenUnboxedTextUse {
     const XL6_IrInstruction* load;
