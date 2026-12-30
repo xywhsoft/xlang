@@ -1,0 +1,100 @@
+{
+  "platform": "win_x64",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "packageSha256": "3ff6e9590d639b178530bfa607280fa4057250aa76b2d8f3cce9a80033e954c2",
+  "sdkHeaderSha256": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6",
+  "toolchain": {
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b"
+  },
+  "providers": {
+    "xhttp": {
+      "dynamic": "2163f85739e6d6d1cb8c0488feb236249c04b6b5ece5a48d3dbbc0dd0813374b",
+      "static": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+    },
+    "xhttp-client": {
+      "dynamic": "fb23ea977fea9c3cc4126957fd4fd2368f9857a05a843a0be7f608990622eb4a",
+      "static": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335"
+    },
+    "xhttp-policy": {
+      "dynamic": "89c7d29950125b49d28dc64f967eff22667152eed6001a58307346aeb547762c",
+      "static": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5"
+    },
+    "xllm": {
+      "dynamic": "09b6742151f93fbbdc31648ad8c478536dd8aff9d7f1a529b5e08d1086d605f4",
+      "static": "6fbe6d16ba51e72ac7ce886275750d68ff13dd00a4f1f6bafdaaf9c3d7d7ac30"
+    },
+    "xllm-session": {
+      "dynamic": "466d06b44cc061f52d3402d19a259dfd5fc392a1577ac68344f8c255e6237755",
+      "static": "ad70b97252c6537de0471eec1f51927eb14afd55f2f26af487d90982569c5e2f"
+    },
+    "xwork": {
+      "dynamic": "68640ed69e5d8430ec06a57926fa4355062fe927e176960f09fa7eed601a57ff",
+      "static": "79c7b8a05953d2aaf7589e4f2324acab005d46e5b65d0fa6d0c66b52d3b945da"
+    }
+  },
+  "mappedExports": 217,
+  "mappedConstants": 179,
+  "diagnosticInlines": [
+    "xworkModelHeaderEof",
+    "xworkModelToolDraftFault",
+    "xworkModelIdleStream"
+  ],
+  "sourceCases": {
+    "draft_recovery": "xwork isolated stream replacement and argument correction passed",
+    "model_reconnect": "xwork keyed reconnect, ownership, cancellation and refusal passed",
+    "errors": "xwork error names passed",
+    "agent_model_contract": "xwork route refusal, request limits and scoped views passed",
+    "step_recovery": "run 1 exhausted\nstep 2 三本书",
+    "recover_draft": "重新生成\ncomplete 2 1",
+    "toolcb_call": "三本书 2",
+    "recovery_consent": "xwork per-step budgets and independent header EOF consent passed"
+  },
+  "sourceJit": 8,
+  "sourceStandalone": 8,
+  "installedCase": "recovery_consent",
+  "installedJit": [
+    "auto",
+    "dynamic",
+    "static"
+  ],
+  "installedStandalone": [
+    "auto",
+    "dynamic",
+    "static"
+  ],
+  "heapProbe": {
+    "compiler": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "source": "cd5c0d1c1127816c3a5d1000a0826d41919995ce9bfb73495992faf5c300056a",
+    "fixture": "5b42d1d69985fcfb41c49fb3290e8c02644525c5e789485d6e644a9ca0232344",
+    "report": "2e768f2e0e933d6b1102c2ced63f5817a5d3527ed31be236b15293bb0c0049e4",
+    "image": "d0abd83b8c6fc1a4983bef7e1221f2581b577ea1ae84226fb77a98b24f2d2320",
+    "modes": 4,
+    "cycles": 128,
+    "scenariosPerCycle": 10,
+    "runs": 3,
+    "allocations": 0,
+    "reallocations": 0
+  },
+  "scope": "Isolated copy of the local Windows compiler. The heap probe measures route configuration and diagnostic classification inside an already entered callback with a single active lease. Agent construction, nested leases, exchanges, retries, timing and Linux execution are excluded.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "base1348/consentPreview1.json": "3290bcf19e9eaae48cef511486e5bcd7cb77752210a8e7c9413e73a13ad40482",
+    "base1348/follow.py": "39bfb5fc4e43a79ff9b64ea0cd0d75c9a27b4cc41c362db0b297af48b8a95be2",
+    "base1348/heap.py": "3ff3ceeb0c598179ef9a601905c8e9c6e8f24652b1ceee8264ccc9bacb8955d6",
+    "base1348/heap1.json": "e8b58afdde125c0eb2bdd2774008a658e89ea4f5c76e27028e8be4664393e705",
+    "base1348/heap1.xl": "cd5c0d1c1127816c3a5d1000a0826d41919995ce9bfb73495992faf5c300056a",
+    "base1348/installed.py": "38bdfa8ec7fea634902998789c85a88564540224125da65c8667b25989f6430b",
+    "base1348/models1/inputs.json": "4fd5eaa9c81a5cb698f043e1cfecec74f443cc0a2ce109b4f0dc266c1dddc631",
+    "base1348/preview.py": "b46b5a162da8ece1dc1df957b01c6319ef55733b6adaea51087a58379ebf1d14",
+    "base1348/preview1.json": "18ba70b4df04c23fda549a8a18733cf5bafcd7628f24e4e1f7447290b7772b05",
+    "base1348/source.py": "154194ad86beb976d58b3dc37202b530977c86136cf085fac55729f7cd918bdc",
+    "base1348/work1/inputs.json": "5b8bca308fb8ac2c7d196f41b65f55e0164ba9df3eb9819159fd9840b9d37bd1",
+    "base1348/work1/providers.zip": "9131ee2199c392488f7e52ea5df5ecface59b33ec55b9afdf9d8c467333382a5",
+    "base1348/work1/xwork-audit.json": "3e1c0e8cf35dedf94d515d4212647c490efda732cfe76ecaa8094481b0de319c",
+    "base1348/work1/xwork-build.json": "9888f9bd6c9676c2a2a6057528deef1b7413842bd90c292b97d1e0ae44e50101",
+    "base1348/work1/xwork.json": "3aec8e114d5914213bf794b16a5cda419cc5386a3ba9b253fa27a1701e73a47b",
+    "base1348/work1.log": "5c2a010e86ee9ca9f12e5dc08f01d3323fa73b01157f2ec3bac0f1168fc14a7e"
+  }
+}

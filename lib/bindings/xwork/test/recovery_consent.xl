@@ -1,0 +1,100 @@
+import "xwork" as w
+import "xllm" as m
+import "xllm-session" as sessions
+
+extern "xl6WorkRecoveryProbe" @header("recovery_peer.h") @no_raise func probe(w.ModelRoute route, m.ModelError error, c_int scenario, bool exchanged, c_uint expectedLimit) as c_uint
+
+func exercise(bool perStep, bool permitEof)
+    auto evidence = m.ModelError.open()
+    auto model = m.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    auto transport = m.ClientConfig.open()
+    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local",
+        func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError failure) as bool
+            return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"content\":\"ok\"},\"finish_reason\":\"stop\"}]}")
+        end)
+    transport.close()
+    if client == null then throw RuntimeError model.message end
+    int calls = 0
+    auto callbacks = w.AgentCallbacks.open(model=func(w.ModelAttempt attempt, w.ModelRoute route) as bool
+        calls += 1
+        assert not route.allowHeaderEofRecovery()
+        assert not route.enableStepRecovery(c_uint(0), false)
+        // The next request reuses the observer. A correction-only policy must
+        // inherit neither the previous budget nor permission to replace an upload.
+        if calls == 2 then
+            assert route.enableStepRecovery(c_uint(0), true)
+            assert not route.allowHeaderEofRecovery()
+            assert probe(route, evidence, c_int(0), true, c_uint(0)) == w.XWORK_MODEL_RETRY_DEFAULT
+            assert probe(route, evidence, c_int(5), true, c_uint(0)) == w.XWORK_MODEL_RETRY_DEFAULT
+            assert probe(route, evidence, c_int(11), true, c_uint(0)) == w.XWORK_MODEL_RETRY_ARGUMENTS
+            return true
+        end
+        if perStep then
+            assert route.enableStepRecovery(c_uint(2), true)
+        else
+            assert route.enableDraftRecovery(c_uint(2), true)
+        end
+        assert not route.enableStepRecovery(c_uint(3), false)
+        assert not route.enableDraftRecovery(c_uint(3), false)
+        if permitEof then
+            assert route.allowHeaderEofRecovery() and not route.allowHeaderEofRecovery()
+        end
+        assert probe(route, evidence, c_int(0), false, c_uint(0)) == w.XWORK_MODEL_RETRY_DENY
+        assert w.Work.modelHeaderEof(evidence)
+        if permitEof then
+            auto decision = probe(route, evidence, c_int(0), true, c_uint(2))
+            if perStep then
+                assert decision == w.XWORK_MODEL_RETRY_HEADER_EOF_STEP
+            else
+                assert decision == w.XWORK_MODEL_RETRY_HEADER_EOF
+            end
+        else
+            assert probe(route, evidence, c_int(0), true, c_uint(0)) == w.XWORK_MODEL_RETRY_DEFAULT
+        end
+        for i in range(1, 11)
+            if perStep and (i == 5 or i == 7 or i == 9) then
+                assert probe(route, evidence, c_int(i), true, c_uint(2)) == w.XWORK_MODEL_RETRY_STREAM_STEP
+            else
+                assert probe(route, evidence, c_int(i), true, c_uint(0)) == w.XWORK_MODEL_RETRY_DEFAULT
+            end
+            assert not w.Work.modelHeaderEof(evidence)
+            assert w.Work.modelToolDraftFault(evidence) == (i == 5)
+            assert w.Work.modelIdleStream(evidence) == (i == 7)
+        end
+        assert probe(route, evidence, c_int(11), true, c_uint(0)) == w.XWORK_MODEL_RETRY_ARGUMENTS
+        return true
+    end)
+    auto issue = w.WorkError.open()
+    auto config = w.AgentConfig.open()
+    config.registerBuiltinTools = false
+    auto agent = w.Agent.openWithCallbacks(config, session, issue, callbacks, ".", modelClient=client)
+    config.close()
+    callbacks.close()
+    client.close()
+    if agent == null then throw RuntimeError issue.message end
+    auto result = w.RunResult.open()
+    try
+        assert agent.run("reply", result, issue) == w.XWORK_RESULT_OK
+        assert calls == 1 and result.modelCalls == 1 and result.streamRetries == 0
+        assert agent.run("again", result, issue) == w.XWORK_RESULT_OK
+        assert calls == 2 and result.modelCalls == 1 and result.streamRetries == 0
+    finally
+        result.close()
+        agent.close()
+        session.close()
+        evidence.close()
+        model.close()
+        issue.close()
+    end
+end
+
+func main(...) as int
+    exercise(false, false)
+    exercise(false, true)
+    exercise(true, false)
+    exercise(true, true)
+    println("xwork per-step budgets and independent header EOF consent passed")
+    return 0
+end

@@ -155,6 +155,7 @@ EXAMPLES = {
     "agent_generation": "read books",
     "agent_model": "收到 书目 3",
     "recover_draft": "重新生成\ncomplete 2 1",
+    "step_recovery": "run 1 exhausted\nstep 2 三本书",
     "reconnect_model": "重连\n收到 2 0",
     "agent_phases": "prepare false\nfinished 0\n收到 书目",
     "tool_permissions": "allow count_books\nbefore count_books\nafter true\n三本书 2",
@@ -211,6 +212,7 @@ EXAMPLES = {
     "recovery_refresh": "1 0",
 }
 CONTROLS = {"runtime_control": ("runtime_peer.c", "0"),
+            "recovery_consent": ("recovery_peer.c", "xwork per-step budgets and independent header EOF consent passed"),
             "exchange_thread": ("exchange_peer.c", "xwork rejects off-thread exchange and preserves creator access")}
 
 
@@ -896,6 +898,9 @@ def expected_methods():
          ' runtimeConfigInit() as RuntimeConfig'),
         ('static extern "xworkErrorCodeName" @header("xlang_xwork.h") @no_raise @c_result("cstring") func'
          ' errorCodeName(c_uint code) as string'),
+        *(f'static extern "xworkModel{name}" @header("xlang_xwork.h") @no_raise @c_const(0) func'
+          f' model{name}(xllm.ModelError issue) as bool'
+          for name in ("HeaderEof", "ToolDraftFault", "IdleStream")),
         'end',
         ('extern "xl6WorkDropError" @header("xlang_xwork_data.h") @no_raise @nonblocking'
          ' @c_result("local_drop") func _dropWorkError(WorkError issue)'),
@@ -2421,6 +2426,8 @@ def expected_methods():
         'extern "bDisableTools" @c_field let disableTools(bool value)',
         'extern "xl6WorkEnableReconnect" @no_raise @c_text_view(0) @c_text_view(1) func enableReconnect(string key, string identity) as bool',
         'extern "xl6WorkEnableDraftRecovery" @no_raise func enableDraftRecovery(c_uint streamRetryLimit, bool correctArguments) as bool',
+        'extern "xl6WorkEnableStepRecovery" @no_raise func enableStepRecovery(c_uint streamRetryLimit, bool correctArguments) as bool',
+        'extern "xl6WorkAllowHeaderEofRecovery" @no_raise func allowHeaderEofRecovery() as bool',
         'end',
         'export typedef AcquireModel = func(ModelAttempt, ModelRoute) as bool',
         'export extern "xwork_agent_extension_context*" class AgentContext @header("xlang_xwork_agent.h") @lifetime("callback")',

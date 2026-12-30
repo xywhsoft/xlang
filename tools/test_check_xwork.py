@@ -82,7 +82,12 @@ class WorkMapping(unittest.TestCase):
 
     def test_draft_recovery_contract(self):
         for marker in ("get streamRetries() as uint64", "get diagnosticLastProgressKind() as c_uchar",
-                       "enableDraftRecovery(c_uint streamRetryLimit, bool correctArguments) as bool"):
+                       "enableDraftRecovery(c_uint streamRetryLimit, bool correctArguments) as bool",
+                       "enableStepRecovery(c_uint streamRetryLimit, bool correctArguments) as bool",
+                       "allowHeaderEofRecovery() as bool",
+                       "modelHeaderEof(xllm.ModelError issue) as bool",
+                       "modelToolDraftFault(xllm.ModelError issue) as bool",
+                       "modelIdleStream(xllm.ModelError issue) as bool"):
             self.assertIn(marker, self.source)
             with self.subTest(member=marker), self.assertRaises(ValueError):
                 language_mapping(self.data, self.source.replace(marker, marker.split(" as ")[0] + " as c_int"))

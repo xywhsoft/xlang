@@ -192,11 +192,16 @@ RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时�
 
 92. [替换中断的草稿](examples/recover_draft.xl) 模拟生成到一半失去连接。`route.enableDraftRecovery(c_uint(1), false)` 只允许替换一次。输出 `重新生成` 和 `complete 2 1`，对应两次模型调用和一次草稿替换。
 
+93. [按生成步骤限制重试](examples/step_recovery.xl) 在查询书目之前和取得结果之后各模拟一次断流。共用一次额度时输出 `run 1 exhausted`。改用每步一次后输出 `step 2 三本书`。两种情况下查询都只执行一次。可把第二次断流移到同一步，观察额度何时耗尽。
+
 ## 在路由回调中选择恢复方式
 
 - `enableDraftRecovery(streamRetryLimit, correctArguments)` 为这次路由选择策略。首个参数是本轮运行累计允许的草稿替换次数，填零关闭独立额度。替换只适用于尚未提交的智能体草稿，尝试类型是 `XWORK_MODEL_STREAM_RETRY`。通过 `result.streamRetries` 查看消耗，`result.modelRetries` 仍只记录常规重试。
 - 第二个参数为 `true` 时，若模型返回的整批工具参数在回调前校验失败，智能体可以追加一次纠正提示，尝试类型为 `XWORK_MODEL_ARGUMENT_CORRECTION`。错误批次中的工具都不会执行。纠正本身中断时不再使用草稿额度。
 - 两项都关闭时无需调用。两项都关闭或重复设置都会返回 `false`。该方法可与 `enableReconnect` 一起使用。重连复用原键，重新生成和参数纠正要分配新键。每次取得路由都要明确选择策略，回调结束后路由立即失效。详见[恢复边界测试](test/draft_recovery.xl)。
+- `enableStepRecovery(streamRetryLimit, correctArguments)` 把替换额度限定在一次模型生成内。提交工具结果、开始下一次生成时可重新使用额度。同一步内反复断流仍受上限约束。它和 `enableDraftRecovery` 每次取得路由只能选一个。
+- 请求已全部上传、尚未收到响应字节就断开连接时，服务端可能已经计费。只有在明确接受再次生成的成本后，才在设置非零额度的同一个回调中调用 `route.allowHeaderEofRecovery()`。它和断流替换共用额度，每次取得路由都要单独授权。仅允许参数纠正、尚未设置额度或重复授权均返回 `false`。
+- 用 `issue.copyModelError(model)` 取得模型错误后，`Work.modelHeaderEof(model)` 判断上传后是否在响应头前断连，`Work.modelIdleStream(model)` 判断响应流是否一直没有进展，`Work.modelToolDraftFault(model)` 判断未完成的工具草稿是否遇到上游错误。这些函数只读取诊断。调用它们不会授权重试或执行工具。见[路由授权测试](test/recovery_consent.xl)。
 
 ### 技能目录的生命周期
 

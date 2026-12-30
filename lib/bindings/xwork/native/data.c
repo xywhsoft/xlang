@@ -537,6 +537,8 @@ typedef struct XL6WorkRouteLease {
     char key[97], identity[65];
     uint32_t streamRetryLimit;
     bool correctArguments;
+    bool perStep;
+    bool allowHeaderEof;
     XL6WorkObserver* owner;
 } XL6WorkRouteLease;
 
@@ -671,6 +673,21 @@ static bool observeEvent(void* data, const xwork_event* event)
     return ok;
 }
 
+static bool interruptedDraft(const xllm_error* error, bool perStep)
+{
+    if (error->eCode == XLLM_ERROR_INCOMPLETE_RESPONSE ||
+        (error->eCode == XLLM_ERROR_NETWORK && error->tDiagnostics.bModelDataDelivered))
+        return true;
+    if (!perStep) return false;
+    /* XWORK still checks the attempt, body failure, cancellation and deadline. */
+    return xworkModelToolDraftFault(error) || xworkModelIdleStream(error) ||
+        (error->eCode == XLLM_ERROR_TIMEOUT && error->tDiagnostics.bOpenDraft) ||
+        (error->eCode == XLLM_ERROR_NETWORK && error->tDiagnostics.uResponseStatus == 200 &&
+         !error->tDiagnostics.bIdempotencyKeyPresent && !error->sProviderCode[0] &&
+         !error->sProviderType[0] && !strcmp(error->tDiagnostics.sTransportPhase, "body") &&
+         !strcmp(error->tDiagnostics.sTransportError, "http_protocol"));
+}
+
 static void routeFailure(void* data, const xllm_error* error, bool exchanged, xwork_model_failure* failure)
 {
     const XL6WorkRouteLease* lease = data;
@@ -678,10 +695,11 @@ static void routeFailure(void* data, const xllm_error* error, bool exchanged, xw
         failure->eMode = XWORK_MODEL_RETRY_DENY;
     } else if (lease->correctArguments && error->eCode == XLLM_ERROR_TOOL_ARGUMENTS) {
         failure->eMode = XWORK_MODEL_RETRY_ARGUMENTS;
-    } else if (lease->streamRetryLimit &&
-               (error->eCode == XLLM_ERROR_INCOMPLETE_RESPONSE ||
-                (error->eCode == XLLM_ERROR_NETWORK && error->tDiagnostics.bModelDataDelivered))) {
-        failure->eMode = XWORK_MODEL_RETRY_STREAM;
+    } else if (lease->allowHeaderEof && xworkModelHeaderEof(error)) {
+        failure->eMode = lease->perStep ? XWORK_MODEL_RETRY_HEADER_EOF_STEP : XWORK_MODEL_RETRY_HEADER_EOF;
+        failure->uStreamRetryLimit = lease->streamRetryLimit;
+    } else if (lease->streamRetryLimit && interruptedDraft(error, lease->perStep)) {
+        failure->eMode = lease->perStep ? XWORK_MODEL_RETRY_STREAM_STEP : XWORK_MODEL_RETRY_STREAM;
         failure->uStreamRetryLimit = lease->streamRetryLimit;
     } else if (lease->header.sName) {
         /* XWORK verifies status, delivery, receipt identity and deadlines. */
@@ -730,13 +748,35 @@ static XL6WorkRouteLease* modelLease(xwork_model_route* route)
     return lease;
 }
 
-bool xl6WorkEnableDraftRecovery(xwork_model_route* route, unsigned int streamRetryLimit, bool correctArguments)
+static bool enableRecovery(xwork_model_route* route, uint32_t streamRetryLimit, bool correctArguments, bool perStep)
 {
     if (!streamRetryLimit && !correctArguments) return false;
     XL6WorkRouteLease* lease = modelLease(route);
     if (!lease || lease->streamRetryLimit || lease->correctArguments) return false;
     lease->streamRetryLimit = streamRetryLimit;
     lease->correctArguments = correctArguments;
+    lease->perStep = perStep;
+    return true;
+}
+
+bool xl6WorkEnableDraftRecovery(xwork_model_route* route, unsigned int streamRetryLimit, bool correctArguments)
+{
+    return enableRecovery(route, streamRetryLimit, correctArguments, false);
+}
+
+bool xl6WorkEnableStepRecovery(xwork_model_route* route, unsigned int streamRetryLimit, bool correctArguments)
+{
+    return enableRecovery(route, streamRetryLimit, correctArguments, true);
+}
+
+bool xl6WorkAllowHeaderEofRecovery(xwork_model_route* route)
+{
+    /* A complete upload may already have been billed. Require separate consent
+     * on this lease and share its existing stream budget. */
+    if (!route || route->Release != releaseRoute || route->OnFailure != routeFailure) return false;
+    XL6WorkRouteLease* lease = route->pLease;
+    if (!lease || !lease->streamRetryLimit || lease->allowHeaderEof) return false;
+    lease->allowHeaderEof = true;
     return true;
 }
 

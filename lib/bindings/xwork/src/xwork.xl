@@ -205,6 +205,9 @@ export class Work
     static extern "xworkPathIsProtected" @header("xlang_xwork.h") @no_raise @c_cstr(0) func pathIsProtected(string path) as bool
     static extern "xworkRuntimeConfigInit" @header("xlang_xwork.h") @no_raise @c_output(0) func runtimeConfigInit() as RuntimeConfig
     static extern "xworkErrorCodeName" @header("xlang_xwork.h") @no_raise @c_result("cstring") func errorCodeName(c_uint code) as string
+    static extern "xworkModelHeaderEof" @header("xlang_xwork.h") @no_raise @c_const(0) func modelHeaderEof(xllm.ModelError issue) as bool
+    static extern "xworkModelToolDraftFault" @header("xlang_xwork.h") @no_raise @c_const(0) func modelToolDraftFault(xllm.ModelError issue) as bool
+    static extern "xworkModelIdleStream" @header("xlang_xwork.h") @no_raise @c_const(0) func modelIdleStream(xllm.ModelError issue) as bool
 end
 
 extern "xl6WorkDropError" @header("xlang_xwork_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropWorkError(WorkError issue)
@@ -1872,6 +1875,8 @@ export extern "xwork_model_route*" class ModelRoute @header("xlang_xwork_agent.h
     extern "bDisableTools" @c_field let disableTools(bool value)
     extern "xl6WorkEnableReconnect" @no_raise @c_text_view(0) @c_text_view(1) func enableReconnect(string key, string identity) as bool
     extern "xl6WorkEnableDraftRecovery" @no_raise func enableDraftRecovery(c_uint streamRetryLimit, bool correctArguments) as bool
+    extern "xl6WorkEnableStepRecovery" @no_raise func enableStepRecovery(c_uint streamRetryLimit, bool correctArguments) as bool
+    extern "xl6WorkAllowHeaderEofRecovery" @no_raise func allowHeaderEofRecovery() as bool
 end
 
 export typedef AcquireModel = func(ModelAttempt, ModelRoute) as bool

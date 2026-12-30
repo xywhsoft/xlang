@@ -12,13 +12,13 @@ export func books(llm.ExchangeRequest input, llm.ExchangeResponse output, llm.Ex
     return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"tool_calls\":[{\"id\":\"one\",\"type\":\"function\",\"function\":{\"name\":\"count_books\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\"}]}")
 end
 
-func describe(work.ToolInvocation request, work.PermissionResourceWriter resources) as c_int
+export func describe(work.ToolInvocation request, work.PermissionResourceWriter resources) as c_int
     assert request.toolName == "count_books"
     assert resources.add(work.XWORK_RESOURCE_PATH, work.XWORK_RESOURCE_ACCESS_READ, "books.txt")
     return work.XWORK_RESULT_OK
 end
 
-func countBooks(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
+export func countBooks(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
     assert request.toolName == "count_books"
     assert (request.toolCallId ?? "") == "one" and request.argumentsJson == "{}"
     assert request.effects == work.XWORK_TOOL_EFFECT_READ_ONLY

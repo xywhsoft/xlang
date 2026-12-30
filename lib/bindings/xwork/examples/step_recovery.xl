@@ -1,0 +1,72 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+from "./toolcb_call.xl" import books, describe, countBooks
+
+// 模拟工具调用前、取得结果后各断流一次。重试从已提交的历史继续。
+func exercise(bool perStep)
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    auto transport = llm.ClientConfig.open()
+    transport.maxAttempts = c_uint(1)
+    int sent = 0
+    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local",
+        func(llm.ExchangeRequest input, llm.ExchangeResponse output, llm.ExchangeError error) as bool
+            sent += 1
+            assert input.attempt == 1 and not string.contains(input.body, "discarded")
+            assert string.contains(input.body, "book-count=3") == (sent > 2)
+            if sent == 1 or sent == 3 then
+                return output.reply(c_uint(200), "data: {\"choices\":[{\"delta\":{\"content\":\"discarded\"}}]}\n\n")
+            end
+            return books(input, output, error)
+        end)
+    transport.close()
+    if client == null then throw RuntimeError model.message end
+    model.close()
+
+    auto callbacks = work.AgentCallbacks.open(model=func(work.ModelAttempt attempt, work.ModelRoute route) as bool
+        if attempt.purpose != work.XWORK_MODEL_AGENT then return false end
+        if perStep then return route.enableStepRecovery(c_uint(1), false) end
+        return route.enableDraftRecovery(c_uint(1), false)
+    end)
+    auto issue = work.WorkError.open()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    config.modelRetries = c_uint(0)
+    auto agent = work.Agent.openWithCallbacks(config, session, issue, callbacks, ".", modelClient=client)
+    callbacks.close()
+    client.close()
+    config.close()
+    if agent == null then throw RuntimeError issue.message end
+    auto handler = work.ToolHandler.open(countBooks, describe)
+    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    auto result = work.RunResult.open()
+    try
+        assert agent.registerTool(handler, issue, "count_books", "书目", "{\"type\":\"object\"}")
+        auto status = agent.run("统计书籍", result, issue)
+        // 第二段重试必须复用已经提交的工具结果，不能再次执行工具。
+        assert result.toolCalls == 1 and result.modelRetries == 0
+        if perStep then
+            if status != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+            assert sent == 4 and result.streamRetries == 2
+            println("step", result.streamRetries, result.finalText ?? "")
+        else
+            assert status == work.XWORK_RESULT_ERROR and sent == 3 and result.streamRetries == 1
+            println("run", result.streamRetries, "exhausted")
+        end
+    finally
+        result.close()
+        agent.close()
+        handler.close()
+        session.close()
+        issue.close()
+    end
+end
+
+func main(...) as int
+    exercise(false)
+    exercise(true)
+    return 0
+end

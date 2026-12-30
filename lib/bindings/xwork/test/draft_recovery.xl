@@ -109,6 +109,20 @@ func exercise(string mode, int drafts, int repairs, bool success)
             expired = true
         end
         assert expired
+        expired = false
+        try
+            saved.enableStepRecovery(c_uint(1), false)
+        catch Error
+            expired = true
+        end
+        assert expired
+        expired = false
+        try
+            saved.allowHeaderEofRecovery()
+        catch Error
+            expired = true
+        end
+        assert expired
     finally
         result.close()
         agent.close()
