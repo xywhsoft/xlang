@@ -1,0 +1,134 @@
+{
+  "platform": "linux_x64",
+  "archive": "22cf6c9101a4ff3bc5ce71f331d24724af6e894139f7f3debebda5ae804acb92",
+  "installedBase": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1232/trial1",
+  "scope": "Isolated language and header overlay with unchanged providers. Linux under QEMU. Times are not native host timings.",
+  "programs": {
+    "reuse_header_buffer.xl": {
+      "source": "e6d86143fbead8b68ac3bf5a81d427e1448eaab559c5a798f9fac412daf8934c",
+      "wire": "tag 0 bytes 5 first 103\ntag 1 bytes 3 first 114\nempty true missing true\n",
+      "repeat": 3
+    },
+    "header_value_into.xl": {
+      "source": "6b9bea0b5733ddbfc3f0daaf657ea37a3a70fbdf447813eb6a990d0cb128094b",
+      "wire": "xmail header value copies, limits and lifetime passed\n",
+      "repeat": 3
+    },
+    "message_info.xl": {
+      "source": "0d8177655ef31cd50f16bc3334e0847e29f0041ba7f29aa815ae089304698312",
+      "wire": "xmail offsets, empty fields, folds and limits passed\n",
+      "repeat": 3
+    }
+  },
+  "jit": 9,
+  "standaloneBuilds": 9,
+  "standaloneRuns": 27,
+  "paired": {
+    "builds": {
+      "dynamic": {
+        "image": "8f834d23e561fdabd33a3f6a2cc16e55dbe9507845f6734e9a783462cb0bdbb4",
+        "inputs": "6a1805d63dfab9922cd75d77fec9392cfd090afc158a57a6e7a3234b4c4eab05"
+      },
+      "static": {
+        "image": "bf96ca84a80c42a01d9b8c9ce6a08decbb653c83e42ca5edb30946e8077091f6",
+        "inputs": "9a76f24e0e3a6cb25e30976e650116c9b3aa066b0f0dd3b8e8356770cdea5ca5"
+      }
+    },
+    "iterations": [
+      1,
+      128
+    ],
+    "pairs": 7,
+    "processes": 84,
+    "medianTotalMicroseconds": {
+      "dynamic": {
+        "header-into": {
+          "c": [
+            310.041,
+            597.79
+          ],
+          "xlang": [
+            251.897,
+            5010.271
+          ]
+        },
+        "header-info": {
+          "c": [
+            141.566,
+            615.564
+          ],
+          "xlang": [
+            152.295,
+            867.366
+          ]
+        },
+        "lookup": {
+          "c": [
+            136.205,
+            566.492
+          ],
+          "xlang": [
+            639.258,
+            76298.715
+          ]
+        }
+      },
+      "static": {
+        "header-into": {
+          "c": [
+            191.048,
+            549.79
+          ],
+          "xlang": [
+            117.681,
+            2175.498
+          ]
+        },
+        "header-info": {
+          "c": [
+            40.877,
+            544.28
+          ],
+          "xlang": [
+            53.591,
+            708.678
+          ]
+        },
+        "lookup": {
+          "c": [
+            41.618,
+            554.008
+          ],
+          "xlang": [
+            544.821,
+            19174.448
+          ]
+        }
+      }
+    },
+    "allocationsPerIteration": {
+      "c": 0,
+      "xlang": {
+        "lookup": 5,
+        "header-into": 0,
+        "header-info": 0
+      }
+    },
+    "reallocations": 0,
+    "scope": "header-into parses the message and copies a repeated field value to existing storage on both sides. lookup returns managed byte copies of both key and value on the xlang side. Includes loops, checks and call overhead."
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-567/vm.log": "3c78d338a9cbe5a951ffb69ac42608883a7607f49d56c1e57c8ee3fe72692d2a",
+    "pass25e-567/check1.log": "be6dc15eef81f08309b4a7add6d2cde053eabd63f70b3b1fdd98c01e6ec9a40a",
+    "pass25e-567/verified.json": "c96d68a80d987638ab6b9e2221a6ddc0baf24642b46be593b13ef521f74ccd69",
+    "pass25e-567/pairs.json": "a2e3d8df4c95ce744c4a760ec65ffb8080db5111d28c21781b44a3da3859bdfd",
+    "pass25e-567/guest.py": "b211f811b54323bc28a5c52de78e9355f2292d8e790b912ab276318742dc76ce",
+    "pass25e-567/host.py": "c30d2856f3a1d5e43a92f7a8b98f888f5da39377afc2ffec33d61fb91ff9d08a",
+    "pass25e-567/programs.json": "74c31c038016e1a1e77a7fb29024c2b9c21c14ab64d8e012b662da449560056b",
+    "pass25e-567/updates.json": "94bc767734747253f7aa3044b50132465e9ca7c83a27280cc19f32b193d0364b",
+    "pass25e-567/pinned.json": "ef0f6e07453be08ee0f8909c921d615838c2f3a6f77914bbc698eea8803b50f4",
+    "pass25e-567/report.json": "971a4e4596faafb73d74fcb2d02093d062af48fb46cb48d198cccae6d31e3ea5"
+  },
+  "windows": "xrt-mail-header-value-windows-20261230.json"
+}

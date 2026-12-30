@@ -11152,3 +11152,9 @@ python tools/check_xrt_platforms.py --windows "$root/trial1231/audit1" --windows
 新增路由参数写入已有缓冲区的两种链接方式，总计 270 组场景。第 1 至 16 版仍按原清单复核。在报告里从 `into` 可以跳到 `copied`，对比保留两字节参数时两种写法的分配与耗时。
 
 本轮只测 XHTTP-Server。42 组场景各运行 7 对，共 588 个独立进程。26 组首次和热调用的分配与扩容次数都逐对一致，包含新增的两组。其余 16 组涉及捕获参数、索引创建、方法列表和保留引用等操作。重放原始记录得到相同的分配明细和 HTML。179 项工具测试通过。
+
+## 2026-12-30 Linux 重用邮件头缓冲区
+
+在 Linux x64 虚拟机中用 930 版工具链和原生库验证[复用邮件头缓冲区](../lib/bindings/xmail/examples/reuse_header_buffer.xl)。两次读取同名字段分别得到 5 字节和 3 字节，能区分空字段和缺少字段。范例、缓冲区边界及消息位置测试均在自动、静态与动态链接设置下通过 JIT 和独立编译，9 次构建合计运行 27 次。
+
+[Linux 原始记录与摘要](../dev/release-materials/provenance/xrt-mail-header-value-linux-20261230.json)和 [Windows 对照](../dev/release-materials/provenance/xrt-mail-header-value-windows-20261230.json)使用相同的测试源码。两种链接方式分别运行 3 组，每组 7 对进程。首次和连续 128 次调用中，定位字段和写入已有缓冲区均未新增 XRT 分配或扩容。取回独立键值的写法每次产生 5 次 XRT 分配。两端的分配结果相同，虚拟机耗时只作为原始测量保留。
