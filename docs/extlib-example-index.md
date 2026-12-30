@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-192.json)覆盖 519 个范例。其中 323 个在合并目录中离线运行，另有 188 个在各自的包中运行，8 个使用模拟设备。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261230-193.json)覆盖 520 个范例。其中 324 个在合并目录中离线运行，另有 188 个在各自的包中运行，8 个使用模拟设备。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -44,11 +44,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## MySQL
 
-版本 2.39.0，共 41 个范例。
+版本 2.40.0，共 42 个范例。
 
-**合并目录离线运行（8）**
+**合并目录离线运行（9）**
 
-[audit_orders](../lib/bindings/mysql/examples/audit_orders.xl)、[batch_tags](../lib/bindings/mysql/examples/batch_tags.xl)、[driver_profile](../lib/bindings/mysql/examples/driver_profile.xl)、[label_payload](../lib/bindings/mysql/examples/label_payload.xl)、[label_workers](../lib/bindings/mysql/examples/label_workers.xl)、[parcel_labels](../lib/bindings/mysql/examples/parcel_labels.xl)、[pick_ticket](../lib/bindings/mysql/examples/pick_ticket.xl)、[resume_orders](../lib/bindings/mysql/examples/resume_orders.xl)
+[archive_commits](../lib/bindings/mysql/examples/archive_commits.xl)、[audit_orders](../lib/bindings/mysql/examples/audit_orders.xl)、[batch_tags](../lib/bindings/mysql/examples/batch_tags.xl)、[driver_profile](../lib/bindings/mysql/examples/driver_profile.xl)、[label_payload](../lib/bindings/mysql/examples/label_payload.xl)、[label_workers](../lib/bindings/mysql/examples/label_workers.xl)、[parcel_labels](../lib/bindings/mysql/examples/parcel_labels.xl)、[pick_ticket](../lib/bindings/mysql/examples/pick_ticket.xl)、[resume_orders](../lib/bindings/mysql/examples/resume_orders.xl)
 
 **逐包运行（33）**
 

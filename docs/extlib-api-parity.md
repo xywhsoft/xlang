@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 MySQL 归档文件和轮转
+
+[MySQL 2.40.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-binlog-archive-20261230.json)覆盖 137 个主程序，含 42 个范例。[归档检查器](../lib/bindings/mysql/examples/archive_commits.xl)每次读取一条事件，通过全文件校验后才输出 XID 数和最后一个 XID 的结束偏移。文件名与 64 位轮转位置作为独立数据返回。
+
+7 个定向程序核对文件与内存读取结果、单条长度限制、校验失败后的偏移和资源释放。MariaDB 的工具对两个损坏样本均输出错误但退出码为零，验收同时检查诊断内容。另用临时实例关闭后留下的日志比对事务数与文件偏移。本次不计入 Connector/C 原生文件读取模式，Linux 另验。
+
+[第 193 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261230-193.json)完成两轮静态检查，共 520 个范例。15 个库的 324 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,548 项，含 512 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 192 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 LevelDB 表文件字段切片
 
 [LevelDB 2.31.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-table-slices-20261229.json)覆盖 70 个主程序，含 31 个范例。另测了 C++ 文件提供器、后台加载器和 8 项原生用例。[货架索引](../lib/bindings/kv_native/examples/shelf_index.xl)将每条记录的包裹号和货架号作为两个切片写入表文件。查找时会核实键是否完全匹配，避免读出下一件包裹的位置。
