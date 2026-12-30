@@ -3,6 +3,5 @@
 
 #include <xllm/features.h>
 #include <xllm/api.h>
-#include <xllm/executor.h>
 
 #endif

@@ -55,6 +55,11 @@ typedef bool (*xcookiepublicsuffixfn)(ptr pContext, xstrview Domain);
 
 
 
+/* 最后一个 Jar 引用释放后，归还公共后缀策略的上下文。 */
+typedef void (*xcookiepublicsuffixreleasefn)(ptr pContext);
+
+
+
 /*
  * 高风险显式选项：没有公共后缀回调时仍接受跨子域 Domain Cookie。
  * 这可能把公共后缀误作 Domain 并形成 supercookie；普通客户端不应启用。
@@ -199,6 +204,18 @@ XHTTP_POLICY_API void xrtCookieJarConfigInit(xcookiejarconfig* pConfig);
 
 /* 创建线程安全 CookieJar；配置为空时使用默认值，非空配置会立即复制。 */
 XHTTP_POLICY_API xcookiejar* xrtCookieJarCreate(const xcookiejarconfig* pConfig);
+
+
+
+/*
+ * 创建拥有公共后缀策略上下文的 CookieJar。
+ * IsPublicSuffix 和 Release 均为必填。仅创建成功时接管 PublicSuffixContext。
+ * 最后一次 Release Jar 的线程在锁外调用 Release 一次，届时不得再访问 Jar。
+ */
+XHTTP_POLICY_API xcookiejar* xrtCookieJarCreateOwned(
+	const xcookiejarconfig* pConfig,
+	xcookiepublicsuffixreleasefn Release
+);
 
 
 

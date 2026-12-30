@@ -115,8 +115,8 @@
 extern "C" {
 #endif
 
-#define XLLM_VERSION_MAJOR 3
-#define XLLM_VERSION_MINOR 2
+#define XLLM_VERSION_MAJOR 4
+#define XLLM_VERSION_MINOR 0
 #define XLLM_VERSION_PATCH 0
 
 /* Compatibility APIs remain source compatible in 3.1. Define
@@ -169,7 +169,10 @@ typedef enum xllm_error_code {
     XLLM_ERROR_LIMIT,   /* a single message exceeds the configured byte cap */
     XLLM_ERROR_HOOK,    /* a host-supplied session hook failed or re-entered */
     XLLM_ERROR_INCOMPLETE_RESPONSE, /* valid stream ended before model termination */
-    XLLM_ERROR_OUTPUT_LIMIT /* output cap interrupted a tool-call generation */
+    XLLM_ERROR_OUTPUT_LIMIT, /* output cap interrupted a tool-call generation */
+    /* Finished generation with invalid tool argument JSON. The entire batch
+     * was rejected before any per-tool hook or dispatch. Never replay as HTTP. */
+    XLLM_ERROR_TOOL_ARGUMENTS
 } xllm_error_code;
 
 typedef enum xllm_error_domain {
@@ -202,6 +205,10 @@ typedef enum xllm_error_stage {
 } xllm_error_stage;
 
 #define XLLM_ERROR_CAUSE_VERSION 1u
+/* Observed structured SSE server fault after text. Never grants replay. */
+#define XLLM_SSE_SERVER_DRAFT "sse_server_draft"
+/* Structured Responses server fault while assembling tool calls, before dispatch. */
+#define XLLM_SSE_TOOL_DRAFT "sse_tool_draft"
 
 /* Owned inline cause snapshot. It never stores request headers, bodies,
  * credentials, or xrt error data. Runtime kind/code are the numeric values
@@ -218,6 +225,13 @@ typedef struct xllm_error_cause {
     char sMessage[192];
 } xllm_error_cause;
 
+typedef enum xllm_progress_kind {
+    XLLM_PROGRESS_NONE = 0,
+    XLLM_PROGRESS_TEXT,
+    XLLM_PROGRESS_REASONING,
+    XLLM_PROGRESS_TOOL
+} xllm_progress_kind;
+
 typedef struct xllm_diagnostics {
     uint32_t uAttemptCount;
     uint32_t uMaxAttempts;
@@ -229,6 +243,7 @@ typedef struct xllm_diagnostics {
     bool bReusedConnection;
     bool bContextAttached;
     bool bToolCallDropped;  /* a lifecycle hook removed a tool call */
+    bool bOpenDraft; /* failed SSE exchange, no terminal event or refusal */
     int32_t iTransportStatus;
     int32_t iSystemError;
     uint64_t uStartedMs;
@@ -253,6 +268,9 @@ typedef struct xllm_diagnostics {
     /* An exact, case-insensitive Idempotency-Key extra header was present.
      * This records caller intent; the selected provider must honor the key. */
     bool bIdempotencyKeyPresent;
+    uint8_t uLastProgressKind; /* xllm_progress_kind, nonblank live SSE only */
+    uint16_t uResponseStatus; /* observed headers, independent of the failure code */
+    uint32_t uLastProgressMs; /* since transport start, saturates at UINT32_MAX */
 } xllm_diagnostics;
 
 typedef struct xllm_error {
@@ -338,6 +356,14 @@ typedef struct xllm_tool_call {
     char* sArgumentsJson;
 } xllm_tool_call;
 
+/* Ordered provider metadata stored in the existing message-native JSON slot.
+ * Text and call arguments remain in the normal, editable message fields. */
+#define XLLM_CHECKPOINT_PREFIX "{\"xllm_checkpoint_v1\":\""
+#define XLLM_RESPONSES_REPLAY_PREFIX "{\"xllm_responses_v1\":\""
+
+#define XLLM_ANTHROPIC_REPLAY_PREFIX "{\"xllm_anthropic_v1\":\""
+#define XLLM_COMPLETIONS_REPLAY_PREFIX "{\"xllm_completions_v1\":\""
+
 typedef struct xllm_message {
     xllm_role eRole;
     /* Text content must be valid UTF-8; the setters reject anything else
@@ -376,6 +402,18 @@ typedef enum xllm_tool_choice {
 /* Usage, finish, response                                             */
 /* ------------------------------------------------------------------ */
 
+/* A missing field is unknown, even when its storage is zero. Normalized
+ * input includes cache reads and writes. Output includes reasoning. Total
+ * may be computed locally when both inclusive counts are known. */
+typedef enum xllm_usage_field {
+    XLLM_USAGE_INPUT       = 1u << 0,
+    XLLM_USAGE_OUTPUT      = 1u << 1,
+    XLLM_USAGE_TOTAL       = 1u << 2,
+    XLLM_USAGE_CACHE_READ  = 1u << 3,
+    XLLM_USAGE_CACHE_WRITE = 1u << 4,
+    XLLM_USAGE_REASONING   = 1u << 5
+} xllm_usage_field;
+
 typedef struct xllm_usage {
     uint64_t uInputTokens; /* inclusive input: cache reads/writes are subsets */
     uint64_t uOutputTokens;
@@ -383,6 +421,7 @@ typedef struct xllm_usage {
     uint64_t uCachedInputTokens;
     uint64_t uCacheWriteTokens;
     uint64_t uReasoningTokens;
+    uint32_t uReported; /* bit set for each provider-reported counter */
 } xllm_usage;
 
 typedef enum xllm_finish {
@@ -391,13 +430,15 @@ typedef enum xllm_finish {
     XLLM_FINISH_TOOL_CALLS,
     XLLM_FINISH_CONTENT_FILTER,
     XLLM_FINISH_REFUSAL,
-    XLLM_FINISH_OTHER
+    XLLM_FINISH_OTHER,
+    XLLM_FINISH_CONTEXT_LIMIT /* provider stopped while generating, distinct from output length */
 } xllm_finish;
 
 typedef enum xllm_block_kind {
     XLLM_BLOCK_TEXT = 0,
     XLLM_BLOCK_REASONING,
-    XLLM_BLOCK_TOOL_CALL
+    XLLM_BLOCK_TOOL_CALL,
+    XLLM_BLOCK_REDACTED_THINKING  /* opaque JSON in sNative, never a text delta */
 } xllm_block_kind;
 
 /* Responses arrive as ordered blocks so callers can render interleaved
@@ -440,6 +481,8 @@ typedef struct xllm_response {
     uint32_t uHttpStatus;
     xllm_diagnostics tDiagnostics;
     xllm_stats tStats;
+    char* sCheckpoint; /* owned, scoped opaque Responses checkpoint; never assistant text */
+    char* sResponsesReplay; /* owned, dialect-specific continuation for xllmMessageFromResponse */
 } xllm_response;
 
 /* ------------------------------------------------------------------ */
@@ -519,6 +562,14 @@ typedef uint64_t xllm_capability_flags;
 /* The dialect accepts binary media input parts. Despite the historical
  * name this bit gates image, audio, and file parts alike. */
 #define XLLM_CAP_IMAGE_IN              (1ull << 11)
+/* Opt in only when the Chat endpoint accepts reasoning_content on input. */
+#define XLLM_CAP_REASONING_REPLAY      (1ull << 12)
+/* Skip legacy assistant signatures whose source cannot be authenticated. */
+#define XLLM_CAP_SCOPED_HISTORY        (1ull << 13)
+/* GLM gateways advertising named effort levels in addition to the binary
+ * thinking switch. Plain GLM endpoints do not implicitly opt in. */
+#define XLLM_CAP_GLM_REASONING_EFFORT  (1ull << 14)
+#define XLLM_CAP_NATIVE_COMPACTION   (1ull << 15)
 
 typedef enum xllm_window_mode {
     XLLM_WINDOW_UNSPECIFIED = 0,
@@ -550,6 +601,9 @@ XRT_API bool xllmModelProfileValidateRequest(const xllm_model_profile* pProfile,
     const xllm_request* pRequest, xllm_error* pError);
 
 XRT_API void xllmErrorInit(xllm_error* pError);
+/* A provider input limit or a locally rejected serialized request. Does not
+ * classify an output cap, cancellation or partial response as input pressure. */
+XRT_API bool xllmErrorIsContextLimit(const xllm_error* pError);
 XRT_API const char* xllmErrorCodeName(xllm_error_code eCode);
 XRT_API const char* xllmErrorDomainName(xllm_error_domain eDomain);
 XRT_API const char* xllmErrorStageName(xllm_error_stage eStage);
@@ -571,6 +625,10 @@ XRT_API bool xllmMessageSetReasoning(xllm_message* pMessage, const char* sReason
 XRT_API bool xllmMessageSetToolCallId(xllm_message* pMessage, const char* sToolCallId);
 XRT_API bool xllmMessageAddToolCall(xllm_message* pMessage, const char* sId, const char* sName, const char* sArgumentsJson);
 XRT_API bool xllmMessageAddPart(xllm_message* pMessage, const xllm_part* pPart);
+/* Recognizes the SDK's structured continuation metadata. Tool outputs are
+ * independent of this state and may still be reduced by history policies. */
+XRT_API bool xllmCheckpointValid(const char* checkpoint);
+XRT_API bool xllmMessageHasReplay(const xllm_message* pMessage);
 XRT_API bool xllmMessageSetNative(xllm_message* pMessage, const char* sNativeJson);
 
 /* Convenience: build a history assistant message from a completed response
@@ -609,10 +667,24 @@ typedef struct xllm_request {
     bool* pbMessageBorrowed;           /* parallel to pMessages; may be NULL */
     bool* pbToolBorrowed;              /* parallel to pTools; may be NULL */
     char* sModel;
+    /* Empty inherits the client, "default" leaves the control to the
+     * provider, "none" explicitly disables reasoning where supported. */
     char* sReasoningEffort;
+    /* Resolve an unavailable parallel preference or neutral "none" without
+     * rejecting the request. Explicit positive efforts still require support. */
+    bool bAllowOptionalControls;
+    /* Fail if a tool marked bStrict cannot be expressed without changing its
+     * schema. Otherwise encode that tool in best-effort mode. */
+    bool bRequireStrictTools;
+    uint32_t uAttemptLimit; /* zero inherits the client, one disables internal retries */
+    size_t iMaxRequestBodyBytes; /* serialized body cap, zero means unlimited */
     char* sNamedTool;
     uint32_t uReasoningBudgetTokens;   /* thinking budget for dialects that take one */
     uint32_t uMaxOutputTokens;
+    /* Retain the physical budget for admission and required fields (Messages).
+     * Skip optional output fields rather than inheriting the client default. */
+    bool bOmitOutputLimit;
+    bool bCompactionTrigger; /* Responses V2, negotiated per provider */
     double fTemperature;
     bool bHasTemperature;
     double fTopP;
@@ -640,6 +712,11 @@ typedef struct xllm_request {
     void* pStablePrefixOwner;
     uint64_t uStablePrefixStamp;
     size_t iStableMessages;
+    /* Optional host-supplied non-secret identity digest for per-request
+     * authentication. Empty scopes standard authentication headers or the
+     * configured API key. Custom credentials need an explicit identity.
+     * Never serialized. */
+    char sReplayIdentity[65];
 } xllm_request;
 
 XRT_API void xllmRequestInit(xllm_request* pRequest);
@@ -670,6 +747,22 @@ XRT_API void xllmResponseDestroy(xllm_response* pResponse);
 /* Deterministic lexical token estimates used by budget governance. */
 XRT_API uint64_t xllmEstimateTextTokens(const char* sText);
 XRT_API uint64_t xllmEstimateMessageTokens(const xllm_message* pMessage);
+/* Local generated output only. Excludes input framing and opaque replay bytes.
+ * Reported reasoning replaces a text estimate. Does not alter usage flags. */
+XRT_API uint64_t xllmEstimateOutputTokens(const xllm_response* pResponse);
+XRT_API uint64_t xllmEstimateToolTokens(const xllm_request* pRequest);
+
+/* Input conditions are stable across ordinary tail appends. Their opaque
+ * digest binds the provider, model, authority, options, system and ordered
+ * tool definitions. It contains no credential or provider-native payload.
+ * The separate content digest includes messages, native replay and media. */
+typedef struct xllm_request_conditions {
+    uint64_t uFingerprint;
+    uint64_t uToolTokens;
+} xllm_request_conditions;
+XRT_API bool xllmClientRequestConditions(xllm_client* pClient, const xllm_request* pRequest,
+    xllm_request_conditions* pConditions, xllm_error* pError);
+XRT_API uint64_t xllmRequestFingerprint(const xllm_request* pRequest);
 
 /* ------------------------------------------------------------------ */
 /* Lifecycle hooks: mutable data seams around one model call          */
@@ -751,6 +844,30 @@ XRT_API bool xllmHistoryAppendInto(const xllm_history* pHistory, xllm_request* p
 /* Client lifecycle                                                    */
 /* ------------------------------------------------------------------ */
 
+/* Optional synchronous transport for an embedded endpoint or offline peer.
+ * The exchange receives the final body, never the ledger or HTTP credentials.
+ * It owns no input and must honor cancellation/deadline. The returned body
+ * transfers to xllm (xllmFree-compatible, NUL terminated, exact byte length).
+ * HTTP failures are valid replies. Return false for transport failure only.
+ * A configured exchange never falls through to the network. */
+typedef struct xllm_exchange_request {
+    const char* sBody;
+    size_t iBodySize;
+    xcancel* pCancel;
+    uint64_t uDeadline;
+    uint32_t uAttempt;
+} xllm_exchange_request;
+
+typedef struct xllm_exchange_response {
+    char* sBody;
+    size_t iBodySize;
+    uint32_t uHttpStatus;
+    char sRequestId[160];
+} xllm_exchange_response;
+
+typedef bool (*xllm_exchange_fn)(void* pData, const xllm_exchange_request* pRequest,
+    xllm_exchange_response* pResponse, xllm_error* pError);
+
 typedef struct xllm_client_config {
     const char* sBaseUrl;
     const char* sApiKey;
@@ -758,6 +875,9 @@ typedef struct xllm_client_config {
     const char* sReasoningEffort;
     const char* sUserAgent;
     uint32_t uMaxOutputTokens;
+    /* Initial response timeout. During a live SSE exchange only decoded text,
+     * reasoning or tool progress renews it. The request deadline is absolute.
+     * Buffered exchanges use a total timeout. Zero disables this client limit. */
     uint32_t uTimeoutMs;
     /* Maximum age of a pooled idle connection; zero disables age expiry.
      * Closed/failed streams are discarded regardless of this value. */
@@ -795,6 +915,8 @@ typedef struct xllm_client_config {
     uint32_t uMaxResponseBodyBytes;   /* default/hard max: 64 MiB */
     uint32_t uMaxSseLineBytes;        /* default/hard max: 1 MiB */
     uint32_t uMaxSseEventBytes;       /* default/hard max: 16 MiB */
+    xllm_exchange_fn OnExchange;
+    void* pExchangeData; /* borrowed for the client lifetime */
 } xllm_client_config;
 
 XRT_API void xllmClientConfigInit(xllm_client_config* pConfig);

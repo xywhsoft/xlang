@@ -16,6 +16,9 @@
 #ifndef XRT_MODULE_REGEX
 #define XRT_MODULE_REGEX
 #endif
+#ifndef XRT_MODULE_CHARSET_DETECT
+#define XRT_MODULE_CHARSET_DETECT
+#endif
 #ifndef XRT_MODULE_FILE_TEMP
 #define XRT_MODULE_FILE_TEMP
 #endif

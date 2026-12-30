@@ -54,6 +54,7 @@ struct xcookiejar {
 	size_t Capacity;
 	uint64 Sequence;
 	xcookiejarconfig Config;
+	xcookiepublicsuffixreleasefn ReleasePublicSuffix;
 };
 
 

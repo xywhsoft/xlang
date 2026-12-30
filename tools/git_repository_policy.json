@@ -4803,6 +4803,18 @@
     "eac0693a77dce2ed349c53c6267d6b17a13ccc73": {
       "bytes": 26373803,
       "path": "ide/data/commands.json"
+    },
+    "b1c25a28a939ac37ecfa25d0a9d42d4eb21bc8e5": {
+      "bytes": 1559965,
+      "path": "ide/third_party/xge_sdk/extlibs/xrt/xrt.h"
+    },
+    "e31d3563d9b4e105d084c28ac64ce0512c4f8bde": {
+      "bytes": 11015042,
+      "path": "ide/third_party/xge_sdk/xge.dll"
+    },
+    "4fa922f324e0ab1dd2ec2a690bb69343061a3718": {
+      "bytes": 4697728,
+      "path": "ide/third_party/xge_sdk/xge.lib"
     }
   }
 }

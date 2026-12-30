@@ -11,6 +11,9 @@
 
 #if defined(XWORK_FEATURE_XWORK)
 
+#if !defined(XRT_FEATURE_CHARSET_DETECT)
+#error "xwork requires charset_detect (XRT_FEATURE_CHARSET_DETECT)"
+#endif
 #if !defined(XRT_FEATURE_FILE_ROOT)
 #error "xwork requires file_root (XRT_FEATURE_FILE_ROOT)"
 #endif
@@ -65,7 +68,7 @@
  */
 
 #include <xllm.h>
-#include <xllm/executor.h>
+#include <string.h>
 #include <xllm-session.h>
 
 #include <stdbool.h>
@@ -76,15 +79,91 @@
 extern "C" {
 #endif
 
-#define XWORK_VERSION_MAJOR 3
-#define XWORK_VERSION_MINOR 11
+#define XWORK_VERSION_MAJOR 4
+#define XWORK_VERSION_MINOR 0
 #define XWORK_VERSION_PATCH 0
-#define XWORK_VERSION_TEXT "3.11.0"
-#define XWORK_ABI_VERSION 10u
-#define XWORK_EVENT_SCHEMA_VERSION 3u
+#define XWORK_VERSION_TEXT "4.0.0"
+#define XWORK_ABI_VERSION 25u
+#define XWORK_EVENT_SCHEMA_VERSION 4u
 #define XWORK_EVENT_SNAPSHOT_MAX_RECORDS 1024u
 #define XWORK_ARTIFACT_READ_DEFAULT_BYTES (64u * 1024u)
 #define XWORK_ARTIFACT_READ_MAX_BYTES (1024u * 1024u)
+
+typedef struct xwork_executor xwork_executor;
+
+#define XWORK_EXECUTOR_ABI_VERSION XWORK_ABI_VERSION
+#define XWORK_EXECUTOR_RESULT_EFFECT_APPLIED (1u << 0)
+
+/* Per-call execution context, supplied by whoever drives the loop. */
+typedef struct xwork_executor_ctx {
+    /* Borrowed cooperative cancel token; NULL when the host has none. */
+    xcancel* pCancel;
+    /* Absolute xllmClockUs() deadline in microseconds; 0 and UINT64_MAX both
+     * mean "no deadline" so a zero-initialized context is valid. */
+    uint64_t uDeadline;
+    /* 1-based model round within the current run. */
+    uint64_t uRound;
+    /* Session turn the call belongs to. */
+    uint64_t uTurn;
+    uint32_t uReserved[4];
+} xwork_executor_ctx;
+
+/* One tool outcome. sContent must be presentable to the model as-is: the
+ * success/failure presentation (status framing, truncation notices) is the
+ * executor's responsibility. Strings are owned by the executor and remain
+ * valid until the next pExecute call on the same executor (rolling storage
+ * is acceptable); the driving loop copies them into the session.
+ * Images (read passthrough): pImageBytes/sImageMime are borrowed the same
+ * way; the driver attaches them as an IMAGE part beside the text. */
+typedef struct xwork_executor_result {
+    char* sContent;
+    bool bSuccess;
+    const unsigned char* pImageBytes;   /* NULL when no image */
+    size_t iImageSize;
+    const char* sImageMime;             /* "image/png" etc. */
+    /* Executor-owned metadata. EFFECT_APPLIED distinguishes a successful
+     * external side effect from a presentable failure returned after an
+     * after-tool policy hook. Drivers preserve ordering; they do not infer
+     * effects from bSuccess. */
+    uint32_t uFlags;
+    uint32_t uReserved;
+} xwork_executor_result;
+
+typedef bool (*xwork_executor_execute_batch_fn)(void* pUserData,
+    const xllm_tool_call* pCalls, size_t iCallCount,
+    const xwork_executor_ctx* pCtx, xwork_executor_result* pResults);
+
+typedef void (*xwork_executor_batch_results_unit_fn)(void* pUserData,
+    xwork_executor_result* pResults, size_t iResultCount);
+
+struct xwork_executor {
+    /* Append this source's tool definitions to the request (xllmRequestAddTool).
+     * Called once per model round; implementations should keep the
+     * serialization stable across rounds so the request prefix stays
+     * cache-friendly (a generation counter may guard this). */
+    bool (*pListTools)(void* pUserData, xllm_request* pRequest);
+    /* Execute one tool call. Returning false signals an infrastructure
+     * failure (run aborts); a tool-level failure returns true with
+     * bSuccess = false and a presentable sContent. */
+    bool (*pExecute)(void* pUserData, const xllm_tool_call* pCall,
+        const xwork_executor_ctx* pCtx, xwork_executor_result* pResult);
+    void* pUserData;
+    /* Concurrent completion never changes result order. Borrowed storage
+     * remains live until pBatchResultsUnit. */
+    uint32_t uAbiVersion;
+    uint32_t uStructSize;
+    uint32_t uReserved[2];
+    xwork_executor_execute_batch_fn pExecuteBatch;
+    xwork_executor_batch_results_unit_fn pBatchResultsUnit;
+};
+
+static inline void xworkExecutorInit(xwork_executor* pExecutor)
+{
+    if ( !pExecutor ) return;
+    memset(pExecutor, 0, sizeof(*pExecutor));
+    pExecutor->uAbiVersion = XWORK_EXECUTOR_ABI_VERSION;
+    pExecutor->uStructSize = (uint32_t)sizeof(*pExecutor);
+}
 
 typedef struct xwork_runtime xwork_runtime;
 typedef struct xwork_artifact_store xwork_artifact_store;
@@ -141,6 +220,98 @@ typedef struct xwork_error {
     uint32_t uHttpStatus;
 } xwork_error;
 
+/* Portable Skills. Parsing has no filesystem, permission or process side
+ * effects. Each document owns its UTF-8 body and all returned metadata.
+ * The source ID is chosen by the host and need not match the display name. */
+#define XWORK_SKILL_TEXT_LIMIT (128u * 1024u)
+#define XWORK_SKILL_RESOURCE_LIMIT (8u * 1024u * 1024u)
+
+typedef struct xwork_skill_document xwork_skill_document;
+typedef struct xwork_skill_catalog xwork_skill_catalog;
+
+typedef struct xwork_skill_strings {
+    const char *const *Items;
+    size_t Count;
+} xwork_skill_strings;
+
+typedef struct xwork_skill_info {
+    const char *Name, *Description, *Version, *License, *Compatibility;
+    const char *ArgumentHint;
+    const char *Digest; /* SHA-256 of the entire document. */
+    bool AutoInvoke, UserInvocable;
+    xwork_skill_strings Tools, Mcp, Permissions, Arguments;
+    xwork_skill_strings Scripts, Templates, Assets;
+    bool AutoResources;
+    size_t BodyBytes;
+} xwork_skill_info;
+
+XRT_API xwork_skill_document *xworkSkillParse(const char *Text, size_t Bytes, xwork_error *Error);
+XRT_API void xworkSkillDestroy(xwork_skill_document *Document);
+XRT_API bool xworkSkillInfo(const xwork_skill_document *Document, xwork_skill_info *Info);
+XRT_API bool xworkSkillResourcePathValid(const char *Path);
+/* Host storage may read the header in pages and defer fetching the body.
+ * Return zero until a complete header is present. Bytes include both markers.
+ * Set EndOfFile only when the entire source was read. */
+#define XWORK_SKILL_HEADER_LIMIT (64u * 1024u)
+XRT_API size_t xworkSkillHeaderBytes(const char *Text, size_t Bytes, bool EndOfFile);
+/* Expand host-prepared text after local settings have been resolved.
+ * The result belongs to the caller (xrtFree). Only xworkSkillInvoke
+ * performs catalog authorization. Expansion only substitutes literal text. */
+XRT_API char *xworkSkillExpand(const char *Text, const char *Directory, const char *Arguments,
+                                const char *const *Names, size_t NameCount, xwork_error *Error);
+
+/* Sources are supplied in host preference order. Higher priority wins,
+ * ties keep the first source. A catalog copies all input and owns its
+ * documents. Replacing it does not change an outstanding selection. */
+typedef struct xwork_skill_source {
+    const char *Id, *Origin, *Directory, *Text;
+    size_t Bytes;
+    int32_t Priority;
+} xwork_skill_source;
+
+typedef struct xwork_skill_selection {
+    const char *Id, *Origin, *Directory;
+    xwork_skill_info Info;
+} xwork_skill_selection;
+
+typedef enum xwork_skill_requirement {
+    XWORK_SKILL_ACCESS,
+    XWORK_SKILL_REQUIRE_TOOL,
+    XWORK_SKILL_REQUIRE_MCP,
+    XWORK_SKILL_REQUIRE_PERMISSION,
+    XWORK_SKILL_READ_RESOURCE
+} xwork_skill_requirement;
+
+/* The host checks current authorization (including source/version) on
+ * every access. OnRead must open only a confined regular resource of the
+ * requested version. It transfers an xrtFree-owned buffer, including on
+ * failure. No script is executed by these interfaces. */
+typedef bool (*xwork_skill_allow_fn)(void *Data, const xwork_skill_selection *Selection,
+                                      xwork_skill_requirement Requirement, const char *Name);
+typedef bool (*xwork_skill_read_fn)(void *Data, const xwork_skill_selection *Selection,
+                                     const char *Path, size_t Limit, void **Buffer, size_t *Bytes);
+typedef struct xwork_skill_access {
+    void *Data;
+    xwork_skill_allow_fn OnAllow;
+    xwork_skill_read_fn OnRead;
+    bool UserSelected;
+} xwork_skill_access;
+
+XRT_API xwork_skill_catalog *xworkSkillCatalogCreate(const xwork_skill_source *Sources, size_t Count,
+                                                     xwork_error *Error);
+XRT_API void xworkSkillCatalogDestroy(xwork_skill_catalog *Catalog);
+/* Search returns the number stored, in stable ID order. Cursor is the
+ * next index. Selection strings are borrowed for the catalog lifetime. */
+XRT_API size_t xworkSkillSearch(const xwork_skill_catalog *Catalog, const xwork_skill_access *Access,
+                                const char *Query, size_t *Cursor, xwork_skill_selection *Items,
+                                size_t Capacity);
+XRT_API char *xworkSkillInvoke(const xwork_skill_catalog *Catalog, const xwork_skill_access *Access,
+                               const char *Id, const char *ExpectedDigest, const char *Arguments,
+                               xwork_error *Error);
+XRT_API bool xworkSkillRead(const xwork_skill_catalog *Catalog, const xwork_skill_access *Access,
+                            const char *Id, const char *ExpectedDigest, const char *Path,
+                            size_t Limit, void **Buffer, size_t *Bytes, xwork_error *Error);
+
 /* Tool effects are a bitset. A descriptor may declare every externally
  * visible effect that one invocation can exercise. Permission policy must
  * never reduce this trusted declaration from untrusted runtime metadata. */
@@ -175,7 +346,9 @@ typedef enum xwork_eol_policy {
     XWORK_EOL_AUTO = 0,
     XWORK_EOL_FORCE_LF,
     XWORK_EOL_FORCE_CRLF,
-    XWORK_EOL_PRESERVE   /* legacy strict mode: raw bytes, exact matching */
+    XWORK_EOL_PRESERVE, /* legacy strict mode: raw bytes, exact matching */
+    XWORK_EOL_FOLLOW_FILE, /* dominant separator, SYSTEM on ties or new files */
+    XWORK_EOL_SYSTEM /* CRLF on Windows, LF elsewhere */
 } xwork_eol_policy;
 
 typedef enum xwork_permission_decision {
@@ -269,6 +442,10 @@ typedef struct xwork_tool_context {
     uint64_t uCatalogGeneration;
     xcancel* pCancel;       /* borrowed for the callback */
     uint64_t uDeadline;    /* absolute monotonic deadline; zero means none */
+    char sExecutionId[65]; /* stable across recovery of this ledger operation */
+    bool bDurableCall;
+    size_t iInlineBytes; /* available body bytes, excluding the status/tool envelope */
+    struct xwork_retention* pRetention; /* private, synchronous callback lifetime only */
 } xwork_tool_context;
 
 typedef struct xwork_tool_output {
@@ -279,6 +456,13 @@ typedef struct xwork_tool_output {
     unsigned char* pImageBytes;   /* owned */
     size_t iImageSize;
     char sImageMime[32];          /* "image/png" etc.; empty when no image */
+    /* Optional range in the full text. xwork finalizes a visible reference
+     * only against an active complete source with the same authority.
+     * pAssets and pDeliveries are internal, owned by xwork and cleared by Set/Unit. */
+    xllm_session_result_ref tSource;
+    bool bRefreshSource;
+    bool bFullSource;
+    bool bUnchanged; /* verified no-op mutation, for progress accounting only */
 } xwork_tool_output;
 
 typedef xwork_result (*xwork_tool_execute_fn)(
@@ -338,6 +522,8 @@ typedef struct xwork_tool_definition {
     /* NULL selects the source for serial tools and no group for parallel-safe
      * tools. Supplying a group keeps matching tools mutually exclusive. */
     const char* sSerialGroup;
+    /* Change when callback semantics change without a schema/source change. */
+    uint64_t uImplementationVersion;
 } xwork_tool_definition;
 
 typedef struct xwork_tool_info {
@@ -353,6 +539,8 @@ typedef struct xwork_tool_info {
     size_t iMaxResultBytes;
     bool bParallelSafe;
     const char* sSerialGroup;
+    /* Change when callback semantics change without a schema/source change. */
+    uint64_t uImplementationVersion;
 } xwork_tool_info;
 
 /* Scheduling metadata is separate from the legacy tool descriptor so its
@@ -371,6 +559,7 @@ typedef struct xwork_tool_batch_item_info {
     uint32_t uAbiVersion;
     size_t iSequence;
     uint32_t uWave;
+    size_t iInlineBytes;
     const char* sToolName;
     xwork_tool_effects uEffects;
     bool bParallelSafe;
@@ -407,7 +596,9 @@ typedef enum xwork_recovery_action {
     XWORK_RECOVERY_RETRY,
     /* Do not execute the tool. Append a durable uncertainty result so the
      * model can continue and ask the user to inspect external state. */
-    XWORK_RECOVERY_RECORD_UNCERTAIN
+    XWORK_RECOVERY_RECORD_UNCERTAIN,
+    /* Require a sealed result. Never fall back to running the callback. */
+    XWORK_RECOVERY_RESTORE
 } xwork_recovery_action;
 
 typedef struct xwork_event {
@@ -465,6 +656,9 @@ typedef struct xwork_event {
      * resumed runs and all other event kinds. This is a ledger boundary,
      * distinct from the agent turn and event IDs. */
     uint64_t uUserMessageSequence;
+    char sExecutionId[65];
+    bool bResultSaved;
+    bool bRestored;
 } xwork_event;
 
 /* Immutable view of one unresolved durable tool call. Strings are owned by
@@ -482,12 +676,18 @@ typedef struct xwork_recovery_call_info {
     xwork_tool_effects uEffects;
     bool bToolAvailable;
     bool bAutomaticRetrySafe;
+    uint64_t uAssistantSequence;
+    uint64_t uIssuedWindow;
+    char sExecutionId[65];
+    bool bResultSaved; /* Candidate only. Recheck permission and integrity before use. */
 } xwork_recovery_call_info;
 
 typedef struct xwork_recovery_decision {
     uint32_t uSize;
     uint32_t uAbiVersion;
     const char* sToolCallId;
+    /* Both IDs must match the inspected snapshot. */
+    char sExecutionId[65];
     xwork_recovery_action eAction;
 } xwork_recovery_decision;
 
@@ -496,6 +696,7 @@ typedef struct xwork_resume_options {
     uint32_t uAbiVersion;
     const xwork_recovery_decision* pDecisions;
     size_t iDecisionCount;
+    char sStoppedBatch[65]; /* optional digest from the interrupted result */
 } xwork_resume_options;
 
 /* Return false to request cooperative cancellation. Callbacks may be invoked
@@ -556,14 +757,192 @@ typedef xwork_permission_decision (*xwork_permission_fn)(
  * the tool result failed because an already-completed side effect cannot be undone. */
 typedef xwork_hook_action (*xwork_hook_fn)(void* pUserData, const xwork_hook_event* pEvent);
 
-/* Injectable model boundary used by tests and offline hosts. */
-typedef xllm_result (*xwork_model_complete_fn)(
-    void* pUserData,
-    const xllm_request* pRequest,
-    const xllm_stream_callbacks* pCallbacks,
-    xllm_response** ppResponse,
-    xllm_error* pError
-);
+/* Resolve one model attempt. The host lends a configured client and auth
+ * headers. It cannot replace the committed messages, schema or wire bytes.
+ * The route is zeroed on entry and the default client is supplied if present.
+ * Release runs exactly once after acquisition (including partial failure).
+ * Only usage and error facts are exposed at settlement. */
+typedef enum xwork_model_purpose {
+    XWORK_MODEL_AGENT,
+    XWORK_MODEL_SUMMARY
+} xwork_model_purpose;
+
+/* A correction spends retry budget but changes the input and therefore
+ * needs a new request ID. Only an identical retry can reuse an ID. */
+typedef enum xwork_model_attempt_kind {
+    XWORK_MODEL_INITIAL,
+    XWORK_MODEL_RETRY,
+    XWORK_MODEL_CORRECTION,
+    /* Same operation, after a keyed transport interruption. Resolve the
+     * original receipt before admission and keep its key and principal. */
+    XWORK_MODEL_RECONNECT,
+    /* Replace a discarded agent draft with a new generation and receipt. */
+    XWORK_MODEL_STREAM_RETRY,
+    /* New input and receipt after a whole batch failed argument validation. */
+    XWORK_MODEL_ARGUMENT_CORRECTION
+} xwork_model_attempt_kind;
+
+typedef struct xwork_model_attempt {
+    xwork_agent* pAgent;
+    xwork_model_purpose ePurpose;
+    uint64_t uAgentId;
+    xwork_model_attempt_kind eKind;
+    const char* sModel;
+    const char* sReasoningEffort;
+    uint32_t uMaxOutputTokens;
+    uint64_t uEstimatedInputTokens;
+    xcancel* pCancel;
+    uint64_t uDeadline;
+} xwork_model_attempt;
+
+/* Ephemeral public projections for admission and display. No raw request,
+ * credentials, private reasoning, media bytes or mutable history pointers. */
+typedef struct xwork_model_message_view {
+    xllm_role eRole;
+    const char* sContent;
+    size_t iToolCallCount;
+    size_t iPartCount;
+    uint64_t uTokens;
+} xwork_model_message_view;
+
+typedef struct xwork_model_tool_view {
+    const char* sName;
+    const char* sDescription;
+    const char* sParametersJson;
+    bool bStrict;
+} xwork_model_tool_view;
+
+typedef struct xwork_model_view {
+    const xwork_model_message_view* pMessages;
+    size_t iMessageCount;
+    const xwork_model_tool_view* pTools;
+    size_t iToolCount;
+    const char* sModel;
+    const char* sReasoningEffort;
+    const char* sNamedTool;
+    xllm_tool_choice eToolChoice;
+    uint32_t uMaxOutputTokens;
+    uint64_t uDemandTokens;
+    uint64_t uToolTokens;
+    uint64_t uWindowGeneration;
+    uint64_t uRequestConditions;
+} xwork_model_view;
+
+/* Admission always precedes dispatch. An unavailable checkpoint must be
+ * safe to retry without duplicating a reservation or any external effect. */
+typedef enum xwork_model_admission {
+    XWORK_MODEL_REFUSE = 0,
+    XWORK_MODEL_ADMIT,
+    XWORK_MODEL_STORAGE_UNAVAILABLE
+} xwork_model_admission;
+
+typedef enum xwork_model_retry_mode {
+    XWORK_MODEL_RETRY_DEFAULT = 0,
+    XWORK_MODEL_RETRY_DENY,
+    /* A lease is temporarily unavailable or an explicitly rejected credential
+     * can be replaced once for this model step. Never overrides partial delivery. */
+    XWORK_MODEL_RETRY_REACQUIRE,
+    /* Opt in only for a gateway enforcing Idempotency-Key and body equality.
+     * Reconnect is independent of generation retries. No delivered output
+     * may be replaced. The lease is always released before the wait. */
+    XWORK_MODEL_RETRY_RECONNECT,
+    /* Opt in to a separate per-run budget. Only an interrupted, uncommitted
+     * agent draft qualifies. Never applies to summaries or corrections. */
+    XWORK_MODEL_RETRY_STREAM,
+    /* Allow the agent one synthetic correction per run, independent of HTTP
+     * retries. Only a pre-hook XLLM_ERROR_TOOL_ARGUMENTS can qualify. */
+    XWORK_MODEL_RETRY_ARGUMENTS,
+    /* Explicitly allow a NEW, possibly billable generation after a complete
+     * upload and EOF before any response byte. Uses the stream budget. */
+    XWORK_MODEL_RETRY_HEADER_EOF,
+    /* Same separate permissions, with the limit scoped to one generation.
+     * Hosts may impose a stricter durable streak spanning worker restarts. */
+    XWORK_MODEL_RETRY_STREAM_STEP,
+    XWORK_MODEL_RETRY_HEADER_EOF_STEP
+} xwork_model_retry_mode;
+
+/* Transport evidence only. The route must separately authorize replacement.
+ * Keep ordinary transport retries and keyed receipt recovery independent. */
+static inline bool xworkModelHeaderEof(const xllm_error* error)
+{
+    if (!error || error->eCode != XLLM_ERROR_NETWORK || error->iHttpStatus ||
+        error->tCause.eDomain != XLLM_ERROR_DOMAIN_TRANSPORT ||
+        error->tCause.eStage != XLLM_ERROR_STAGE_HTTP ||
+        error->sProviderCode[0] || error->sProviderType[0] || error->sRequestId[0]) return false;
+    const xllm_diagnostics* d = &error->tDiagnostics;
+    return d->uRequestBytes && d->uRequestSentMs && !d->uFirstByteMs && !d->uHeadersMs &&
+        !d->uResponseStatus && !d->uResponseBodyBytes && !d->bModelDataDelivered &&
+        !d->bIdempotencyKeyPresent && !strcmp(d->sTransportPhase, "headers") &&
+        !strcmp(d->sTransportError, "unexpected_eof");
+}
+
+/* Explicit step-mode evidence. Neither predicate authorizes tool dispatch,
+ * ordinary transport replay, keyed resubmission or summary regeneration. */
+static inline bool xworkModelToolDraftFault(const xllm_error* error)
+{
+    return error && error->eCode == XLLM_ERROR_UPSTREAM &&
+        error->tDiagnostics.bOpenDraft && error->tDiagnostics.bModelDataDelivered &&
+        !error->tDiagnostics.bIdempotencyKeyPresent && error->tDiagnostics.uResponseStatus == 200 &&
+        !strcmp(error->tCause.sOperation, XLLM_SSE_TOOL_DRAFT);
+}
+
+static inline bool xworkModelIdleStream(const xllm_error* error)
+{
+    if (!error || error->eCode != XLLM_ERROR_TIMEOUT || error->sProviderCode[0] ||
+        error->sProviderType[0]) return false;
+    const xllm_diagnostics* d = &error->tDiagnostics;
+    return d->uResponseStatus == 200 && !d->bIdempotencyKeyPresent &&
+        !d->bModelDataDelivered && !d->uLastProgressKind && d->uRequestSentMs &&
+        !strcmp(d->sTransportPhase, "receive") && !strcmp(d->sTransportError, "deadline_exceeded");
+}
+
+typedef struct xwork_model_failure {
+    xwork_model_retry_mode eMode;
+    uint32_t uMinimumDelayMs; /* host cooldown, never shortens Retry-After */
+    uint32_t uStreamRetryLimit; /* shared cap for stream and header EOF regeneration */
+    char sCategory[64]; /* optional public diagnostic code, never raw provider text */
+} xwork_model_failure;
+
+typedef struct xwork_model_route {
+    xllm_client* pClient;
+    const xllm_header* pHeaders;
+    size_t iHeaderCount;
+    const char* sReplayIdentity; /* at most 64 bytes, non-secret */
+    size_t iMaxRequestBodyBytes;
+    bool bAllowOptionalControls;
+    bool bRequireStrictTools;
+    /* Borrowed selections, valid through Release. The cancellation token,
+     * when supplied, must be a descendant of the attempt's token. */
+    xcancel* pCancel;
+    const char* sModel;
+    const char* sReasoningEffort;
+    uint32_t uOutputLimit; /* can only reduce the session allowance */
+    bool bHasTemperature;
+    double fTemperature;
+    bool bHasTopP;
+    double fTopP;
+    const char* sExtraBodyJson;
+    bool bDisableParallel;
+    bool bDisableTools;
+    xllm_tool_choice eToolChoice;
+    const char* sNamedTool;
+    bool (*IncludeTool)(void* pLease, const char* sName);
+    /* After binding the final catalog and budget, before dispatch. */
+    xwork_model_admission (*Admit)(void* pLease, const xwork_model_view* pView, xllm_error* pError);
+    /* Called before Release on failed acquisition (bExchanged=false) or
+     * a rejected model attempt without a reply. Not called on admission
+     * errors. xwork alone enforces cancellation, deadlines and retry limits. */
+    void (*OnFailure)(void* pLease, const xllm_error* pError, bool bExchanged,
+        xwork_model_failure* pFailure);
+    void* pLease;
+    /* NULL usage means no final reply. The estimate is only computed when
+     * the reply lacks both reported total and output counters. */
+    void (*Release)(void* pLease, xllm_result eResult, const xllm_usage* pUsage,
+        uint64_t uEstimatedOutputTokens, const xllm_error* pError);
+} xwork_model_route;
+
+typedef bool (*xwork_model_acquire_fn)(void* pUserData, const xwork_model_attempt* pAttempt,
+    xwork_model_route* pRoute, xllm_error* pError);
 
 /* Optional lifetime pin for every borrowed agent dependency: session, model
  * client, callback user data, and host policy state.  The retain callback is
@@ -576,21 +955,16 @@ typedef void (*xwork_agent_owner_release_fn)(void* pUserData);
 /* Host-owned role hooks. Values are borrowed only for the callback. The
  * callback owner is pinned by the normal Agent owner callbacks. */
 typedef enum xwork_agent_extension_phase {
-    XWORK_AGENT_EXTENSION_RUN = 1,
-    XWORK_AGENT_EXTENSION_REQUEST,
-    XWORK_AGENT_EXTENSION_RESPONSE,
+    XWORK_AGENT_EXTENSION_RUN_PREPARE = 1,
+    XWORK_AGENT_EXTENSION_RUN_FINISHED,
     XWORK_AGENT_EXTENSION_CHILD,
     XWORK_AGENT_EXTENSION_BEFORE_TOOL,
     XWORK_AGENT_EXTENSION_AFTER_TOOL,
     XWORK_AGENT_EXTENSION_CONTEXT,
     XWORK_AGENT_EXTENSION_RELEASE,
     XWORK_AGENT_EXTENSION_CHILD_READY,
-    XWORK_AGENT_EXTENSION_MODEL_DISPATCH,
     XWORK_AGENT_EXTENSION_RECOVERY
 } xwork_agent_extension_phase;
-struct xwork_run_result;
-typedef xwork_result (*xwork_agent_default_run_fn)(xwork_agent*,const char*,
-    const xllm_message*,bool,const xwork_resume_options*,struct xwork_run_result*,xwork_error*);
 typedef struct xwork_agent_extension_context {
     xwork_agent_extension_phase ePhase;
     xwork_agent* pAgent;
@@ -601,18 +975,15 @@ typedef struct xwork_agent_extension_context {
     xllm_session* pSession;
     xcancel* pCancel;
     uint64_t uDeadline;
-    xllm_request* pRequest;
-    xllm_response* pResponse;
     const xwork_hook_event* pToolEvent;
     xwork_tool_output* pToolOutput;
-    const char* sPrompt;
-    const xllm_message* pUserMessage;
+    /* Each PREPARE is paired with FINISHED on the same thread, including
+     * setup failures. A host may bind run-local state and veto preparation.
+     * FINISHED observes the outcome and cannot replace it or run the loop. */
     bool bResume;
-    const xwork_resume_options* pResumeOptions;
-    struct xwork_run_result* pResult;
-    xwork_agent_default_run_fn DefaultRun;
-    bool bHandled;
-    bool bCompactAndRetry; /* REQUEST: one bounded rebuild before dispatch */
+    void* pRunData;
+    xwork_result eRunResult;
+    const xwork_error* pRunError;
     const xwork_tool_catalog* pDelegationTools;
     const void* pDelegationToolOwner;
     bool bOverrideDelegationApproval;
@@ -634,12 +1005,44 @@ typedef struct xwork_agent_extension_context {
 } xwork_agent_extension_context;
 typedef xwork_result (*xwork_agent_extension_fn)(void*,xwork_agent_extension_context*,xwork_error*);
 
+/* Zero-valued limits select the library defaults. The host owns storage
+ * policy. Tool arguments can only narrow the returned preview. */
+typedef struct xwork_result_limits {
+    /* Per-result text limits include the status/tool envelope. BatchBytes
+     * is divided by original call order, independent of worker timing. */
+    size_t BatchBytes;
+    size_t MaxBytes;
+    size_t ReadBytes;
+    size_t SearchBytes;
+    size_t ProcessBytes;
+    size_t MutationBytes;
+    size_t AgentBytes;
+    size_t OtherBytes;
+} xwork_result_limits;
+
+typedef struct xwork_process_limits {
+    size_t PreviewBytes;
+    uint64_t CaptureBytes, StoreBytes, MaxAgeSeconds;
+    bool DisableAutoSave, DisableFolding;
+} xwork_process_limits;
+
+/* Optional host-supplied aliases for recovering a unique missing topic.
+ * Borrowed strings must outlive definitions, agents and their children.
+ * LegacyPath, if supplied, uses forward slashes and ends in a slash. */
+typedef struct xwork_read_recovery {
+    const char *GlobalAlias, *ProjectAlias, *Index, *LegacyPath;
+} xwork_read_recovery;
+
 typedef struct xwork_agent_config {
     /* Borrowed dependencies; they must outlive the agent. */
     xllm_client* pClient;
     xllm_session* pSession;
 
     const char* sWorkspaceRoot;
+    /* Stable non-secret authority identifier. For task handoff set this
+     * and sSessionPath. Workspace, branch, path and scope must all match.
+     * Otherwise model tools may access only this live agent's own tasks. */
+    const char* sExecutionScope;
     const char* sSystemPrompt;
     const char* sSessionPath;
     const char* sArtifactDirectory;
@@ -660,19 +1063,23 @@ typedef struct xwork_agent_config {
     xwork_event_fn OnEvent;
     void* pEventUserData;
 
-    xwork_model_complete_fn OnModelComplete;
+    xwork_model_acquire_fn OnAcquireModel;
     void* pModelUserData;
     xwork_agent_extension_fn OnExtension;
     void* pExtensionUserData;
 
     uint32_t uCommandTimeoutMs;
     uint32_t uMaxAgentTurns;          /* 0 means unlimited. */
-    uint32_t uRepeatedToolBatchLimit;
+    uint32_t uRepeatedToolBatchLimit; /* repeats after first observation, 0 defaults to 8, UINT32_MAX disables */
     uint32_t uConsecutiveFailureLimit;
     uint32_t uMaxManagedProcesses;
     uint32_t uCompletionVerificationRetries; /* Premature final answers after a write; default 2. */
+    bool bAsyncCompaction; /* overlap a soft checkpoint with a root read-only batch */
     uint32_t uCompactionQualityRetries;       /* Retries after a structurally rejected summary. */
-    size_t iMaxInlineToolBytes;
+    uint32_t uModelRetries; /* Maximum ordinary retries per model generation. */
+    xwork_result_limits ResultLimits;
+    xwork_process_limits ProcessLimits;
+    xwork_read_recovery ReadRecovery;
     size_t iMaxCapturedCommandBytes;
     bool bRegisterBuiltinTools;
     bool bAutoSaveSession;
@@ -695,7 +1102,9 @@ typedef struct xwork_agent_config {
 typedef struct xwork_run_result {
     char* sFinalText;
     uint64_t uAgentTurns;
-    uint64_t uModelCalls;
+    uint64_t uModelCalls; /* includes retries and summary calls */
+    uint64_t uModelRetries;
+    uint64_t uStreamRetries; /* independent draft replacements only */
     uint64_t uToolCalls;
     uint64_t uCompactions;
     uint64_t uRejectedCompactionSummaries;
@@ -703,6 +1112,7 @@ typedef struct xwork_run_result {
     uint64_t uDelegationId;
     xllm_usage tLastUsage;
     xllm_session_stats tFinalSessionStats;
+    char sStoppedBatch[65]; /* progress stop only, no arguments or tool content */
 } xwork_run_result;
 
 /* Process-wide owner for task, tool-catalog, MCP, scheduler, permission,
@@ -733,12 +1143,16 @@ typedef struct xwork_agent_definition_config {
     xwork_eol_policy eEolPolicy;
     uint32_t uCommandTimeoutMs;
     uint32_t uMaxAgentTurns;
-    uint32_t uRepeatedToolBatchLimit;
+    uint32_t uRepeatedToolBatchLimit; /* repeats after first observation, 0 defaults to 8, UINT32_MAX disables */
     uint32_t uConsecutiveFailureLimit;
     uint32_t uMaxManagedTasks;
     uint32_t uCompletionVerificationRetries;
+    bool bAsyncCompaction; /* overlap a soft checkpoint with a root read-only batch */
     uint32_t uCompactionQualityRetries;
-    size_t iMaxInlineToolBytes;
+    uint32_t uModelRetries; /* Maximum ordinary retries per model generation. */
+    xwork_result_limits ResultLimits;
+    xwork_process_limits ProcessLimits;
+    xwork_read_recovery ReadRecovery;
     size_t iMaxCapturedCommandBytes;
     bool bRegisterBuiltinTools;
     bool bAutoSaveSession;
@@ -759,6 +1173,10 @@ typedef struct xwork_agent_options {
     xllm_client* pClient;
     xllm_session* pSession;
     const char* sWorkspaceRoot;
+    /* Stable non-secret authority identifier. For task handoff set this
+     * and sSessionPath. Workspace, branch, path and scope must all match.
+     * Otherwise model tools may access only this live agent's own tasks. */
+    const char* sExecutionScope;
     const char* sSessionPath;
     const char* sArtifactDirectory;
     xcancel* pCancel;
@@ -771,7 +1189,7 @@ typedef struct xwork_agent_options {
     void* pHookUserData;
     xwork_event_fn OnEvent;
     void* pEventUserData;
-    xwork_model_complete_fn OnModelComplete;
+    xwork_model_acquire_fn OnAcquireModel;
     void* pModelUserData;
     xwork_agent_extension_fn OnExtension;
     void* pExtensionUserData;
@@ -853,6 +1271,10 @@ typedef struct xwork_process_output_options {
     uint64_t MaxBytes;
     bool FilesFromStart;
     bool MergeStderr;
+    uint64_t StoreBytes;
+    uint64_t MaxAgeSeconds;
+    bool FoldWarnings;
+    bool DisableAutoSave;
 } xwork_process_output_options;
 XRT_API void xworkProcessOutputOptionsInit(xwork_process_output_options* Options);
 XRT_API xwork_process_output* xworkProcessOutputCreate(
@@ -861,6 +1283,7 @@ XRT_API bool xworkProcessOutputWrite(xwork_process_output* Output, bool Stderr,
     const void* Bytes, size_t Size);
 XRT_API void xworkProcessOutputFinish(xwork_process_output* Output);
 XRT_API xvalue* xworkProcessOutputSnapshot(xwork_process_output* Output, bool IncludeText);
+XRT_API xvalue* xworkProcessOutputPreview(xwork_process_output* Output, bool PreferStderr);
 XRT_API void xworkProcessOutputDestroy(xwork_process_output* Output);
 /* Removes only recognized, unlocked process-output directories; never follows
  * links or removes explicit output destinations. Age is measured in seconds. */
@@ -890,6 +1313,15 @@ XRT_API bool xworkToolResultWriterWrite(
     xwork_tool_result_writer* pWriter, const char* pText, size_t iLength);
 XRT_API bool xworkToolResultWriterWriteText(
     xwork_tool_result_writer* pWriter, const char* sText);
+/* Optional, copied UTF-8 preview for a successful text result that would
+ * otherwise exceed its inline budget. At most 8192 bytes. A failed offer
+ * leaves capture intact. xwork always owns the final status and locator. */
+XRT_API bool xworkToolResultWriterSetPreview(xwork_tool_result_writer* pWriter, const char* sText);
+/* After a successful, authorized Skill body load, offer the complete text for
+ * exact reuse within the active transcript. Never mark search results, checks
+ * or resource pages. This is optional and does not skip the tool callback. */
+XRT_API bool xworkToolResultWriterMarkSkill(xwork_tool_result_writer* Writer,
+    const char* Name, const char* Arguments);
 XRT_API bool xworkToolResultWriterSetImage(
     xwork_tool_result_writer* pWriter,
     const unsigned char* pData, size_t iSize, const char* sMime);
@@ -1096,7 +1528,7 @@ XRT_API uint64_t xworkAgentToolRegistryGeneration(const xwork_agent* pAgent);
  * increasing waves are deterministic barriers. */
 XRT_API xwork_tool_batch_plan* xworkAgentPlanToolBatch(xwork_agent* pAgent,
     const xllm_tool_call* pCalls, size_t iCallCount,
-    const xllm_executor_ctx* pContext, xwork_error* pError);
+    const xwork_executor_ctx* pContext, xwork_error* pError);
 XRT_API xwork_tool_batch_plan* xworkToolBatchPlanRef(xwork_tool_batch_plan* pPlan);
 XRT_API void xworkToolBatchPlanRelease(xwork_tool_batch_plan* pPlan);
 XRT_API void xworkToolBatchItemInfoInit(xwork_tool_batch_item_info* pInfo);
@@ -1288,6 +1720,26 @@ XRT_API bool xworkRuntimeMcpRead(xwork_runtime* Runtime,const char* Server,const
 XRT_API char* xworkRuntimeMcpDescribe(xwork_runtime* Runtime,const char* Server,xwork_error* Error);
 XRT_API bool xworkAgentRegisterMcpDiscoveryTools(
     xwork_agent* pAgent, xwork_error* pError);
+/* A selection is a non-authoritative hint. No arguments, headers, server
+ * addresses, tool descriptions or schemas belong in its persisted form.
+ * Host storage must isolate it by project and connection identity. */
+typedef struct xwork_mcp_selection {
+    char Server[97];
+    char Remote[257];
+    char Wire[129];
+    char Definition[65];
+} xwork_mcp_selection;
+
+XRT_API bool xworkAgentMcpSelection(xwork_agent *Agent, const char *Wire,
+                                    xwork_mcp_selection *Selection);
+XRT_API bool xworkAgentFindMcpSelection(xwork_agent *Agent, const char *Server,
+                                        const char *Remote, xwork_mcp_selection *Selection);
+/* Resolves a current allowed descriptor before publishing, without making
+ * a tools/call request. The caller checks its own connection and project
+ * policy before restore. Zero schema allowance permits no tool. */
+XRT_API bool xworkAgentRestoreMcpTool(xwork_agent *Agent, const xwork_mcp_selection *Selection,
+                                      xwork_tool_effects AllowedEffects, size_t MaxSchemaBytes,
+                                      const xcancel *Cancel, uint64_t Deadline, xwork_error *Error);
 XRT_API bool xworkAgentLoadMcpTool(xwork_agent* pAgent,
     const char* sServerId, const char* sRemoteToolName,
     xwork_error* pError);
@@ -1329,11 +1781,7 @@ XRT_API bool xworkAgentMountDirectory(xwork_agent* pAgent, const char* sAlias,
 XRT_API bool xworkPathIsProtected(const char* sPath);
 
 XRT_API xwork_result xworkAgentRun(xwork_agent* pAgent, const char* sPrompt, xwork_run_result* pResult, xwork_error* pError);
-/* Declare an externally driven run window: while open, registry mutation and
- * every other run entry (built-in loop, compact, another window) are rejected
- * — the same rule the built-in loop enforces on itself. Pair with RunEnd;
- * hosts driving xllmSessionRunWithTools over an xwork executor wrap the call
- * in this pair so the tool registry stays stable for the whole run. */
+/* Pin the catalog during direct tool execution. Pair with RunEnd. */
 XRT_API bool xworkAgentRunBegin(xwork_agent* pAgent, xwork_error* pError);
 XRT_API void xworkAgentRunEnd(xwork_agent* pAgent);
 
@@ -1797,11 +2245,23 @@ XRT_API size_t xworkRecoverySnapshotCount(const xwork_recovery_snapshot* pSnapsh
 XRT_API bool xworkRecoverySnapshotAt(const xwork_recovery_snapshot* pSnapshot,
     size_t iIndex, xwork_recovery_call_info* pInfo);
 
+/* Read-only admission check. Execution repeats the check against a fresh snapshot. */
+XRT_API bool xworkRecoverySnapshotValidate(const xwork_recovery_snapshot* pSnapshot,
+    const xwork_resume_options* pOptions, xwork_error* pError);
+
+/* Abandon one exact interrupted tail while idle. No model, tool, permission
+ * prompt or saved result read. Pair remaining calls as uncertain, append a
+ * synthetic assistant boundary and checkpoint a managed session. Each append
+ * is durable independently. After failure inspect the tail again before retrying.
+ * Use ResumeWithOptions instead to deliver an authorized saved result. */
+XRT_API bool xworkAgentFinishInterrupted(xwork_agent* pAgent, uint64_t uExpectedSequence,
+    uint64_t* pFinishedSequence, xwork_error* pError);
+
 /* Resume without appending another user prompt. Model-only interruptions are
  * retried normally. Pending tools are preflighted as one batch before any are
  * executed: DEFAULT automatically retries only known read-only tools; every
- * other call requires an explicit decision. Decisions match stable tool-call
- * IDs, are validated together, and are consumed only for this resume attempt. */
+ * other call requires an explicit decision. Decisions match both the execution
+ * and tool-call IDs, are validated together, and are consumed only for this resume attempt. */
 XRT_API xwork_result xworkAgentResumeWithOptions(xwork_agent* pAgent,
     const xwork_resume_options* pOptions,
     xwork_run_result* pResult, xwork_error* pError);
@@ -1817,20 +2277,12 @@ XRT_API bool xworkAgentRegisterBuiltinTools(xwork_agent* pAgent, xwork_error* pE
 XRT_API bool xworkAgentRegisterBuiltinReadOnlyTools(xwork_agent* pAgent, xwork_error* pError);
 
 /* ------------------------------------------------------------------ */
-/* Executor adapter: expose an agent's tool machinery as xllm's hands.  */
-/*                                                                     */
-/* The binding serves the xllm_executor contract from the agent's       */
-/* registry (list), and its full execution path (execute): permission   */
-/* gate, hooks, executor, truncation and artifact spill — the same      */
-/* path the built-in loop uses. Hosts driving their own loop (or        */
-/* xllmSessionRunWithTools) consume this binding; the built-in          */
-/* xworkAgentRun stays available as a convenience.                      */
-/* ------------------------------------------------------------------ */
-
+/* The executor borrows the agent and its registered tools. The caller
+ * releases batch outputs before unbinding. It cannot drive a model. */
 typedef struct xwork_executor_state xwork_executor_state;
 
-XRT_API bool xworkExecutorBind(xllm_executor* pOut, xwork_agent* pAgent, xwork_error* pError);
-XRT_API void xworkExecutorUnbind(xllm_executor* pExecutor);
+XRT_API bool xworkExecutorBind(xwork_executor* pOut, xwork_agent* pAgent, xwork_error* pError);
+XRT_API void xworkExecutorUnbind(xwork_executor* pExecutor);
 
 #ifdef __cplusplus
 }

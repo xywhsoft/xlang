@@ -99,6 +99,8 @@ struct xllm_client
     uint32_t uMaxOutputTokens;
     uint32_t uTimeoutMs;
     uint32_t uIdleTimeoutMs;
+    xllm_exchange_fn OnExchange;
+    void *pExchangeData;
     uint32_t uMaxAttempts;
     uint32_t uRetryBaseDelayMs;
     uint32_t uRetryMaxDelayMs;
@@ -139,6 +141,7 @@ struct xllm_client
      * view-render stamp; the accumulator only grows between misses. */
     void *pPrefixCacheOwner;
     uint64_t uPrefixCacheStamp;
+    char sPrefixScope[65]; /* model overrides can change while the view stays stable */
     size_t iPrefixCacheMessages;
     char *sPrefixCacheInner;
     size_t iPrefixCacheLen;
@@ -158,6 +161,15 @@ typedef struct xllm_block_state
     size_t iTextLen;
 } xllm_block_state;
 
+/* Created only for repeated, fragmented reasoning payloads. */
+typedef struct xllm_detail_buffer
+{
+    struct xllm_detail_buffer *pNext;
+    size_t iDetail;
+    const char *sField;
+    xllm_buf tBytes;
+} xllm_detail_buffer;
+
 struct xllm_call
 {
     xllm_client *pClient;
@@ -166,6 +178,9 @@ struct xllm_call
     /* async engine-driven transport */
     xpromise *pPromise;
     xfuture *pFuture;
+    /* A dial can succeed between cancellation and delivery of its watch.
+     * The call must abort any stream the transport did not take over. */
+    xfuture *pUnclaimedDial;
     /* The current operation is one mutex-protected, reference-counted node.
      * Its slot and Watch references jointly keep the node and operation
      * Future alive across completion, cancellation, and teardown. */
@@ -220,8 +235,12 @@ struct xllm_call
     size_t iRequestHeaderSize;
     uint64_t uDeadline;
     uint64_t uScopeDeadline;
+    xatomic64 ProgressDeadline; /* transport writes, waiter and watchdog observe */
+    uint64_t uLastProgressMs;
+    xllm_progress_kind eLastProgress;
     bool bScopeAttached;
     bool bStreamWanted;
+    bool bCompactionTrigger;
     xllm_transport_result eTransportResult;
     xllm_response *pResponse;
     xllm_stream_callbacks tCallbacks;
@@ -249,12 +268,18 @@ struct xllm_call
     struct xllm_item_map *pItemMap; /* provider item id -> tool index */
     size_t iItemCount;
     size_t iItemCap;
+    xllm_detail_buffer *pDetailBuffers;
+    xvalue *pReasoningDetails; /* ordered Chat Completions reasoning blocks */
+    xvalue *pGoogleSignatures; /* keyed by streaming tool index until ids are complete */
+    xvalue *pResponsesItems; /* SSE output_item.done fallback for sparse completed frames */
     uint32_t uHttpStatus;
     uint32_t uAttempt;
+    uint32_t uAttemptLimit;
     uint32_t uRetryAfterMs;
     char sRequestId[160];
     char sContentType[160];
     char *sSelectedModel;
+    char sReplayIdentity[65];
     volatile long iCallbackActive;
     volatile long iClosing;
     bool bSse;
@@ -290,11 +315,11 @@ typedef struct xllm_dialect_ops
     bool (*DecodeJsonBody)(xllm_call *pCall, xstrview tBody);
     /* Extract provider error details from an error response body. */
     void (*FillProviderError)(xllm_call *pCall, xstrview tBody);
-    /* Provider-specific retry classification beyond the common policy. */
-    bool (*IsRetryableProviderError)(const xllm_error *pError);
 } xllm_dialect_ops;
 
 const xllm_dialect_ops *xllm__dialect_ops_for(xllm_provider eProvider);
+bool xllm__tool_mode(const xllm_tool *, const char *, bool, bool, bool *, xllm_error *);
+const char *xllm__effort(const xllm_client *, const xllm_request *);
 const xllm_dialect_ops *xllm__dialect_completions(void);
 const xllm_dialect_ops *xllm__dialect_anthropic(void);
 const xllm_dialect_ops *xllm__dialect_responses(void);
@@ -362,6 +387,14 @@ bool xllm__assemble_text(xllm_call *pCall, xllm_block_kind eKind, xstrview tText
 bool xllm__assemble_native(xllm_call *pCall, xllm_block_kind eKind, xstrview tNative);
 bool xllm__assemble_tool(xllm_call *pCall, size_t iIndex, xstrview tId, xstrview tName,
                          xstrview tArguments);
+bool xllm__replay_scope(const xllm_client *pClient, const char *sModel, const char *identity, char sHex[65]);
+bool xllm__replay_read(const xllm_message *pMessage, const char *sPrefix, const char *sScope,
+                       xvalue **ppReplay);
+bool xllm__write_value(xllm_buf *pBuf, xvalue *pValue);
+bool xllm__view_is(xstrview tValue, const char *s);
+bool xllm__anthropic_capture(xllm_call *pCall);
+bool xllm__completions_capture(xllm_call *pCall);
+bool xllm__assemble_block_open(xllm_call *pCall, xllm_block_kind eKind, size_t *piBlock);
 bool xllm__assemble_block_mark_tool(xllm_call *pCall, size_t iToolIndex);
 size_t xllm__assemble_map_block_tool(xllm_call *pCall, size_t iWireIndex);
 bool xllm__assemble_set_block_tool(xllm_call *pCall, size_t iWireIndex, size_t iToolIndex);
@@ -371,12 +404,15 @@ size_t xllm__assemble_add_item_tool(xllm_call *pCall, const char *sItemId, xstrv
 bool xllm__assemble_usage(xllm_call *pCall, const xllm_usage *pUsage);
 bool xllm__assemble_finish(xllm_call *pCall, xstrview tRaw);
 bool xllm__assemble_finalize(xllm_call *pCall);
+bool xllm__json_same(xvalue *a, xvalue *b);
+bool xllm__confirm_arguments(xllm_call *call, size_t index, xstrview final);
 bool xllm__assemble_refusal(xllm_call *pCall, xstrview tRefusal);
 void xllm__assemble_first_token(xllm_call *pCall);
 
 /* Generic helpers shared by dialect decoders (JSON navigation on xvalue). */
 xvalue *xllm__json_get(xvalue *pObject, const char *sKey);
 xstrview xllm__json_text(xvalue *pObject, const char *sKey);
+uint64_t xllm__usage_read(xllm_usage *, xllm_usage_field, xvalue *, const char *);
 uint64_t xllm__json_u64(xvalue *pObject, const char *sKey);
 
 /* ------------------------------------------------------------------ */
@@ -385,6 +421,9 @@ uint64_t xllm__json_u64(xvalue *pObject, const char *sKey);
 
 bool xllm__sse_feed(xllm_call *pCall, const void *pData, size_t iLen);
 bool xllm__sse_finish(xllm_call *pCall);
+bool xllm__sse_open_draft(const xllm_call *call);
+void xllm__sse_provider_error(xllm_call *call, xvalue *envelope, bool allowUntagged,
+                              const char *message);
 void xllm__sse_reset(xllm_call *pCall);
 
 /* ------------------------------------------------------------------ */
