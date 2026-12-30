@@ -71,7 +71,7 @@ MAPPED = {
     "ServerMuxRemove": "HttpServerMux.remove",
     "ServerMuxStats": "HttpServerMux.stats",
     "ServerMuxMatch": "HttpServerMux.lookup HttpMatchedRouter.retain",
-    "RouteParam": ("HttpRouteParams.withParam HttpRouteParams.matches HttpRouteParams.value "
+    "RouteParam": ("HttpRouteParams.withParam HttpRouteParams.matches HttpRouteParams.value HttpRouteParams.valueInto "
                    "HttpRouteParam.name HttpRouteParam.value HttpRouteParam.size HttpRouteParam.equals"),
     "ServerError": "HttpServer.withError HttpServerControl.error HttpServer.raiseCause",
     "ConnError": ("HttpConnection.error HttpConnectionInfo.error HttpConnectionRef.withError "

@@ -1,0 +1,56 @@
+import "xhttp-server" as http
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+class Saved
+    http.HttpRouteParams? params = null
+end
+
+func main(...) as int
+    auto saved = Saved()
+    auto zero = Buffer()
+    auto small = Buffer(b"123456")
+    auto exact = Buffer(b"1234567")
+    auto path = Buffer(b"........")
+    auto state, total = http.HttpRoute.tryLookupBytes("/files/{kind}/{rest...}", b"/files/js/a%2Fb/c", c_size(2),
+        func(http.HttpRouteParams params)
+            saved.params = params
+            auto missing, empty = params.valueInto("Rest", path)
+            assert missing == http.XHTTP_ROUTE_MISS and empty == 0
+            assert path.toBytes() == b"........"
+            auto query, size = params.valueInto("rest", zero)
+            assert query == http.XHTTP_ROUTE_MORE and size == 7 and zero.length == 0
+            auto more, needed = params.valueInto("rest", small)
+            assert more == http.XHTTP_ROUTE_MORE and needed == size
+            assert small.toBytes() == b"123456"
+            auto fit, copied = params.valueInto("rest", exact)
+            assert fit == http.XHTTP_ROUTE_MATCH and copied == size
+            string name = "rest"
+            assert failAfter(uint64(0))
+            try
+                auto ok, n = params.valueInto(name, path)
+                assert ok == http.XHTTP_ROUTE_MATCH and n == size
+                assert not failureTriggered()
+            finally
+                clearFailure()
+            end
+            assert path.toBytes() == b"a%2Fb/c."
+            auto short, length = params.valueInto("kind", path)
+            assert short == http.XHTTP_ROUTE_MATCH and length == 2
+        end)
+    assert state == http.XHTTP_ROUTE_MATCH and total == 2
+    assert exact.toBytes() == b"a%2Fb/c" and path.toBytes() == b"js2Fb/c."
+    auto expired = saved.params
+    if expired == null then throw RuntimeError "missing captures" end
+    bool rejected = false
+    try
+        expired.valueInto("kind", exact)
+    catch Error
+        rejected = true
+    end
+    assert rejected and exact.toBytes() == b"a%2Fb/c"
+    println("xhttp-server parameter copy bounds, retry and lifetime passed")
+    return 0
+end

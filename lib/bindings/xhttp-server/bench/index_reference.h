@@ -18,6 +18,7 @@ bool indexBenchLookup(void*, int);
 bool indexBenchProbe(void*, int);
 bool indexBenchCapture(void*, int);
 bool indexBenchDispatch(void*, int);
+bool indexBenchInto(void*, int, void*, size_t);
 bool indexBenchMethods(void*, int);
 bool indexBenchTemplate(int);
 bool indexBenchInvalid(int);

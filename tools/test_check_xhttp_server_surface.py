@@ -52,6 +52,7 @@ class ServiceSurfaceTests(unittest.TestCase):
         self.assertEqual(entry["status"], "mapped")
         self.assertIn("HttpRouteParam.value", entry["members"])
         self.assertIn("HttpRouteParam.name", entry["members"])
+        self.assertIn("HttpRouteParams.valueInto", entry["members"])
         name = "src/server.xl"
         self.sources[name] = self.sources[name].replace("func withParam(", "func removed(")
         with self.assertRaisesRegex(ValueError, "HttpRouteParams.withParam"):

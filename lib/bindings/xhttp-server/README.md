@@ -14,6 +14,7 @@
 ./xl run extlibs/xhttp-server/examples/route_budget.xl
 ./xl run extlibs/xhttp-server/examples/route_methods.xl
 ./xl run extlibs/xhttp-server/examples/route_parameters.xl
+./xl run extlibs/xhttp-server/examples/copy_route_parameter.xl
 ./xl run extlibs/xhttp-server/examples/route_values.xl
 ./xl run extlibs/xhttp-server/examples/route_input.xl
 ./xl run extlibs/xhttp-server/examples/preview_routes.xl
@@ -35,6 +36,16 @@
 仅比较方法名时，在访问函数中使用 `methods.matches(index, name)`。比较区分大小写，超出范围返回假。需要在回调结束后保留名称时调用 `at` 复制字节。使用 `tools/check_xhttp_server_bench.py --workload route_input` 可对照直接比较和复制后比较的开销。
 
 `routes.visit(method, path, capacity, read)` 同时读取编号、标志和捕获参数，无需复制方法名和模板。只有完整命中时才同步调用 `read`。收到 `XHTTP_ROUTER_MORE` 时第二个返回值是所需容量，可以按此值重试。需要原方法名和模板时使用 `routes.lookup`。小容量的捕获使用局部存储，大容量会申请临时空间。
+
+要在回调结束后使用参数，`params.value(name)` 可以取得独立的字节串。也可以在外层准备一块 `Buffer`，在回调内用 `auto state, needed = params.valueInto(name, output)` 复制到这块内存。名称区分大小写，路径按原始字节复制，不解码百分号转义，也不追加结束符。
+
+| 返回状态 | needed | output 的内容 |
+| --- | --- | --- |
+| `XHTTP_ROUTE_MATCH` | 已写入的字节数 | 只覆盖开头的这些字节，尾部保持原样 |
+| `XHTTP_ROUTE_MORE` | 需要的总字节数 | 保持原样，可在当前回调内扩容重试 |
+| `XHTTP_ROUTE_MISS` | 0 | 没有这个参数，保持原样 |
+
+[复制路由参数](examples/copy_route_parameter.xl)用 4 字节的缓冲区读取 `a%2Fb/c`。第一次空间不足，第二次成功，输出 `bytes 7` 和 `escaped true`。把路径中的 `a%2Fb/c` 改为 `abc`，会直接写入 3 字节，输出变成 `bytes 3` 和 `escaped false`。只有缓冲区可以带出回调，`params` 仍会在回调结束时失效。
 
 `params.withParam(name, visit)` 找到参数后同步调用一次访问函数，返回 `true`。否则返回 `false` 并跳过访问。回调中的 `part.size` 是值的字节数，`part.equals(value)` 直接比较。访问 `part.name` 或 `part.value` 时才复制对应的字节。内层回调结束后 `part` 就失效，即便外层的 `params` 仍可使用。
 
@@ -67,7 +78,7 @@ func main(...) as int
 end
 ```
 
-`tools/check_xhttp_server_bench.py --workload route_visit` 在同一张冻结路由表上分别测量预先保存的闭包、直接比较、嵌套访问和复制后比较。C 端都取出 `id` 并与 `42` 比较。测试在内存中执行，不包含网络收发或 WebSocket 握手。
+`tools/check_xhttp_server_bench.py --workload route_visit` 在同一张冻结路由表上分别测量预先保存的闭包、直接比较、嵌套访问和复制后比较。C 端都取出 `id` 并与 `42` 比较。测试在内存中执行，不包含网络收发或 WebSocket 握手。用 `--workload route_copy` 对照 `value` 和 `valueInto`。复用输出区可以减少分配。对于很短的值，借用和检查缓冲区也会占用时间。如果只想判断是否相等，直接调用 `matches`。
 
 `routes.probe(method, path)` 只返回状态、捕获数量、标志和路由编号，适合按编号分发、统计或预查。没有参数的命中返回 `XHTTP_ROUTER_MATCH`。有参数的命中返回 `XHTTP_ROUTER_MORE`，编号和标志仍有效。要读取参数时，按返回的数量再调用 `lookup` 并传入访问函数。404 和 405 分别对应 `XHTTP_ROUTER_NOT_FOUND` 和 `XHTTP_ROUTER_METHOD_NOT_ALLOWED`，此时三个数值为零。零也是合法的路由编号，判断命中要看状态。非法路径、非法方法、尚未冻结或已关闭的索引会抛错。
 

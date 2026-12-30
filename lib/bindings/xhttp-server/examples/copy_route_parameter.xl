@@ -1,0 +1,23 @@
+import "xhttp-server" as http
+
+func main(...) as int
+    auto output = Buffer()
+    assert output.resize(4)
+    auto status, count = http.HttpRoute.tryLookup("/files/{path...}", "/files/a%2Fb/c", c_size(1),
+        func(http.HttpRouteParams params)
+            auto result, needed = params.valueInto("path", output)
+            if result == http.XHTTP_ROUTE_MORE then
+                // 容量不足时没有写入任何数据。在回调返回前扩容并重试。
+                assert output.resize(int(needed))
+                auto retry, size = params.valueInto("path", output)
+                assert retry == http.XHTTP_ROUTE_MATCH and size == needed
+            else
+                assert result == http.XHTTP_ROUTE_MATCH
+            end
+            println("bytes", needed)
+        end)
+    assert status == http.XHTTP_ROUTE_MATCH and count == 1
+    // 此时路由参数视图已失效，输出仍保存原始路径中的百分号转义。
+    println("escaped", output[1] == 37)
+    return 0
+end

@@ -557,6 +557,18 @@ static inline xbytesview xl6HttpRouteValue(const XL6HttpRouteParams* params, xst
     return xl6HttpFindParam(params, name, &field) ? xl6HttpParamValue(&field) : (xbytesview){0};
 }
 
+static inline int xl6HttpRouteValueInto(const XL6HttpRouteParams* params,
+    xstrview name, void* output, size_t capacity, size_t* needed)
+{
+    xhttprouteparam field;
+    *needed = 0;
+    if (!xl6HttpFindParam(params, name, &field)) return XHTTP_ROUTE_MISS;
+    *needed = field.Value.Size;
+    if (*needed > capacity) return XHTTP_ROUTE_MORE;
+    if (*needed) memmove(output, field.Value.Data, *needed);
+    return XHTTP_ROUTE_MATCH;
+}
+
 static inline bool xl6HttpRouteEquals(const XL6HttpRouteParams* params,
     xstrview name, xstrview value)
 {

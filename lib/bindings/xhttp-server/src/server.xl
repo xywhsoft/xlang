@@ -216,6 +216,7 @@ export extern "const XL6HttpRouteParams*" class HttpRouteParams @header("xlang_h
     extern "xl6HttpRouteNameAt" @no_raise @c_result("bytes_view") func nameAt(c_size index) as bytes?
     extern "xl6HttpRouteValueAt" @no_raise @c_result("bytes_view") func valueAt(c_size index) as bytes?
     extern "xl6HttpRouteValue" @no_raise @c_text_view(0) @c_result("bytes_view") func value(string name) as bytes?
+    extern "xl6HttpRouteValueInto" @no_raise @c_text_view(0) @c_span(1,"void*","size_t") @c_outputs(-1,4) func valueInto(string name, Buffer output) as (c_int,c_size)
     extern "xl6HttpRouteEquals" @no_raise @c_text_view(0) @c_text_view(1) func matches(string name, string value) as bool
     extern "xl6HttpVisitParam" @no_raise @c_text_view(0) @c_sync_callback(1,-1,0,"last","xlang_http_service.h") func withParam(string name, HttpParamVisitor visit) as bool
 end

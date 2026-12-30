@@ -19,6 +19,7 @@ const int COPIED = 15
 const int PROBE_BYTES = 16
 const int VISIT_BYTES = 17
 const int SCOPED = 18
+const int INTO = 19
 
 extern "IndexHeap" struct Heap @header("index_reference.h")
     uint64 Allocations
@@ -35,6 +36,7 @@ extern "indexBenchMiss" @header("index_reference.h") @no_raise func cMiss(point 
 extern "indexBenchLookup" @header("index_reference.h") @no_raise func cLookup(point index, c_int n) as bool
 extern "indexBenchProbe" @header("index_reference.h") @no_raise func cProbe(point index, c_int n) as bool
 extern "indexBenchDispatch" @header("index_reference.h") @no_raise func cDispatch(point index, c_int n) as bool
+extern "indexBenchInto" @header("index_reference.h") @no_raise @c_span(2,"void*","size_t") func cInto(point index, c_int n, Buffer output) as bool
 extern "indexBenchCapture" @header("index_reference.h") @no_raise func cCapture(point index, c_int n) as bool
 extern "indexBenchMethods" @header("index_reference.h") @no_raise func cMethods(point index, c_int n) as bool
 extern "indexBenchTemplate" @header("index_reference.h") @no_raise func cTemplate(c_int n) as bool
@@ -154,7 +156,7 @@ func languageBatch(string getMethod, string headMethod, string routePattern, str
             assert s == http.XHTTP_ROUTER_MORE and count == c_size(1)
             assert flags == http.XHTTP_ROUTER_HEAD_FALLBACK and tag == c_size(10)
         end
-    elseif task == DISPATCH then
+    elseif task == DISPATCH or task == INTO then
         for i in range(n)
             auto s, count, flags, tag = index.visit(headMethod, path, c_size(1), readId)
             assert s == http.XHTTP_ROUTER_MATCH and count == c_size(1)
@@ -209,11 +211,15 @@ end
 
 func measure(string getMethod, string headMethod, string routePattern, string path, string missing, bytes rawPath,
                    http.HttpRouteVisitor readId, http.HttpMethodsVisitor readMethods,
-                   int task, bool native, point raw, http.HttpRouter? index, int n)
+                   int task, bool native, point raw, http.HttpRouter? index, Buffer output, int n)
     auto before = heap()
     c_double start = now()
     if native then
-        nativeBatch(task, raw, c_int(n))
+        if task == INTO then
+            assert cInto(raw, c_int(n), output)
+        else
+            nativeBatch(task, raw, c_int(n))
+        end
     else
         languageBatch(getMethod, headMethod, routePattern, path, missing, rawPath, readId, readMethods, task, index, n)
     end
@@ -237,6 +243,7 @@ func selectTask(string name) as int
     if name == "visit-bytes" then return VISIT_BYTES end
     if name == "named" then return NAMED end
     if name == "nested" then return NESTED end
+    if name == "into" then return INTO end
     if name == "copied" then return COPIED end
     if name == "methods" then return METHODS end
     if name == "template" then return TEMPLATE end
@@ -267,6 +274,7 @@ func main(...) as int
     http.HttpRouteVisitor readId = func(http.HttpRouteParams params)
         assert (params.value(name) ?? blank) == id
     end
+    auto output = Buffer(b"...")
     string expected = "42"
     http.HttpParamVisitor compare = func(http.HttpRouteParam param)
         assert param.equals(expected)
@@ -274,6 +282,12 @@ func main(...) as int
     if task == MATCHES or task == DISPATCH or task == TEMPLATE then
         readId = func(http.HttpRouteParams params)
             assert params.matches(name, expected)
+        end
+    elseif task == INTO then
+        readId = func(http.HttpRouteParams params)
+            auto result, size = params.valueInto(name, output)
+            assert result == http.XHTTP_ROUTE_MATCH and size == 2
+            assert output[0] == 52 and output[1] == 50
         end
     elseif task == VISIT then
         readId = func(http.HttpRouteParams params)
@@ -299,8 +313,9 @@ func main(...) as int
                 index = create(getMethod, routePattern)
             end
         end
-        measure(getMethod, headMethod, routePattern, path, missing, rawPath, readId, readMethods, task, native, raw, index, 1)
-        measure(getMethod, headMethod, routePattern, path, missing, rawPath, readId, readMethods, task, native, raw, index, n)
+        measure(getMethod, headMethod, routePattern, path, missing, rawPath, readId, readMethods, task, native, raw, index, output, 1)
+        measure(getMethod, headMethod, routePattern, path, missing, rawPath, readId, readMethods, task, native, raw, index, output, n)
+        if task == INTO then assert output.toBytes() == b"42." end
     finally
         if raw != null then cClose(raw) end
         if index != null then index.close() end

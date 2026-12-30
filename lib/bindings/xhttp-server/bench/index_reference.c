@@ -123,6 +123,22 @@ bool indexBenchDispatch(void* index, int n)
     return true;
 }
 
+bool indexBenchInto(void* index, int n, void* output, size_t capacity)
+{
+    for (int i = 0; i < n; ++i) {
+        xhttproutermatch match;
+        xhttprouteparam item;
+        size_t count = 0;
+        if (xrtHttpRouterMatch(index, HEAD, PATH_VALUE, &item, 1, &count, &match) != XHTTP_ROUTER_MATCH ||
+                count != 1 || match.Flags != XHTTP_ROUTER_HEAD_FALLBACK || (uintptr_t)match.Value != 10) return false;
+        const xhttprouteparam* id = xrtHttpRouteParam(&item, count, XRT_STR_LITERAL("id"));
+        if (!id || id->Value.Size > capacity) return false;
+        memmove(output, id->Value.Data, id->Value.Size);
+        if (id->Value.Size != 2 || memcmp(output, "42", 2)) return false;
+    }
+    return true;
+}
+
 bool indexBenchMethods(void* index, int n)
 {
     for (int i = 0; i < n; ++i) {
