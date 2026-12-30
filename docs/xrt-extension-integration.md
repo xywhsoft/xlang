@@ -11066,3 +11066,11 @@ HTTP、HTTP C、MQTT 和 Redis 配套程序及旧包兼容测试现在逐例创�
 [Linux 930 版压缩包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1232/trial1/xlang-xrt25-linux-x64-930.tar.gz) · [验证记录](../dev/release-materials/provenance/xrt-linux930-runs-20261230.json)
 
 在 QEMU 的 Linux x64 环境解压并复核 1,991 个文件。25 个包共选取 38 个独立程序，全部通过 JIT、独立编译和运行。13 个程序增加 42 次重复运行，独立程序合计运行 80 次。包括临时路由、等待上传许可、核对 nonce、刷新子智能体和本地 MCP 标准输入输出。每个程序的源码摘要和预期输出都与 Windows 930 版完整记录相符。执行目录、解压目录和虚拟机临时覆盖文件均已清理。
+
+## 2026-12-30 统一对照清单第 16 版
+
+[Windows XMAIL 报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/workloads1255/mail1/measure.html) · [验证记录](../dev/release-materials/provenance/xrt-mail-workload16-windows-20261230.json)
+
+对照清单加入 `part-into` 的静态和动态链接，总计 268 组。第 1 至 15 版仍按各自的场景列表复核。只需定位正文时，报告可跳到 `part-info` 查看读取原始邮件的用法。
+
+本轮只测 XMAIL。18 组场景各运行 7 对，共 252 个独立进程。12 组的首次调用和热调用分配、扩容次数都逐对相同。其余 6 组为两种链接下的 `inspect`、`lookup`、`multipart`。复制分段正文时两端都没有 XRT 分配。动态链接热调用每次中位耗时为 xlang 2.032 微秒、手写 C 0.337 微秒。原始记录复算后分配明细和 HTML 一致。241 项工具测试通过。

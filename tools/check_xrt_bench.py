@@ -32,7 +32,7 @@ class Case:
 
 HTTP = ("xhttp", "xhttp-policy", "xhttp-client")
 WS = (*HTTP, "xws", "xws-client")
-WORKLOAD_VERSION = 15
+WORKLOAD_VERSION = 16
 SUBAGENT_READS = ("subagent-row", "subagent-policy", "subagent-literal", "subagent-reuse")
 QUERY_INDEXED = ("reader_flags", "reader_at")
 QUERY_SEARCHES = ("reader_index", "reader_value")
@@ -67,7 +67,7 @@ CASES = {
     "xllm": Case("workload", ("text", "message", "messageReset", "messageResetText")),
     "xllm-session": Case("workload", ("state", "stateBuffer", "configOwner", "configReset"), dependencies=("xllm",)),
     "xmail": Case("message", ("inspect", "lookup", "info", "header-info", "multipart", "multipart-info", "part-info",
-                              "header-into")),
+                              "header-into", "part-into")),
     "xmqtt": Case("compat", ("header", "publish", "payload", "payload_range", "payload_into", "reuse", "buffer", "buffer_size",
                              "prefix_range", "prefix_into"),
                   "compat_reference"),
@@ -98,6 +98,9 @@ def workload_catalog(version):
     if type(version) is not int or not 1 <= version <= WORKLOAD_VERSION:
         raise ValueError(f"unknown XRT workload version {version}")
     catalog = CASES.copy()
+    if version < 16:
+        mail = catalog["xmail"]
+        catalog["xmail"] = replace(mail, scenarios=tuple(k for k in mail.scenarios if k != "part-into"))
     if version < 15:
         for key, added in (("xmail", ("header-into",)), ("xmqtt", ("prefix_range", "prefix_into"))):
             case = catalog[key]
@@ -532,6 +535,7 @@ RELATED = {
         "inspect": ("info", "只取头字段数量等信息时用 messageInfo。多次读取正文和头字段时仍可保留 MessageView。"),
         "header-into": ("header-info", "只需定位原始字段时，messageHeaderInfo 可直接返回偏移和长度，省去复制。"),
         "lookup": ("header-info", "用 messageHeaderInfo 取得位置与长度。需要原始内容时保留对应的源字节。"),
+        "part-into": ("part-info", "只需读取原始正文时，可用 messagePartInfo 定位，按 BodyOffset 和 BodyBytes 读取原邮件。"),
         "multipart": ("multipart-info", "仅统计分段时可用 messageMultipartInfo。需要逐段内容时仍可使用游标。"),
     },
     "xmqtt": {

@@ -165,6 +165,23 @@ class PairedBenchTests(unittest.TestCase):
                 for file in (program.source + ".xl", program.reference + ".c"):
                     self.assertTrue((root / file).is_file(), (name, file))
 
+    def test_part_body_copy_preserves_older_mail_benchmarks(self):
+        import check_xmail_bench as mail
+
+        previous = bench.workload_catalog(15)
+        current = bench.workload_catalog(16)
+        self.assertEqual({name for name in current if previous[name] != current[name]}, {"xmail"})
+        case = current["xmail"]
+        self.assertEqual(case.scenarios, previous["xmail"].scenarios + ("part-into",))
+        self.assertIn("part-into", mail.WORKLOADS["message"])
+        for version in range(1, 16):
+            self.assertNotIn("part-into", bench.workload_catalog(version)["xmail"].scenarios)
+        for mode in ("dynamic", "static"):
+            prefix = f"xmail/{mode}/"
+            links = bench.related_cases({prefix + key: {} for key in case.scenarios})
+            self.assertEqual(links[prefix + "part-into"]["key"], prefix + "part-info")
+            self.assertNotIn(prefix + "part-into", bench.related_cases({prefix + "part-into": {}}))
+
     def test_bounded_reads_preserve_older_mail_and_mqtt_workloads(self):
         import check_xmail_bench as mail
         import check_xmqtt_compat_bench as mqtt

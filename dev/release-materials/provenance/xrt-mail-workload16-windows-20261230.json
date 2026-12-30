@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "workloadVersion": 16,
+  "catalogSize": 268,
+  "trialOverlay": "xrt-mail-part-body-windows-20261230.json",
+  "sourceRevision": "287f858d738eebe135d9018989bbbe132914baa2",
+  "tests": {
+    "modules": [
+      "test_check_xmail_products",
+      "test_check_xmail_transport",
+      "test_check_xrt_bench",
+      "test_check_xrt_application_cleanup",
+      "test_check_xrt_http_apps",
+      "test_check_xrt_sample_runs",
+      "test_check_xrt_upgrade",
+      "test_check_xrt_upgrade_host",
+      "test_check_xrt_workloads",
+      "test_check_xrt_calls",
+      "test_check_xrt_evidence",
+      "test_check_xrt_progress",
+      "test_check_xrt_platforms"
+    ],
+    "tests": 241,
+    "skipped": 0,
+    "files": {
+      "tools/check_xrt_bench.py": "e54271a1f50559fb99385774a43ad7cf1d63248af245fdcecb48c96e4565b0a0",
+      "tools/test_check_xrt_bench.py": "2e1a1c7793170ee04f8bf6d2acc3f359f4236204ef426fc40821485f723e86de",
+      "tools/test_check_xrt_progress.py": "0f8ada40fc446aa41a8e620c78f5aea83b6fdfe932de9ee1090b9df437e36ba4"
+    }
+  },
+  "runs": 252,
+  "pairs": 7,
+  "warm": 128,
+  "scenarios": 18,
+  "allMatch": 12,
+  "mismatched": [
+    "xmail/dynamic/inspect",
+    "xmail/dynamic/lookup",
+    "xmail/dynamic/multipart",
+    "xmail/static/inspect",
+    "xmail/static/lookup",
+    "xmail/static/multipart"
+  ],
+  "partInto": {
+    "static": {
+      "cold": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 33.5000004270114,
+          "microsecondsRange": [
+            28.19999644998461,
+            38.5999956051819
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 13.299999409355223,
+          "microsecondsRange": [
+            11.600001016631722,
+            14.599994756281376
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "warm": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.34531251458247425,
+          "microsecondsRange": [
+            0.27890627052329364,
+            0.3554687282303348
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 1.9328124949424819,
+          "microsecondsRange": [
+            1.7859375134321454,
+            2.221093723164813
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "dynamic": {
+      "cold": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 44.19999459059909,
+          "microsecondsRange": [
+            40.899998566601425,
+            124.79999713832512
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 23.600005079060793,
+          "microsecondsRange": [
+            20.899999071843922,
+            30.199997127056122
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "warm": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.3367187559888407,
+          "microsecondsRange": [
+            0.273437478881533,
+            0.3617187189774995
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 2.0320312614785507,
+          "microsecondsRange": [
+            1.7820312905314495,
+            3.0499999752464646
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    }
+  },
+  "scope": "XMAIL only, 932 trial with updated inline header and binding. Equivalent counts do not imply timing equivalence. No whole-catalog measurement claim.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "workloads1255/tests.json": "5e75ef53c5d7cd7a74b26865c980eef753ae21e84448b02d6166c614bb9571c7",
+    "workloads1255/verify.py": "adec64f4ec8def420bde72e77c949f000b74fe666f9c7cd55fdbe86614d02160",
+    "workloads1255/mail1.log": "6ea530d152883039637a74f8c288ac31b7e50170a085f1c1f99b016a46df6125",
+    "workloads1255/mail1/measure.html": "5d711068f8eb126dfc9664e4de76d023a9dad399c860108bc411422c4fbb3395",
+    "workloads1255/mail1/measure.json": "7fbb14371d3d86d745cd96961944a08022c2093fd79c6dd21b4516bd583940b2",
+    "workloads1255/mail1/records.zip": "13b48a7303d2342cd04ff2333264b0e8fc8d7fe1a0967a5aef5070e2ecf4ff76",
+    "workloads1255/mail1/replay.html": "5d711068f8eb126dfc9664e4de76d023a9dad399c860108bc411422c4fbb3395",
+    "workloads1255/mail1/replay.json": "7fbb14371d3d86d745cd96961944a08022c2093fd79c6dd21b4516bd583940b2",
+    "workloads1255/mail1/report.json": "db24dfc219bb87ab2f4dcb8bd2427e97b43b05a294b4f6ab1cd8bfbf0eb38398",
+    "workloads1255/mail1/source.json": "7220b76685ff121ae06a96906ecdef602b5bb40099f6e14588ee5d50180e2d38"
+  }
+}
