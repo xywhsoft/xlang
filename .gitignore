@@ -1215,6 +1215,7 @@
 !/dev/release-materials/provenance/xrt-upgrade934-windows-20261230.json
 !/dev/release-materials/provenance/xrt-abi-linkage934-windows-20261230.json
 !/dev/release-materials/provenance/xrt-bench-cleanup-windows-20261230.json
+!/dev/release-materials/provenance/xrt-platforms932-20261230.json
 !/dev/release-materials/provenance/xrt-http-response-vectors-20261230.json
 !/dev/release-materials/provenance/xrt-lesson-check-cleanup-20261230.json
 !/dev/release-materials/provenance/xrt-standalone-bench-cleanup-20261230.json
