@@ -10924,3 +10924,16 @@ Windows 本轮运行 32 个包内程序和 11 个下载副本，共 86 次。另
 从 [Windows 927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xlang-xrt25-windows-x64-927-r2.zip)重新编译运行 25 个包的 927 个程序。每个程序各执行一次 JIT 和一次静态编译后的独立运行，1,854 次输出均符合预期。未复用原版产物，927 个独立程序的摘要均不相同。
 
 对比[原版记录](#2026-12-30-windows-927-版完整运行)，只有 `xwork/examples/mcp_stdio_count.xl` 的范例源码发生变化，全部输出保持一致。运行目录已回收。[复核回执](../dev/release-materials/provenance/xrt-runs927-r2-windows-20261230.json)记录了压缩包和每包程序数。
+
+## 2026-12-30 Windows 与 Linux 926 版逐项核对
+
+25 个包的 3,352 个函数、118 种回调、1,190 种记录和 5,375 个字段在两端的核验清单一致。每端都用 JIT 和独立程序分别执行 3,073 个常量断言。3,296 个调用路径、4 个共享入口、9 个等价实现和 43 个常驻入口逐项相符，没有未分类声明。两端各自的 24 对静态和动态库按各自安装清单复核。
+
+1,145 份 xlang 源码统一换行符后相同，其中 938 份范例文件原始字节也相同。Windows 另带 23 份栈探测、预加载和标准输入输出适配源码。共有文件中 173 份只差换行符，11 份平台宿主头文件有内容差异。[逐项核对回执](../dev/release-materials/provenance/xrt-platforms926-20261230.json)列出文件路径和两套原始记录。这里只核对接口和来源，函数行为、资源释放和性能需分别测试。
+
+以下命令会重读压缩包和本地记录，不产生解压目录。71 项回归测试通过。另用 Windows 930 与 Linux 926 混合复测，即使接口统计相同，也会因源码集合不同而退出。
+
+```powershell
+$root = 'D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803'
+python tools/check_xrt_platforms.py --windows "$root/trial1204/audit1" --windows-kit "$root/trial1204/trial1" --linux "$root/pass25e-552" --linux-kit "$root/portable1206/trial3"
+```

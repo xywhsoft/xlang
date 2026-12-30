@@ -1,0 +1,124 @@
+{
+  "checked": {
+    "aliases": 161,
+    "callbackFields": 85,
+    "callbacks": 118,
+    "enumerators": 2372,
+    "fields": 5375,
+    "functions": 3352,
+    "inline": 42,
+    "macros": 704,
+    "records": 1190
+  },
+  "constants": {
+    "functionMacros": 3,
+    "matched": 3073,
+    "missing": 0,
+    "otherExports": 274
+  },
+  "linux": {
+    "archiveSha256": "2230aae46d0b2218d47027082106a0b0eb9e22370efefc40cb6d98f8185c4e62",
+    "compiler": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "inputsSha256": {
+      "abi": "ebbcdb99c490bba55824d5c36a39200fac21b89c900b3cc7e634f48ae4311a48",
+      "files": "df98374be6f4367d977f03cb6d1dbb241bcc3bd107c4c1f181f485bc0b509255",
+      "inventory": "a9967415d434ffb4bb1cf303ca2f04f5afced5d2c95f2570907eaa4f181cfa14",
+      "kit": "df887bec29b670e925c4b1ebbd65365719d0964509c99a7a2fa9c3f8671a6e47",
+      "paths": "1f903851a2e3a0e50751af68f0eaea4cc2d78a77fda54d401426a1c3c22a67f7"
+    },
+    "target": "x86_64-linux-gnu"
+  },
+  "packages": 25,
+  "providerFunctions": 3307,
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "routes": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "schema": 1,
+  "scope": "Compares audited declaration identities, constant runs and language paths. Native source differences are listed separately. Does not verify function behavior, lifetime safety or performance.",
+  "sdkSha256": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+  "sources": {
+    "differingNativeSources": [
+      "extlibs/ximap/include/ximap_host.h",
+      "extlibs/ximap/include/ximap_host_sha.h",
+      "extlibs/xllm-session/include/xllm_session_host.h",
+      "extlibs/xpop3/include/xpop3_host.h",
+      "extlibs/xpop3/include/xpop3_host_sha.h",
+      "extlibs/xredis/include/xredis_host_sha.h",
+      "extlibs/xsmtp/include/xsmtp_host.h",
+      "extlibs/xsmtp/include/xsmtp_host_sha.h",
+      "extlibs/xtp/include/xtp_host.h",
+      "extlibs/xwork/include/xwork_host.h",
+      "extlibs/xwork/include/xwork_host_sha.h"
+    ],
+    "examples": 938,
+    "languageFiles": 1145,
+    "lineEndings": 173,
+    "windowsOnly": [
+      "extlibs/xhttp/native/static/windows_static_stdio.c",
+      "extlibs/ximap/native/static/ximap_preload.h",
+      "extlibs/ximap/native/ximap_preload.h",
+      "extlibs/ximap/vendor/win_stack_probe.S",
+      "extlibs/xllm-session/native/static/xllm_session_preload.h",
+      "extlibs/xllm-session/native/xllm_session_preload.h",
+      "extlibs/xllm-session/vendor/win_stack_probe.S",
+      "extlibs/xllm/vendor/win_stack_probe.S",
+      "extlibs/xmail/vendor/win_stack_probe.S",
+      "extlibs/xmqtt/vendor/win_stack_probe.S",
+      "extlibs/xoauth2/vendor/win_stack_probe.S",
+      "extlibs/xpop3/native/static/xpop3_preload.h",
+      "extlibs/xpop3/native/xpop3_preload.h",
+      "extlibs/xredis/vendor/win_stack_probe.S",
+      "extlibs/xrudp/vendor/win_stack_probe.S",
+      "extlibs/xsmtp/native/static/xsmtp_preload.h",
+      "extlibs/xsmtp/native/xsmtp_preload.h",
+      "extlibs/xtp/native/static/xtp_preload.h",
+      "extlibs/xtp/native/xtp_preload.h",
+      "extlibs/xtp/vendor/win_stack_probe.S",
+      "extlibs/xwork/native/static/xwork_preload.h",
+      "extlibs/xwork/native/xwork_preload.h",
+      "extlibs/xwork/vendor/win_stack_probe.S"
+    ]
+  },
+  "windows": {
+    "archiveSha256": "da5ac695cb7dd4f47db274e08dc21d81a0c927ab731e62052190825948de9539",
+    "compiler": "gcc (GCC) 15.2.0",
+    "inputsSha256": {
+      "abi": "50bbed0b3a1995eed7710847baff3614a04487976b5b5b0b45efd5e105fa9067",
+      "files": "1ee56e65cfb4c6763be65f09e8891a8627824ff3cadc388e8a59e847aa5f92e6",
+      "inventory": "a9967415d434ffb4bb1cf303ca2f04f5afced5d2c95f2570907eaa4f181cfa14",
+      "kit": "b42ab6cdc73aea4be2c993fa0ebe43a4a3b814e3816af26b3ac67f7ca22466fc",
+      "paths": "44fc1376cff28134d6b88608486d435b4582dc8939f4f15a93399c73c8a5f84b"
+    },
+    "target": "x86_64-w64-mingw32"
+  },
+  "windowsTrial": "xrt-trial926-windows-20261230.json",
+  "linuxTrial": "xrt-linux926-runs-20261230.json",
+  "comparisonTests": 71,
+  "rejected": "Windows 930 and Linux 926",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "cross1238/verified/paired.json": "bbb7ee5f98e18365e683e5723bed9271f09590f9048ea33645d7273d70437954",
+    "cross1238/verified/tests.log": "959a994e6a3d5a340d4ea252fb236a078876c2dc34153ac7da191faf0193e65f",
+    "cross1238/verified/mixed.log": "f3fdd1248cd55918f307680a3eeea94d83e8a8eee177043aa11cff6a0157ab78",
+    "trial1204/trial1/kit.json": "b42ab6cdc73aea4be2c993fa0ebe43a4a3b814e3816af26b3ac67f7ca22466fc",
+    "trial1204/trial1/inputs.json": "1ee56e65cfb4c6763be65f09e8891a8627824ff3cadc388e8a59e847aa5f92e6",
+    "trial1204/audit1/abi.json": "50bbed0b3a1995eed7710847baff3614a04487976b5b5b0b45efd5e105fa9067",
+    "trial1204/audit1/paths.json": "44fc1376cff28134d6b88608486d435b4582dc8939f4f15a93399c73c8a5f84b",
+    "portable1206/trial3/inputs.json": "df98374be6f4367d977f03cb6d1dbb241bcc3bd107c4c1f181f485bc0b509255",
+    "portable1206/trial3/kit.json": "df887bec29b670e925c4b1ebbd65365719d0964509c99a7a2fa9c3f8671a6e47",
+    "portable1206/trial3/checked.json": "d1a9a7bc1f2e0684aa9c7a60e38611857ed5c02af1269c58a330d297b9ededd0",
+    "pass25e-552/inputs.json": "b8dca5808d6632ef73546e2907f2763d0183e3dfd97b75fb34e9138fc469bf08",
+    "pass25e-552/check3.log": "680ab1151c146e026c5c4675a28f9ea5314add9b395553d5b85e1a7e750ff43d",
+    "pass25e-552/vm.log": "112c2352ce9696ee2ad743715390915cd4a81151509a208e5fa192b0b64aae4b",
+    "pass25e-552/start_platform.py": "f345fbdbff8928bf1fdab1d3e641e7fd260ad24bba3b6396f042d37c9f4abb62",
+    "pass25e-552/platform.json": "6a0bbf51da8c6e9c875547cc8c032e9aaffadfaf2f0d2a29e712758703d61147",
+    "pass25e-552/abi.json": "ebbcdb99c490bba55824d5c36a39200fac21b89c900b3cc7e634f48ae4311a48",
+    "pass25e-552/paths.json": "1f903851a2e3a0e50751af68f0eaea4cc2d78a77fda54d401426a1c3c22a67f7"
+  }
+}
