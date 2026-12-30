@@ -72,6 +72,7 @@ enum {
     XL6_TEXT_VALUE_BORROW,
     XL6_TEXT_VALUE_LENGTH,
     XL6_TEXT_VALUE_LITERAL,
+    XL6_TEXT_VALUE_COMPARE_VIEW,
     XL6_TEXT_VALUE_LENGTH_CLEAN
 };
 
@@ -743,11 +744,35 @@ static bool xl6IrCgenEnsureTextPlan(const XL6_IrModule* module,XL6_IrCgenValueIn
     return table->textSlots && table->textValues;
 }
 
-/* Prove each comparison operand independently. Only the checked literal
- * may initialize this temporary, and only equality may read its bytes.
- * All cleanup paths must treat the static bytes as borrowed. */
-static bool xl6IrCgenPlanTextComparisonLiteral(const XL6_IrModule* module,const XL6_IrFunction* function,
-    XL6_IrCgenValueIndex* table,XL6_IrValueId input)
+/* Only borrow a direct local or parameter read. Even a pure-looking call
+ * can run user code and replace an earlier operand before equality. */
+static const XL6_IrInstruction* xl6IrCgenComparisonReadStart(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrInstruction* copy)
+{
+    const XL6_IrInstruction* first=module->instructions+function->firstInstruction;
+    if (copy<=first || copy->operandCount!=1) return NULL;
+    const XL6_IrInstruction* read=copy-1;
+    if (read->result!=module->operands[copy->firstOperand] || read->type!=copy->type) return NULL;
+    if (read->kind==XL6_IR_INSTR_NULLABLE_UNWRAP) {
+        const XL6_IrCgenValueSite* unwrapped=xl6IrCgenValueSite(module,read->result);
+        if (read==first || read->operandCount!=1 || !unwrapped || unwrapped->reassigned ||
+            unwrapped->useCount!=1 || read[-1].result!=module->operands[read->firstOperand]) return NULL;
+        --read;
+    }
+    if (read->kind!=XL6_IR_INSTR_LOAD) return NULL;
+    const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,read->result);
+    const XL6_IrStorage* slot=xl6IrCgenStorageGet(module,read->targetSymbol);
+    if (!site || site->reassigned || site->useCount!=1 || !slot || slot->type!=read->type ||
+        slot->owner!=function->declaration || slot->cellType ||
+        (slot->kind!=XL6_IR_STORAGE_PARAMETER && slot->kind!=XL6_IR_STORAGE_LOCAL)) return NULL;
+    return read;
+}
+
+/* Work backwards from equality. A copy can borrow its source only if the
+ * unique success edge stores and loads the comparison temporary immediately
+ * before the already proven suffix. Static literals have no lifetime limit. */
+static bool xl6IrCgenPlanComparisonInput(const XL6_IrModule* module,const XL6_IrFunction* function,
+    XL6_IrCgenValueIndex* table,XL6_IrValueId input,const XL6_IrInstruction** suffix)
 {
     const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,input,NULL);
     if (!load || load->kind!=XL6_IR_INSTR_LOAD || table->sites[input].useCount!=1 ||
@@ -764,16 +789,26 @@ static bool xl6IrCgenPlanTextComparisonLiteral(const XL6_IrModule* module,const 
         store=ins;
     }
     if (!store) return false;
-    const XL6_IrInstruction* literal=xl6IrCgenValueDefinition(module,module->operands[store->firstOperand],NULL);
-    if (!literal || literal<module->instructions+function->firstInstruction || literal+1>=store ||
-        literal->kind!=XL6_IR_INSTR_RUNTIME_CALL || literal->runtimeOp!=XL6_IR_RUNTIME_STRING_FROM_UTF8 ||
-        literal->type!=slot->type || table->sites[literal->result].useCount!=2 ||
-        table->sites[literal->result].reassigned) return false;
-    const XL6_IrBlock* success=xl6IrCgenUniqueCheckedSuccess(module,function,literal+1,literal->result);
-    if (!success || &module->instructions[success->firstInstruction]!=store ||
-        !xl6IrCgenEnsureTextPlan(module,table)) return false;
+    const XL6_IrInstruction* source=xl6IrCgenValueDefinition(module,module->operands[store->firstOperand],NULL);
+    if (!source || source<module->instructions+function->firstInstruction || source+1>=store ||
+        source->kind!=XL6_IR_INSTR_RUNTIME_CALL || source->type!=slot->type ||
+        table->sites[source->result].useCount!=2 || table->sites[source->result].reassigned) return false;
+    bool literal=source->runtimeOp==XL6_IR_RUNTIME_STRING_FROM_UTF8;
+    if (!literal && source->runtimeOp!=XL6_IR_RUNTIME_STRING_COPY) return false;
+    const XL6_IrBlock* success=xl6IrCgenUniqueCheckedSuccess(module,function,source+1,source->result);
+    if (!success || &module->instructions[success->firstInstruction]!=store) return false;
+    bool contiguous=success->instructionCount>=3 && store+1==load && load+1==*suffix;
+    const XL6_IrInstruction* first=source;
+    if (!literal) {
+        if (!contiguous) return false;
+        first=xl6IrCgenComparisonReadStart(module,function,source);
+        if (!first) return false;
+    }
+    if (!xl6IrCgenEnsureTextPlan(module,table)) return false;
     table->textSlots[slot-module->storages]=(XL6_IrCgenTextSlot){.borrowed=true};
-    table->textValues[literal->result]=(XL6_IrCgenTextValue){0,XL6_TEXT_VALUE_LITERAL};
+    table->textValues[source->result]=(XL6_IrCgenTextValue){0,
+        literal ? XL6_TEXT_VALUE_LITERAL : XL6_TEXT_VALUE_COMPARE_VIEW};
+    if (contiguous) *suffix=first;
     return true;
 }
 
@@ -920,9 +955,10 @@ static bool xl6IrCgenPlanUnboxedText(const XL6_IrModule* module,const XL6_IrFunc
         const XL6_IrInstruction* box=&module->instructions[i];
         if (box->kind!=XL6_IR_INSTR_RUNTIME_CALL) continue;
         if (box->runtimeOp==XL6_IR_RUNTIME_STRING_EQUAL && box->operandCount==2) {
-            for (size_t p=0;p<2;++p)
-                if (xl6IrCgenPlanTextComparisonLiteral(module,function,table,module->operands[box->firstOperand+p]))
-                    planned=true;
+            const XL6_IrInstruction* suffix=box;
+            const XL6_IrValueId* inputs=&module->operands[box->firstOperand];
+            for (size_t p=2;p>0;--p)
+                if (xl6IrCgenPlanComparisonInput(module,function,table,inputs[p-1],&suffix)) planned=true;
         }
         if (box->runtimeOp!=XL6_IR_RUNTIME_XVALUE_STRING_COPY) continue;
         const XL6_IrStorage* original=xl6IrCgenStringBoxTemporary(module,function,box,i);
@@ -1019,6 +1055,10 @@ static int xl6IrCgenEmitTextValue(XL6_Output* out,const XL6_IrModule* module,
                 limit,value,value,limit,limit,owner,limit,owner);
         break;
     }
+    case XL6_TEXT_VALUE_COMPARE_VIEW:
+        /* Keep the ordinary null/error test. Only the ownership changes. */
+        xl6OutputPrintf(out,"    v%u=v%u;\n",value,(unsigned)module->operands[ins->firstOperand]);
+        break;
     case XL6_TEXT_VALUE_LITERAL:
         xl6OutputPrintf(out,"    static const unsigned char text_literal_%u[]=",value);
         xl6IrCgenEmitImmediateByteInitializer(out,ins->immediateData,ins->immediateSize);

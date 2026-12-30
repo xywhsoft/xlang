@@ -57,12 +57,15 @@ def check(xl):
             jit = run(xl, "run", case, *flags)
             run(xl, "build", case, *flags, "-o", exe)
             standalone = run(exe)
-            if jit != standalone or not re.fullmatch(rb"\d+ 0", jit):
+            lines = jit.splitlines()
+            if (lines != standalone.splitlines() or len(lines) != 2
+                    or not all(re.fullmatch(rb"\d+ 0", line) for line in lines)):
                 raise ValueError(f"{variant} JIT {jit!r}, standalone {standalone!r}")
-            report[variant] = int(jit.split()[0])
-        # 32 passes of three comparisons each. In debug mode the inputs
-        # and the literals each keep their original owning temporary.
-        if report["normal"] > 96 or report["debug"] != 192:
+            report[variant], report[variant + "Reads"] = [int(line.split()[0]) for line in lines]
+        # Each of the 32 passes makes three literal and four variable
+        # comparisons. Only the coalesced result may still need a copy.
+        if (report["normal"] > 32 or report["normalReads"] != 0
+                or report["debug"] != 192 or report["debugReads"] != 256):
             raise ValueError(f"unexpected XRT allocations {report}")
         return report
 

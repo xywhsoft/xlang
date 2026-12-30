@@ -26,6 +26,28 @@ func leftLiteral(bool fail) as bool
     return "answer" == maybeFail(fail)
 end
 
+func equalKnown(string? left, string right) as bool
+    if left == null then return false end
+    return left == right
+end
+
+// The left string must already be an independent value when user code runs.
+func checkLeftSnapshot(uint64 start) as string
+    auto during = heap()
+    assert during.AllocCount > start
+    return "demo.v2"
+end
+
+func replaceDuringComparison()
+    string current = "first"
+    auto replace = func() as string
+        current = "second"
+        return "first"
+    end
+    assert current == replace()
+    assert current == "second"
+end
+
 func exercise(string binary, string protocol)
     assert matches(binary)
     assert not matches("协\0错")
@@ -33,6 +55,10 @@ func exercise(string binary, string protocol)
     assert differs("")
     assert optionalProtocol(protocol)
     assert not optionalProtocol(null)
+    assert not equalKnown(null, "") and not equalKnown(binary, "协\0错")
+    auto start = heap()
+    assert protocol == checkLeftSnapshot(start.AllocCount)
+    replaceDuringComparison()
     assert "" == "" and "a" != "b"
     string keep = owned()
     assert keep + "!" == "owned!"
@@ -67,11 +93,29 @@ func measure(string binary, string protocol)
     println(after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount)
 end
 
+func measureReads(string binary, string protocol, string? known)
+    string local = binary
+    auto before = heap()
+    for i in range(32)
+        assert local == binary
+        assert binary != protocol
+        assert equalKnown(known, protocol)
+        assert protocol == protocol
+    end
+    auto after = heap()
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.DoubleFreeCount == after.DoubleFreeCount
+    assert before.InvalidFreeCount == after.InvalidFreeCount
+    assert before.UseAfterFreeCount == after.UseAfterFreeCount
+    println(after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount)
+end
+
 func main(...) as int
     auto before = heap()
     exercise("协\0议", "demo.v2")
     auto after = heap()
     assert before.InvalidFreeCount == after.InvalidFreeCount and before.DoubleFreeCount == after.DoubleFreeCount
     measure("协\0议", "demo.v2")
+    measureReads("协\0议", "demo.v2", "demo.v2")
     return 0
 end

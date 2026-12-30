@@ -5,7 +5,7 @@
 ## 主要入口
 
 - 用 `python -B tools/check_xrt_text_comparison.py --xl <xl 可执行文件路径>` 验证字符串比较。请使用包含本次生成器改动的编译器。工具在临时目录内生成 C，并以普通和调试模式分别执行 JIT 和独立程序。
-  [用例](xrt/text_comparison.xl)覆盖左右两侧的字面量、内嵌空字节、空串、可空值、异常清理、闭包和返回值所有权。计数区间只包含 32 轮、每轮 3 次比较。
+  [用例](xrt/text_comparison.xl)覆盖左右两侧的字面量、内嵌空字节、空串、可空值、异常清理、闭包改写左值和返回值所有权。分两组计数，每组 32 轮，分别测量 96 次字面量比较和 128 次变量比较。
 
 - `tools/check_stdlib_foundation.py`：最后九组边界、系统查询、显式 memory、对象拥有组及核心转换/恢复回归。Windows 的 `03_core_foundation.bat`（由 `03_cgen_runtime_core.bat` 调用）和 `test_linux.sh` 均纳入主回归；25 个正例、5 个拒绝例及 3 个 foundation 示例，覆盖实际产品 JIT/模块/独立 AOT、严格 C、故障前缀和裁剪。仅需已构建的 CLI/动态库及声明源码，不要求保留构建缓存。
 
