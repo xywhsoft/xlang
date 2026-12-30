@@ -1,0 +1,226 @@
+{
+  "platform": "win_x64",
+  "bindingsRevision": "e392c4252adef8cb91dc8328bbe1db15cbbecbc3",
+  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "declarationsSha256": "ec131ea70840222aaf9969005707addb8942d9cad747e9d9b88960342f91bd8c",
+  "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/kit2/xlang-xrt25-windows-x64-938-r2.zip",
+  "sha256": "4376cde600eac1eb7bf98bd3ba5c5d30e35d3f460e11088b5d1609f24203b327",
+  "bytes": 37039137,
+  "guide": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html",
+  "guideSha256": "8da9e91cb18cb76fb1c2d6c536a32551ab521f44a83814fb97f46ddf41c383df",
+  "tree": {
+    "archiveFiles": 2022,
+    "checkoutExamples": {
+      "byPackage": {
+        "xacme": 9,
+        "xcron": 13,
+        "xhttp": 105,
+        "xhttp-client": 26,
+        "xhttp-policy": 25,
+        "xhttp-server": 68,
+        "ximap": 29,
+        "xjwt": 10,
+        "xllm": 58,
+        "xllm-session": 72,
+        "xmail": 32,
+        "xmqtt": 51,
+        "xoauth2": 13,
+        "xpop3": 13,
+        "xredis": 41,
+        "xrpc": 21,
+        "xrudp": 37,
+        "xsmtp": 14,
+        "xssh": 146,
+        "xtp": 27,
+        "xwork": 96,
+        "xws": 16,
+        "xws-client": 9,
+        "xws-group": 9,
+        "xws-server": 10
+      },
+      "files": 950,
+      "normalizedSha256": "d5190b682ac14250903a5cf45902e4508deefe47024b821eee58f8acf1660ca0"
+    },
+    "files": 2008,
+    "inventorySha256": "64e793be5c1c5365320a4794ba489ab235ca8f311753fd6b01e7f2bbf92b8453",
+    "packages": 25,
+    "platform": "win_x64",
+    "runtimeSha256": "19bfe072a3b0b3a13491ab84b44692bb11180cc718b8a42d551d4a42e7b5ee97",
+    "staticVariants": 24,
+    "checkedFiles": 950,
+    "verifiedOutputs": 938,
+    "guide": {
+      "programs": 938,
+      "support": 12,
+      "multiFile": 120
+    }
+  },
+  "toolchain": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "b9153cd3d3043ff2dc8de1c108f667ce00a428e451c30e8c41ac86494858dc2e",
+    "xl.dll": "53590ccdd072cb4e26d3a7b64b59ab5554b2ac581ebdb362e7ff8382d1abf5e8",
+    "include/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "checkedFiles": 950,
+  "installedExamples": {
+    "xacme": {
+      "programs": 9,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 13,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 105,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 25,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 66,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 58,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 72,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 32,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 49,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 13,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 96,
+      "support": 0
+    },
+    "xws": {
+      "programs": 15,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 9,
+      "support": 1
+    }
+  },
+  "combinedImports": {
+    "packages": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmail",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xwork",
+      "xws",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "sha256": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+    "passed": true
+  },
+  "installedPrograms": 938,
+  "jit": 938,
+  "standalone": 938,
+  "addedPrograms": {
+    "xwork/step_recovery": "run 1 exhausted\nstep 2 三本书"
+  },
+  "frontendDeclarations": 16374,
+  "related": {
+    "xrt-938-windows-r2-20261231.json": "7bd7e4f0f313f5bd25d1ef30c84b63489153f50ab01a742516fc7e86f028ffae",
+    "xrt-938-windows-programs-20261231.json": "89a21dc766dfce419eae58d50139b8e21474be532bfc69a5b487375102640bc3",
+    "xrt-938-browser-20261231.json": "399cd3bc2e9557a6539159d06902319fde4523505c2839775ca4df4aff347dbc",
+    "xrt-938-windows-migration-20261231.json": "03d24c5f2f9f6af3a4ad05eaf206ff2b48c34ad9178c2a731b059c2625a52037"
+  },
+  "scope": "Windows x64 938 第二版的隔离安装与范例。手册单独提供。Linux 实际运行、全接口性能和正式运行目录安装另行验收。",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "base1348/browser1/xrt25-938-windows.html": "8da9e91cb18cb76fb1c2d6c536a32551ab521f44a83814fb97f46ddf41c383df",
+    "base1348/full2/cases/report.json": "0591444f434ecc733f58e17cd0beaf022fc3c549b2742541f812849cf9fbcd9e",
+    "base1348/full2/inputs.json": "43d323b146cfa7fe338bca0f1ce11a80eca089ae7811155d1bdbcb1cf4d313b0",
+    "base1348/full2/results.json": "9c959e33fa377f12b6f0be88ccc21c4ff17a58869d4a8e283220edb9047b2fce",
+    "base1348/kit2/checked.json": "53655461cf457930fa45097b2383e62c05db2f4751e0b3bd30024fd89c4fce66",
+    "base1348/kit2/inputs.json": "64e793be5c1c5365320a4794ba489ab235ca8f311753fd6b01e7f2bbf92b8453",
+    "base1348/kit2/kit.json": "6f6bccbc1e15279e0841c5bfc8769fa49f812620aadf0c7d35c5602a8b368904",
+    "base1348/kit2/xlang-xrt25-windows-x64-938-r2.zip": "4376cde600eac1eb7bf98bd3ba5c5d30e35d3f460e11088b5d1609f24203b327",
+    "base1348/stage2/report.json": "0e9c21bd0f6085cc7d25274a2b69546b199d2cc568ed79ba90d46ba211ba8bc2"
+  }
+}

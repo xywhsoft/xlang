@@ -255,6 +255,19 @@ class ProgressTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ambiguous stage"):
             progress.stage_hash(self.trial)
 
+    def test_numbered_stage_must_identify_one_matching_installation(self):
+        self.trial["evidenceSha256"] = {"proof/stage2/report.json": "a" * 64}
+        self.assertEqual(self.rows()["p"], (3, 2, "1/2"))
+        self.bench["evidenceSha256"] = {"proof/stage2/report.json": "b" * 64}
+        with self.assertRaisesRegex(ValueError, "mixed XRT"):
+            self.rows()
+        self.trial["evidenceSha256"]["proof/stage1/report.json"] = "a" * 64
+        with self.assertRaisesRegex(ValueError, "ambiguous stage"):
+            progress.stage_hash(self.trial)
+        for name in ("stage2-old", "restage2", "stage0", "stage02", "stage2/extra"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "stage receipt"):
+                progress.stage_hash({"evidenceSha256": {f"proof/{name}/report.json": "a" * 64}})
+
     def test_stage_disallows_unrelated_reports_and_multiple_staged_copies(self):
         for archive in ("D:/elsewhere/trial1/kit.zip", "D:/evidence/other/kit.zip",
                         "D:/evidence/trial1/../trial1/kit.zip"):

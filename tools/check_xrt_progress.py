@@ -26,7 +26,9 @@ def require(ok, message):
 
 def stage_hash(report):
     evidence = report["evidenceSha256"]
-    values = [h for k, h in evidence.items() if k.endswith("/stage/report.json")]
+    # Rebuilt kits can keep their installation check in a separate numbered
+    # stage directory. Never guess which run to use if more than one is pinned.
+    values = [h for k, h in evidence.items() if re.search(r"/stage(?:[1-9][0-9]*)?/report\.json\Z", k)]
     require(len(values) <= 1, "missing or ambiguous stage receipt")
     # Some trials kept the original report beside the archive instead of a second staged copy.
     if "archive" in report and "evidenceRoot" in report:

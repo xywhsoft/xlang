@@ -18,7 +18,7 @@ XWORK 的新范例[按生成步骤限制草稿重试](../lib/bindings/xwork/exam
 
 Windows x64 第二版候选使用 XRT `6c39a9ab` 和本次更新的 DLL。已核对压缩包内 2,022 个文件，938 个独立程序和 12 份辅助源码均与当前范例一致。另含 48 个练习和 7 个迁移示例。XACME 使用常驻组件，其他 24 个包同时提供动态库和静态归档。
 
-将 ZIP 解压到新目录，在包根目录执行 `.\xl.exe run extlibs/xwork/examples/step_recovery.xl`。已从 ZIP 实测输出 `run 1 exhausted` 和 `step 2 三本书`。同版本编译器配合 XWORK 及其 5 个依赖包在自动、动态、静态三种链接方式下也都通过了此范例的 JIT 和独立运行。下方双平台与性能结果仍对应 937 版。
+将 ZIP 解压到新目录，在包根目录执行 `.\xl.exe run extlibs/xwork/examples/step_recovery.xl`。已从 ZIP 实测输出 `run 1 exhausted` 和 `step 2 三本书`。同版本编译器配合 XWORK 及其 5 个依赖包在自动、动态、静态三种链接方式下也都通过了此范例的 JIT 和独立运行。[性能对照](#2026-12-31-windows-938-第二版的-278-组性能对照)使用第二版。双平台对照包仍为 937 版。
 
 第二版补齐了首包遗漏的 `XLLM_SSE_SERVER_DRAFT` 和 `XLLM_SSE_TOOL_DRAFT`。在包根目录运行 `.\xl.exe run extlibs/xllm/examples/classify_stream_failure.xl`，可看到中断与明确拒绝两种结果。[15 个错误场景](../lib/bindings/xllm/test/stream_failure_contract.xl)覆盖文本与工具草稿、配额不足、拒绝和不完整响应。测试检查每次只发起一次请求。草稿标记本身不授予自动重试权限。
 
@@ -46,15 +46,15 @@ Windows 第二版的 938 个程序都通过了 JIT 和独立程序运行，输�
 
 ### 选择试用版本
 
-937 版加入同名表单字段和未知命令处理范例，并包含连接槽越界修复。请解压到新目录，使用包内配套的编译器、运行库、头文件和扩展包。现用 `release/` 保持原样。
+Windows 首选 938 第二版。要同时核对两个平台的范例源码，可用 937 版。请解压到新目录，使用包内配套的编译器、运行库、头文件和扩展包。现用 `release/` 保持原样。
 
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
-| 在 Windows 命令行运行 | [937 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1340/trial1/xlang-xrt25-windows-x64-937.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1340/trial1/xrt25-937.html) | 25 个包联合导入，949 份源码通过检查，937 个程序全部通过 JIT 和独立运行 |
+| 在 Windows 命令行运行 | [938 第二版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/kit2/xlang-xrt25-windows-x64-938-r2.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html) | 25 个包联合导入，950 份源码通过检查，938 个程序全部通过 JIT 和独立运行 |
 | 在 Windows IDE 中编辑范例 | [933 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/lessons) | [42 个 IDE 任务通过](#2026-12-30-windows-933-版-ide-验证)，覆盖 25 个包。可试改邮件正文和 MQTT 载荷 |
 | 在两个平台对照同一份源码 | [Linux 937](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1341/trial1/xlang-xrt25-linux-x64-937.tar.gz) · [Windows 937](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1340/trial1/xlang-xrt25-windows-x64-937.zip) | 949 份范例源码逐字节一致。Linux 版已通过压缩包静态检查，完整运行待验收 |
-| 查看 Windows 完整运行记录 | [937 版](#2026-12-31-双平台-937-版候选包) | 含 25 个包的入门程序、50 个共享模块的重复调用和卸载，以及隔离升级记录 |
-| 对照手写 C 分配次数 | [Windows 937](#2026-12-31-windows-937-的-278-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1345/check1/measure.html) | 278 组中有 201 组的首次和热调用均逐对一致 |
+| 查看 Windows 共享模块记录 | [937 版](#2026-12-31-双平台-937-版候选包) | 含 25 个包的入门程序、50 个共享模块的重复调用和卸载，以及隔离升级记录 |
+| 对照手写 C 分配次数 | [Windows 938 第二版](#2026-12-31-windows-938-第二版的-278-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/bench1350/check1/measure.html) | 278 组中有 201 组的首次和热调用均逐对一致 |
 | 对照 Windows 与 Linux | [932 版逐包分配表](xrt-allocation-platforms.md) | 同版 266 组中，188 组在两个平台均逐对一致。7 组的具体差异记录随平台变化 |
 | 核对函数调用来源 | [Windows 926 版](#2026-12-30-windows-926-版逐函数调用复核) | 24 个动态库命中 3,298 条声明，常驻组件、共享实现和等价入口单列 |
 
@@ -580,9 +580,9 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-独立范例按 [Windows 937 版装包清单](../dev/release-materials/provenance/xrt-trial937-windows-20261231.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-31-windows-937-的-278-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。按热调用中位数统计为 201/278，要求每对首次和热调用均一致时为 201/278。每种链接方式单独计数。当前 25 个包的 `src`、`test`、`bench` 目录分别有 183、1,129、213 个 `.xl` 文件，包含辅助代码。表中已计入 XCRON 调度器、[复用已准备回调的对照](#2026-12-29-xcron-准备和重复注册的成本)和 XHTTP-Server 的 50 组测试。
+独立范例按 [Windows 938 第二版装包清单](../dev/release-materials/provenance/xrt-trial938-windows-20261231.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-31-windows-938-第二版的-278-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。按热调用中位数统计为 201/278，要求每对首次和热调用均一致时为 201/278。每种链接方式单独计数。当前 25 个包的 `src`、`test`、`bench` 目录分别有 183、1,129、213 个 `.xl` 文件，包含辅助代码。表中已计入 XCRON 调度器、[复用已准备回调的对照](#2026-12-29-xcron-准备和重复注册的成本)和 XHTTP-Server 的 50 组测试。
 
-声明清单与候选包版本一致时，用 `python tools/check_xrt_progress.py` 对照[总表性能记录](../dev/release-materials/provenance/xrt-bench-937-windows-20261231.json)核对安装树、声明清单和性能场景。首页的主线数量按登记了预期输出的程序统计，包含原生 MQTT 范例，排除辅助文件。新增范例后用 `--write` 刷新首页、分配汇总和表格。工具还核对编译器、运行库及每组首次和热调用的分配差异记录。只有切换实测版本时才更新总表性能链接。用 `--benchmark` 可以单独指定报告，历史记录保持原样。
+声明清单与候选包版本一致时，用 `python tools/check_xrt_progress.py` 对照[总表性能记录](../dev/release-materials/provenance/xrt-bench-938-windows-20261231.json)核对安装树、声明清单和性能场景。首页的主线数量按登记了预期输出的程序统计，包含原生 MQTT 范例，排除辅助文件。新增范例后用 `--write` 刷新首页、分配汇总和表格。工具还核对编译器、运行库及每组首次和热调用的分配差异记录。只有切换实测版本时才更新总表性能链接。用 `--benchmark` 可以单独指定报告，历史记录保持原样。
 
 核对归档与源码时，可在 `python tools/check_xrt_portable.py` 的归档参数后加 `--example-checkout .`。在对应版本的 xlang 仓库根目录运行。检查覆盖 25 个包的范例及辅助文件，包括 XMQTT 的原生范例和标准库教学证书。[核对范围与验证结果](#2026-12-29-归档与仓库范例对照)
 
@@ -613,8 +613,8 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | [xssh](../lib/bindings/xssh/README.md) |  | 586 | 146 | 4/4 | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合、传输层消息、KEXINIT、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换、认证消息、资源限制、认证方法、认证会话、转发报文、连接会话、统一会话核心、TCP 传输、TCP 会话、会话读取器、OpenSSH 密钥容器、客户端核心、双向流式会话、事件驱动客户端、客户端通道、会话请求、异步等待、入站连接接管和主机名拨号的全部 586 个函数、451 个常量。完整性能验证、旧包替换和正式交付待完成。[客户端拨号验收记录](../dev/release-materials/provenance/xrt-ssh-client-dial-candidate-20261220.json) |
 | 4 | [xtp](../lib/bindings/xtp/README.md) | `xws`, `xrudp` | 42 | 27 | 4/4 | 已映射 42/42 个原生函数、6 个内联函数、72 个常量。TCP、TLS、WebSocket、XRUDP 写入均已有用例。TLS 的网络线程切换成本仍待优化。[双平台候选记录](../dev/release-materials/provenance/xrt-xtp-tls-candidate-20261219.json) |
 | 5 | [xllm](../lib/bindings/xllm/README.md) |  | 78 | 58 | 6/8 | 4.0 支持[流中断诊断](../lib/bindings/xllm/examples/stream_receipt.xl)、[本机交换回调](../lib/bindings/xllm/examples/offline_exchange.xl)、[预算与请求条件](../lib/bindings/xllm/examples/request_conditions.xl)和[检查点](../lib/bindings/xllm/examples/checkpoint.xl)。模型客户端负责提交请求。 |
-| 5 | [xllm-session](../lib/bindings/xllm-session/README.md) | `xllm` | 94 | 72 | 4/8 | 4.0 有 92 项独立函数和两项与 XLLM 共用的估算函数。会话管理历史、快照、预算和压缩。见[一次离线问答](../lib/bindings/xllm-session/examples/bind_request.xl)和[轮次限制](../lib/bindings/xllm-session/examples/round_limit.xl)。 |
-| 5 | [xwork](../lib/bindings/xwork/README.md) | `xllm-session`, `xhttp-client` | 217 | 95 | 10/12 | 4.0 支持[草稿恢复](../lib/bindings/xwork/examples/recover_draft.xl)、[工具执行器](../lib/bindings/xwork/examples/executor_session.xl)、[技能目录](../lib/bindings/xwork/examples/skill_catalog.xl)、[中断恢复](../lib/bindings/xwork/examples/finish_interrupted.xl)和[模型重连](../lib/bindings/xwork/examples/reconnect_model.xl)。 |
+| 5 | [xllm-session](../lib/bindings/xllm-session/README.md) | `xllm` | 95 | 72 | 4/8 | 4.0 有 93 项独立函数和两项与 XLLM 共用的估算函数。会话管理历史、快照、预算和压缩。见[一次离线问答](../lib/bindings/xllm-session/examples/bind_request.xl)和[轮次限制](../lib/bindings/xllm-session/examples/round_limit.xl)。 |
+| 5 | [xwork](../lib/bindings/xwork/README.md) | `xllm-session`, `xhttp-client` | 217 | 96 | 10/12 | 4.0 支持[草稿恢复](../lib/bindings/xwork/examples/recover_draft.xl)、[按生成步骤重试](../lib/bindings/xwork/examples/step_recovery.xl)、[工具执行器](../lib/bindings/xwork/examples/executor_session.xl)、[技能目录](../lib/bindings/xwork/examples/skill_catalog.xl)、[中断恢复](../lib/bindings/xwork/examples/finish_interrupted.xl)和[模型重连](../lib/bindings/xwork/examples/reconnect_model.xl)。 |
 
 `xjwt` 已将静态归档和平台动态库纳入同一安装包。Windows 和 Linux 在隔离运行树验证三种选择模式的五组 JIT 与独立 AOT 合同、两个教学示例，并由原生宿主加载、调用和卸载两种下游共享模块。默认 JIT 使用动态库，默认 AOT 使用静态归档；所选产物缺失或 ABI 不匹配时报告错误。正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [动态交付候选回执](../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [统一安装包回执](../dev/release-materials/provenance/xrt-xjwt-unified-native-candidate-20261204.json)
 
@@ -11656,6 +11656,14 @@ Windows 对照打包时的声明清单，3,352 个原生函数中有 3,296 个�
 Linux 版已完成清单与预检。排队的任务包括 949 份源码检查、25 包入门程序以及 937 个独立程序的 JIT 和独立运行。另用 935 版副本加入同名表单范例，在自动、静态、动态三种模式下通过 3 次 JIT 和 9 次独立运行。[连接槽专项](#2026-12-31-linux-连接槽越界修复复验)单独记录。
 
 934 版调用计数复查中，6 组专项通过采集和重放，随后脚本因局部变量遮蔽函数名而中止。修订脚本已通过语法和名称检查。另一批 1,000 个合同程序和 925 个范例使用的计数库摘要不同，保留两批独立记录，未合成总体命中率。
+
+## 2026-12-31 Windows 938 第二版的 278 组性能对照
+
+[逐组分配记录](../dev/release-materials/provenance/xrt-bench-938-windows-20261231.json) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/bench1350/check1/measure.html) · [937 版对照](#2026-12-31-windows-937-的-278-组性能对照)
+
+使用第二版 ZIP 中的编译器、运行库和 25 个扩展包，第 18 版负载共生成 61 个不同的程序。每组启动 7 对 xlang 和手写 C 进程，分别统计首次调用和随后 128 次热调用。逐项复算 3,892 个进程的原始记录，201 组每一对的 XRT 分配与重分配都相同，77 组有差异。回放得到的计数文件和 HTML 报告均与实测逐字节相同。
+
+与 937 版相比，有差异的场景名单相同。只有 XWS-Server 的 `dispatch`、`dispatch_copy` 在静态、动态链接下的具体差值有变化。XWS-Client 和 XWS-Server 各自的 `protocol_copy` 在两种链接下每次热调用的分配中位数均比手写 C 多 2 次。这些数字只描述所测负载中的 XRT 内存操作，不能据此推断所有接口的耗时或桥接成本。
 
 ## 2026-12-31 Windows 937 的 278 组性能对照
 
