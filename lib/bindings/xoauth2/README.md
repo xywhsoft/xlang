@@ -4,7 +4,7 @@
 
 ## 从本地练习开始
 
-12 个示例均可离线运行，无需服务商账号。第 11 课在本机回环地址上启动临时服务，其余示例只使用本地配置或内存数据。
+13 个示例均可离线运行，无需服务商账号。第 11 课在本机回环地址上启动临时服务，其余示例只使用本地配置或内存数据。
 
 | 顺序 | 示例 | 练习与预期结果 |
 | --- | --- | --- |
@@ -20,6 +20,7 @@
 | 10 | [到期提前量](examples/refresh_with_callback.xl) | 用内存回调模拟刷新结果，比较两个提前量。输出 `3600 false true` |
 | 11 | [独立传输请求](examples/request_over_loopback.xl) | 只访问本机临时端口，释放传输后读取响应。输出 `200 local` |
 | 12 | [重新选择授权范围](examples/choose_scope.xl) | 放弃预览后在同一客户端上从 profile 改为 email。依次输出 `preview profile` 和 `selected email` |
+| 13 | [核对登录请求的 nonce](examples/verify_login_nonce.xl) | 用 XJWT 验证本机模拟的 ID 令牌，再核对一次性 nonce。依次输出 `verified reader-7` 和 `already used true` |
 
 从 SDK 根目录运行第二课，替换文件名即可练习其他课程。直接测试仓库源码时，将 `XLANG_PACKAGE_PATH` 设为 `lib/bindings` 的绝对路径，使用配套的 `xl` 运行 `lib/bindings/xoauth2/examples/` 中的文件。
 
@@ -32,6 +33,8 @@
 `createClient()` 对应零初始化的原生客户端。先使用 `useGithub`、`useGoogle`、`useWechat`、`useMicrosoft` 或 `useCustom`，再调用 `beginLogin`。也可直接传自定义端点给 `createClient`。预设的端点、认证方式、PKCE 和 nonce 开关均来自上游。Microsoft 的租户参数省略或为 `null` 时使用 `common`，传空串会触发参数错误并清掉旧端点。
 
 第 12 课在发出登录请求之前切换范围。调用 `useCustom` 会清除上一笔登录的状态，原来的地址不能再用于这个客户端。需要同时处理多笔登录时，为每一笔保留独立的客户端。示例只显示范围，不输出完整地址。
+
+第 13 课同时用到 `xoauth2` 和 `xjwt`。模拟服务商在内存回调中返回带有 nonce 的签名 ID 令牌。客户端先用 `xjwt.verify` 检查签名、有效期、签发者和受众，再把已验证的声明交给 `client.nonceConsume`。第一次匹配后，客户端清除保存的值。第二次检查同一值会抛出 `XOAUTH2_ERROR_NONCE_MISMATCH`。示例的固定密钥只用于离线练习。
 
 原生配置借用文本。绑定在调用期间检查字符串，并为需要跨调用使用的字段各复制一次。带配置构造时文本存入客户端分配的尾部。重配时复用已有空间，空间不足时先申请一块新存储，成功后擦除旧文本。若这一步失败，原配置仍然有效。Microsoft 的三个动态地址由 XRT 分配和释放，分配失败后需重新配置。租户参数只用于本次调用。
 

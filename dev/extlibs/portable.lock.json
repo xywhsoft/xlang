@@ -780,7 +780,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "c653dc884946ff0e239170262f22d0d24bc51b10c04a1f47dcb69d286daad522",
+      "sha256": "12f79e386adbb08b30516fa5a6f2589f8cbdd5317edb6747441bed544e219334",
       "version": "2.0.0"
     },
     "xpop3": {

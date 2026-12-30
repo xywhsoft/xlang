@@ -1,0 +1,84 @@
+{
+  "scope": "Offline local callback with a signed test identity. Windows and QEMU Linux 927 R2 compiler and original packages, new example from source. A separate rerun of the XLLM cancellation and peer EOF contract used the same Linux archive.",
+  "trial": "xrt-trials927-r2-20261230.json",
+  "binding": "12f79e386adbb08b30516fa5a6f2589f8cbdd5317edb6747441bed544e219334",
+  "sourceSha256": {
+    "lib/bindings/xoauth2/examples/verify_login_nonce.xl": "f591df810d975fcacce465ef36a950c324a8ed761e11b6994e445062015fb9e0",
+    "lib/bindings/xoauth2/README.md": "ad47d8d226264b22b5abd2f1fcc95f206beebcfc35891545a92c24434fa248ca",
+    "tools/check_xoauth2.py": "0c7cd551438a4d4bb79880f9c41b964d219ff98d5564eaff7fc9e97c759c66fe"
+  },
+  "tests": 238,
+  "windows": {
+    "cases": {
+      "dynamic": {
+        "program": "a2be3c8d2c59d88340de2ad87568d5653544a3392a027ec4d9f4a1f93d368150",
+        "inputs": "cdf6ea6fd2f11e71f354f23b345eeada46c3466a614e5c6d765c2c4199c860f4",
+        "dynamic": [
+          "xjwt_native.dll",
+          "xoauth2_native.dll"
+        ],
+        "runs": 3,
+        "jit": 2
+      },
+      "auto": {
+        "program": "74cc6aaf176ba117f8eaf69ca617d77deceb515425cb5b76e02d32f116d8dfe7",
+        "inputs": "81531324967e6b3b76f2b687454c5185b345ea1814d0e7a0b732e833af6314d2",
+        "dynamic": [],
+        "runs": 3,
+        "jit": 2
+      },
+      "static": {
+        "program": "74cc6aaf176ba117f8eaf69ca617d77deceb515425cb5b76e02d32f116d8dfe7",
+        "inputs": "8b28f98683537531ef55b28eca9c03eee6acc9653c4a11b760c15754c2f5ff75",
+        "dynamic": [],
+        "runs": 3,
+        "jit": 2
+      }
+    },
+    "source": "f591df810d975fcacce465ef36a950c324a8ed761e11b6994e445062015fb9e0",
+    "trial": "af882a04a4521b7807cb0d41ff08e556077f50a0bde44bd94613a7db7b3eb755"
+  },
+  "linux": {
+    "jit": 3,
+    "builds": 3,
+    "executions": 9
+  },
+  "exampleCounter": {
+    "declarations": 9,
+    "additional": {
+      "xoauth2NonceConsume": 2
+    },
+    "sha256": "1bb97bc263ff70de2c2856d44af3d3e127fe532c5e7aec74b81dfdc4727e3e58"
+  },
+  "linuxAsync": {
+    "jit": 3,
+    "builds": 3,
+    "executions": 9
+  },
+  "asyncSourceSha256": "71acd6dfadac6c83466b637d45230a4d6ce18abd70f10f931a26db8e125771f4",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "identity1229/hits1/checked.json": "7045816e333f0aeb52517de54b7cfc5756971ce9d36ab45202004b409ce63bfd",
+    "identity1229/hits1/counters.zip": "3a1bef2e30149c06533673d6714a060717f1ce5f5fdd60445d75bd84bcd0f702",
+    "identity1229/probe.py": "0f4032ec3d9e34af2833a49e2e380538e386952b6071e5e482845bdeadd67a8b",
+    "calls1228/trial1/providers.json": "dafedf4c865fe3743b72d053cc48791d166073e6a5188a0592495ec04597aa2d",
+    "identity1229/tests1/results.log": "91c21b391a56f58e726fb0af5a534deba2cbd97c6eb56fa907da4e7e4d1c92e6",
+    "identity1229/suite.py": "3eabe73cb79c18b15fc35fedcb693dad2278bd211df4e58dfed5a61115f7e93f",
+    "pass25e-561/programs.json": "ab2963afc6a83561a0f56a4b259a27156c9693fc6a3ea211d825d3fef0781c93",
+    "pass25e-561/verified.json": "cba024c8839f9df6fa6570a6d6c56e3300ad319e5bb81c640783947aad39b52c",
+    "pass25e-561/host.py": "8282a9263a4291152d843ce6ba948e06c9dddbee701e579e925da15a1667b940",
+    "pass25e-561/guest.py": "86f2d8d1964508ba8c0e89179fa8457a6f07701e1024786a0f6a948bdd383d09",
+    "pass25e-561/vm.log": "4ed9d8dd915899482d22fc247634c0fec6b53ba17f185a13d6a04a15cc94eb44",
+    "pass25e-561/report.json": "2a0fd3b926e58f1804b710a6b2cf63a8d4fc627d2f5f1bc9852b5c1a0b213259",
+    "pass25e-560/programs.json": "0a9cc70710be0ea8817000e569d2db5118134291133da989dfe10d6e61ffc270",
+    "pass25e-560/verified.json": "c123c185431f964304ede0d3d990030692ac599fa4717efa0912882dad9073e1",
+    "pass25e-560/host.py": "5924bfad5d48714dd6ad1ae489f02fc42439638d27870c7c54be1bfe64a5f18f",
+    "pass25e-560/guest.py": "c58c1a37b6126116e0139aa043d1f29900ecfec70b8f6820ddce5e9cdad0ae58",
+    "pass25e-560/vm.log": "878ca481b4aecca853f6412da42ba08e8a0f9cbaa2bb0b45ed5ec2d73efca22c",
+    "pass25e-560/report.json": "89801dcc52328a9c49a5ff2a990ab93b27176a293e8787339acaefb242b7d94a",
+    "identity1229/verify.py": "8d73985ee1bdf40d2ddb08dc02394317779452083915dc5ab3435fff02d61169",
+    "identity1229/try1/checks.json": "5889dd0b9af9a25a49a8db38c1141397b3b7ec4c29ad384d972bd4f59f405f64",
+    "identity1229/try1.log": "1963cba2d03748a385ee78ecc525f67829dc53e76a6210e078c2f8c099f786cb",
+    "identity1229/hits1/verify_login_nonce.json": "1bb97bc263ff70de2c2856d44af3d3e127fe532c5e7aec74b81dfdc4727e3e58"
+  }
+}

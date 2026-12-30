@@ -1,0 +1,60 @@
+// xl run lib/bindings/xoauth2/examples/verify_login_nonce.xl
+// 全程使用本地模拟数据。客户端只从已验证的 ID 令牌读取 nonce。
+import xoauth2 as oauth
+import xjwt
+
+// 模拟服务商读取本例生成的授权地址。只取不需要百分号解码的两个字段。
+func field(string url, string name) as string
+    auto prefix = name + "="
+    for item in string.split(url, "&")
+        if string.startsWith(item, prefix) then return string.slice(item, prefix.length) end
+    end
+    throw RuntimeError "Missing authorization field"
+end
+
+func main(...) as int
+    string issuer = "https://identity.example.test"
+    string audience = "reader"
+    string key = "example-only-local-provider-key-001"
+    auto client = oauth.createClient(issuer + "/authorize", issuer + "/token",
+        audience, "http://127.0.0.1/callback", scope="openid", useNonce=true)
+    try
+        auto url = client.beginLogin()
+        if url == null then throw RuntimeError "Missing authorization URL" end
+
+        // 在内存中扮演服务商，把本次登录的 nonce 写入签名令牌。
+        var claims = {"nonce": field(url, "nonce")}
+        auto signed = xjwt.sign(json.parse(json.stringify(claims)), xjwt.XJWT_ALG_HS256, key,
+            issuer=issuer, audience=audience, subject="reader-7", expireSeconds=300)
+        client.useHttp(func(oauth.HttpRequest request)
+            assert request.method == "POST" and request.url == issuer + "/token"
+            var reply = {"access_token": "local", "token_type": "Bearer", "id_token": signed}
+            assert request.reply(200, json.stringify(reply))
+        end)
+
+        // 回到客户端。先验证签名、有效期、签发者和受众，再核对此次登录的 nonce。
+        auto token = client.completeLogin("local-code", field(url, "state"))
+        try
+            auto id = token.idToken
+            if id == null then throw RuntimeError "Missing ID token" end
+            var verified = xjwt.verify(id, key, issuer, audience)
+            auto nonce = string(verified["nonce"])
+            assert client.nonceConsume(nonce)
+            println("verified", string(verified["sub"]))
+
+            bool rejected = false
+            try
+                client.nonceConsume(nonce)
+            catch RuntimeError error
+                rejected = error.domain == "xrt.oauth2" and error.code == oauth.XOAUTH2_ERROR_NONCE_MISMATCH
+            end
+            assert rejected
+            println("already used", rejected)
+        finally
+            token.close()
+        end
+    finally
+        client.close()
+    end
+    return 0
+end
