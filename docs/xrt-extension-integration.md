@@ -17,7 +17,7 @@
 | 在 Windows 命令行运行 | [935 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/trial1/xlang-xrt25-windows-x64-935.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/trial1/xrt25-935.html) | 25 个包联合导入，947 份源码全部通过检查。38 个包内程序和 17 个下载副本通过 JIT 和独立运行 |
 | 在 Windows IDE 中编辑范例 | [933 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/lessons) | [42 个 IDE 任务通过](#2026-12-30-windows-933-版-ide-验证)，覆盖 25 个包。可试改邮件正文和 MQTT 载荷 |
 | 在两个平台对照同一份源码 | [Linux 935](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1293/trial1/xlang-xrt25-linux-x64-935.tar.gz) · [Windows 935](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/trial1/xlang-xrt25-windows-x64-935.zip) | 两端 947 份范例源码逐字节一致。[Linux 930 版的 38 个程序通过](#2026-12-30-linux-930-版代表程序) |
-| 查看 Windows 完整运行记录 | [934 版](#2026-12-30-windows-934-版完整运行) | 934 个程序全部通过 JIT、静态编译和独立运行 |
+| 查看 Windows 完整运行记录 | [935 版](#2026-12-30-windows-935-版完整运行) | 935 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 935](#2026-12-30-windows-935-的-278-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/review1309/view1/compare.html) | 278 组中有 197 组首次和热调用均逐对一致。可查看 93 个场景的相关用法 |
 | 对照 Windows 与 Linux | [930 版逐包分配表](xrt-allocation-platforms.md) | 同版 260 组中，183 组在两个平台均逐对一致。6 组的具体差异记录随平台变化 |
 | 核对函数调用来源 | [Windows 926 版](#2026-12-30-windows-926-版逐函数调用复核) | 24 个动态库命中 3,298 条声明，常驻组件、共享实现和等价入口单列 |
@@ -11425,3 +11425,11 @@ python -B tools/check_xrt_allocation_platforms.py dev/release-materials/provenan
 [交叉构建和导出表记录](../dev/release-materials/provenance/xrt-indexed-view-linux-exports-20261230.json)以 Linux 935 版 SDK 为基础，加入 `xl6ArrayReadForeignViewV1` 和循环退出清理修复，重编 4,719 个目标文件。在 Windows 上用 `nm -D` 读取实际 ELF 文件。旧编译器可配新旧运行库，新编译器配新运行库通过，配旧运行库时准确报出缺失的数组读取入口。另核对了 69 个扩展运行时符号和 24 个原生包。
 
 将构建输入的 `src` 以及 XRT、xruntime 单头文件共 2,770 份与 `a95d7b30c` 统一换行后比较。只有 `src/api/xl_clang.inc` 沿用 Linux 935 版，主线增加了 Windows 宿主的长命令行处理。编译和检查目录已清理。这里记录的是构建与匹配检查，运行结果另计。
+
+## 2026-12-30 Windows 935 版完整运行
+
+[逐包数量和摘要](../dev/release-materials/provenance/xrt-runs935-windows-20261230.json) · [逐条结果](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1292/full1/cases/report.json)
+
+从已核对的归档重新解压，25 个包的 935 个程序全部通过 JIT 和静态编译后的独立运行，共 1,870 次输出检查。每个程序重新编译，935 个产物摘要各不相同。12 个辅助源码文件单独计数。结束后复核原目录和归档，逐程序的编译目录均已清理。
+
+与 934 版共有的 934 个程序输出一致。已有源码中有两份发生变化，分别是 XHTTP-Server 的连接绑定和分段响应范例。新范例在请求回调结束后将同一连接交给两个观察者。关闭第一个槽后，第二个仍能读取状态。
