@@ -11565,3 +11565,16 @@ python -B tools/check_xhttp_server.py --xl "$XL" --out "$TEMP"/handoff --indexed
 在收到完整请求的线程分发 `GET /command`。客户端读完 101 响应头后，发送协议不接受的单字节命令 `?`。服务端中止本条隧道，客户端观察连接关闭，最后等待监听服务停止并检查失败原因。正常输出为 `101 aborted`。
 
 用 Windows 935 版临时副本执行自动、静态、动态三种链接。每种通过一次 JIT 和三次独立程序运行。另将 HTTP 响应头的单次接收上限改为一个字节，JIT 和独立程序均通过。用 934 版计数环境单跑该范例，`xrtHttpServerRouterDispatch` 和 `xrtHttpUpgradeAbort` 各命中一次，原范例集合中这两项为零。路由快捷方法仍通过带释放回调的等价路径注册。XHTTP-Server 现在有 66 个独立范例。工具测试 335 项通过。
+
+## 2026-12-30 Windows 与 Linux 933 版逐项核对
+
+25 个包的 3,352 个函数、118 种回调、1,190 种记录和 5,375 个字段在两端的核验清单一致。每端都用 JIT 和独立程序分别执行 3,073 个常量断言。3,296 个调用路径、4 个共享入口、9 个等价实现和 43 个常驻入口逐项相符，没有未分类声明。两端各自的 24 对静态和动态库按各自安装清单复核。
+
+1,152 份 xlang 源码统一换行符后相同，其中 945 份范例文件原始字节也相同。Windows 另带 23 份栈探测、预加载和标准输入输出适配源码。共有文件中 171 份只差换行符，11 份平台宿主头文件有内容差异。[逐项核对回执](../dev/release-materials/provenance/xrt-platforms933-20261230.json)列出文件路径和两套原始记录。这里只核对接口和来源，函数行为、资源释放和性能需分别测试。
+
+以下命令会重读压缩包和本地记录，不产生解压目录。另用 Windows 934 与 Linux 933 混合复测，即使接口统计相同，也会因源码集合不同而退出。
+
+```powershell
+$root = 'D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803'
+python tools/check_xrt_platforms.py --windows "$root/trial1256/audit1" --windows-kit "$root/trial1256/trial1" --linux "$root/pass25e-572" --linux-kit "$root/portable1257/trial1"
+```
