@@ -423,6 +423,57 @@ class PortableTreeTests(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 portable.check_tree(archive, "kit", "linux_x64", expected, guide="guide.html", stage_report=staged)
 
+    @patch("xrt_example_guide.SUPPORT", {"xacme/examples/peer.xl"})
+    def test_separate_guide_checks_the_same_sources_and_outputs(self):
+        files, data = self.guide()
+        expected = digest(self.runtime)
+        guide = self.root / "sidecar.html"
+        guide.write_bytes(self.html(data).encode())
+        stamp = hashlib.sha256(guide.read_bytes()).hexdigest()
+        examples = {"extlibs/" + k: dict(sha256=hashlib.sha256(v).hexdigest(), passed=True,
+                                         role="support" if "peer" in k else "program")
+                    for k, v in files.items()}
+        stage = self.root / "stage.json"
+        stage.write_bytes(json.dumps(self.stage(expected, hashlib.sha256(b"cli").hexdigest(), examples)).encode())
+        case = dict(example="main", jit="ok", aot="ok", archiveSha256=hashlib.sha256(b"static").hexdigest())
+        runs = self.root / "runs.json"
+        runs.write_bytes(json.dumps(dict(revision="rev", stagingSha256=digest(stage), passed=1, total=1,
+                                         reviewed=True, allPackages=True, packageCount=2,
+                                         cases={"xa/main": case})).encode())
+        for kind in (True, False):
+            archive = self.archive(kind)
+
+            def verify(**kwargs):
+                return portable.check_tree(archive, "kit", "linux_x64", expected, guide_file=guide,
+                                           stage_report=stage, run_report=runs, **kwargs)
+
+            with self.subTest(as_zip=kind):
+                self.assertEqual(verify(guide_sha256=stamp.upper())["verifiedOutputs"], 1)
+                self.assertEqual(verify()["guide"], dict(programs=1, support=1, multiFile=1))
+                with self.assertRaisesRegex(ValueError, "one guide"):
+                    verify(guide="guide.html")
+                with self.assertRaisesRegex(ValueError, "SHA-256"):
+                    verify(guide_sha256="0" * 64)
+                original = guide.read_bytes()
+                try:
+                    for before, after in [(b'"ok"', b'"bad"'), (b'// helper', b'// stale'),
+                                          (b'"linux_x64"', b'"win_x64"')]:
+                        self.assertIn(before, original)
+                        guide.write_bytes(original.replace(before, after))
+                        with self.assertRaises(ValueError):
+                            verify()
+                finally:
+                    guide.write_bytes(original)
+
+    def test_pin_requires_a_guide_and_checks_archive_bytes(self):
+        archive = self.archive()
+        with self.assertRaisesRegex(ValueError, "digest requires"):
+            portable.check_tree(archive, "kit", "linux_x64", self.expected, guide_sha256="0" * 64)
+        (self.runtime / "guide.html").write_bytes(b"stale")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            portable.check_tree(self.archive(), "kit", "linux_x64", self.expected,
+                                guide="guide.html", guide_sha256="0" * 64)
+
     def test_reports_need_the_corresponding_inputs(self):
         with self.assertRaisesRegex(ValueError, "stage report"):
             portable.check_tree(self.archive(), "kit", "linux_x64", self.expected, run_report=self.root)

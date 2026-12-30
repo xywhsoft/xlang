@@ -11718,6 +11718,23 @@ Linux 版已完成清单与预检。排队的任务包括 949 份源码检查、
 
 性能实测从第二版解压后仅更新编译器。逐文件复核确认这些输入与第三版仅相差根目录说明。实测、回放及逐进程重新计算一致，201 组与手写 C 逐对相同，另 77 组有差异。详见[分组变化](#2026-12-31-windows-938-第三版字符串比较复验)。
 
+### 复验单独提供的手册
+
+在仓库根目录执行下面的 PowerShell 命令。脚本从[第三版记录](../dev/release-materials/provenance/xrt-trial938-windows-r3-20261231.json)读取归档和手册路径。运行时需要对应的本地验收材料。
+
+```powershell
+$trial = Get-Content -Raw -Encoding UTF8 dev/release-materials/provenance/xrt-trial938-windows-r3-20261231.json | ConvertFrom-Json
+$base = Join-Path $trial.evidenceRoot 'kit1354'
+$prefix = [IO.Path]::GetFileNameWithoutExtension($trial.archive)
+python -B tools/check_xrt_portable.py --archive $trial.archive --prefix $prefix `
+    --platform $trial.platform --runtime-sha256 $trial.tree.runtimeSha256 `
+    --inventory "$base/kit3/inputs.json" --example-checkout . `
+    --guide-file $trial.guide --guide-sha256 $trial.guideSha256 `
+    --stage-report "$base/stage3/report.json" --run-report "$base/full3/cases/report.json"
+```
+
+`--guide-file` 读取独立 HTML。手册随包发布时改用 `--guide <包根目录下的文件名>`。两者只能选一个。`--guide-sha256` 按原始文件字节校验手册，两种来源均适用。核对通过后，第三版应报告 `checkedFiles=950`、`verifiedOutputs=938` 和 `guide.multiFile=120`。此命令重读已有记录，不会重新编译或执行范例。
+
 ## 2026-12-31 Windows 938 第三版旧包迁移
 
 [迁移记录](../dev/release-materials/provenance/xrt-938-windows-r3-migration-20261231.json) · [升级工具](../tools/stage_xrt_upgrade.py) · [验收工具](../tools/check_xrt_upgrade.py)

@@ -242,12 +242,17 @@ def compare_examples(sources, checkout):
 
 
 def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_report=None, run_report=None,
-               inventory=None, peer_inventory=None, example_checkout=None):
+               inventory=None, peer_inventory=None, example_checkout=None, guide_file=None, guide_sha256=None):
     """Match the digest of stage_xrt_distribution's runtime, excluding the added CLI."""
     if run_report is not None and stage_report is None:
         raise ValueError("an execution report requires a stage report")
-    if stage_report is not None and guide is None:
+    if guide is not None and guide_file is not None:
+        raise ValueError("choose one guide source")
+    check_guide = guide is not None or guide_file is not None
+    if stage_report is not None and not check_guide:
         raise ValueError("a stage report requires a guide")
+    if guide_sha256 is not None and not check_guide:
+        raise ValueError("a guide digest requires a guide")
     if peer_inventory is not None and inventory is None:
         raise ValueError("--peer-inventory requires --inventory")
     if inventory is not None:
@@ -262,13 +267,13 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
     work_header = "extlibs/xwork/include/xwork_host_sha.h"
     contracts = {}
     sources = {}
-    html = None
+    guide_bytes = None
     if guide is not None and (not guide.endswith(".html") or "/" in guide or "\\" in guide):
         raise ValueError("expected a guide filename in the kit root")
     prefix = prefix.rstrip("/") + "/"
 
     def record(path, stream, mode):
-        nonlocal html
+        nonlocal guide_bytes
         key = path.removeprefix(prefix)
         if inventory is not None:
             if key == path or key not in pending:
@@ -278,11 +283,10 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
         elif key == path:
             return
         if guide is not None and key == guide:
-            if html is not None:
+            if guide_bytes is not None:
                 raise ValueError("duplicate guide in archive")
-            content = stream.read()
-            html = content.decode("utf-8")
-            checksum = hashlib.sha256(content).hexdigest()
+            guide_bytes = stream.read()
+            checksum = hashlib.sha256(guide_bytes).hexdigest()
         elif stage_report is not None and (key.startswith("include/") or key in {
                 "xl.exe", "xlc.dll", "xl.dll", "xl", "libxlc.so", "libxl.so"}):
             if key in toolchain:
@@ -303,7 +307,7 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
             raise ValueError(f"duplicate or noncanonical kit path: {prefix}{key}")
         # examples/learn/extlibs/... belongs to a separate lesson catalog.
         parts = key.split("/")
-        if ((guide is not None or example_checkout is not None) and len(parts) >= 4
+        if ((check_guide or example_checkout is not None) and len(parts) >= 4
                 and parts[0] == "extlibs" and parts[1] in XRT_BINDINGS
                 and parts[2] == "examples" and key.endswith(".xl")):
             content = stream.read()
@@ -406,9 +410,16 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
             result["peerSources"] = parity
     if example_checkout is not None:
         result["checkoutExamples"] = compare_examples(sources, example_checkout)
-    if guide is not None:
-        if html is None:
+    if check_guide:
+        # A separately delivered guide is outside the kit inventory. Bind the
+        # bytes we parse to its own receipt without changing the archive digest.
+        if guide_file is not None:
+            guide_bytes = guide_file.read_bytes()
+        if guide_bytes is None:
             raise ValueError(f"missing guide in archive: {guide}")
+        if guide_sha256 is not None and hashlib.sha256(guide_bytes).hexdigest() != guide_sha256.lower():
+            raise ValueError("guide SHA-256 mismatch")
+        html = guide_bytes.decode("utf-8")
         staged = outputs = revision = None
         if stage_report is not None:
             staged, outputs, revision = check_reports(
@@ -435,12 +446,16 @@ if __name__ == "__main__":
                         help="match all packaged XRT examples and helpers to an xlang repository root")
     parser.add_argument("--peer-inventory", type=Path,
                         help="compare every .xl file and the three SDK headers to the other platform inventory")
-    parser.add_argument("--guide", help="also check this HTML filename in the archive root and its source ZIPs")
+    guides = parser.add_mutually_exclusive_group()
+    guides.add_argument("--guide", help="HTML filename inside the archive root")
+    guides.add_argument("--guide-file", type=Path, help="separately distributed HTML guide and its source ZIPs")
+    parser.add_argument("--guide-sha256", help="pin the exact HTML bytes to the guide receipt")
     parser.add_argument("--stage-report", type=Path, help="match the CLI, headers and lessons to check_xrt_examples.py")
     parser.add_argument("--run-report", type=Path, help="match guide outputs to a full --reviewed sample run")
     args = parser.parse_args()
     try:
         result = check_tree(args.archive, args.prefix, args.platform, args.runtime_sha256, guide=args.guide,
+                            guide_file=args.guide_file, guide_sha256=args.guide_sha256,
                             stage_report=args.stage_report, run_report=args.run_report,
                             inventory=args.inventory, peer_inventory=args.peer_inventory,
                             example_checkout=args.example_checkout)
