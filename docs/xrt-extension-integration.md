@@ -11524,3 +11524,16 @@ Linux x64 在 935 版临时副本中换入配套的 `xl`、`libxlc.so` 和 `libx
 ```sh
 python -B tools/check_xrt_allocation_platforms.py dev/release-materials/provenance/xrt-bench-932-linux-20261230.json --check docs/xrt-allocation-platforms.md
 ```
+
+## 2026-12-30 Windows 935 版 HTTP 单字节接收回归
+
+[逐程序记录](../dev/release-materials/provenance/xrt-fragments935-windows-20261230.json) · [验证脚本](../tools/check_xhttp_fragments.py)
+
+35 个服务端和 22 个客户端范例均通过 JIT 与独立程序运行。49 个在程序副本里将 HTTP 接收上限改为 1 字节，另 8 个改动共用的回环应答程序。每次接收最多读取 1 字节，底层 TCP 如何分包仍由操作系统决定。仅检查连接是否结束的范例不计入。
+
+清理临时目录后，从原归档重新生成 57 个用例的输入，核实原文和改写后的摘要、静态归档及预期输出。复验两个包可分别运行下列命令，并在检查完毕后清理临时输出目录。
+
+```sh
+python -B tools/check_xhttp_fragments.py --xl "$SDK"/xl.exe --package xhttp-server --out "$TEMP"/server
+python -B tools/check_xhttp_fragments.py --xl "$SDK"/xl.exe --package xhttp-client --out "$TEMP"/client
+```
