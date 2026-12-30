@@ -32,9 +32,26 @@ class FragmentChecks(unittest.TestCase):
         self.assertTrue({"serve_shared_site", "route_https_over_loopback", "send_server_events",
                          "upgrade_echo_tls", "send_prepared_response", "stream_upload_over_loopback"} <= sources.keys())
         self.assertNotIn("observe_connection", sources)
+        self.assertNotIn("relay_connection", sources)
         for name in sources:
             original = (self.examples / (name + ".xl")).read_bytes()
             self.assertEqual((self.target / (name + ".xl")).read_bytes(), fragment(original))
+
+    def test_eof_probe_does_not_hide_another_read(self):
+        examples = self.target.parent / "input"
+        examples.mkdir()
+        program = examples / "relay_connection.xl"
+        eof = b"    assert client.recv(1, 10000).length == 0\r\n"
+        program.write_bytes(eof)
+        with self.assertRaisesRegex(ValueError, "inapplicable"):
+            prepare(examples, self.target, [program.stem])
+        program.write_bytes(eof + b"    auto payload = client.recv(64, 5000)\n")
+        with self.assertRaisesRegex(ValueError, "expected one HTTP read"):
+            prepare(examples, self.target, [])
+        program.write_bytes(eof + b"    auto part = client.recv(64, 5000)\n")
+        self.assertIn(program.stem, prepare(examples, self.target, []))
+        self.assertEqual((self.target / program.name).read_bytes(),
+                         eof + b"    auto part = client.recv(1, 5000)\n")
 
     def test_client_paths_include_direct_reads_and_shared_peer(self):
         examples = BINDINGS / "xhttp-client/examples"

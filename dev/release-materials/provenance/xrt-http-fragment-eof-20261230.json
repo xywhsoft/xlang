@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "scope": "Offline selection and test-suite replay. Runtime checks are separate.",
+  "prepared": {
+    "xhttp-server": 35,
+    "xhttp-client": 22
+  },
+  "tests": 296,
+  "tools": {
+    "tools/check_xhttp_fragments.py": "4e781c9e660f0343cbc53db679c583719d981ce17acdfae893ed604ca9842a6e",
+    "tools/test_check_xhttp_fragments.py": "ad3a1f0052d5052ab55feb178b8de1c5c4b4082ad8690f9ca7994d5397af3094"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "form1325/tests.py": "a691978617d981136af3026bfebeb8291a50788125c8eb1ff595c32971edacdc",
+    "form1325/unit1.log": "f63bc38ce4a7fe207d1cd93832854774579561d611005c4f7ff113904856d1d0",
+    "form1325/unit2.log": "7b28a3adc83b9b1cbe0dfa4bc4f879b6a6a8cb7e5056ba3ed7e47c2552eb5add"
+  }
+}

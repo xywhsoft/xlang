@@ -20,11 +20,12 @@ TLS_IDENTITY = "xhttp-server/examples/tls_lesson_identity.xl"
 TLS_IMPORT = f'from "../../{TLS_IDENTITY}" import '.encode()
 
 # Match only the HTTP receive loop. A protocol upgrade can have a second
-# loop for the echo payload, and observe_connection only checks for EOF.
+# loop for the echo payload. Some connection examples only check for EOF.
 READ = re.compile(
     rb"(?m)^[ \t]*(?:auto part|auto bytesIn|bytes \w+) = \w+\.recv\("
     rb"(?P<size>[1-9][0-9]*|maxRead), [0-9]+\)[ \t]*\r?$"
 )
+EOF_CHECK = re.compile(rb"(?m)^[ \t]*assert \w+\.recv\(1, [0-9]+\)\.length == 0[ \t]*\r?$")
 
 
 def fragment(source):
@@ -39,11 +40,19 @@ def uses_peer(path):
     return b'from "fixtures/http_peer.xl" import answer' in path.read_bytes()
 
 
+def reads_http(path):
+    if uses_peer(path):
+        return True
+    source = path.read_bytes()
+    # Only skip a single, explicit EOF assertion. Keep rejecting unknown or
+    # ambiguous reads in fragment() instead of silently losing coverage.
+    return b".recv(" in EOF_CHECK.sub(b"", source, count=1)
+
+
 def prepare(examples, target, selected, package="xhttp-server"):
     programs = {p.stem: p for p in examples.glob("*.xl")}
     available = {name for name, path in programs.items()
-                 if name in OUTPUTS[package] and name != "observe_connection"
-                 and (b".recv(" in path.read_bytes() or uses_peer(path))}
+                 if name in OUTPUTS[package] and reads_http(path)}
     names = set(selected) if selected else available
     if not names or names - available:
         raise ValueError(f"expected HTTP receive examples, unknown or inapplicable: {sorted(names - available)}")
