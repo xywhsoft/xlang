@@ -6,12 +6,14 @@ func rejectKey(string signal) as string
 end
 
 export class ExportResult
+    int attempted
     int statusCode
     int rejected
     string message
     string retryAfter
 
-    create(int code, int rejected, string message, string retryAfter)
+    create(int code, int rejected, string message, string retryAfter, int attempted=0)
+        self.attempted = attempted
         self.statusCode = code
         self.rejected = rejected
         self.message = message
@@ -38,7 +40,7 @@ func parseResponse(string key, int count, int code, string body, string retryAft
                 if error["message"] is string then message = string(error["message"]) end
             end
         end
-        return ExportResult(code, count, message, retryAfter)
+        return ExportResult(code, count, message, retryAfter, count)
     end
     var response = null
     try
@@ -49,7 +51,7 @@ func parseResponse(string key, int count, int code, string body, string retryAft
     end
     if not (response is dict) then throw IOError "Expected an OTLP response object" end
     var partial = response["partialSuccess"]
-    if partial == null then return ExportResult(code, 0, "", "") end
+    if partial == null then return ExportResult(code, 0, "", "", count) end
     if not (partial is dict) then throw IOError "Invalid OTLP partial success" end
     string message = ""
     if partial["errorMessage"] != null
@@ -57,11 +59,11 @@ func parseResponse(string key, int count, int code, string body, string retryAft
         message = string(partial["errorMessage"])
     end
     var value = partial[key]
-    if value == null then return ExportResult(code, 0, message, "") end
+    if value == null then return ExportResult(code, 0, message, "", count) end
     if not (value is int) and not (value is string) then throw IOError "Invalid OTLP rejection count" end
     auto parsed, n = int.tryParse(string(value))
     if not parsed or n < 0 or n > count then throw IOError "Invalid OTLP rejection count" end
-    return ExportResult(code, n, message, "")
+    return ExportResult(code, n, message, "", count)
 end
 
 func remaining(uint64 deadline) as int

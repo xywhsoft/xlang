@@ -1,4 +1,4 @@
-# opentelemetry 2.1.1
+# opentelemetry 2.2.0
 
 用纯 xlang 记录跨度、关联日志和指标快照，通过 OTLP/HTTP JSON 发给 OpenTelemetry Collector。应用不需要安装 Go 或原生扩展。在包内运行 `xl run examples/tracing.xl`，无需启动接收端即可查看本地链路和队列。
 
@@ -57,6 +57,27 @@ println(app.payload())
 - 显式时间戳为 Unix 纳秒，默认使用系统 UTC 毫秒时间换算为纳秒。默认跨度的结束时间和事件相对起点按单调时钟计算，实际精度为毫秒。短操作的起止时间可相同。
 - `pending(signal)`、`payload(signal)` 和 `clear(signal)` 分别读取条数、查看 JSON 和丢弃待发数据。省略 signal 时操作 traces。不会后台发送，进程退出前由调用方显式导出。
 
+## 分批导出
+
+当接收器限制单次请求大小时，可以同时指定条数和 OTLP JSON 正文的 UTF-8 字节数。[批次范例](examples/batches.xl)默认只预览，传入端口才会向本机接收器发送五条日志。
+
+```xl
+import opentelemetry
+
+auto app = opentelemetry.Telemetry("packing")
+for i in range(5)
+    app.log("包裹 " + string(i))
+end
+auto batch = app.previewBatch("logs", maxRecords=2, maxBytes=4096)
+assert batch.count == 2 and app.pending("logs") == 5
+assert batch.byteLength == string.byteLen(batch.payload)
+```
+
+- `previewBatch(signal="traces", maxRecords=0, maxBytes=0)` 返回队首连续记录的快照。读取或修改快照都不会影响队列。`count` 为记录数，`payload` 为 JSON 正文，`byteLength` 包含资源与作用域、分隔符和括号，不包含 HTTP 头部。
+- `flushBatch(destination, signal="traces", maxRecords=0, maxBytes=0)` 按同样的规则选取记录，至多发送一次。每个限额为 0 时不额外限制该项。限额不能为负，字节上限为 64 MiB。连信封或第一条完整记录都放不下时抛出 `ValueError`，不发请求。原有 `flush` 仍发送该信号的全部待发记录。
+- `ExportResult.attempted` 是本次提交的记录数，空队列时为 0。失败时先检查 `retryable()`。可重试响应和网络异常保留队列。部分接收和永久拒收只移除本次提交的前缀，未发送的记录保持原顺序。不同信号各自导出。
+- 每次调用按当前队列和参数重新组批。需要重发完全相同的正文时，保持原限额，重试前不向该信号追加记录。已经部分接收的批次不要重发，详见 [OTLP 部分成功处理](https://opentelemetry.io/docs/specs/otlp/)。
+
 ## 传输与错误
 
 `Exporter(host="127.0.0.1", port=4318, timeoutMs=5000, tls=null)` 按信号 POST 到 `/v1/traces`、`/v1/logs` 或 `/v1/metrics`。省略 tls 时沿用明文 HTTP，只适用于可信环境。传入 `TlsClientContext` 后使用 HTTPS，以 host 为证书验证名称。连接失败不会降级到明文。响应体上限 4 MiB。使用后调用 `close()`，可以重复关闭。
@@ -92,4 +113,4 @@ end
 
 保留旧的 `signalType`、`spanKind`、`spanStatus`、`exporter`、`sampler`、`propagator`、`semconv` 与 `genTraceId(seed)`。名称表只用于查名称，固定种子函数仅适于可复现的测试数据。
 
-在仓库根目录使用 Python 3.12+ 和 cryptography 执行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check opentelemetry --fetch`。脚本在仓库外按摘要校验并解压 [Collector 0.141.0](https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.141.0)，使用独立回环端口和文件导出器。分别核对 HTTP 和 HTTPS 下的跨度、日志和指标，以及[不受信任的根证书和显式重发](test/tls.xl)。重复字段、夹带零字节等损坏的成功回执也要保留队列。脚本不连接现有服务，不安装候选包。Windows x64 为本轮验收平台，Linux 仍待实测。
+在仓库根目录使用 Python 3.12+ 和 cryptography 执行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check opentelemetry --fetch`。脚本在仓库外按摘要校验并解压 [Collector 0.141.0](https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.141.0)，使用独立回环端口和文件导出器。分别核对 HTTP 和 HTTPS 下的跨度、日志和指标，以及[不受信任的根证书和显式重发](test/tls.xl)。[分批测试](test/collector_batches.xl)按顺序核对 Collector 实收的 7 条日志、5 条指标和 5 条跨度，并检查补入新记录后的队列上限。受控 HTTPS 测试还检查重试正文、部分成功、永久拒收、拒绝数大于单批条数和损坏的回执。脚本不连接现有服务，不安装候选包。Windows x64 为本轮验收平台，Linux 仍待实测。

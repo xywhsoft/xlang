@@ -1,0 +1,26 @@
+import opentelemetry
+
+// 不传端口时只查看下一批，传入端口时发送给本机 OTLP/HTTP 接收器。
+func main(...) as int
+    auto app = opentelemetry.Telemetry("packing", maxRecords=1024)
+    for i in range(5)
+        app.log("包裹 " + string(i))
+    end
+    auto batch = app.previewBatch("logs", maxRecords=2, maxBytes=4096)
+    assert batch.count == 2 and app.pending("logs") == 5
+    assert batch.byteLength == string.byteLen(batch.payload) and json.valid(batch.payload)
+    if arg.length < 2 then return 0 end
+    auto destination = opentelemetry.Exporter(port=int(arg[1]))
+    try
+        while app.pending("logs") > 0
+            auto result = app.flushBatch(destination, "logs", maxRecords=2, maxBytes=4096)
+            if not result.ok()
+                println(result.statusCode, result.attempted, result.rejected, result.retryAfter)
+                return 1
+            end
+        end
+    finally
+        destination.close()
+    end
+    return 0
+end

@@ -9,21 +9,33 @@ func main(...) as int
     try
         app.log("first")
         app.log("second")
+        app.log("permanent")
+        app.log("third")
+        app.log("tail")
         string original = app.payload("logs")
-        auto status = app.flush(dest, "logs")
+        auto status = app.flushBatch(dest, "logs", 2)
         assert status.statusCode == 429 and status.retryable() and status.retryAfter == "2"
-        assert status.message == "slow down" and app.payload("logs") == original
-        status = app.flush(dest, "logs")
+        assert status.attempted == 2 and status.message == "slow down" and app.payload("logs") == original
+        status = app.flushBatch(dest, "logs", 2)
         assert status.statusCode == 503 and status.retryable()
         assert app.payload("logs") == original
-        status = app.flush(dest, "logs")
+        status = app.flushBatch(dest, "logs", 2)
         assert not status.ok() and not status.retryable() and status.statusCode == 200
         assert status.rejected == 1 and status.message == "dropped one"
-        assert app.pending("logs") == 0
-        app.log("permanent")
-        status = app.flush(dest, "logs")
+        assert app.pending("logs") == 3
+        status = app.flushBatch(dest, "logs", 1)
         assert status.statusCode == 400 and not status.ok() and not status.retryable()
-        assert status.rejected == 1 and app.pending("logs") == 0
+        assert status.rejected == 1 and app.pending("logs") == 2
+        string remaining = app.payload("logs")
+        // 拒绝数不超过队列长度，但超过当前批次，不能据此移除记录。
+        try
+            app.flushBatch(dest, "logs", 1)
+            assert false, "impossible rejection count"
+        catch IOError problem
+        end
+        assert app.payload("logs") == remaining and app.pending("logs") == 2
+        assert app.flushBatch(dest, "logs", 1).ok() and app.pending("logs") == 1
+        assert app.flush(dest, "logs").ok() and app.pending("logs") == 0
         app.gauge("sample", 1.0)
         auto warning = app.flush(dest, "metrics")
         assert warning.ok() and warning.message == "deprecated"

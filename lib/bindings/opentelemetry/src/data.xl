@@ -71,11 +71,25 @@ func tags(Attributes? values) as string
     return values.toJson()
 end
 
+// 本次将发送的 JSON 快照。修改快照不影响队列。
+export class ExportBatch
+    int count
+    string payload
+    int byteLength
+
+    create(int count, string payload)
+        self.count = count
+        self.payload = payload
+        self.byteLength = string.byteLen(payload)
+    end
+end
+
 // Records are immutable JSON snapshots. Limits include the envelope and separators.
 class Queue
     private string prefix
     private string suffix = "]}]}]}"
     private array<string> items = []
+    private int first = 0
     private int recordLimit
     private int byteLimit
     private int overhead
@@ -94,24 +108,74 @@ class Queue
     end
 
     func add(string record)
-        if self.items.length >= self.recordLimit then throw ValueError "Telemetry queue is full" end
+        if self.pending() >= self.recordLimit then throw ValueError "Telemetry queue is full" end
         int size = self.size + string.byteLen(record)
-        if self.items.length > 0 then size = size + 1 end
+        if self.pending() > 0 then size = size + 1 end
         if size > self.byteLimit then throw ValueError "Telemetry byte limit exceeded" end
         self.items.push(record)
         self.size = size
     end
 
     func pending() as int
-        return self.items.length
+        return self.items.length - self.first
+    end
+
+    private func activeItems() as array<string>
+        if self.first == 0 then return self.items end
+        array<string> active = []
+        for i in range(self.first, self.items.length)
+            active.push(self.items[i])
+        end
+        return active
     end
 
     func payload() as string
-        return self.prefix + string.join(self.items, ",") + self.suffix
+        return self.prefix + string.join(self.activeItems(), ",") + self.suffix
+    end
+
+    // 字节限额包含资源、作用域、分隔符与 JSON 括号。完整记录不能拆分。
+    func preview(int maxRecords, int maxBytes) as ExportBatch
+        if maxRecords < 0 or maxBytes < 0 or maxBytes > 67108864 then throw ValueError "Invalid OTLP batch limits" end
+        int count = self.pending()
+        if maxRecords > 0 and maxRecords < count then count = maxRecords end
+        if maxBytes == 0 then maxBytes = self.byteLimit end
+        if maxBytes < self.overhead then throw ValueError "OTLP envelope exceeds batch limit" end
+        if count == self.pending() and self.size <= maxBytes then return ExportBatch(count, self.payload()) end
+        array<string> selected = []
+        int size = self.overhead
+        for i in range(count)
+            string record = self.items[self.first + i]
+            if i > 0 then size += 1 end
+            size += string.byteLen(record)
+            if size > maxBytes then break end
+            selected.push(record)
+        end
+        if selected.length == 0 then throw ValueError "First OTLP record exceeds batch limit" end
+        return ExportBatch(selected.length, self.prefix + string.join(selected, ",") + self.suffix)
+    end
+
+    // 只移除已处理的前缀。每次释放对应的正文，累计到一半时再压紧索引。
+    func discard(int count)
+        if count < 1 or count > self.pending() then throw RuntimeError "Invalid OTLP queue removal" end
+        if count == self.pending()
+            self.clear()
+            return
+        end
+        int stop = self.first + count
+        for i in range(self.first, stop)
+            self.size -= string.byteLen(self.items[i]) + 1
+            self.items[i] = ""
+        end
+        self.first = stop
+        if self.first >= self.pending()
+            self.items = self.activeItems()
+            self.first = 0
+        end
     end
 
     func clear()
         self.items.clear()
+        self.first = 0
         self.size = self.overhead
     end
 end

@@ -1,0 +1,72 @@
+import opentelemetry
+
+func invalid(opentelemetry.Telemetry app, int records, int size)
+    try
+        app.previewBatch("logs", records, size)
+        assert false, "invalid batch"
+    catch ValueError problem
+    end
+end
+
+func main(...) as int
+    auto app = opentelemetry.Telemetry("batch-" + string(arg[2]), "inventory", maxRecords=5)
+    int start = 1700000000123456789
+    for i in range(5)
+        string label = "温度 " + string(i)
+        app.log(label, timestampNs=start + i)
+        app.gauge("temperature." + string(i), float(i + 1), timestampNs=start + i)
+        app.startSpan(label,startNs=start + i).finish(start + 10 + i)
+    end
+    string original = app.payload("logs")
+    auto first = app.previewBatch("logs", 1)
+    invalid(app,-1,0)
+    invalid(app,0,-1)
+    invalid(app,0,67108865)
+    invalid(app,0,1)
+    invalid(app,0,first.byteLength-1)
+    assert app.previewBatch("logs",maxBytes=first.byteLength).payload == first.payload
+    assert first.byteLength == string.byteLen(first.payload)
+    first.payload = ""
+    assert app.payload("logs") == original
+    auto dest = opentelemetry.Exporter(port=int(arg[1]),timeoutMs=30000)
+    try
+        try
+            app.flushBatch(dest,"logs",maxBytes=1)
+            assert false, "no record fits"
+        catch ValueError problem
+        end
+        assert app.payload("logs") == original
+        for signal in ["logs","metrics","traces"]
+            auto two = app.previewBatch(signal,2)
+            assert two.count == 2 and two.byteLength == string.byteLen(two.payload)
+            assert app.previewBatch(signal,3,two.byteLength-1).count == 1
+            auto sent = app.flushBatch(dest,signal,3,two.byteLength)
+            assert sent.ok() and sent.attempted == 2 and app.pending(signal) == 3
+            if signal == "logs"
+                assert app.pending("traces") == 5 and app.pending("metrics") == 5
+                app.log("温度 5", timestampNs=start + 5)
+                app.log("温度 6", timestampNs=start + 6)
+                assert app.pending("logs") == 5
+                try
+                    app.log("full")
+                    assert false, "record limit"
+                catch ValueError problem
+                end
+                auto middle = app.flushBatch(dest,signal,2)
+                assert middle.ok() and middle.attempted == 2
+            end
+            assert app.pending(signal) == 3
+            auto remaining = app.previewBatch(signal)
+            assert remaining.payload == app.payload(signal)
+            assert remaining.count == 3 and remaining.byteLength == string.byteLen(remaining.payload)
+            assert app.previewBatch(signal,maxBytes=remaining.byteLength-1).count == 2
+            assert app.previewBatch(signal,maxBytes=remaining.byteLength).count == 3
+            auto last = app.flush(dest,signal)
+            assert last.ok() and last.attempted == 3 and app.pending(signal) == 0
+            assert app.flushBatch(dest,signal,1).attempted == 0
+        end
+    finally
+        dest.close()
+    end
+    return 0
+end

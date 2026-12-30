@@ -112,6 +112,9 @@ def scripted_peer(mode, secure, delays):
         ("logs", 503, {"message": "unavailable"}),
         ("logs", 200, {"partialSuccess": {"rejectedLogRecords": "1", "errorMessage": "dropped one"}}),
         ("logs", 400, {"message": "bad request"}),
+        ("logs", 200, {"partialSuccess": {"rejectedLogRecords": "2"}}),
+        ("logs", 200, {}),
+        ("logs", 200, {}),
         ("metrics", 200, {"partialSuccess": {"rejectedDataPoints": 0, "errorMessage": "deprecated"}}),
         ("traces", 200, b"invalid JSON"),
         ("traces", 200, []),
@@ -140,8 +143,15 @@ def scripted_peer(mode, secure, delays):
                 data = self.rfile.read(length)
                 if len(data) != length or ("retry-" + mode) not in json.dumps(json.loads(data)):
                     raise ValueError("Unexpected service or body")
-                if (index in (1, 2) or index >= 6) and data != requests[-1]:
-                    raise ValueError("The retained batch changed before retry")
+                if index in (1, 2, 5) or (signal == "traces" and replies[index - 1][0] == "traces"):
+                    if data != requests[-1]:
+                        raise ValueError("The retained batch changed before retry")
+                if signal == "logs":
+                    group, = json.loads(data)["resourceLogs"]
+                    scope, = group["scopeLogs"]
+                    values = [record["body"]["stringValue"] for record in scope["logRecords"]]
+                    expected = [["first", "second"]] * 3 + [["permanent"], ["third"], ["third"], ["tail"]]
+                    expect(values, expected[index])
                 requests.append(data)
                 encoded = body if isinstance(body, bytes) else json.dumps(body).encode()
                 self.send_response(status)
@@ -213,17 +223,46 @@ def received(outputs, *, tls=False):
             for resource in json.loads(line)["resource" + envelope]:
                 fields = attributes(resource["resource"])
                 name = fields["service.name"]["stringValue"]
-                if name in services:
+                grouped = name in ("batch-jit", "batch-aot") and not tls
+                if name in services and not grouped:
                     raise ValueError(f"Duplicate {signal} batch from {name}")
                 scope, = resource["scope" + envelope]
                 expected_scope = "checkout" if name.startswith("shop-") else "inventory"
                 expect(scope["scope"]["name"], "meters" if tls else expected_scope)
                 if name.startswith("shop-"):
                     expect(fields["deployment.environment.name"], {"stringValue": "test"})
-                services[name] = scope[records]
-        expect(len(services), count)
+                if grouped:
+                    services.setdefault(name, []).append(scope[records])
+                else:
+                    services[name] = scope[records]
+        expect(len(services), count if tls else count + 2)
         result[signal] = services
     return result
+
+
+def verify_batches(result, mode):
+    """Check the actual request boundaries and FIFO order at the collector."""
+    name = "batch-" + mode
+    counts = {}
+    for signal, sizes in (("logs", [2, 2, 3]), ("metrics", [2, 3]), ("traces", [2, 3])):
+        chunks = result[signal][name]
+        counts[signal] = [len(batch) for batch in chunks]
+        expect(counts[signal], sizes)
+        items = [item for batch in chunks for item in batch]
+        for i, item in enumerate(items):
+            stamp = str(1700000000123456789 + i)
+            if signal == "logs":
+                expect(item["body"]["stringValue"], f"温度 {i}")
+                expect(item["timeUnixNano"], stamp)
+            elif signal == "metrics":
+                expect(item["name"], f"temperature.{i}")
+                point, = item["gauge"]["dataPoints"]
+                expect(point["timeUnixNano"], stamp)
+                expect(point["asDouble"], i + 1)
+            else:
+                expect(item["name"], f"温度 {i}")
+                expect(item["startTimeUnixNano"], stamp)
+    return counts
 
 
 def verify_mode(result, work, mode):
@@ -306,7 +345,7 @@ def verify_mode(result, work, mode):
             expect(point["bucketCounts"], ["1", "2", "1"])
             expect((point["min"], point["max"]), (0.1, 1.0))
     return {"mode": mode, "spans": 3, "links": 1, "events": 2, "logs": 1, "metrics": len(metrics),
-            "downstreamParent": child["spanId"], "traceId": trace}
+            "downstreamParent": child["spanId"], "traceId": trace, "batches": verify_batches(result, mode)}
 
 
 def verify_tls(result, mode):
@@ -351,19 +390,27 @@ def exercise(work, package, binary):
                     scripted[mode] = requests
                     return [str(peer), mode, str(secure / "root.der")]
                 return [str(port), mode, str(work / (mode + ".parent"))]
-            return arguments if source.name in ("collector.xl", "downstream.xl", "responses.xl", "secure.xl", "tls.xl") else []
+            return arguments if source.name in ("collector.xl", "collector_batches.xl", "downstream.xl", "responses.xl", "secure.xl", "tls.xl") else []
 
         tests = verify(package, None, work, prepare=prepare)
         until = time.monotonic() + 20
         while time.monotonic() < until:
-            if all(p.exists() and p.read_bytes().count(b"\n") >= (4 if signal == extra else 2)
-                   for files, extra in ((outputs, "traces"), (tls_outputs, "logs")) for signal, p in files.items()):
+            expected = ((outputs, {"traces": 8, "logs": 8, "metrics": 6}),
+                        (tls_outputs, {"traces": 2, "logs": 4, "metrics": 2}))
+            if all(p.exists() and p.read_bytes().count(b"\n") >= required[signal]
+                   for files, required in expected for signal, p in files.items()):
                 break
             time.sleep(0.1)
+    # Confirm the receiver files are complete before matching individual records.
+    for files, required in expected:
+        for signal, path in files.items():
+            actual = len(path.read_bytes().splitlines())
+            if actual != required[signal]:
+                raise ValueError(f"{path.name}: expected {required[signal]} OTLP requests, got {actual}")
     collected = received(outputs)
     modes = [verify_mode(collected, work, mode) for mode in ("jit", "aot")]
     counts = {mode: len(requests) for mode, requests in scripted.items()}
-    expect(counts, {"jit": 12, "aot": 12})
+    expect(counts, {"jit": 15, "aot": 15})
     if set(delays) != {"jit", "aot"} or min(delays.values()) < 10500:
         raise ValueError("Missing delayed TLS handshakes")
     secure_data = received(tls_outputs, tls=True)
@@ -402,6 +449,7 @@ def main():
         "checks": ["check", "JIT", "AOT", "OTLP HTTP JSON collector output, W3C cross-process parent and flags",
                    "typed attributes, events, links, correlated logs, gauge, cumulative sum and histogram",
                    "HTTPS Collector, separate untrusted root, queue preserved until explicit trusted export",
+                   "bounded requests by count and UTF-8 byte length for all signals, FIFO and queue refill",
                    "429/503 retry, permanent errors, partial rejection, malformed and chunked responses",
                    "parent-based sampling, ID and timestamp validation, bounded queues, lifecycle and legacy fixtures"],
     }

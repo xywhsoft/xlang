@@ -66,12 +66,21 @@ export class Telemetry
         self.batch(signal).clear()
     end
 
-    func flush(Exporter destination, string signal="traces") as ExportResult
+    func previewBatch(string signal="traces", int maxRecords=0, int maxBytes=0) as ExportBatch
+        return self.batch(signal).preview(maxRecords, maxBytes)
+    end
+
+    // 一个调用至多发送一次，异常与可重试响应不移除记录。
+    func flushBatch(Exporter destination, string signal="traces", int maxRecords=0, int maxBytes=0) as ExportResult
         auto queue = self.batch(signal)
-        if queue.pending() == 0 then return ExportResult(200, 0, "", "") end
-        auto result = destination.post(signal, queue.payload(), queue.pending())
-        // Do not duplicate records already accepted by the collector.
-        if not result.retryable() then queue.clear() end
+        auto next = queue.preview(maxRecords, maxBytes)
+        if next.count == 0 then return ExportResult(200, 0, "", "") end
+        auto result = destination.post(signal, next.payload, next.count)
+        if not result.retryable() then queue.discard(next.count) end
         return result
+    end
+
+    func flush(Exporter destination, string signal="traces") as ExportResult
+        return self.flushBatch(destination, signal)
     end
 end
