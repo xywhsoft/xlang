@@ -7,7 +7,7 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win190a/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win191a/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
@@ -221,18 +221,19 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | YAML 2.71.0 | [换班容量](../lib/bindings/yaml/examples/shift_capacity.xl) | 夜班缩减包装线时等待 B03 确认，释放最后一张票据后缩到一条线。 |
 | YAML 2.71.0 | [选择配送路线](../lib/bindings/yaml/examples/dispatch_route.xl) | 跳过历史订单，输出 `Dispatch N12 via gate 6`。 |
 | YAML 2.71.0 | [分批打印](../lib/bindings/yaml/examples/label_batches.xl) | 东区和西区共享两个分组。西区批次关闭后仍能打印 B03，释放完成后退件批次复用空出的标签。 |
-| GLAD 2.18.0 | [通道预览](../lib/bindings/glad/examples/aisle_preview.xl) | 绘制到已有纹理，读回通道状态并检查原窗口。需要 OpenGL 3.3 桌面。 |
-| GLAD 2.18.0 | [通道指示灯](../lib/bindings/glad/examples/lane_buffer.xl) | 映射实例缓冲区的一段修改中间通道的颜色，读回三处像素。需要 OpenGL 3.3 桌面。 |
-| GLAD 2.18.0 | [工位状态灯](../lib/bindings/glad/examples/status_palette.xl) | 查询着色器的缓冲区布局后上传两种状态色。需要 OpenGL 3.3 桌面。 |
-| GLAD 2.18.0 | [渲染模块预检](../lib/bindings/glad/examples/renderer_plan.xl) | 读取包内的命令和扩展，不创建窗口。设置 `XLANG_GLAD_REPORT=1` 可查看编译选项。 |
-| GLAD 2.18.0 | [材质预览](../lib/bindings/glad/examples/material_check.xl) | 检查新版着色器需要的颜色类型，类型不匹配时继续使用原材质绘制。需要 OpenGL 3.3 桌面。 |
-| GLAD 2.18.0 | [泊位指示灯](../lib/bindings/glad/examples/dock_lights.xl) | 在八个泊位中仅改动相邻的两个指示灯，读回整张纹理核对其他六个泊位。需要 OpenGL 3.3 桌面环境。 |
-| GLAD 2.18.0 | [帧耗时诊断](../lib/bindings/glad/examples/frame_budget.xl) | 使用 OpenGL 4.3 调试队列回放四个耗时样本。超过 16 毫秒的两帧会留下诊断消息，输出 `Late frames 2 and 4`。 |
-| GLAD 2.18.0 | [货架信号灯](../lib/bindings/glad/examples/rack_signal.xl) | 申请 OpenGL 3.3 兼容模式，用固定管线绘制两个货架的库存状态，回读并核对红绿像素。 |
-| GLAD 2.18.0 | [标签预览](../lib/bindings/glad/examples/label_preview.xl) | 需要图形环境。绘制黑白条纹并回读像素，检查 80 个像素中有 40 个深色像素。 |
-| GLAD 2.18.0 | [状态灯着色器热重载](../lib/bindings/glad/examples/program_reload.xl) | 需要图形环境。尝试替换着色器，检验编译失败时原程序仍显示绿色，并回读中心像素。 |
-| GLAD 2.18.0 | [拣货格](../lib/bindings/glad/examples/pick_grid.xl) | 需要图形环境。上传带行填充的四格图，核对 2 格可拣、1 格暂缓和 1 格空闲。 |
-| GLAD 2.18.0 | [货架缩略图](../lib/bindings/glad/examples/atlas_preview.xl) | 需要图形环境。生成半尺寸的纹理层级，只用 8 字节读取两个货位的颜色。 |
+| GLAD 2.19.0 | [货位检查](../lib/bindings/glad/examples/inspect_slot.xl) | 只读取货架纹理中的一个像素。需要 OpenGL 3.3 桌面。 |
+| GLAD 2.19.0 | [通道预览](../lib/bindings/glad/examples/aisle_preview.xl) | 绘制到已有纹理，读回通道状态并检查原窗口。需要 OpenGL 3.3 桌面。 |
+| GLAD 2.19.0 | [通道指示灯](../lib/bindings/glad/examples/lane_buffer.xl) | 映射实例缓冲区的一段修改中间通道的颜色，读回三处像素。需要 OpenGL 3.3 桌面。 |
+| GLAD 2.19.0 | [工位状态灯](../lib/bindings/glad/examples/status_palette.xl) | 查询着色器的缓冲区布局后上传两种状态色。需要 OpenGL 3.3 桌面。 |
+| GLAD 2.19.0 | [渲染模块预检](../lib/bindings/glad/examples/renderer_plan.xl) | 读取包内的命令和扩展，不创建窗口。设置 `XLANG_GLAD_REPORT=1` 可查看编译选项。 |
+| GLAD 2.19.0 | [材质预览](../lib/bindings/glad/examples/material_check.xl) | 检查新版着色器需要的颜色类型，类型不匹配时继续使用原材质绘制。需要 OpenGL 3.3 桌面。 |
+| GLAD 2.19.0 | [泊位指示灯](../lib/bindings/glad/examples/dock_lights.xl) | 在八个泊位中仅改动相邻的两个指示灯，读回整张纹理核对其他六个泊位。需要 OpenGL 3.3 桌面环境。 |
+| GLAD 2.19.0 | [帧耗时诊断](../lib/bindings/glad/examples/frame_budget.xl) | 使用 OpenGL 4.3 调试队列回放四个耗时样本。超过 16 毫秒的两帧会留下诊断消息，输出 `Late frames 2 and 4`。 |
+| GLAD 2.19.0 | [货架信号灯](../lib/bindings/glad/examples/rack_signal.xl) | 申请 OpenGL 3.3 兼容模式，用固定管线绘制两个货架的库存状态，回读并核对红绿像素。 |
+| GLAD 2.19.0 | [标签预览](../lib/bindings/glad/examples/label_preview.xl) | 需要图形环境。绘制黑白条纹并回读像素，检查 80 个像素中有 40 个深色像素。 |
+| GLAD 2.19.0 | [状态灯着色器热重载](../lib/bindings/glad/examples/program_reload.xl) | 需要图形环境。尝试替换着色器，检验编译失败时原程序仍显示绿色，并回读中心像素。 |
+| GLAD 2.19.0 | [拣货格](../lib/bindings/glad/examples/pick_grid.xl) | 需要图形环境。上传带行填充的四格图，核对 2 格可拣、1 格暂缓和 1 格空闲。 |
+| GLAD 2.19.0 | [货架缩略图](../lib/bindings/glad/examples/atlas_preview.xl) | 需要图形环境。生成半尺寸的纹理层级，只用 8 字节读取两个货位的颜色。 |
 | 独立 WebView 2.17.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
 | MongoDB 2.72.0 | [拣货查询计划](../lib/bindings/mongodb/examples/pick_routes.xl) | 为两条拣货路线配置独立的服务器编号和每批读取数量。 |
 | MongoDB 2.72.0 | [发运配置](../lib/bindings/mongodb/examples/secure_dispatch.xl) | 在首次借用前设置 TLS，并给借用连接设定超时。 |
@@ -393,8 +394,8 @@ python "$packages/rabbitmq/test/update_peer.py" pressure $xl run "$packages/rabb
 | ImGui 2.41.0 | [分区发货](../lib/bindings/imgui/examples/dispatch.xl) | 需要 GLFW 和 OpenGL 3.3。默认验证三个画面的数量限制和背景像素。设置 `XLANG_IMGUI_DEMO=1` 可手动选择分区。 |
 | ImGui 2.41.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
 | ImGui 2.41.0 | [排队热力图](../lib/bindings/imgui/examples/route_heatmap.xl) | 需要 GLFW 和 OpenGL 3.3。逐帧更新 12 个分拣口的等待量，红色代表至少十件。设置 `XLANG_IMGUI_DEMO=1` 后点击图像切换班次。 |
-| GLAD 2.18.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
-| GLAD 2.18.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
+| GLAD 2.19.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
+| GLAD 2.19.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
 | Sciter 2.45.1 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
 | Sciter 2.45.1 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
 | Sciter 2.45.1 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |

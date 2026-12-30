@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 GLAD 纹理局部读取
+
+[GLAD 2.19.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-texture-regions-20261229.json)覆盖 59 个主程序，含 22 个范例。[货位检查](../lib/bindings/glad/examples/inspect_slot.xl)从 48 字节的状态图里读回 4 字节，确认 C1 已装箱。
+
+独立桌面的同一上下文先通过直接入口读取，再用临时读取帧缓冲读取。两次都取到了预期的 8 个字节。读写帧缓冲、来源和打包参数在操作后保持原值。两套头文件分别用两个优化级别检查越界、申请失败和驱动错误。另核对 2,975 条命令和 5,636 个常量，尚未在硬件上逐一调用所有扩展。Linux 运行待验。
+
+[第 191 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-191.json)完成两轮静态检查，共 518 个范例。15 个库的 322 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,542 项，含 510 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 190 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 游标指定服务器
 
 [MongoDB 2.72.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-cursor-targets-20261229.json)覆盖 252 个主程序，含 74 个范例。[拣货查询计划](../lib/bindings/mongodb/examples/pick_routes.xl)演示如何复制查询，为两个服务器设置每批 12 项和 6 项。该范例不连接服务器。临时副本集另测原查询读取第一行后，指定服务器的副本从头开始读取，原位置保持不变。
