@@ -48,7 +48,7 @@ def build(work, cxx, fetch):
         flags.extend(["-fPIC", "-pthread"])
 
     def compile_unit(name):
-        command([cxx, *flags, "-c", source / "src" / (name + ".cpp"), "-o", name + ".o"], work)
+        command([cxx, *flags, "-c", source / "src" / (name + ".cpp"), "-o", name + ".o"], work, timeout=1200)
         return name + ".o"
 
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -61,10 +61,10 @@ def build(work, cxx, fetch):
         (work / "binding.map").write_text("{ global: xl_fb_*; local: *; };\n", encoding="ascii")
         link.append("-Wl,--version-script=binding.map")
     command([cxx, *flags, "-Wall", "-Wextra", "-shared", "-s", "-I", package / "include",
-             "-I", XL.parent / "include", BINDING / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
+             "-I", XL.parent / "include", BINDING / "native/binding.cc", *link, "-o", lib.relative_to(work)], work, timeout=1200)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "flatbuffers", "version": "2.1.0", "format": "xlang-package-1",
+        "name": "flatbuffers", "version": "2.2.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/flatbuffers.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -115,6 +115,106 @@ def table(fb, data, prefixed=False, identifier=b"ORDR"):
     if data[pos + 4:pos + 8] != identifier:
         raise ValueError("Invalid identifier")
     return fb.table.Table(data, pos + struct.unpack_from("<I", data, pos)[0])
+
+
+EVENT = {
+    "item_type": "Note", "item": {"text": "北\0站"},
+    "events_type": ["Reading", "Note", "Label", "Location"],
+    "events": [{"value": -7}, {"text": "西"}, "分组", {"x": 3, "y": -5}],
+}
+
+
+def union_reference(fb, prefixed):
+    b = fb.Builder(128)
+
+    def note(text):
+        name = b.CreateString(text)
+        b.StartObject(1)
+        b.PrependUOffsetTRelativeSlot(0, name, 0)
+        return b.EndObject()
+
+    main = note(EVENT["item"]["text"])
+    b.StartObject(1)
+    b.PrependInt32Slot(0, -7, 0)
+    reading = b.EndObject()
+    second = note("西")
+    label = b.CreateString("分组")
+    b.Prep(4, 8)
+    b.PrependInt32(-5)
+    b.PrependInt32(3)
+    location = b.Offset()
+    events = vector(b, [reading, second, label, location], b.PrependUOffsetTRelative)
+    tags = b.CreateByteVector(bytes([2, 1, 4, 3]))
+    b.StartObject(4)
+    b.PrependUint8Slot(0, 1, 0)
+    b.PrependUOffsetTRelativeSlot(1, main, 0)
+    b.PrependUOffsetTRelativeSlot(2, tags, 0)
+    b.PrependUOffsetTRelativeSlot(3, events, 0)
+    root = b.EndObject()
+    (b.FinishSizePrefixed if prefixed else b.Finish)(root, b"EVNT")
+    return b.Output()
+
+
+def union_members(fb, data, prefixed):
+    root = table(fb, data, prefixed, b"EVNT")
+    tag = root.GetSlot(4, 0, fb.number_types.Uint8Flags)
+    tags = root.Vector(root.Offset(8))
+    first = root.Vector(root.Offset(10))
+    if (tag != 1 or root.VectorLen(root.Offset(8)) != 4 or root.VectorLen(root.Offset(10)) != 4
+            or list(data[tags:tags + 4]) != [2, 1, 4, 3]):
+        raise ValueError("Unexpected union types")
+    main = fb.table.Table(data, root.Indirect(root.Pos + root.Offset(6)))
+    reading = fb.table.Table(data, root.Indirect(first))
+    second = fb.table.Table(data, root.Indirect(first + 4))
+    if (main.String(main.Pos + main.Offset(4)).decode() != EVENT["item"]["text"]
+            or reading.GetSlot(4, 0, fb.number_types.Int32Flags) != -7
+            or second.String(second.Pos + second.Offset(4)).decode() != "西"
+            or root.String(first + 8).decode() != "分组"
+            or struct.unpack_from("<ii", data, root.Indirect(first + 12)) != (3, -5)):
+        raise ValueError("Incorrect union member")
+    return root, tags, first, main
+
+
+def prepare_unions(fb, case):
+    for prefixed, suffix in [(False, ".bin"), (True, ".size.bin")]:
+        data = union_reference(fb, prefixed)
+        root, tags, first, main = union_members(fb, data, prefixed)
+        (case / ("union" + suffix)).write_bytes(data)
+        vtable = root.Pos - struct.unpack_from("<i", data, root.Pos)[0]
+        child_vtable = main.Pos - struct.unpack_from("<i", data, main.Pos)[0]
+        mutations = {
+            "tag": (root.Pos + root.Offset(4), b"\xff"),
+            "absent": (vtable + 6, b"\0\0"),
+            "orphan": (vtable + 4, b"\0\0"),
+            "none": (root.Pos + root.Offset(4), b"\0"),
+            "child": (root.Pos + root.Offset(6), b"\0" * 4),
+            "required": (child_vtable + 4, b"\0\0"),
+            "typeVector": (vtable + 8, b"\0\0"),
+            "valueVector": (vtable + 10, b"\0\0"),
+            "length": (tags - 4, struct.pack("<I", 3)),
+            "member": (tags + 1, b"\xff"),
+            "offset": (first, b"\0" * 4),
+            "label": (root.Indirect(first + 8), b"\xff" * 4),
+            "struct": (first + 12, struct.pack("<I", len(data) - (first + 12) - 4)),
+        }
+        for name, (pos, replacement) in mutations.items():
+            invalid = bytearray(data)
+            invalid[pos:pos + len(replacement)] = replacement
+            (case / (name + suffix)).write_bytes(invalid)
+
+
+def compare_unions(fb, case):
+    digests = {}
+    for prefixed, suffix in [(False, ".bin"), (True, ".size.bin")]:
+        for mode in ("jit", "aot"):
+            output = case / (mode + suffix)
+            union_members(fb, output.read_bytes(), prefixed)
+            decoded = case / (mode + suffix + ".json")
+            if json.loads(decoded.read_text(encoding="utf-8")) != EVENT:
+                raise ValueError(f"Unexpected JSON reply in {decoded.name}")
+            for path in (output, decoded):
+                digests[path.name] = sha(path)
+    return digests
 
 
 def inspect(fb, data, prefixed):
@@ -207,10 +307,15 @@ def main():
     if not Path(fb.__file__).is_relative_to(reference_dir):
         raise ValueError("Unexpected Python FlatBuffers package")
     exchanges = []
+    unions = []
 
     def prepare(case, source):
         if source.name == "errors.xl":
             (case / "forbidden.fbs").write_text("table External { i:int; }", encoding="ascii")
+        if source.name == "unions.xl":
+            unions.append(case)
+            prepare_unions(fb, case)
+            return lambda mode: [mode]
         if source.name == "exchange.xl":
             exchanges.append(case)
             prepare_tables(fb, case)
@@ -220,18 +325,20 @@ def main():
     native = package / "native"
     tests = verify(package, native / LIBRARY, work, prepare=prepare)
     case, = exchanges
+    union_case, = unions
     report = {
         "name": "flatbuffers", "platform": PLATFORM, "upstreamVersion": VERSION, "upstreamSha256": DIGEST,
         "compiler": compiler, "cxx": command([args.cxx, "--version"], work).splitlines()[0],
         "tests": tests, "sources": sources, "installed": False,
         "reference": {"pythonInputs": {p.name: sha(p) for p in sorted(case.glob("python*.bin"))},
-                      "verifiedOutputs": compare(fb, case)},
+                      "verifiedOutputs": compare(fb, case), "unions": compare_unions(fb, union_case)},
         "native": tree(native), "archive": archive.as_posix(), "archiveSha256": sha(archive),
         "builders": {name: sha(ROOT / "tools" / name)
                      for name in ("check_flatbuffers_extlib.py", "check_ml_extlibs.py")},
         "checks": ["check", "JIT", "AOT", "Python Builder and Table interoperability in both directions",
                    "BFBS identifier and root type", "schema evolution, defaults, JSON controls and retries",
                    "incremental little-endian records from Python and xlang, limits and truncated EOF",
+                   "scalar and vector unions of tables, structs and strings, thirteen invalid fixtures per layout",
                    "eight malformed messages for each of standard and size-prefixed layouts"],
     }
     if args.verify_rebuild:

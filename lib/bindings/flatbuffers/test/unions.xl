@@ -1,0 +1,66 @@
+import flatbuffers
+
+func exchange(string mode, bool prefixed)
+    string definition = `namespace Shipping;
+table Note { text:string (required); }
+table Reading { value:int; }
+struct Location { x:int; y:int; }
+union Payload { Note, Reading, Location, Label:string }
+table Event { item:Payload; events:[Payload]; }
+root_type Event;
+file_identifier "EVNT";`
+    auto schema = flatbuffers.Schema(definition, prefixed)
+    string suffix = ".bin"
+    if prefixed then suffix = ".size.bin" end
+    try
+        bytes input = file.readBytes("union" + suffix)
+        assert schema.verify(input)
+        assert file.writeText(mode + suffix + ".json", schema.decode(input))
+        for name in ["tag","absent","orphan","none","child","required","typeVector","valueVector","length","member","offset","label","struct"]
+            bytes bad = file.readBytes(name + suffix)
+            assert not schema.verify(bad), name
+            try
+                schema.decode(bad)
+                assert false, name
+            catch ValueError problem
+            end
+        end
+        for wrong in [`{"item_type":"Note","item":{}}`, `{"item_type":"Reading"}`, `{"item_type":"Other","item":{}}`, `{"events_type":["Note"],"events":[]}`]
+            try
+                schema.encode(wrong)
+                assert false, wrong
+            catch ValueError problem
+            end
+        end
+        auto empty = schema.encode(`{}`)
+        assert schema.verify(empty)
+        auto zero = schema.encode(`{"events_type":[],"events":[]}`)
+        assert schema.verify(zero)
+        auto output = schema.encode(`{"item_type":"Note","item":{"text":"北\u0000站"},"events_type":["Reading","Note","Label","Location"],"events":[{"value":-7},{"text":"西"},"分组",{"x":3,"y":-5}]}`)
+        assert schema.verify(output)
+        assert file.writeBytesAtomic(mode + suffix,output)
+        if prefixed
+            auto stream = flatbuffers.StreamReader(definition)
+            try
+                stream.append(input)
+                stream.append(output)
+                auto a = stream.nextJson()
+                auto b = stream.nextJson()
+                if a == null or b == null then throw IOError "Missing streamed event" end
+                assert a == schema.decode(input)
+                assert b == schema.decode(output)
+                stream.finish()
+            finally
+                stream.close()
+            end
+        end
+    finally
+        schema.close()
+    end
+end
+
+func main(...) as int
+    exchange(string(arg[1]),false)
+    exchange(string(arg[1]),true)
+    return 0
+end

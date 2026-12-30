@@ -1,0 +1,124 @@
+{
+  "name": "flatbuffers",
+  "platform": "win_x64",
+  "upstreamVersion": "25.12.19",
+  "upstreamSha256": "f81c3162b1046fe8b84b9a0dbdd383e24fdbcf88583b9cb6028f90d04d90696a",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "cxx": "g++ (GCC) 15.2.0",
+  "tests": [
+    {
+      "source": "extlib_flatbuffers.xl",
+      "sha256": "a9fea41deb94121807cd0daef58b6a51d003a8adf5a1ddd05236809ba4f9d11e"
+    },
+    {
+      "source": "events.xl",
+      "sha256": "031aa7f6cb3671d049cc972e14a114c77c1cbca8588206607623913e87f02a17"
+    },
+    {
+      "source": "order.xl",
+      "sha256": "8b0f345863c7490a480c72aaa139a20589a0fbefdba22bc2f5e1599b4ed93695"
+    },
+    {
+      "source": "stream.xl",
+      "sha256": "9d42b7cf101e0b75823873a9caee69818fc1ac090d79257586b6e88c05864a8b"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "eed05b3d0092e2afaef7453fc758cb59372cc5a22992ecd5aa0a126526e6c70f"
+    },
+    {
+      "source": "exchange.xl",
+      "sha256": "ddf1631e08f0b92c9610596b58b42bad44a77a2ff69265342e03d3c06006d713"
+    },
+    {
+      "source": "records.xl",
+      "sha256": "695b46feec863a10a2e4df9f72ab31cbd8435b7ea7b0f8ab6b1e542ee3816028"
+    },
+    {
+      "source": "stream_reader.xl",
+      "sha256": "3de9574785a9b5bb68eb3312f5c20fa5d95ae826a04b8094a9db75705c04f2de"
+    },
+    {
+      "source": "unions.xl",
+      "sha256": "6fbe4d719b8d078e3a2a2d6182ee7bdd02b9cb029a0dedb79e1508202141d769"
+    },
+    {
+      "source": "01_align_scalar_offset.xl",
+      "sha256": "7d048d11c29db63bf51b4a7deb024351bd4f15da067da6cfc174f3aad86902c7"
+    },
+    {
+      "source": "02_find_vtable_slot.xl",
+      "sha256": "efe2f26e94aadbbe730121b8f4bec6419d9e1497d4cfc6e58e71fff368946793"
+    }
+  ],
+  "sources": {
+    "examples/events.xl": "031aa7f6cb3671d049cc972e14a114c77c1cbca8588206607623913e87f02a17",
+    "examples/order.xl": "8b0f345863c7490a480c72aaa139a20589a0fbefdba22bc2f5e1599b4ed93695",
+    "examples/stream.xl": "9d42b7cf101e0b75823873a9caee69818fc1ac090d79257586b6e88c05864a8b",
+    "include/xl_flatbuffers.h": "ac65cf5035e63d67225a0c10a297a2b41b3e06a0f21079c6dfcae2166951c4fb",
+    "native/binding.cc": "f8c8e51edb0ce417de050de047c206d5ef2de9731ca90ca830c742dcc0c5214d",
+    "README.md": "86f683a5ea21bd1ecc633c4afe54eb6e74d0ca23bdbc7aff46a4b128379441e0",
+    "src/flatbuffers.xl": "1db0c73334cb24d531b258d82e3b514db4d89962bbf43cee2880243118598364",
+    "test/errors.xl": "eed05b3d0092e2afaef7453fc758cb59372cc5a22992ecd5aa0a126526e6c70f",
+    "test/exchange.xl": "ddf1631e08f0b92c9610596b58b42bad44a77a2ff69265342e03d3c06006d713",
+    "test/records.xl": "695b46feec863a10a2e4df9f72ab31cbd8435b7ea7b0f8ab6b1e542ee3816028",
+    "test/stream_reader.xl": "3de9574785a9b5bb68eb3312f5c20fa5d95ae826a04b8094a9db75705c04f2de",
+    "test/unions.xl": "6fbe4d719b8d078e3a2a2d6182ee7bdd02b9cb029a0dedb79e1508202141d769"
+  },
+  "installed": false,
+  "reference": {
+    "pythonInputs": {
+      "python.bin": "92f291aa3016b521bc3eab61c989c2c493ed95e767c93be03d4418ea67f55d67",
+      "python.size.bin": "84f4dd40bc04b4425822ccd90724fca6bea5fe455a82f31e66baaad1008206ee"
+    },
+    "verifiedOutputs": {
+      "jit.stream.bin": "b7ec5c3ecb3ff9546ab22ad52ebbf97de0e5bd7d3b5cc5d18d61d72381069707",
+      "jit.bin": "9f055ab3eb10fba1405eea0ebecb2a7d4fc8e4788b0cf85be60584f5391bfb41",
+      "jit.size.bin": "b7ec5c3ecb3ff9546ab22ad52ebbf97de0e5bd7d3b5cc5d18d61d72381069707",
+      "aot.stream.bin": "b7ec5c3ecb3ff9546ab22ad52ebbf97de0e5bd7d3b5cc5d18d61d72381069707",
+      "aot.bin": "9f055ab3eb10fba1405eea0ebecb2a7d4fc8e4788b0cf85be60584f5391bfb41",
+      "aot.size.bin": "b7ec5c3ecb3ff9546ab22ad52ebbf97de0e5bd7d3b5cc5d18d61d72381069707"
+    },
+    "unions": {
+      "jit.bin": "f2527ec832e4abc41924f4230db2614149b50de00da4cdbcabff91926476eda9",
+      "jit.bin.json": "0b59a860eec722c1a257bfce5d1dd5e457e1b8bf6d03edabeb7d58291a5852b1",
+      "aot.bin": "f2527ec832e4abc41924f4230db2614149b50de00da4cdbcabff91926476eda9",
+      "aot.bin.json": "0b59a860eec722c1a257bfce5d1dd5e457e1b8bf6d03edabeb7d58291a5852b1",
+      "jit.size.bin": "16fb92ddb961e896a18255148297afbbe12531904b5087c7addd186f7297c7d8",
+      "jit.size.bin.json": "0b59a860eec722c1a257bfce5d1dd5e457e1b8bf6d03edabeb7d58291a5852b1",
+      "aot.size.bin": "16fb92ddb961e896a18255148297afbbe12531904b5087c7addd186f7297c7d8",
+      "aot.size.bin.json": "0b59a860eec722c1a257bfce5d1dd5e457e1b8bf6d03edabeb7d58291a5852b1"
+    }
+  },
+  "native": {
+    "xlang_flatbuffers.dll": "652d0c1fc5f09a7ce1072903ba4e92ac8ecee78b049b569d780a23202f0ef343"
+  },
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-flatbuffers-y14m2ha3/flatbuffers-win_x64-zby3lo9r/flatbuffers-win_x64.zip",
+  "archiveSha256": "aec44fda3e435310984804c9542b6c3171a9cb358f4e1d8870d77c9f72a65fc0",
+  "builders": {
+    "check_flatbuffers_extlib.py": "30094fcc85672384e1b5e673e48d9cd2e63ca3485a1d1b6f9aee1e8b910051f9",
+    "check_ml_extlibs.py": "2328d7a98c3b5d3bb287e29b91e96da701f24ddf8962077845bf629fda5fbfbd"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "Python Builder and Table interoperability in both directions",
+    "BFBS identifier and root type",
+    "schema evolution, defaults, JSON controls and retries",
+    "incremental little-endian records from Python and xlang, limits and truncated EOF",
+    "scalar and vector unions of tables, structs and strings, thirteen invalid fixtures per layout",
+    "eight malformed messages for each of standard and size-prefixed layouts",
+    "byte-identical rebuild including upstream code in a fresh directory",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-flatbuffers-y14m2ha3/flatbuffers-win_x64-repeat-9cy9ml38/flatbuffers-win_x64.zip",
+    "archiveSha256": "aec44fda3e435310984804c9542b6c3171a9cb358f4e1d8870d77c9f72a65fc0"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/aec44fda3e435310984804c9542b6c3171a9cb358f4e1d8870d77c9f72a65fc0.zip"
+}

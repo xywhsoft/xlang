@@ -440,6 +440,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 
 ### 数据序列化候选
 
+[flatbuffers 2.2.0](../lib/bindings/flatbuffers/examples/events.xl) 支持联合字段和联合向量，可以在同一条消息中携带表、结构体和字符串。[Windows x64 的 11 个入口](../dev/release-materials/provenance/core-data-flatbuffers-unions-win-x64-20261230.json)通过检查、JIT 和独立程序验证。用上游 Python Builder 与 Table 双向交换普通和带长度前缀的消息，分别检查 13 种错误输入，包括标签缺失、类型数组长度不符和无效成员。当前联合编号必须从 0 连续排列，向量中的每项须有实际内容。
+
 [flatbuffers 2.1.0](../lib/bindings/flatbuffers/examples/stream.xl) 提供 `StreamReader`，把任意大小的输入片段按小端长度前缀还原成完整消息。可按条取回原始字节串或 JSON，分别限制单条和缓冲区大小。[Windows x64 验证](../dev/release-materials/provenance/core-data-flatbuffers-stream-win-x64-20261229.json)共 9 个入口通过检查、JIT 和独立程序测试。覆盖所有拆分位置、单字节输入、多条连续记录、截断、超限和恢复。上游 Python Builder 生成的记录和 xlang 记录串联后分别核对 JSON 与原始字节，由上游 Table 读回结果。两次独立构建 ZIP 相同，临时目录已回收。
 
 [flatbuffers 2.0.0](../lib/bindings/flatbuffers/README.md) 使用 FlatBuffers 25.12.19，按自包含 .fbs 文本编解码普通和带长度前缀的消息，检查结构并导出 BFBS。运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check flatbuffers --fetch` 可复查。

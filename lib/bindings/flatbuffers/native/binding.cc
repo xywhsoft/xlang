@@ -69,6 +69,47 @@ struct Layout {
         return true;
     }
 
+    // The union discriminator is in the vtable slot immediately preceding the
+    // payload. Validate the pair before the generic reflection reader sees it.
+    bool unionValue(size_t field, uint8_t tag, const rf::Enum &types, size_t depth) {
+        if (!tag || tag >= types.values()->size()) return false;
+        const auto *type = types.values()->Get(tag)->union_type();
+        if (!type) return false;
+        if (type->base_type() == rf::String)
+            return indirect(field, rf::String, -1, depth);
+        if (type->base_type() != rf::Obj) return false;
+        const auto &object = *schema.objects()->Get(type->index());
+        if (!object.is_struct()) return indirect(field, rf::Obj, type->index(), depth);
+        // Unlike inline fields, a struct in a union is stored behind an offset.
+        const size_t delta = read<uint32_t>(field);
+        if (delta < 4 || delta > size - field) return false;
+        const size_t target = field + delta;
+        return object.minalign() > 0 && target % object.minalign() == 0 &&
+               static_cast<size_t>(object.bytesize()) <= size - target;
+    }
+
+    bool unionPair(size_t pos, size_t bytes, size_t tag, size_t value,
+                   const rf::Type &type, size_t depth) {
+        const auto &types = *schema.enums()->Get(type.index());
+        const bool many = type.base_type() == rf::Vector;
+        if (tag && (tag < 4 || tag >= bytes || (many && bytes - tag < 4))) return false;
+        if (value && (value < 4 || value > bytes - 4)) return false;
+        if (!many) {
+            uint8_t kind = tag ? data[pos + tag] : 0;
+            if (!value) return kind == 0;
+            return unionValue(pos + value, kind, types, depth);
+        }
+        if (!value || !tag) return !value && !tag;
+        size_t tags, values;
+        if (!offset(pos + tag, tags) || !offset(pos + value, values)) return false;
+        const size_t count = read<uint32_t>(tags);
+        if (read<uint32_t>(values) != count || count > size - tags - 4 ||
+            count > (size - values - 4) / 4) return false;
+        for (size_t i = 0; i < count; ++i)
+            if (!unionValue(values + 4 + 4 * i, data[tags + 4 + i], types, depth)) return false;
+        return true;
+    }
+
     bool table(size_t pos, const rf::Object &object, size_t depth) {
         if (depth > 64 || ++tables > 1000000) return false;
         const int64_t base = static_cast<int64_t>(pos) - read<int32_t>(pos);
@@ -81,12 +122,17 @@ struct Layout {
         for (const auto *field : *object.fields()) {
             const auto slot = field->offset();
             const size_t delta = slot < slots ? read<uint16_t>(vtable + slot) : 0;
-            if (!delta) {
-                if (field->required()) return false;
-                continue;
-            }
             const auto &type = *field->type();
             const auto kind = type.base_type();
+            if (!delta && field->required()) return false;
+            if (kind == rf::Union || (kind == rf::Vector && type.element() == rf::Union)) {
+                if (slot < 6) return false;
+                const size_t tagSlot = slot - sizeof(uint16_t);
+                const size_t tag = tagSlot < slots ? read<uint16_t>(vtable + tagSlot) : 0;
+                if (!unionPair(pos, bytes, tag, delta, type, depth)) return false;
+                continue;
+            }
+            if (!delta) continue;
             const size_t width = fb::GetTypeSizeInline(kind, type.index(), schema);
             if (!width || delta < 4 || delta > bytes || width > bytes - delta) return false;
             if (kind == rf::Vector) {
@@ -121,6 +167,8 @@ struct Schema {
     std::string error;
 
     void init(const char *definition, bool prefixed, bool defaults) {
+        // Select the C++ feature set for unions containing structs or strings.
+        parser.opts.lang_to_generate = fb::IDLOptions::kCpp;
         parser.opts.strict_json = true;
         parser.opts.indent_step = -1;
         // Natural UTF-8 mode also passes embedded control bytes through.
@@ -139,8 +187,7 @@ struct Schema {
             for (auto *field : object->fields.vec) {
                 const auto &type = field->value.type;
                 if (field->flexbuffer || field->nested_flatbuffer || field->offset64 ||
-                    type.base_type == fb::BASE_TYPE_VECTOR64 || type.base_type == fb::BASE_TYPE_UNION ||
-                    type.element == fb::BASE_TYPE_UNION) {
+                    type.base_type == fb::BASE_TYPE_VECTOR64) {
                     error = "Unsupported field type: " + field->name;
                     return;
                 }
@@ -148,6 +195,19 @@ struct Schema {
         }
         parser.Serialize();
         reflection = rf::GetSchema(parser.builder_.GetBufferPointer());
+        // This version of the upstream reflection verifier indexes the union
+        // member array directly with its tag. Sparse tags need a different reader.
+        for (const auto *enumeration : *reflection->enums()) {
+            if (!enumeration->is_union()) continue;
+            const auto *members = enumeration->values();
+            for (size_t i = 0; i < members->size(); ++i) {
+                const auto *member = members->Get(static_cast<fb::uoffset_t>(i));
+                if (i > 255 || member->value() != static_cast<int64_t>(i)) {
+                    error = "Expected consecutive union tags starting at NONE";
+                    return;
+                }
+            }
+        }
         parser.opts.size_prefixed = prefixed;
     }
 

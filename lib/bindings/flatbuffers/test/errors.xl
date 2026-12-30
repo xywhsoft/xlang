@@ -2,7 +2,7 @@ import flatbuffers
 
 array<string> schemas = ["", "table MissingRoot { i:int; }", "invalid", "table A { i:int; } root_type A;\0bad",
     `include "forbidden.fbs"; table A { i:int; } root_type A;`,
-    `table A { i:int; } union U { A } table B { u:U; } root_type B;`]
+    `table A { i:int; } union U { A = 3 } table B { u:U; } root_type B;`]
 for s in schemas
     try
         flatbuffers.Schema(s)

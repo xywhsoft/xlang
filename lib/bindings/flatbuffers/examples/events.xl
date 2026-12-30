@@ -1,0 +1,17 @@
+import flatbuffers
+
+// 不同类型的事件共用同一张表。类型标签紧邻各自的消息内容。
+string definition = `table Notice { text:string (required); }
+table Reading { value:int; }
+union Payload { Notice, Reading }
+table Event { item:Payload; } root_type Event;`
+auto schema = flatbuffers.Schema(definition)
+try
+    auto message = schema.encode(`{"item_type":"Reading","item":{"value":24}}`)
+    assert schema.verify(message)
+    assert schema.decode(message).contains("Reading")
+    auto note = schema.encode(`{"item_type":"Notice","item":{"text":"ready"}}`)
+    assert schema.decode(note).contains("ready")
+finally
+    schema.close()
+end
