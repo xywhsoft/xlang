@@ -1,0 +1,89 @@
+{
+  "platform": "linux_x64",
+  "execution": "QEMU",
+  "base": {
+    "root": "xlang-xrt25-linux-x64-927-r2",
+    "archive": "08c5fdb15329ffc28c3bc0a6e54c2c120c64ed5aac01f19e10e7a32ad590e61a",
+    "inventory": "70d56c640e8796bf7b43726d2af55f71e73b60efdf5dc60cc7d11957be64399b",
+    "expected": "0be009a8aa71c6f1667c145af1d3677e164721aeb10232f7db08b089ebe91a52"
+  },
+  "windows": "xrt-server-scoped-router-20261230.json",
+  "windowsSha256": "a21ff91790f2fd0c7f32e881995a98ac83fedc7d1ad273cc2770a7b56b91b87e",
+  "bindingRevision": "bcca1295bf9df3cbf56b3280c9841af563f4f973",
+  "sources": {
+    "lib/bindings/xhttp-server/src/server.xl": "3702bdf234aff1ddf252d96d66ff7a1079034bd6be1fa67f820633eb9922b50e",
+    "lib/bindings/xhttp-server/include/xlang_http_service.h": "2feac86f2ad8a29e8abc9c5e61cbd9fc09c50ed56f1e478bad3abcbc688fe2bd",
+    "lib/bindings/xhttp-server/bench/index_workload.xl": "60d7dcd38966b8f0e5b2d99bf8fdf54bf3e1b10813d7bb4fdf6202a22f31e9a4",
+    "lib/bindings/xhttp-server/bench/index_reference.c": "518cd994189e415a1b1e18c36bc5f8b3124df174c81fe7412216bec639561d7c",
+    "lib/bindings/xhttp-server/bench/index_reference.h": "0f34284d62fdb4eda70bdcefc7990c553d430e43adbec22d018ce5ce94f3a64a",
+    "lib/bindings/xhttp-server/examples/preview_routes.xl": "b1061407962cb584a87d7e1772af2bebd327afff7eae688b1b54fb638a95bd29",
+    "lib/bindings/xhttp-server/test/scoped_index.xl": "9fb9bb01c3532c656f0d5fd27cc0bfa10d64593221b9229c429f1dfbeaf4d1fa"
+  },
+  "programs": {
+    "jit": 6,
+    "builds": 6,
+    "executions": 18
+  },
+  "pairsPerCase": 7,
+  "iterations": 128,
+  "results": {
+    "dynamic": {
+      "lifecycle": {
+        "c": {
+          "allocationsPerIteration": 6,
+          "warmMedianMs": 13.32019
+        },
+        "xlang": {
+          "allocationsPerIteration": 8,
+          "warmMedianMs": 145.427038
+        }
+      },
+      "scoped": {
+        "c": {
+          "allocationsPerIteration": 6,
+          "warmMedianMs": 13.21299
+        },
+        "xlang": {
+          "allocationsPerIteration": 6,
+          "warmMedianMs": 23.986249
+        }
+      }
+    },
+    "static": {
+      "lifecycle": {
+        "c": {
+          "allocationsPerIteration": 6,
+          "warmMedianMs": 4.309109
+        },
+        "xlang": {
+          "allocationsPerIteration": 8,
+          "warmMedianMs": 88.186545
+        }
+      },
+      "scoped": {
+        "c": {
+          "allocationsPerIteration": 6,
+          "warmMedianMs": 4.355701
+        },
+        "xlang": {
+          "allocationsPerIteration": 6,
+          "warmMedianMs": 7.215273
+        }
+      }
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-562/programs.json": "0be009a8aa71c6f1667c145af1d3677e164721aeb10232f7db08b089ebe91a52",
+    "pass25e-562/verified.json": "2452ed6c76488b36f2a28d3008de77b2a886792177c640d7271fea51729a4546",
+    "pass25e-562/host.py": "ae0a46321f8ef1292c0ff0709fe8052a3ae7f7613717255b47d1580cceaa3df5",
+    "pass25e-562/guest.py": "3db364cd73745b763dd29865ff5230c26d2a6cf5ab58ae3f9e980ee01f88e011",
+    "pass25e-562/vm.log": "1589fa0189fc0348ea3e4396e5e8f34ecf610d99e3c15f879b3352e837c14c5b",
+    "pass25e-562/report.json": "251d7baba31326d345d255c0b89bd5374ede7e2b86da31e887108c3bc8594ff1",
+    "pass25e-562/pinned.json": "411c30212fc7b9ede80cc5b5ab0b522c220d2f05e803fdeebf2db47a4291eeca",
+    "pass25e-562/updates.json": "2339df64e39760549cb9abddfc77ead2cd1284fcd2dd56489dda5728c95c789b",
+    "pass25e-562/pairs.json": "b3f910d8f5e13b264ca05d3e0ce4dcb2266418ebdbc22676db01e4303a8aaf0d",
+    "pass25e-562/check1.log": "33f08f7d10d0d8f463bf55491b0d9e1ea0880da898dad02c6a1009b535ea31a4"
+  },
+  "scope": "Two programs on a 927-r2 runtime with pinned XHTTP-Server source and header. Timings under emulation only. No claim of full Linux archive acceptance or equal run time."
+}

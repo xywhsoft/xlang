@@ -10894,3 +10894,9 @@ XOAUTH2 第 13 课在内存中模拟服务商返回签名 ID 令牌。客户端�
 从锁定的 XRT `ca51cb40` 到 `da832798`，25 个扩展目录和 50 个发布头文件一致，25 个 xlang 包也分别匹配本地配方摘要。核心模块清单把 `examples/concurrency/coroutine_tour/main.c` 从 `coroutine` 调到 `coroutine_event`，模块顺序、依赖和源文件配置未变。核心单头文件另有改动，候选包仍配套原 SDK。
 
 用 `python tools/snapshot_xrt_extlibs.py --xrt D:/git/xrt --ref da832798 --compare` 可查看 [差异明细](../dev/release-materials/provenance/xrt-upstream-modules-20261230.json)。其中 `coreManifestDelta.examplesOnly` 只描述模块清单。任何共享输入变动仍返回 1，原提交的 `--check`、`--compare` 均返回 0。未更新上游锁、声明清单或运行目录。
+
+## 2026-12-30 Linux 临时路由索引
+
+在 Linux x64 虚拟机用 927 修订版的工具链和原生库加载本次 XHTTP-Server 源码与头文件。路由范例和作用域测试均通过默认、静态、动态三种配置，合计 6 次 JIT、6 次独立构建和 18 次独立运行。测试覆盖离开作用域后访问、回调报错和分配失败重试。
+
+静态和动态链接各测 7 对，临时索引与手写 C 首轮均分配 6 次，连续 128 轮均为 768 次。可长期持有的原接口分别为 8 次和 1,024 次。两种链接下 xlang 的耗时中位数仍较高，虚拟机时间只用于这一轮内部比较。[Linux 回执](../dev/release-materials/provenance/xrt-server-scoped-router-linux-20261230.json)单独记录了这组测量。
