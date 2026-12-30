@@ -10167,6 +10167,18 @@ static XL6_SymbolId xl6IrLowerNewTempStorage(
 static XL6_SymbolId xl6IrLowerNewHiddenLocalStorage(
     XL6_IrLowerContext* ctx, XL6_IrTypeId type, XL6_IrNodeId declaration)
 {
+    /* One source loop can be lowered on more than one finally exit. Its
+     * managed resource has one physical owner, as do its named targets. */
+    const XL6_IrNode* loop = xl6IrNodeGet(ctx->module, declaration);
+    if (loop && loop->kind == XL6_IR_NODE_LOOP && loop->sourceKind == XL6_AST_FOR) {
+        XL6_IrNodeId function = ctx->module->functions[ctx->functionIndex].declaration;
+        for (size_t i = 0; i < ctx->module->loopOwnerCount; ++i) {
+            const XL6_IrLoopOwner* owner = &ctx->module->loopOwners[i];
+            if (!owner->target && owner->origin == declaration &&
+                owner->owner == function && owner->type == type)
+                return owner->symbol;
+        }
+    }
     XL6_SymbolId symbol = ctx->nextSyntheticSymbol;
     while ( symbol != 0 &&
             (xl6IrStorageGet(ctx->module, symbol) != NULL ||

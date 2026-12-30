@@ -512,6 +512,8 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 build\test\xlir_finally_nested_managed_local_host.exe
 if errorlevel 1 exit /b 1
+release\win_x64\xl.exe run test\cases\xlir_finally_container_loop.xl
+if errorlevel 1 exit /b 1
 release\win_x64\xl.exe cgen test\cases\xlir_future_handle_lifetime.xl --backend xlir --emit build\test\xlir_future_handle_lifetime_generated.c
 if errorlevel 1 exit /b 1
 findstr /C:"typedef struct xfuture xfuture;" build\test\xlir_future_handle_lifetime_generated.c >nul

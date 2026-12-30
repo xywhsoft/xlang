@@ -1,0 +1,35 @@
+// The same finally loop runs on a pending return and on an exception.
+class VisitLog
+    int order = 0
+end
+
+func visit(VisitLog log, bool fail) as int
+    array<string> items = ["a", "bc"]
+    try
+        if fail then throw RuntimeError "visit failed" end
+        return 17
+    finally
+        for item in items
+            log.order = log.order * 10 + int(item.length)
+        end
+    end
+end
+
+export "relay_loop_result" func checkRelay() as int
+    auto log = VisitLog()
+    assert visit(log, false) == 17
+    assert log.order == 12
+    bool caught = false
+    try
+        visit(log, true)
+    catch Error e
+        caught = e.message == "visit failed"
+    end
+    assert caught and log.order == 1212
+    return log.order
+end
+
+func main(...) as int
+    println("finally visits", checkRelay())
+    return 0
+end

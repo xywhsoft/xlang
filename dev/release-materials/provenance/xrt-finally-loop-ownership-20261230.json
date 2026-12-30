@@ -1,0 +1,36 @@
+{
+  "platform": "win_x64",
+  "sources": {
+    "src/ir/xl6_ir_lower.c": "15b1afd56676140c5c9dd58799453b9a12f15db51aa0ee2ee87ff0f71c10a891",
+    "test/cases/xlir_finally_container_loop.xl": "36662b99a3a568d10ad8c1148abe2d64a389705902a4caa4805a1df13fdd1f20",
+    "test/suites/02_language_frontend.bat": "5bc405bd36763075aa4b35340fbc639cc3644dfa3dbf4801e650fbc5cccfe800"
+  },
+  "previous": "54106be905251730317cc834cd76e77a9d793d862b4a97cc63b0ccc7623df820",
+  "runtime": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+  "verifier": "76c996a96b80ff792a9660f36861e33ee23ab0c8cbb391ce87801f772a4597a9",
+  "failedBefore": 4,
+  "acceptedAfter": 7,
+  "generatedHostRuns": 128,
+  "loopCleanupRejected": 2745,
+  "cellLoopRejected": 425,
+  "suspensionRejected": 2,
+  "hostedTrial": "xrt-trial934-windows-20261230.json",
+  "scope": "Original 934 package reproduction. Isolated front-end and C generator with the repository artifact owner lookup and existing runtime, no verifier changes. The first cell harness invocation lacked paths and was repeated with all three outputs. These checks do not install a compiler or exercise package import with the new compiler.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "finally1288/small1/probe.json": "3df49062dc73ced696428b678a3f194684d55d909faf4cc3fdf0c68cd17d3c07",
+    "finally1288/more1/probe.json": "7c31f3f02f960915e8513ce9dcddc3b3598818d910a417d81e82a53d505ca0c0",
+    "finally1288/minimal.py": "3cf7d3093dc71cf02882faa49e1e0ce871205a51bfd02c7b041b8202f9d11242",
+    "finally1288/variants.py": "7b46ae1cb577fc67f7021e9a90e3eca3e551bfbddc88f8cfff1ed02d19f4e7f6",
+    "ir1290/test2/before-error.log": "45f1388992e5420071667cd26410c6f6fa8027630a9d6f618ee84f7d8c603ba0",
+    "ir1290/links.py": "d67146b2e7562e79ae496f3b3796e7f567457e3325b83c1a88f17d96b4a21313",
+    "ir1290/execute.py": "61baeffa8cb52f376dd5c9fee1f84739a38b2402936a32170215fae766d17ebd",
+    "ir1290/regress.py": "138c71e5c9aac10683290d74539395f7ce150078ecfe633413a742c6393a7f50",
+    "ir1290/test3.log": "6b26daba4387a5729c982dac328fa8ec36da33229039476191f512182a156a5d",
+    "ir1290/test4.log": "4376684c0981134053379b1bf86a34787eace0b29abfa3f024831e06d87cc28e",
+    "ir1290/test3/xlir_loop_cleanup_contract.log": "3091c695b9386ca4bc4e35678e101aa690a1f2b00f62523a036972978518b8b4",
+    "ir1290/test4/xlir_cell_loop_binding_contract.log": "5347ea1d84a32dbf4f9ddecb2a75243a6b5367b6d3ff3cfe7fcdbae37ee29049",
+    "ir1290/test3/before-regression.log": "23dbb16ec062689445d794492f3a81078f981536dd0e6957bb6928f4ade9707e",
+    "ir1290/test4/sources.json": "9696110cfa0fe9098bca1c567a7c465091eee207e55cb05120dcd6ba0ed6e9bc"
+  }
+}
