@@ -53,11 +53,12 @@ class WordSearchTests(unittest.TestCase):
         self.filtered = " ".join(f"{i} {scores[i]}" for i in labels[:10])
         self.row = " ".join(f"{i} {scores[i]}" for i in range(10))
         self.output = "\n".join(name + " " + self.row for name in ("words", "ivf4", "ivf32", "ef10", "ef100"))
-        self.output += "\nfiltered100 " + self.filtered
+        self.output += "\nfiltered32 " + self.filtered + "\nfiltered100 " + self.filtered
 
     def test_filtered_truth_and_rejected_labels(self):
         result, _ = compare_words(self.output, self.expected)
         self.assertEqual(result["filtered100"]["matched"], 10)
+        self.assertEqual(result["filtered32"], result["filtered100"])
         self.assertEqual(result["filtered100"]["eligible"], 11)
         self.assertEqual(result["filtered100"]["queriesWithNoEligibleGlobalTop10"], 1)
         for label in ("1 0.9375", "85 0.3"):
@@ -65,6 +66,15 @@ class WordSearchTests(unittest.TestCase):
                 compare_words(self.output.replace("17 0.25", label), self.expected)
         with self.assertRaises(ValueError):
             compare_words(self.output.split("\nfiltered100")[0], self.expected)
+
+    def test_require_exact_filtered_ivf(self):
+        # The eleventh eligible result has a valid score but is not in the top ten.
+        partial = " ".join(self.filtered.split()[:-2] + ["221", "-0.0625"])
+        with self.assertRaises(ValueError):
+            compare_words(self.output.replace("filtered32 " + self.filtered, "filtered32 " + partial), self.expected)
+        result, _ = compare_words(
+            self.output.replace("filtered100 " + self.filtered, "filtered100 " + partial), self.expected)
+        self.assertEqual(result["filtered100"]["matched"], 9)
 
     def test_exhaustive_and_partial_results(self):
         partial = self.row.replace("9 0.4375", "10 0.375")

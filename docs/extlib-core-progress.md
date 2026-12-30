@@ -255,6 +255,10 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 
 [faiss 2.1.0](../lib/bindings/faiss/examples/delivery.xl) 在 Flat 和 IVFFlat 搜索时按业务 ID 筛选。单次和批量查询均支持 `allow`、`exclude`，排除优先，IVFFlat 保留探测分区数。[Windows x64 的 11 个入口](../dev/release-materials/provenance/core-ml-faiss-subset-win-x64-20261231.json)通过检查、JIT 和独立程序测试。删除一项后，分别用平方 L2 和内积核对不筛选、仅允许、仅排除及两者组合。每种执行模式对照 Python 穷举 384 次查询的前五名，共 1,920 对 ID 与分数。另测 64 位 ID 上界、索引保存与重载、删除后重新添加，以及与上游索引文件的双向交换。
 
+[Faiss 与 HNSW 的词表筛选对照](../dev/release-materials/provenance/core-ml-vector-recall-faiss-filtered-win-x64-20261231.json)使用 embeddings 1.8.0 读取 2,747 个词向量。保留 64 条查询，删除一个词，按允许和排除条件从 2,682 项中选出 125 项。43 条查询的全局前十名没有合格项。扫描全部 32 个分区的 IVFFlat 和 ef 为 100 的 HNSW 在该词表各命中 640/640 个参考结果。JIT 和独立程序分别核对七组参数下的 4,480 对 ID 与分数，返回顺序一致。
+
+[固定向量的存盘与召回复查](../dev/release-materials/provenance/core-ml-vector-recall-faiss-persisted-win-x64-20261231.json)使用 8,192 个 16 维向量。删除一项、保存并重载索引后，独立穷举 128 个查询的前十名。IVFFlat 探测 1、4、16、64 个分区时分别命中 346、799、1,205、1,280 项。HNSW 的 ef 取 10、32、100、256 时分别命中 1,053、1,250、1,278、1,280 项。以上数字仅描述这组输入。
+
 [真实词表的标签筛选](../dev/release-materials/provenance/core-ml-vector-recall-filtered-win-x64-20261229.json)用 [64 条批量查询](../tools/fixtures/vector_words.xl)比较 embeddings 1.7.1、Faiss 和 hnswlib 2.2.0。在 2,682 个在用向量中允许编号为 17 的倍数，排除 5 的倍数，余下 125 个。43 条查询的全局前十名没有任何合格标签。HNSW 在搜索中应用条件，ef 为 100 时命中 Python 独立穷举的 640/640 项。JIT 和独立程序各核对 3,840 个标签和分数，次序一致。未筛选时，ef 为 10 和 100 分别命中 606 和 640 项。仅对固定样本统计召回，临时目录已回收。
 
 [真实词向量召回评测](../dev/release-materials/provenance/core-ml-vector-recall-words-win-x64-20261229.json)使用 Gensim 4.3.3 的 `euclidean_vectors.bin`。从 2,747 个词中每隔 43 个取一条，得到 64 次查询，再排除第 799 号词，搜索其余 2,682 个向量。Python 独立解码并穷举余弦分数。前十名共 640 个参考位置，embeddings 直查命中 640 个。Faiss IVFFlat 在 32 个分区中扫描 4 个时命中 577 个，全扫命中 640 个。hnswlib 在 ef 为 10 和 100 时分别命中 606 和 640 个。JIT 和独立程序各核对 3,200 个标签及分数，返回次序一致。这只衡量对该词表穷举结果的召回，不评价词义或其他语料。

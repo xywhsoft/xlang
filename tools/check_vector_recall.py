@@ -155,6 +155,7 @@ def compare_words(output, references):
             raise ValueError("Ambiguous or incomplete filtered reference")
         selected.append((subset, set(top[:10])))
     profiles = dict.fromkeys(("words", "ivf4", "ivf32", "ef10", "ef100"), references)
+    profiles["filtered32"] = selected
     profiles["filtered100"] = selected
     hits = {name: [] for name in profiles}
     for line in output.splitlines():
@@ -177,12 +178,13 @@ def compare_words(output, references):
         if not total or len(rows) != len(references):
             raise ValueError(f"Incomplete results for {name}")
         matched = sum(len(truth.intersection(row)) for (_, truth), row in zip(profiles[name], rows))
-        if name in ("words", "ivf32") and matched != total:
+        if name in ("words", "ivf32", "filtered32") and matched != total:
             raise ValueError(f"Exhaustive search changed for {name}")
         summary[name] = {"matched": matched, "total": total, "recallAt10": matched / total}
-    summary["filtered100"]["eligible"] = len(selected[0][0])
-    summary["filtered100"]["queriesWithNoEligibleGlobalTop10"] = sum(
-        set(scores).isdisjoint(truth) for (scores, _), (_, truth) in zip(selected, references))
+    outside = sum(set(scores).isdisjoint(truth) for (scores, _), (_, truth) in zip(selected, references))
+    for name in ("filtered32", "filtered100"):
+        summary[name]["eligible"] = len(selected[0][0])
+        summary[name]["queriesWithNoEligibleGlobalTop10"] = outside
     return summary, hits
 
 
@@ -277,9 +279,10 @@ def exercise(work, store, words):
                          "indexed": 2682, "k": 10, "metric": "cosine", "oracle": "Python exhaustive math.fsum"},
                 "method": {"words": "exclude queries and deleted word", "faiss": "IP IVFFlat 32 lists, probes 4/32",
                            "hnswlib": "cosine M=12 efConstruction=100 efSearch=10/100, searchBatch",
+                           "filtered32": "IVFFlat probes=32, allow IDs divisible by 17, exclude multiples of 5",
                            "filtered100": "efSearch=100, allow IDs divisible by 17, exclude multiples of 5"},
                 "checks": ["check", "AOT", "JIT", "same ordered results in JIT and AOT",
-                           "3840 labels and scores per mode, exhaustive global and filtered cosine references"]}
+                           "4480 labels and scores per mode, exhaustive global and filtered cosine references"]}
     report = {"platform": "win_x64", "installed": False, "packages": candidates, "compiler": compiler,
               "builders": tool_hashes, "work": work.as_posix(), "results": results,
               "data": {"seed": 20261228, "rows": 8192, "dimensions": 16, "removed": 5000000799,

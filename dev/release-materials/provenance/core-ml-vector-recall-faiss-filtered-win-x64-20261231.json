@@ -1,0 +1,156 @@
+{
+  "platform": "win_x64",
+  "installed": false,
+  "packages": {
+    "faiss": {
+      "provenance": "core-ml-faiss-subset-win-x64-20261231.json",
+      "archiveSha256": "4a35b3e176a7d78d4ba71a01b0813b30fd39296f8e3760c2461cd98f5b4d9131",
+      "version": "2.1.0",
+      "nativeSha256": "de3ad8a4661283008a7903b1efed9b7de6d333a4ee4b0881b819a3ea9b32ad51"
+    },
+    "hnswlib": {
+      "provenance": "core-ml-hnswlib-filtered-win-x64-20261229.json",
+      "archiveSha256": "536ee1a2d4f275b7836fafcd3fdb691141a2d5f763494a9b2df4b294493d4163",
+      "version": "2.2.0",
+      "nativeSha256": "959cff01438c3e3b291133c284096c74035bc3f3e999167d68e296e0fea64736"
+    },
+    "embeddings": {
+      "provenance": "core-data-embeddings-snapshot-win-x64-20261230.json",
+      "archiveSha256": "083eb5d90045a34daf356f8ae5314f0b1f05e94b48e2bb93a05252d8cf038436",
+      "version": "1.8.0"
+    }
+  },
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "builders": {
+    "tools/check_vector_recall.py": "d9cdb0fb42b30798d86edddaa71cf91b14586e4a9c20112ed33f97f85475c7da",
+    "tools/fixtures/vector_words.xl": "c16ff638565f95c4bebc457da5c8e5749d15a839bc66205aa8f26e449fbc7c00",
+    "tools/check_core_progress.py": "a66bbe4e4e2ff07a679c0796d52ed6e5883bea42f4e1ef9f7fcf433c91668740",
+    "tools/check_ml_extlibs.py": "77a0806676fc8939b450f5d5fd874df122a1c39af3e27391617209ecc7126021",
+    "tools/stage_core_extlibs.py": "18dec80d7ae7c313dca6664df81f745394b2cfdd768e2656cc8ed763db6b709b",
+    "tools/check_embeddings_extlib.py": "75fd464e30f7a9784a9c7884f69fa3cdb7c17114461d8308f786ab13c960aeed"
+  },
+  "results": {
+    "AOT": {
+      "search": {
+        "words": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0
+        },
+        "ivf4": {
+          "matched": 577,
+          "total": 640,
+          "recallAt10": 0.9015625
+        },
+        "ivf32": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0
+        },
+        "ef10": {
+          "matched": 606,
+          "total": 640,
+          "recallAt10": 0.946875
+        },
+        "ef100": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0
+        },
+        "filtered32": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0,
+          "eligible": 125,
+          "queriesWithNoEligibleGlobalTop10": 43
+        },
+        "filtered100": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0,
+          "eligible": 125,
+          "queriesWithNoEligibleGlobalTop10": 43
+        }
+      },
+      "logSha256": "a82dee13ea0eb4dc05547ffe5bee8a8679da672637dc6f1a96f1f1e3d33cce08",
+      "savedBytes": {}
+    },
+    "JIT": {
+      "search": {
+        "words": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0
+        },
+        "ivf4": {
+          "matched": 577,
+          "total": 640,
+          "recallAt10": 0.9015625
+        },
+        "ivf32": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0
+        },
+        "ef10": {
+          "matched": 606,
+          "total": 640,
+          "recallAt10": 0.946875
+        },
+        "ef100": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0
+        },
+        "filtered32": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0,
+          "eligible": 125,
+          "queriesWithNoEligibleGlobalTop10": 43
+        },
+        "filtered100": {
+          "matched": 640,
+          "total": 640,
+          "recallAt10": 1.0,
+          "eligible": 125,
+          "queriesWithNoEligibleGlobalTop10": 43
+        }
+      },
+      "logSha256": "a82dee13ea0eb4dc05547ffe5bee8a8679da672637dc6f1a96f1f1e3d33cce08",
+      "savedBytes": {}
+    }
+  },
+  "data": {
+    "source": "Gensim 4.3.3 euclidean_vectors.bin",
+    "sha256": "28f58ce1d429dd3274f112d78ebc23375c6d65e4b8f1dc6a849ba2b42e79c8ea",
+    "rows": 2747,
+    "dimensions": 10,
+    "queries": 64,
+    "queryStride": 43,
+    "removed": 799,
+    "indexed": 2682,
+    "k": 10,
+    "metric": "cosine",
+    "oracle": "Python exhaustive math.fsum"
+  },
+  "method": {
+    "words": "exclude queries and deleted word",
+    "faiss": "IP IVFFlat 32 lists, probes 4/32",
+    "hnswlib": "cosine M=12 efConstruction=100 efSearch=10/100, searchBatch",
+    "filtered32": "IVFFlat probes=32, allow IDs divisible by 17, exclude multiples of 5",
+    "filtered100": "efSearch=100, allow IDs divisible by 17, exclude multiples of 5"
+  },
+  "checks": [
+    "check",
+    "AOT",
+    "JIT",
+    "same ordered results in JIT and AOT",
+    "4480 labels and scores per mode, exhaustive global and filtered cosine references"
+  ],
+  "scratchRemoved": true
+}

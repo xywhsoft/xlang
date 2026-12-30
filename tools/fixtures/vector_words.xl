@@ -40,11 +40,27 @@ func main(...) as int
     end
 
     // 单位向量的内积就是余弦相似度。扫描全部倒排表时与穷举比较。
+    // 标签条件与查询无关。允许表中包含已删除的 799 号词和作为查询保留的词。
+    array<int> allow = []
+    array<int> exclude = []
+    for id in range(labels.length)
+        if id % 17 == 0 then allow.push(id) end
+        if id % 5 == 0 then exclude.push(id) end
+    end
     auto index = faiss.Index(10, "ip", 32)
     try
         index.train(rows)
         index.addBatch(ids, rows)
         assert index.remove(799) and index.count() == 2682
+        // 全部探测 32 个分区，用相同的候选集合检验过滤后的精确前十名。
+        index.setProbes(32)
+        for hits in index.searchBatch(queries,10,allow,exclude)
+            string line = "filtered32"
+            for hit in hits
+                line += " " + string(hit.id) + " " + float.format(hit.score, ".17g")
+            end
+            println(line)
+        end
         for probes in [4,32]
             index.setProbes(probes)
             for hits in index.searchBatch(queries, 10)
@@ -65,13 +81,6 @@ func main(...) as int
             graph.upsert(ids[i], row)
         end
         assert graph.remove(799) and graph.count() == 2682
-        // 标签条件与查询无关。允许表中包含已删除的 799 号词和作为查询保留的词。
-        array<int> allow = []
-        array<int> exclude = []
-        for id in range(labels.length)
-            if id % 17 == 0 then allow.push(id) end
-            if id % 5 == 0 then exclude.push(id) end
-        end
         for profile in ["ef10","ef100","filtered100"]
             array<array<hnswlib.Hit>> batches = []
             if profile == "ef10"
