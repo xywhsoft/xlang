@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 MongoDB 客户端和连接池配置
+
+[MongoDB 2.71.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-tls-clients-20261229.json)覆盖 249 个主程序，含 73 个范例。[发运配置](../lib/bindings/mongodb/examples/secure_dispatch.xl)用同一份 URI 配置独立客户端和最多四个连接，借用等待时间为 750 毫秒。
+
+原生适配器导入了客户端和连接池的 TLS 配置接口。直接声明或适配器导入共 891 个，另有 61 个内联调用和 169 个待核名称。验证程序在首次借出之前设置 TLS，关闭池后检查借出连接的配置，并验证选项冲突和分配失败。范例不访问数据库。连接配置不能证明已验证服务器身份，受信任证书链、吊销与 Linux 文件设置仍需专项验证。
+
+[第 187 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-187.json)完成两轮静态检查，共 514 个范例。15 个库的 319 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,528 项，含 506 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 186 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 客户端 TLS 流
 
 [MongoDB 2.70.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-tls-handshake-20261229.json)覆盖 246 个主程序，含 72 个范例。[发运网关](../lib/bindings/mongodb/examples/dispatch_gate.xl)连接本机测试网关，收到明文维护通知后保留 D-17 运单，不重试明文发送。
