@@ -17,7 +17,7 @@
 | 在 Windows 命令行运行 | [930 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xlang-xrt25-windows-x64-930.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xrt25-930.html) | 25 个包联合导入，942 份源码全部通过检查。32 个包内程序和 11 个下载副本通过 JIT 和独立运行 |
 | 在 Windows IDE 中编辑范例 | [930 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1234/ready1/preview/lessons) | [39 个 IDE 任务通过](#2026-12-30-windows-930-版-ide-验证)，覆盖 25 个包。可试改路由顺序、字段值和子智能体配置 |
 | 在两个平台对照同一份源码 | [Linux 930](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1232/trial1/xlang-xrt25-linux-x64-930.tar.gz) · [Windows 930](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/trial1/xlang-xrt25-windows-x64-930.zip) | 两端 942 份范例源码逐字节一致。[927 修订版的 Linux 运行记录](#2026-12-30-复测-927-修订版的-ide-和-linux-程序)另列 |
-| 查看 Windows 完整运行记录 | [927 修订版](#2026-12-30-windows-927-修订版完整运行) | 927 个程序全部通过 JIT、静态编译和独立运行 |
+| 查看 Windows 完整运行记录 | [930 版](#2026-12-30-windows-930-版完整运行) | 930 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 930](#2026-12-30-windows-930-的-260-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/related1236/latest1/compare.html) | 260 组中有 183 组首次和热调用均逐对一致。可查看 81 个场景的相关用法 |
 | 核对函数调用来源 | [Windows 926 版](#2026-12-30-windows-926-版逐函数调用复核) | 24 个动态库命中 3,298 条声明，常驻组件、共享实现和等价入口单列 |
 
@@ -11022,3 +11022,11 @@ Windows 上 4 个测试和 4 个范例通过 JIT 和两种链接方式，独立�
 [新增场景与专项结果](../dev/release-materials/provenance/xrt-workloads15-bounded-reads-20261230.json)覆盖 XMAIL 的 `header-into` 和 XMQTT 的 `prefix_range`、`prefix_into`。按静态和动态链接分别统计，清单从 260 组增加到 266 组。第 1 至 14 版按原清单读取。上方性能表仍采用已有的完整测量。
 
 MQTT 用同一条 10 字节 PUBLISH 做对照。带长度的读法把后续 2 字节 PINGREQ 留在输入缓冲区中，C 直接读取前一帧。Windows 另跑了原来的整帧查询和复制。每种链接方式、每种读法各 7 对进程，首次和连续 128 次调用均没有 XRT 分配或扩容。
+
+## 2026-12-30 Windows 930 版完整运行
+
+[逐包数量和摘要](../dev/release-materials/provenance/xrt-runs930-windows-20261230.json) · [逐条结果](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1231/full1/cases/report.json)
+
+从已核对的归档重新解压，25 个包的 930 个程序全部通过 JIT 和静态编译后的独立运行，共 1,860 次输出检查。每个程序重新编译，930 个产物摘要各不相同。12 个辅助源码文件单独计数。结束后复核原目录和归档，逐程序的编译目录均已清理。
+
+与 927 修订版共有的 927 个程序输出一致。新增的三个程序分别验证了上传前的继续、超时和拒绝路径，登录请求中 nonce 的一次性检查，以及临时路由索引的静态路径优先规则。
