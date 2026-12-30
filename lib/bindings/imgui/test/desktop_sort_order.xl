@@ -1,0 +1,70 @@
+import imgui
+
+// Observe both changes to the row order in the desktop framebuffer.
+func main(...)
+    auto ui = imgui.Context()
+    auto weight = imgui.TableColumn("Weight", 8, defaultSort=true, noSortAscending=true)
+    auto columns = [imgui.TableColumn("Parcel", 7, noSort=true), weight]
+    array<int> ranks = [1, 2]
+    int sorts = 0
+    int checked = 0
+    try
+        ui.openDesktop(640, 480, "Weight order", false)
+        for frame in range(6)
+            if frame == 3 then
+                weight.noSortAscending = false
+                weight.noSortDescending = true
+            end
+            assert ui.desktopFrame()
+            ui.beginWindow("Packing", 500, 350)
+            c_float x = 0
+            c_float y = 0
+            assert ui.table("packages", columns, 2, func(int row, int col)
+                if col == 0 then
+                    if row == 0 then
+                        auto pos = imgui.ImGui_GetCursorScreenPos()
+                        x = pos.x + 15
+                        y = pos.y + 5
+                    end
+                    if ranks[row] == 2 then
+                        ui.cellBackground(imgui.vec4(1, 0, 0, 1))
+                    else
+                        ui.cellBackground(imgui.vec4(0, 1, 0, 1))
+                    end
+                    ui.text(" ")
+                else
+                    ui.text(string(ranks[row]))
+                end
+            end, func(array<imgui.SortKey> keys)
+                assert keys.length == 1 and keys[0].column == 1
+                sorts += 1
+                if keys[0].direction == imgui.ImGuiSortDirection_Descending then
+                    ranks[0] = 2
+                    ranks[1] = 1
+                else
+                    ranks[0] = 1
+                    ranks[1] = 2
+                end
+            end)
+            ui.endWindow()
+            ui.drawDesktop()
+            if frame > 0 then
+                assert x > 0 and y > 0
+                auto snap = ui.drawSnapshot()
+                auto pixel = ui.desktopPixels(int(x * snap.scaleX), int(y * snap.scaleY), 1, 1)
+                assert pixel.length == 4
+                if frame < 3 then
+                    assert pixel[0] > 224 and pixel[1] < 30
+                else
+                    assert pixel[0] < 30 and pixel[1] > 224
+                end
+                checked += 1
+            end
+            ui.presentDesktop()
+        end
+    finally
+        ui.close()
+    end
+    assert checked == 5 and sorts == 2
+    println("ImGui desktop directional sort pixels ok")
+end

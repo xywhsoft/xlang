@@ -12,6 +12,27 @@ Both examples work without a display. Widgets return the new value. Save it
 for the next frame. Use `imgui.ImGui_IsItemEdited()` immediately after the
 widget to query edits.
 
+## 指定表格列的排序方向
+
+[配货优先级](examples/backlog_order.xl)把缺件数较多的订单排在前面，缺件数相同时按发车时间从早到晚排列。
+订单号只作标识，不参与排序。示例保留原始数据，用排序回调重新排列行索引。
+
+```xlang
+auto columns = [imgui.TableColumn("Order", 1, noSort=true),
+                imgui.TableColumn("Missing parts", 2, defaultSort=true, noSortAscending=true),
+                imgui.TableColumn("Departure", 3, defaultSort=true, noSortDescending=true)]
+ui.table("queue", columns, count, drawCell, sortRows, multiple=true)
+```
+
+- `noSort` 禁用表头排序。单独设置 `noSortAscending` 时只允许降序，
+  单独设置 `noSortDescending` 时只允许升序。两者均为真等同于禁用排序。
+  禁用排序的列不能设置 `defaultSort=true`。传入的排序选项在表格开始前检查。
+- 只有一个允许方向时，首帧也采用该方向，优先于 `descending`。
+  开启 `tristate` 后再次点击可取消该排序条件。只有一个方向的列不会切换到禁用的方向。
+- 排序回调接收独立的 `SortKey` 列表。抛错时请求保留，下一帧可以重试。
+  同一张表沿用 ImGui 记录的列状态。若更换列的业务含义或禁用已有的排序列，
+  用新的表格 ID 初始化排序状态。
+
 ## 切换装车表格的列
 
 [装车看板](examples/dispatch_columns.xl)先显示订单和箱数。分拣完成后，在同一位置显示装车口。
@@ -901,7 +922,7 @@ the same managed context from a sampler raises `RuntimeError`.
 宽高同时传 0 时保留应用通过 `ImGui_SetNextWindowSize` 指定的尺寸。
 在窗口内调用 `table(name, columns, count, cell, sort=null, height=180,
 includeRow=-1, multiple=false, tristate=false, hideable=false, reorderable=false, layout=null)`。表格不可见时返回 false。
-每个 `TableColumn(label, id=0, defaultSort=false, descending=false, defaultHidden=false, noHide=false, noReorder=false)` 声明一列。
+每个 `TableColumn(label, id=0, defaultSort=false, descending=false, defaultHidden=false, noHide=false, noReorder=false, noSort=false, noSortAscending=false, noSortDescending=false)` 声明一列。
 原生排序要求变化时，`sort(keys)` 接收有序的 `SortKey` 快照，包括列 ID、原始列索引、
 排序优先级和方向。启用三态排序时空数组表示取消排序。回调成功后才清除排序请求。
 排序回调只更新数据，在 `cell(row, column)` 中提交控件。行列索引从 0 开始。

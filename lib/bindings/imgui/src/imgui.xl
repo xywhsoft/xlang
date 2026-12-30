@@ -584,9 +584,13 @@ export class TableColumn
     bool defaultHidden
     bool noHide
     bool noReorder
+    bool noSort
+    bool noSortAscending
+    bool noSortDescending
 
     create(string label, c_uint id=0, bool defaultSort=false, bool descending=false,
-           bool defaultHidden=false, bool noHide=false, bool noReorder=false)
+           bool defaultHidden=false, bool noHide=false, bool noReorder=false,
+           bool noSort=false, bool noSortAscending=false, bool noSortDescending=false)
         self.label = label
         self.id = id
         self.defaultSort = defaultSort
@@ -594,6 +598,9 @@ export class TableColumn
         self.defaultHidden = defaultHidden
         self.noHide = noHide
         self.noReorder = noReorder
+        self.noSort = noSort
+        self.noSortAscending = noSortAscending
+        self.noSortDescending = noSortDescending
     end
 end
 
@@ -3255,7 +3262,12 @@ export class Context
         int hidden = 0
         for item in columns
             if cstring(item.label) == "" then throw ValueError "Empty table column label" end
-            if item.defaultSort then defaults += 1 end
+            if item.defaultSort then
+                if item.noSort or (item.noSortAscending and item.noSortDescending) then
+                    throw ValueError "ImGui default sort requires a sortable column"
+                end
+                defaults += 1
+            end
             if item.defaultHidden then
                 if not hideable or item.noHide then throw ValueError "Invalid default-hidden ImGui column" end
                 hidden += 1
@@ -3280,7 +3292,13 @@ export class Context
                 c_int mode = 0
                 if sort != null then
                     if item.defaultSort then mode = mode | ImGuiTableColumnFlags_DefaultSort end
-                    if item.descending then mode = mode | ImGuiTableColumnFlags_PreferSortDescending end
+                    // ImGui initializes DefaultSort from the preferred direction on the first frame.
+                    if (item.descending or item.noSortAscending) and not item.noSortDescending and not item.noSort then
+                        mode = mode | ImGuiTableColumnFlags_PreferSortDescending
+                    end
+                    if item.noSort then mode = mode | ImGuiTableColumnFlags_NoSort end
+                    if item.noSortAscending then mode = mode | ImGuiTableColumnFlags_NoSortAscending end
+                    if item.noSortDescending then mode = mode | ImGuiTableColumnFlags_NoSortDescending end
                 end
                 if item.defaultHidden then mode = mode | ImGuiTableColumnFlags_DefaultHide end
                 if item.noHide then mode = mode | ImGuiTableColumnFlags_NoHide end

@@ -1,0 +1,42 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto column = imgui.TableColumn("Code", 21, defaultSort=true)
+    auto other = imgui.TableColumn("Rank", 22)
+    int rejected = 0
+    int calls = 0
+    int cells = 0
+    imgui.TableCell cell = func(int row, int col)
+        cells += 1
+        ui.text("data")
+    end
+    imgui.TableSort sort = func(array<imgui.SortKey> keys)
+        calls += 1
+        assert keys.length == 1 and keys[0].id == 22 and keys[0].direction == imgui.ImGuiSortDirection_Ascending
+    end
+    ui.newFrame(640, 480)
+    ui.beginWindow("Limits", 480, 340)
+    column.noSort = true
+    try
+        ui.table("invalid", [column, other], 1, cell, sort)
+    catch ValueError
+        rejected += 1
+    end
+    column.noSort = false
+    column.noSortAscending = true
+    column.noSortDescending = true
+    try
+        ui.table("invalid", [column, other], 1, cell, sort, multiple=true, tristate=true)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 2 and cells == 0 and calls == 0
+    column.defaultSort = false
+    assert ui.table("invalid", [column, other], 1, cell, sort)
+    assert calls == 1 and cells == 2
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    println("ImGui invalid sort defaults rejected before table callbacks ok")
+end

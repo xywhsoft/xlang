@@ -1,0 +1,50 @@
+import imgui
+
+// 缺件越多越优先，缺件数相同时先处理较早发车的订单。
+func main(...)
+    array<string> orders = ["A17", "B03", "C12", "D08"]
+    array<int> missing = [1, 6, 6, 2]
+    array<int> departure = [800, 940, 910, 850]
+    array<int> queue = [0, 1, 2, 3]
+    auto columns = [imgui.TableColumn("Order", 1, noSort=true),
+                    imgui.TableColumn("Missing parts", 2, defaultSort=true, noSortAscending=true),
+                    imgui.TableColumn("Departure", 3, defaultSort=true, noSortDescending=true)]
+    imgui.TableSort sort = func(array<imgui.SortKey> keys)
+        array.sort::<int>(queue, func(int a, int b) as int
+            for key in keys
+                int delta = 0
+                if key.id == 2 then delta = missing[a] - missing[b] end
+                if key.id == 3 then delta = departure[a] - departure[b] end
+                if delta != 0 then
+                    if key.direction == imgui.ImGuiSortDirection_Descending then return -delta end
+                    return delta
+                end
+            end
+            return a - b
+        end)
+    end
+    auto ui = imgui.Context()
+    try
+        for frame in range(3)
+            ui.newFrame(640, 480)
+            ui.beginWindow("Packing backlog", 530, 315)
+            ui.table("queue", columns, queue.length, func(int row, int col)
+                int index = queue[row]
+                if col == 0 then
+                    ui.text(orders[index])
+                elseif col == 1 then
+                    ui.text(string(missing[index]))
+                else
+                    ui.text(string(departure[index]))
+                end
+            end, sort, multiple=true)
+            ui.endWindow()
+            ui.render()
+        end
+        assert queue[0] == 2 and queue[1] == 1 and queue[2] == 3 and queue[3] == 0
+        int first = queue[0]
+        println(orders[first] + " first, " + string(missing[first]) + " parts missing")
+    finally
+        ui.close()
+    end
+end

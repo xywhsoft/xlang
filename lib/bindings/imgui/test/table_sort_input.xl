@@ -1,0 +1,48 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    auto columns = [imgui.TableColumn("Scan", 1, noSort=true),
+                    imgui.TableColumn("Missing", 2, noSortAscending=true),
+                    imgui.TableColumn("By", 3, noSortDescending=true)]
+    int calls = 0
+    int column = -1
+    int direction = 0
+    imgui.TableSort sort = func(array<imgui.SortKey> keys)
+        calls += 1
+        column = -1
+        direction = 0
+        if keys.length != 0 then
+            assert keys.length == 1
+            column = keys[0].column
+            direction = int(keys[0].direction)
+        end
+    end
+    c_float left = 0
+    c_float y = 0
+    for frame in range(18)
+        if frame == 2 then ui.mousePosition(left + 64, y) end
+        if frame == 5 then ui.mousePosition(left + 190, y) end
+        if frame == 11 then ui.mousePosition(left + 330, y) end
+        if frame == 3 or frame == 6 or frame == 9 or frame == 12 or frame == 15 then ui.mouseButton(0, true) end
+        if frame == 4 or frame == 7 or frame == 10 or frame == 13 or frame == 16 then ui.mouseButton(0, false) end
+        ui.newFrame(640, 480)
+        ui.beginWindow("Picking", 420, 300)
+        auto pos = imgui.ImGui_GetCursorScreenPos()
+        left = pos.x
+        y = pos.y + 8
+        assert ui.table("order", columns, 1, func(int row, int col)
+            ui.text("row")
+        end, sort, 180, tristate=true)
+        ui.endWindow()
+        ui.render()
+        if frame == 5 then assert calls == 1 and column == -1 end
+        if frame == 8 then assert calls == 2 and column == 1 and direction == 2 end
+        if frame == 11 then assert calls == 3 and column == -1 end
+        if frame == 14 then assert calls == 4 and column == 2 and direction == 1 end
+        if frame == 17 then assert calls == 5 and column == -1 end
+    end
+    ui.close()
+    println("ImGui header click skips unavailable directions ok")
+end

@@ -1,0 +1,48 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    auto weight = imgui.TableColumn("Weight", 73, defaultSort=true)
+    auto columns = [imgui.TableColumn("Actions", noSort=true), weight]
+    int attempts = 0
+    int failures = 0
+    int cells = 0
+    array<imgui.SortKey> history = []
+    for frame in range(6)
+        if frame == 2 then weight.noSortAscending = true end
+        if frame == 4 then
+            weight.noSortAscending = false
+            weight.noSortDescending = true
+        end
+        ui.newFrame(640, 480)
+        ui.beginWindow("Packages", 480, 320)
+        auto before = imgui.ImGui_GetID("Probe")
+        try
+            assert ui.table("weighing", columns, 1, func(int row, int col)
+                cells += 1
+                ui.text("row")
+            end, func(array<imgui.SortKey> keys)
+                attempts += 1
+                assert keys.length == 1 and keys[0].id == 73 and keys[0].column == 1
+                history.append(keys[0])
+                other.makeCurrent()
+                if attempts == 1 or attempts == 3 then throw ValueError "Retry table sort" end
+            end)
+        catch ValueError
+            failures += 1
+        end
+        assert imgui.ImGui_GetID("Probe") == before
+        ui.endWindow()
+        ui.render()
+    end
+    other.close()
+    ui.close()
+    assert attempts == 5 and failures == 2 and cells == 8
+    assert history[0].direction == imgui.ImGuiSortDirection_Ascending
+    assert history[1].direction == imgui.ImGuiSortDirection_Ascending
+    assert history[2].direction == imgui.ImGuiSortDirection_Descending
+    assert history[3].direction == imgui.ImGuiSortDirection_Descending
+    assert history[4].direction == imgui.ImGuiSortDirection_Ascending
+    println("ImGui sort direction changes, retry and snapshots ok")
+end

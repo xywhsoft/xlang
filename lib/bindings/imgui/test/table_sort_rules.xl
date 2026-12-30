@@ -1,0 +1,43 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto columns = [imgui.TableColumn("Label", 10, noSort=true),
+                    imgui.TableColumn("Waiting", 20, defaultSort=true, noSortAscending=true),
+                    imgui.TableColumn("Due", 30, defaultSort=true, descending=true, noSortDescending=true)]
+    int changes = 0
+    int layouts = 0
+    int fallbacks = 0
+    imgui.TableCell cell = func(int row, int col)
+        ui.text(string(col))
+    end
+    for frame in range(4)
+        ui.newFrame(640, 480)
+        ui.beginWindow("Dispatch", 540, 400)
+        assert ui.table("queue", columns, 1, cell, func(array<imgui.SortKey> keys)
+            changes += 1
+            assert keys.length == 2
+            assert keys[0].id == 20 and keys[0].column == 1 and keys[0].order == 0
+            assert keys[1].id == 30 and keys[1].column == 2 and keys[1].order == 1
+            assert keys[0].direction == imgui.ImGuiSortDirection_Descending
+            assert keys[1].direction == imgui.ImGuiSortDirection_Ascending
+        end, 110, multiple=true, layout=func(array<imgui.TableCellInfo> state, int hovered)
+            assert (state[0].flags & imgui.ImGuiTableColumnFlags_NoSort) != 0
+            assert (state[1].flags & imgui.ImGuiTableColumnFlags_NoSortAscending) != 0
+            assert (state[2].flags & imgui.ImGuiTableColumnFlags_NoSortDescending) != 0
+            assert not state[0].sorted and state[1].sorted and state[2].sorted
+            layouts += 1
+        end)
+        auto fixed = imgui.TableColumn("Action", 41, noSortAscending=true, noSortDescending=true)
+        auto priority = imgui.TableColumn("Priority", 42, noSortAscending=true)
+        assert ui.table("default", [fixed, priority], 1, cell, func(array<imgui.SortKey> keys)
+            fallbacks += 1
+            assert keys.length == 1 and keys[0].id == 42 and keys[0].direction == imgui.ImGuiSortDirection_Descending
+        end, 110)
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    assert changes == 1 and fallbacks == 1 and layouts == 4
+    println("ImGui table directional defaults and fallback ok")
+end

@@ -677,6 +677,14 @@ def main():
                           'examples/station_colors.xl': 'Station B03 ready RGB 0 255 0 opacity 75%'})
         if 'test/desktop_colors.xl' in metadata['coverage']['tests']:
             cases['test/desktop_colors.xl'] = 'ImGui desktop color swatches ok'
+        if 'test/table_sort_rules.xl' in metadata['coverage']['tests']:
+            cases.update({'test/table_sort_rules.xl': 'ImGui table directional defaults and fallback ok',
+                          'test/table_sort_input.xl': 'ImGui header click skips unavailable directions ok',
+                          'test/table_sort_restore.xl': 'ImGui sort direction changes, retry and snapshots ok',
+                          'test/table_sort_errors.xl': 'ImGui invalid sort defaults rejected before table callbacks ok',
+                          'examples/backlog_order.xl': 'C12 first, 6 parts missing'})
+        if 'test/desktop_sort_order.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_sort_order.xl'] = 'ImGui desktop directional sort pixels ok'
         if 'test/table_visibility.xl' in metadata['coverage']['tests']:
             cases.update({'test/table_visibility.xl': 'ImGui hidden column snapshots and next frame requests ok',
                           'test/table_reorder.xl': 'ImGui header drag preserves column identity and locked order ok',

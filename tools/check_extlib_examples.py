@@ -87,6 +87,7 @@ OFFLINE = {
         'aisle_sign': 'A and C use the sign face',
         'zone_font': 'Zone font covers A B C, missing D',
         'shipping_labels': '3 orders, 6 labels',
+        'backlog_order': 'C12 first, 6 parts missing',
         'dispatch_columns': 'Loading 20 cartons for 3 orders',
         'receiving_grid': 'Request 4 missing units',
         'handling_note': 'B-74 fits the wide handling card',
