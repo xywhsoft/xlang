@@ -11186,3 +11186,9 @@ python tools/check_xrt_platforms.py --windows "$root/trial1231/audit1" --windows
 在[离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1268/trial1/xrt25-934.html)查找 `copy_route_parameter`。4 字节的缓冲区装不下 `a%2Fb/c` 时，先取所需长度，再在回调内扩容重试。程序显示 `bytes 7` 和 `escaped true`。改用三字节普通路径后显示 `bytes 3` 和 `escaped false`。两次均已在副本上运行，见 [IDE 说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1270/ready1/preview/README.md)。
 
 [Windows 验收记录](../dev/release-materials/provenance/xrt-trial934-windows-20261230.json)包含 25 包联合导入、946 份源码检查、36 个包内程序和 15 份下载副本。后两组都通过 JIT 和独立运行。Linux 本次核对包内容，执行、Windows 全量运行和 IDE 界面任务分开记录。现用运行目录保持原样。
+
+## 2026-12-30 Windows 934 版接口与模块卸载
+
+[验收记录](../dev/release-materials/provenance/xrt-abi-linkage934-windows-20261230.json)核对了 25 个包的 3,352 个函数、118 种回调、1,190 种记录和 5,375 个字段。3,073 个常量分别通过 JIT 和独立程序断言。声明清单逐字节匹配仓库记录。与 933 版对照，所选原生库和入门程序输出保持一致。
+
+每包选一个入门程序。25 次动态 JIT、50 个独立程序和 50 个共享模块通过，静态与动态各一套。每个共享模块都调用两次，输出与对应独立程序一致，再确认已实际卸载。复核 100 个不同产物的摘要，2,019 个安装文件未变化。53 项工具测试通过，临时编译、解压目录均已清理。
