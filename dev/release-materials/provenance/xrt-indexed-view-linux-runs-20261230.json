@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "platform": "linux_x64",
+  "virtualization": "QEMU",
+  "compiler": "xrt-indexed-view-linux-exports-20261230.json",
+  "validation": "xrt-relay-allocation-check-20261230.json",
+  "trial": {
+    "root": "xlang-xrt25-linux-x64-935",
+    "archive": "53cd6c7221f64f4f528431952097ff297911eab139bf7145a645ebecadc29f84",
+    "inventory": "a2fbf7f43497e7be5efb0adbcbbfbb340ca6e26e51390018ec21b11d4a540347",
+    "cases": {
+      "relay_reference.h": "771b0d1be86be63a522fa425352468a8da710204d4510cd328cbc3240cf3283b",
+      "relay_reference.c": "53658a5ce0975b8b911d3be383ff4d3c7dff1d8715d7abf398503674d55e4bbe",
+      "relay_workload.xl": "691b45115c2808ea735d769279c2b3c685d6e87e4bf2c20517df6c6a3d7c9cff",
+      "indexed.xl": "58a5c9448dad806ae76667872676d22ee9a59c778dfe80715a174f94e963b302"
+    },
+    "toolchain": {
+      "sha256": "f4868786ccc5f96b984d907953f521deaf3090f9591901ebc539eda5529c2af6",
+      "files": {
+        "sequence": "78124b09c88b8f6e0d0a6f2bedaf49a98b4b6f43dd366dd33d9d1599455044f8",
+        "libxl.so": "36c3d9d5212f9b0b1f876c00ebc8e785938f26f87afb7fc10341309434ad5f67",
+        "libxlc.so": "68c3afd77fdf65d706237d10e063a322eb30a9c749c3ee8a17283804d0a60b9b",
+        "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+      }
+    }
+  },
+  "native": "foreign view sequence: pointer slots, no-allocation typed operations, nullable, exact dynamic projection, stack, cycle and OOM rollback passed",
+  "jit": [
+    "indexed.xl",
+    "relay_connection.xl"
+  ],
+  "generated": {
+    "sha256": "392e1a93f0d93dbbc7078f26827b3ef62143a979a3d25614af21631591a98e8e",
+    "calls": 2,
+    "symbol": "xl6ArrayReadForeignViewV1"
+  },
+  "images": {
+    "static": {
+      "image": "f0e505ab67fa849a6ee7ed4b299dbb1007e0733ce9f0e4114ad4db08c7432137",
+      "inputs": "30715911c316908e3c0db8e73120bfb309d52d0dc527d3ee353ce99f03e35121"
+    },
+    "dynamic": {
+      "image": "495dd83ed8177ad0121041cbf8e0569255cf6f5bec5f6cf20e05aa816364f411",
+      "inputs": "fb80a23c231ce88bfe95897b2d72cc580fb180b66c6328cfea140f6de6f99df2"
+    }
+  },
+  "checks": {
+    "scenarios": 8,
+    "alternatingPairs": 56,
+    "processes": 112,
+    "iterations": [
+      1,
+      128
+    ],
+    "countRows": 224,
+    "xrtAllocations": 0,
+    "xrtReallocations": 0
+  },
+  "sampleFolder": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reads1318/check1",
+  "samplesSha256": {
+    "static/publish": "c0dba15ca6a4ff451af7e619ce9693927e24ad707c7a043d061a1c646649c24e",
+    "static/occupied": "07ce00a3bacf1e2528f997ebed9146ff9b6061ec42fd31d706044e51cde3d727",
+    "static/local-publish": "305d8ef4e25ebad72273615107a33435f756fb1f4c3b9876a3afc4a0063c9429",
+    "static/local-occupied": "733a6065aaeaa370bfed79856ec3d4ae6505bd51b4b52be1e71bd0a8351f239a",
+    "dynamic/publish": "776291ad82d1ae76dce891f3e424c6768cc0bf90ce6b7b7b55c6fe986d4a44b6",
+    "dynamic/occupied": "57f6c4d46b7019bf8d5993b170d0d5597b8596caade71d6b166358281e4d0fa5",
+    "dynamic/local-publish": "b5e744777710903cf15ca11102e2cf368ba605abc8b61072376de94bad0f95cd",
+    "dynamic/local-occupied": "336e31b5a3a1eb2345c12975458001dd765472e236dbd93b3831aa587f2183ae"
+  },
+  "recovery": "The guest exited successfully. The host expected NATIVE on the second output line instead of the first. Replayed the original serial log, checking both lines, ordered raw samples, image records, inputs, source hashes, VM success and cleanup.",
+  "scope": "Handoff, including indexed reads in publish and occupied. Preparation, closing and the native empty-sequence constructor are outside the timed region. No native timing parity inferred from emulation.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-586/boot-local.log": "d9ef6e84baed9510211d51081f847c0ba2d0880dd4ce258715ad94bb60fa5868",
+    "pass25e-586/boot-local.py": "177162b9f101f0a6af1eb131c1c566536613c0527dae7229343862d2b3918294",
+    "pass25e-586/check1.err": "a746a4fe95b639f0df2f53f1d385c972adbdab7517c150de1b7c20fb7b3ac387",
+    "pass25e-586/check1.log": "9577b5485d01df8ab24a7fb9b8ccc466880b427bdc0a41104fc1fb16fbdb4751",
+    "pass25e-586/guest.py": "706f93b1b365779134f7d8475cf4c9b7733d5876f8635ca71f23ded764b0498d",
+    "pass25e-586/host.py": "dc9e0b2e262b267720c469a66b854be3dbdbb931e84700d0b9175a467d596a5a",
+    "pass25e-586/image-local.log": "0b00f889bac4079ec21c14058659fa28b9614424961616c6756a94efd9cefe9a",
+    "pass25e-586/image-local.py": "b1530d9b087b521744994e37c11c4839e877c6a1a1d23c3838e5ffaa7987598c",
+    "pass25e-586/indexed.xl": "58a5c9448dad806ae76667872676d22ee9a59c778dfe80715a174f94e963b302",
+    "pass25e-586/pinned.json": "4503865afa99d6016f06bf165f495f89e3fe46765b221d2c827355edb7c22a78",
+    "pass25e-586/relay_reference.c": "53658a5ce0975b8b911d3be383ff4d3c7dff1d8715d7abf398503674d55e4bbe",
+    "pass25e-586/relay_reference.h": "771b0d1be86be63a522fa425352468a8da710204d4510cd328cbc3240cf3283b",
+    "pass25e-586/relay_workload.xl": "691b45115c2808ea735d769279c2b3c685d6e87e4bf2c20517df6c6a3d7c9cff",
+    "pass25e-586/report.json": "6422754b0970cf81bd8e0c1d01f6a1bc3f4ee28c0ccafd0d58aa82bf58cb8249",
+    "pass25e-586/sources.json": "fcafb86008c6f8edb58a60b602a685c60da23d6bfbe1337fe0e2ca6c8b99124a",
+    "pass25e-586/start": "0356d5bdec348b8cb3ba266d41551194ae008b692f3ef9125e305bcdc7d2fbd1",
+    "pass25e-586/tools.json": "85c37b83f7baf9c09b9be75530ca9f9dd392846ae546d72a1fc62bca1c1eaa53",
+    "pass25e-586/vm.log": "29a350ef1a4bc0acbdad5c9d40c15ec3b2933a3e331e22ac67ca2cf5608db3aa",
+    "reads1318/replay.py": "5a0e1b873c87a9d2df4c897c36016c33628569330625de73248514057263aa17",
+    "reads1318/check1.log": "bb22a8fc587460bd8def2676fed36ceffceabc0f10d3e3094be5c1af7b216be7",
+    "reads1318/check1/proof.json": "4a39efa5d80ce135b401326ff4e3a55a9d28610173740698e9846d0c91e71d63"
+  }
+}

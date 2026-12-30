@@ -11454,3 +11454,13 @@ Linux x64 虚拟机用 932 版归档，在临时副本中替换 XMAIL 消息绑�
 python -B tools/check_xhttp_server_relay.py --xl "$sdk/xl.exe" --records "$reports/relay"
 python -B tools/check_xhttp_server_relay.py --records "$reports/relay"
 ```
+
+## 2026-12-30 Linux 数组读取与连接转交实测
+
+[实测记录](../dev/release-materials/provenance/xrt-indexed-view-linux-runs-20261230.json) · [虚拟机日志](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/pass25e-586/vm.log) · [分组样本与统计](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reads1318/check1/proof.json)
+
+Linux x64 在 935 版临时副本中换入配套的 `xl`、`libxlc.so` 和 `libxl.so`。原生测试通过可空值、动态投影、循环引用和内存不足回滚。两个 JIT 程序通过，负下标和普通下标生成两处 `xl6ArrayReadForeignViewV1` 调用。清空数组后，已读出的槽仍可查询并关闭。
+
+静态和动态各测 4 个场景。空槽发布成功，已占用的槽拒绝重复发布。包含 `held.retainInto(slots[i])` 的整批计时和已持有局部变量的逐次计时均通过。56 对进程、224 行首轮及预热计数中，C 与 xlang 的 XRT 分配和重新分配全部为零。准备和关闭资源不在计时范围内，虚拟机数据不用于断言两者等速。
+
+客机返回 0 并关机。宿主最初把原生程序的两行输出当成一行，误报失败。按原始串口日志逐行复核了原生结果、生成代码摘要、两份程序的输入摘要和全部 112 份原始样本。临时目录与增量镜像已回收。
