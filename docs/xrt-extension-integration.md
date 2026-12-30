@@ -11206,3 +11206,11 @@ python tools/check_xrt_platforms.py --windows "$root/trial1231/audit1" --windows
 选取 1,807 个教程中的 57 个，均通过且没有跳过。另通过 6 个 HTTP 应用、4 个 HTTP C 用例和 8 个 MQTT、Redis 用例。演练前后核对了现用工具链、扩展和范例目录的摘要。验证副本已删除。
 
 现用 SDK 的 XRT 头文件与候选包不匹配，运行库还缺少 `xl6AcmeProviderIndexV1`、`xl6ForeignNetDeferViewsV1`、`xl6NetRefFromBytesV1`。另外保留了原环境 `xge_shape_ex` 要求 `_xge_native` 2.0、实际已有 3.0 的依赖冲突记录。本次未原地安装或发布。
+
+## 2026-12-30 XHTTP-Server 略过空段再分配发送描述符
+
+[分段响应范例](../lib/bindings/xhttp-server/examples/send_response_parts.xl)给可选响应头留了一个空位置。调用 `respondRawRefs` 时，前八个非空段直接使用栈上的描述符。第九个非空段才申请数组，申请失败会释放前八个引用。[回环测试](../lib/bindings/xhttp-server/test/wire_contract.xl)在失败后用原数组重试，并在提交后替换数组元素，客户端收到的状态行、响应头和正文仍逐字节匹配。
+
+对 12 个位置的 4,096 种空段组合各提交一次，描述符数组的堆分配从 4,096 次降至 299 次。另逐项模拟分配、读取、保留和发送失败。两个版本共 40,960 次隔离调用，引用均已释放。用 `python -B -m unittest discover -s tools -p test_check_xhttp_server_vectors.py` 可检查新版的分配边界、顺序和回收。这项计数只包含适配器的描述符分配。
+
+[Windows 验收记录](../dev/release-materials/provenance/xrt-http-response-vectors-20261230.json)使用 934 版的工具链和原生库，单独替换发送适配器和范例。1 个测试、4 个范例通过 JIT、动态与静态编译，独立运行 30 次，另有 185 项工具测试通过。Linux 专项另行记录。

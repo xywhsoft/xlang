@@ -4,6 +4,7 @@
 #include <__xl_runtime/xl6_net_bytes_abi.h>
 #include <__xl_runtime/xl6_array_erased.h>
 #include <stdlib.h>
+#include <string.h>
 
 /* This slot publishes one retained reference. Only operations supported
  * by XRT from any thread are exposed outside the connection Worker. */
@@ -235,11 +236,8 @@ int xl6HttpRawRefs(xhttpconn* connection, const xvalue* array, uint32 flags)
         if (!xrtGetError()) xrtSetErrorKind(XERR_RANGE);
         return XNET_RESULT_ERROR;
     }
-    xnetref local[8], *refs = local;
-    if (count > 8) {
-        refs = xrtMalloc((size_t)count * sizeof(*refs));
-        if (!refs) return XNET_RESULT_ERROR;
-    }
+    enum { INLINE_REFS = 8 };
+    xnetref local[INLINE_REFS], *refs = local;
     size_t captured = 0;
     xnetresult result = XNET_RESULT_ERROR;
     for (int64 i = 0; i < count; i++) {
@@ -248,6 +246,18 @@ int xl6HttpRawRefs(xhttpconn* connection, const xvalue* array, uint32 flags)
         xbytesview view;
         bool ok = xrtValueGetBytes(item, &view);
         if (ok && view.Size) {
+            /* Empty segments need no descriptor. Allocate only on the
+             * first overflow, leaving room for this item and the tail. */
+            if (refs == local && captured == INLINE_REFS) {
+                size_t capacity = captured + (size_t)(count - i);
+                xnetref* more = xrtMalloc(capacity * sizeof(*more));
+                if (!more) {
+                    xrtValueRelease(item);
+                    goto finish;
+                }
+                memcpy(more, local, sizeof(local));
+                refs = more;
+            }
             ok = xl6NetRefFromBytesV1(item, &refs[captured]);
             if (ok) ++captured;
         }

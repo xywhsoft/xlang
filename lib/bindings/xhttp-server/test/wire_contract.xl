@@ -189,6 +189,25 @@ func finalResponse(server.HttpConnection connection, bytes target)
         assert rejected
         assert server.respondRawRefs(connection, parts) == server.XNET_RESULT_OK
         parts[0] = b"after"
+    elseif target == b"/wide" then
+        // Nine nonempty pieces. Failure to grow must leave the response available for retry.
+        array<bytes> wide = [b"", b"HTTP/1.1 ", b"200 ", b"OK\r\n", b"Connection: close\r\n",
+            b"Content-Length: 5\r\n\r\n", b"h", b"e", b"ll", b"", b"o", b""]
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(0))
+        try
+            server.respondRawRefs(connection, wide)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert injected and failed
+        assert server.respondRawRefs(connection, wide) == server.XNET_RESULT_OK
+        wide[1] = b"replaced"
+        wide[10] = b"replaced"
     elseif target == b"/move" then
         auto response = Buffer(wire)
         auto alias = response
@@ -270,7 +289,7 @@ func exercise(NetEngine engine, State state)
         end
         assert refused
         int port = int(service.localPort())
-        for target in [b"/copy", b"/net", b"/net-full", b"/range", b"/split", b"/retain", b"/parts", b"/move", b"/body", b"/inform"]
+        for target in [b"/copy", b"/net", b"/net-full", b"/range", b"/split", b"/retain", b"/parts", b"/wide", b"/move", b"/body", b"/inform"]
             exchange(engine, port, target)
         end
     finally

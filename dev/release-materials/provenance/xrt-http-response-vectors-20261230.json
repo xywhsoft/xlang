@@ -1,0 +1,141 @@
+{
+  "platform": "win_x64",
+  "trial": "xrt-trial934-windows-20261230.json",
+  "binding": {
+    "prior": {
+      "xhttp-server": "54c8bd7c5264fa36d9b7d038f53b6dd786bb871a02a33a3f120bd27ec2563683"
+    },
+    "updated": {
+      "xhttp-server": "c1ec8618e0a7ba2d6307b98828aab0ebda10d9f00087c44e804d9af7c07a1bee"
+    },
+    "files": {
+      "lib/bindings/xhttp-server/native/wire.c": "563e65d6bb3187c626c95fe1e367eac2edf360f8e2f830c143ad7ea8e50efa02",
+      "lib/bindings/xhttp-server/test/wire_contract.xl": "d16ed96c10800a39a6b10ea72cc424c908ea6eac089f15db60e0dc21a6c225a5",
+      "lib/bindings/xhttp-server/examples/send_response_parts.xl": "f52a1af8ffbc7ba230afca9c16523a130abd8d02f08fdd0090aec6b027ff2f19",
+      "lib/bindings/xhttp-server/README.md": "11fc9f012497a94a408883ad10e77699f99bb78dba74e14e0a1b0f3288c4121f",
+      "test/xrt/http_raw_refs.c": "1e0455be8b93d5923932e1e529051a18a47c65f5dca63412f88cad16bbd9de80",
+      "tools/test_check_xhttp_server_vectors.py": "44a729ab43c2315c79fc62c1a9177b51a410eee9bbec1c3bc4d972e32ebdf257"
+    }
+  },
+  "outputs": {
+    "send_response_parts.xl": {
+      "source": "f52a1af8ffbc7ba230afca9c16523a130abd8d02f08fdd0090aec6b027ff2f19",
+      "wire": "200 hello\n",
+      "repeat": 3
+    },
+    "wire_contract.xl": {
+      "source": "d16ed96c10800a39a6b10ea72cc424c908ea6eac089f15db60e0dc21a6c225a5",
+      "wire": "xhttp-server connection views, raw response transfers and informational replies passed\n",
+      "repeat": 3
+    },
+    "send_response_range.xl": {
+      "source": "0b37af9e46851914bd28fd6acae33aec701f03d7cbbf897e535fa9fe24d4e776",
+      "wire": "206 234\n",
+      "repeat": 3
+    },
+    "choose_response_storage.xl": {
+      "source": "d8ff9117a5c12c808682c2f85be55ac7acee6d0f5fb6a101b11461eb1f9ac47a",
+      "wire": "ref take body\n",
+      "repeat": 3
+    },
+    "send_prepared_response.xl": {
+      "source": "5fab1194a1a3213695d256cd345487f8fbfc0fd38d81ef7f8afd408281886f92",
+      "wire": "request 1 body bytes 3\nrequest 2 body bytes 3\n",
+      "repeat": 3
+    }
+  },
+  "runs": {
+    "jit": {
+      "wire_contract.xl": true,
+      "send_prepared_response.xl": true,
+      "send_response_range.xl": true,
+      "send_response_parts.xl": true,
+      "choose_response_storage.xl": true
+    },
+    "dynamic": {
+      "wire_contract.xl": [
+        "33b34c0f18442a7eae606fb4cd8b6da19e225a479e6defca7333541903dc24d5",
+        "3"
+      ],
+      "send_prepared_response.xl": [
+        "9571047c6a23943c651f6080ecf63882d1a3b11fc26b5d72719f47818b8462b8",
+        "3"
+      ],
+      "send_response_range.xl": [
+        "91ab00987990f3ed9ddcea2b592b5c978252f2ea389e7cb6e18a1eb846357dbd",
+        "3"
+      ],
+      "send_response_parts.xl": [
+        "ff7e2a3b18bef6282cecfe5694f5c6897156064f31e485d881cb61026722a17b",
+        "3"
+      ],
+      "choose_response_storage.xl": [
+        "3145b1834f0128263b6890a4d4c466fac172befeb520f8129ec5844f980a5c65",
+        "3"
+      ]
+    },
+    "static": {
+      "wire_contract.xl": [
+        "528066310c8f5bbf69c201f3b8ae9ba0f1d18dcbb6f7d2c63d3812f41db81130",
+        "3"
+      ],
+      "send_prepared_response.xl": [
+        "c8d760483271c7b7bfe5f93a7c180c2535e8f6c36b5050d0adfb2bf11f161ecf",
+        "3"
+      ],
+      "send_response_range.xl": [
+        "bb3d7b6f900aa14dee5cf1d78c9c6b0d2db285e99cbeba5d548853301d0964c8",
+        "3"
+      ],
+      "send_response_parts.xl": [
+        "72693bcc91cddecd71265d1966afb5f704c6f0502838c5c9c0001436d58faa2a",
+        "3"
+      ],
+      "choose_response_storage.xl": [
+        "e53b8118ea4b12c853150d441912e05a20c28036eaa615ff663b6f9561ce42bf",
+        "3"
+      ]
+    }
+  },
+  "jit": 5,
+  "standalone": 30,
+  "tests": 185,
+  "scope": "Patched 934 trial, one contract and four loopback examples. Descriptor allocations counted in isolated adapter bodies with simulated owners and transport. No full-server allocation or timing claim.",
+  "allocationProbe": {
+    "before": {
+      "source": "26edd25167a2c0d150d161129787dc5eaccbdeea36eca2ce5f30b54ff66942c3",
+      "probe": "1413bc9720b7e03d7a28b2c1c2fa4da6a6a845caf903aa18775674117ba58447",
+      "image": "a1c884a5af353cf0e5417cb1586b00bf58c2cd15de9b4322aae64b1f7f22714d",
+      "output": "verified 20480 calls, 6142 accepted, 4096 allocations in 4096 normal submissions"
+    },
+    "after": {
+      "source": "563e65d6bb3187c626c95fe1e367eac2edf360f8e2f830c143ad7ea8e50efa02",
+      "probe": "172282d9c68a24d955e3a8678137bc131cdd44f3788917b19bff36a9b99e7d26",
+      "image": "2a34706418f757126f444fd804139fc885627f3bc6215d5752ad1e799f7de4e9",
+      "output": "verified 20480 calls, 9938 accepted, 299 allocations in 4096 normal submissions"
+    },
+    "positions": 12,
+    "patterns": 4096,
+    "runsPerRevision": 20480,
+    "paths": [
+      "normal",
+      "growth failure",
+      "read failure",
+      "retain failure",
+      "send rejection"
+    ]
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "vectors1278/installed.json": "35d06311d3e35003615c0cacd936a3da08038c502bb500a3d7b861fef707b108",
+    "vectors1278/before.json": "becf1f1050fd7f97e223f7f7c6a783a2d27f3fb27cadc9d2a6628cd5b55df718",
+    "vectors1278/run.py": "30cb944dddb01a560aebfc8a5f78d4c2263d2568ae79213ec2428bf4ff3c9e38",
+    "vectors1278/check1.log": "8c29062ca431872a06d79a1550713b20536c305f787fffa57723da908139d936",
+    "vectors1278/tests.py": "bb050ca692d3a6132ac7503ed09d6f9144e2c50c63a2dc34d1f4ce91e83d38fe",
+    "vectors1278/tests1.log": "5a678887d2e3ab1f1ce17d1b2e098adc08890b323c857d98f47c587c0390043e",
+    "vectors1278/probe.py": "846f5559e4377b3884c9b351748fb954eabd85fd04c61f227594d5b466246c0e",
+    "vectors1278/trace1.log": "ab561d2db382d391665ae4e1d16257fa094d0be23e8082b6053eb7379621e13d",
+    "vectors1278/trace1.json": "401f3f6e323200131b80a562f6d52ae8af44cafb5f1d92d02a4100cd8b960aa7",
+    "pass25e-579/programs.json": "fa83912e3a0f0d4c64deae209e0add146e83622430e50f19968d2c51089c07b2"
+  }
+}

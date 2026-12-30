@@ -10,14 +10,17 @@ func main(...) as int
             func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
                 assert request.method() == "GET" and request.target() == b"/hello"
                 // 原始响应需要自行写出状态行、完整响应头和正确的正文长度。
+                // 没有附加响应头时直接放入空段，发送时会跳过它。
+                bytes extraHeader = b""
                 array<bytes> wire = [
                     b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n",
+                    extraHeader,
                     b"Content-Length: 5\r\nConnection: close\r\n\r\n",
                     b"hello"
                 ]
                 assert server.respondRawRefs(connection, wire) == server.XNET_RESULT_OK
                 // 发送队列保留了这三段字节，替换数组元素不会改动正在发送的内容。
-                wire[2] = b"later"
+                wire[3] = b"later"
             end)
         try
             auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
