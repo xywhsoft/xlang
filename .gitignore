@@ -1194,6 +1194,7 @@
 !/dev/release-materials/provenance/xrt-upgrade-cleanup-windows-20261230.json
 !/dev/release-materials/provenance/xrt-workloads15-bounded-reads-20261230.json
 !/dev/release-materials/provenance/xrt-runs930-windows-20261230.json
+!/dev/release-materials/provenance/xrt-applications-cleanup-windows-20261230.json
 !/dev/release-materials/provenance/xrt-ws-preview-sync-20261228.json
 !/dev/release-materials/provenance/xrt-upgrade48-sync-20261228.json
 !/dev/release-materials/provenance/xrt-ws-server-protocol-20261228.json

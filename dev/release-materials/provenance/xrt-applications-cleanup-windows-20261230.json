@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "replay": "xrt-trial930-windows-20261230.json",
+  "tests": {
+    "modules": [
+      "test_check_xrt_application_cleanup",
+      "test_check_xrt_http_apps",
+      "test_check_xrt_sample_runs",
+      "test_check_xrt_upgrade",
+      "test_check_xrt_upgrade_host",
+      "test_check_xrt_workloads",
+      "test_check_xrt_calls",
+      "test_check_xrt_evidence",
+      "test_check_xrt_progress",
+      "test_check_xrt_platforms"
+    ],
+    "tests": 152,
+    "skipped": 0,
+    "files": {
+      "tools/check_extlib_protocols.py": "ddc454e90f9e633b5856b6fb4889bab24e78bcbe4a2a1520f164157c3045841a",
+      "tools/check_xrt_companions.py": "e4df7ae9696352226fcd23761f6ce678df10b1bd785511c28228b942b0cb2773",
+      "tools/check_xrt_http_apps.py": "6de7cfae14c00610f2d25d99af993731498dda7f52deb8811ee2c6391f8a37e6",
+      "tools/check_xrt_http_c.py": "8d81a5f2de8e9ea010aad747ed0b2cf9d8bcb2030f487f2887211c53351a42c3",
+      "tools/test_check_xrt_application_cleanup.py": "29e23a2e3ad9aefb608759494c78463f2e773e85edc393aacf301d6d25ea5353"
+    }
+  },
+  "scope": "Per-program private work directories. The compatibility suite includes the same eight companion programs. HTTP C runs each executable five times. Unmodified SDK after verification.",
+  "suiteRuns": 35,
+  "distinctPrograms": 27,
+  "verification": {
+    "revision": "bcca1295bf9df3cbf56b3280c9841af563f4f973",
+    "archive": "718b67b27cddcbf8922ae5efb78543bc4c6100432f1faaab4c25b04692febb30",
+    "scripts": {
+      "check_xrt_companions": "e4df7ae9696352226fcd23761f6ce678df10b1bd785511c28228b942b0cb2773",
+      "check_xrt_http_apps": "6de7cfae14c00610f2d25d99af993731498dda7f52deb8811ee2c6391f8a37e6",
+      "check_xrt_http_c": "8d81a5f2de8e9ea010aad747ed0b2cf9d8bcb2030f487f2887211c53351a42c3",
+      "check_extlib_protocols": "ddc454e90f9e633b5856b6fb4889bab24e78bcbe4a2a1520f164157c3045841a"
+    },
+    "suites": {
+      "check_xrt_http_c": {
+        "programs": 4,
+        "size": 2291,
+        "sha256": "d0c3d98827380686d93abeaacdd1012b415f5c9376daf178e3ffba76465d4efd"
+      },
+      "check_xrt_http_apps": {
+        "programs": 6,
+        "size": 5986,
+        "sha256": "08998afd41e75d7d227855c381e6305fc04b0a9c6a28c4f6a4d4421036508424"
+      },
+      "check_xrt_companions": {
+        "programs": 8,
+        "size": 2835,
+        "sha256": "28bb3ed62807990b949950b2bfd77e8e87ddeaf762dee5b301b23f6281379167"
+      },
+      "check_extlib_protocols": {
+        "programs": 17
+      }
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "apps1251/stage1/check_extlib_protocols.log": "e04368aea825738782c2d4d32b1d193bbf804c7c0a044ca2e9086612324072be",
+    "apps1251/stage1/check_xrt_companions.json": "28bb3ed62807990b949950b2bfd77e8e87ddeaf762dee5b301b23f6281379167",
+    "apps1251/stage1/check_xrt_companions.log": "15919df1f4b28d7f13a6c500742c5f60345be4aedf4714d82da099931e83162d",
+    "apps1251/stage1/check_xrt_http_apps.json": "08998afd41e75d7d227855c381e6305fc04b0a9c6a28c4f6a4d4421036508424",
+    "apps1251/stage1/check_xrt_http_apps.log": "0a5cfcf01b75bd56bae53d79a90eda0c5d0df29b70c254ef54ff791a0757a1f3",
+    "apps1251/stage1/check_xrt_http_c.json": "d0c3d98827380686d93abeaacdd1012b415f5c9376daf178e3ffba76465d4efd",
+    "apps1251/stage1/check_xrt_http_c.log": "a63caea34a21b23a9dc251fc4d157a05d7cecede7a4420c05fea15a118358d4f",
+    "apps1251/stage1/summary.json": "fd8491b216e5b1e45bc508cc79c3f6ef0129a29627806b9fffdfb1193f8b81d4",
+    "apps1251/stage1.log": "dd01a365e455e5db9a082b7865ebcff545cc8239d17715ca8288ff926f57b0b9",
+    "apps1251/verify.py": "7e221cb8246526dab4180897429922ea1cd2223f43d1f7e10a14fd192be3f2ec",
+    "apps1251/tests.json": "998f8a3a1c5af3564981383919dd80ab3b3633be21cba5d127b6c56fda87bfc0"
+  }
+}

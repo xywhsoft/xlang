@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import socket
 import subprocess
 import threading
@@ -54,6 +55,7 @@ def redis_fixture(server, stop):
 def execute(command, out, name, timeout, live=False):
     env = {k: v for k, v in os.environ.items() if k not in ("XLANG_SDK_ROOT", "XLANG_PACKAGE_PATH")
            and not k.startswith("REDIS_LIVE_")}
+    env.update(TMP=str(out), TEMP=str(out), TMPDIR=str(out))
     with socket.socket() as server, ThreadPoolExecutor(1) as pool:
         stop = threading.Event()
         if live:
@@ -99,19 +101,21 @@ def check(xl, out, timeout):
         live = base.endswith("redis_live")
         expected = None
         for suffix in (".xl", "_c.c"):
-            source = runtime / "examples/extlibs" / (base + suffix)
-            key = source.stem
-            jit = execute([xl, "run", source], out, key + "-jit", timeout, live)
-            binary = out / (key + (".exe" if os.name == "nt" else ""))
-            inputs = out / (key + "-inputs.json")
-            execute([xl, "build", source, "--input-report", inputs, "-o", binary], out, key + "-build", timeout)
-            verify_inputs(inputs, source, runtime / "extlibs" / package)
-            aot = execute([binary], out, key + "-aot", timeout, live)
-            if not jit or jit != aot or (expected is not None and jit != expected):
-                raise ValueError(f"Output mismatch for {key}, see {out}")
-            expected = jit
-            results[key] = dict(source=digest(source), output=sha256(jit).hexdigest(),
-                                binary=digest(binary), inputs=digest(inputs))
+            with TemporaryDirectory(dir=out, prefix="case-") as folder:
+                work = Path(folder).resolve()
+                source = runtime / "examples/extlibs" / (base + suffix)
+                key = source.stem
+                jit = execute([xl, "run", source], work, key + "-jit", timeout, live)
+                binary = work / (key + (".exe" if os.name == "nt" else ""))
+                inputs = work / (key + "-inputs.json")
+                execute([xl, "build", source, "--input-report", inputs, "-o", binary], work, key + "-build", timeout)
+                verify_inputs(inputs, source, runtime / "extlibs" / package)
+                aot = execute([binary], work, key + "-aot", timeout, live)
+                if not jit or jit != aot or (expected is not None and jit != expected):
+                    raise ValueError(f"{key}: JIT, standalone and paired output must match and be nonempty")
+                expected = jit
+                results[key] = dict(source=digest(source), output=sha256(jit).hexdigest(),
+                                    binary=digest(binary), inputs=digest(inputs))
             print("PASS", key, flush=True)
     (out / "results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf8")
     return results

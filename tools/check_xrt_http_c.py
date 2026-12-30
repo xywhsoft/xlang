@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from check_xrt_companions import digest, execute
 
@@ -34,30 +35,32 @@ def check(xl, out, timeout=300, repeats=5):
     results = {}
     examples = runtime / "examples/http_apps"
     for key, labels in CASES.items():
-        source = examples / (key + ".c")
-        expected = "".join(label + "=ok\n" for label in labels.split()).encode("ascii")
-        if execute([xl, "run", source], out, key + "-jit", timeout) != expected:
-            raise ValueError(f"{key} JIT output differs, see {out}")
-        image = out / (key + (".exe" if os.name == "nt" else ""))
-        inputs = out / (key + "-inputs.json")
-        execute([xl, "build", source, "--input-report", inputs, "-o", image], out, key + "-build", timeout)
-        data = json.loads(inputs.read_bytes())
-        if not data["complete"] or data.get("XLANG_PACKAGE_PATH"):
-            raise ValueError(f"incomplete or overridden inputs for {key}")
-        files = {Path(row["path"]).resolve(): row["sha256"].lower() for row in data["files"]}
-        packages = ["xhttp"]
-        if key.startswith("stdlib_http_"):
-            packages.extend(["xhttp-policy", "xhttp-client", "xhttp-server"])
-        headers = [runtime / "extlibs" / name / "vendor" / (name + ".h") for name in packages]
-        for path in [source, examples / "http_example.h", *headers]:
-            if files.get(path) != digest(path):
-                raise ValueError(f"missing or changed input {path}")
-        for index in range(repeats):
-            if execute([image], out, f"{key}-aot-{index}", timeout) != expected:
-                raise ValueError(f"{key} AOT output differs, see {out}")
-        results[key] = dict(source=digest(source), binary=digest(image), inputs=digest(inputs),
-                            headers={item.name: digest(item) for item in headers},
-                            assertions=len(labels.split()), repeats=repeats)
+        with TemporaryDirectory(dir=out, prefix="case-") as folder:
+            work = Path(folder).resolve()
+            source = examples / (key + ".c")
+            expected = "".join(label + "=ok\n" for label in labels.split()).encode("ascii")
+            if execute([xl, "run", source], work, key + "-jit", timeout) != expected:
+                raise ValueError(f"{key} JIT output differs")
+            image = work / (key + (".exe" if os.name == "nt" else ""))
+            inputs = work / (key + "-inputs.json")
+            execute([xl, "build", source, "--input-report", inputs, "-o", image], work, key + "-build", timeout)
+            data = json.loads(inputs.read_bytes())
+            if not data["complete"] or data.get("XLANG_PACKAGE_PATH"):
+                raise ValueError(f"incomplete or overridden inputs for {key}")
+            files = {Path(row["path"]).resolve(): row["sha256"].lower() for row in data["files"]}
+            packages = ["xhttp"]
+            if key.startswith("stdlib_http_"):
+                packages.extend(["xhttp-policy", "xhttp-client", "xhttp-server"])
+            headers = [runtime / "extlibs" / name / "vendor" / (name + ".h") for name in packages]
+            for path in [source, examples / "http_example.h", *headers]:
+                if files.get(path) != digest(path):
+                    raise ValueError(f"missing or changed input {path}")
+            for index in range(repeats):
+                if execute([image], work, f"{key}-aot-{index}", timeout) != expected:
+                    raise ValueError(f"{key} AOT output differs on run {index + 1}")
+            results[key] = dict(source=digest(source), binary=digest(image), inputs=digest(inputs),
+                                headers={item.name: digest(item) for item in headers},
+                                assertions=len(labels.split()), repeats=repeats)
         print("PASS", key, flush=True)
     (out / "results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf8")
     return results

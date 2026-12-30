@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, binary_imports, run, sha256
 from check_xrt_package_inputs import member
@@ -81,32 +82,33 @@ def verify(xl, directory, out, timeout=240):
         return run(command, cwd, env, expected, timeout=timeout)
 
     for name, (dependencies, expected) in CASES.items():
-        work = out / name
-        work.mkdir()
-        source = directory / (name + ".xl")
-        image = work / ("example.exe" if os.name == "nt" else "example")
-        report = work / "inputs.json"
-        execute([xl, "check", source], work, env, "ok")
-        jit = execute([xl, "run", source], work, env, expected)
-        execute([xl, "build", source, "--input-report", report, "-o", image], work, env)
+        with TemporaryDirectory(dir=out, prefix="case-") as folder:
+            work = Path(folder).resolve()
+            case_env = dict(env, TMP=str(work), TEMP=str(work), TMPDIR=str(work))
+            source = directory / (name + ".xl")
+            image = work / ("example.exe" if os.name == "nt" else "example")
+            report = work / "inputs.json"
+            execute([xl, "check", source], work, case_env, "ok")
+            jit = execute([xl, "run", source], work, case_env, expected)
+            execute([xl, "build", source, "--input-report", report, "-o", image], work, case_env)
 
-        data = json.loads(report.read_bytes())
-        if not data["complete"] or data.get("XLANG_PACKAGE_PATH"):
-            raise ValueError(f"{name}: expected complete SDK inputs without a package override")
-        inputs = {Path(row["path"]).resolve(): row.get("sha256", "").lower() for row in data["files"]}
-        manifests, archives = selected_packages(packages, dependencies, inputs)
-        if inputs.get(source.resolve()) != sha256(source):
-            raise ValueError(f"{name}: input mismatch for {source}")
+            data = json.loads(report.read_bytes())
+            if not data["complete"] or data.get("XLANG_PACKAGE_PATH"):
+                raise ValueError(f"{name}: expected complete SDK inputs without a package override")
+            inputs = {Path(row["path"]).resolve(): row.get("sha256", "").lower() for row in data["files"]}
+            manifests, archives = selected_packages(packages, dependencies, inputs)
+            if inputs.get(source.resolve()) != sha256(source):
+                raise ValueError(f"{name}: input mismatch for {source}")
 
-        imports = binary_imports(image, work, env, execute)
-        if not imports or {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"} & {k.lower() for k in imports}:
-            raise ValueError(f"{name}: unexpected standalone imports {imports}")
-        aot = execute([image], work, env, expected)
-        results[name] = dict(jit=jit, aot=aot, imports=imports, sourceSha256=sha256(source),
-                             inputsSha256=sha256(report), imageSha256=sha256(image),
-                             manifests=manifests)
-        if archives:
-            results[name]["archives"] = archives
+            imports = binary_imports(image, work, case_env, execute)
+            if not imports or {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"} & {k.lower() for k in imports}:
+                raise ValueError(f"{name}: unexpected standalone imports {imports}")
+            aot = execute([image], work, case_env, expected)
+            results[name] = dict(jit=jit, aot=aot, imports=imports, sourceSha256=sha256(source),
+                                 inputsSha256=sha256(report), imageSha256=sha256(image),
+                                 manifests=manifests)
+            if archives:
+                results[name]["archives"] = archives
         print(name, "passed", flush=True)
 
     result = dict(compilerSha256=sha256(xl), cases=results)
