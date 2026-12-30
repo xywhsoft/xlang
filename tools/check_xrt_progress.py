@@ -2,9 +2,12 @@
 
 import argparse
 from collections import Counter
+import hashlib
+import json
 import math
 from pathlib import Path, PurePosixPath
 import re
+import subprocess
 
 from check_xrt_bench import selection, workload_catalog
 from check_xrt_package_inputs import BINDINGS, ROOT, read
@@ -189,7 +192,21 @@ def refresh_catalog(text, programs):
     return updated
 
 
-def check(benchmark, document, write):
+def trial_inventory(trial):
+    """Read the measured declarations without switching the working tree."""
+    revision = trial.get("bindingsRevision")
+    digest = trial.get("declarationsSha256")
+    require(isinstance(revision, str) and re.fullmatch("[0-9a-f]{40}", revision)
+            and isinstance(digest, str) and re.fullmatch("[0-9a-f]{64}", digest),
+            "trial needs a full bindings revision and declaration digest")
+    source = f"{revision}:{INVENTORY.relative_to(ROOT).as_posix()}"
+    result = subprocess.run(["git", "cat-file", "blob", source], cwd=ROOT, capture_output=True)
+    require(result.returncode == 0, f"cannot read trial declarations at {revision}")
+    require(hashlib.sha256(result.stdout).hexdigest() == digest, "trial declaration digest mismatch")
+    return json.loads(result.stdout)
+
+
+def check(benchmark, document, write, *, use_trial_inventory=False):
     original = document.read_bytes()
     text = original.decode("utf8")
     if benchmark is None:
@@ -198,8 +215,9 @@ def check(benchmark, document, write):
     trial = bench["trial"]
     require(re.fullmatch(r"xrt-[\w-]+\.json", trial), "invalid trial file name")
     workloads = benchmark_workloads(bench)
-    inventory = read(INVENTORY)
-    rows = table_rows(inventory, read(benchmark.parent / trial), bench, workloads)
+    receipt = read(benchmark.parent / trial)
+    inventory = trial_inventory(receipt) if use_trial_inventory else read(INVENTORY)
+    rows = table_rows(inventory, receipt, bench, workloads)
     programs = catalog_size(BINDINGS, inventory["products"], catalog(hosted_mqtt=True))
     updated = refresh_catalog(refresh(text, rows), programs)
     if "allocationPairs" in bench:
@@ -217,10 +235,13 @@ if __name__ == "__main__":
     parser.add_argument("--benchmark", type=Path,
                         help="override the paired benchmark receipt linked from the progress table")
     parser.add_argument("--document", type=Path, default=DOCUMENT)
+    parser.add_argument("--trial-inventory", action="store_true",
+                        help="verify the table using the trial's Git snapshot and SHA-256, keeping the live lesson catalog")
     parser.add_argument("--write", action="store_true", help="refresh source count, allocation summary and table")
     args = parser.parse_args()
     try:
-        count, programs, scenarios = check(args.benchmark, args.document, args.write)
+        count, programs, scenarios = check(args.benchmark, args.document, args.write,
+                                           use_trial_inventory=args.trial_inventory)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.exit(1, f"XRT progress check failed: {exc}\n")
     print(f"{count} packages, {programs} installed programs, {scenarios} scenarios")

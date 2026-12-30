@@ -1,12 +1,38 @@
+import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import check_xrt_progress as progress
 from check_xrt_bench import WORKLOAD_VERSION
 
 
 class ProgressTests(unittest.TestCase):
+    @patch("check_xrt_progress.subprocess.run")
+    def test_trial_inventory_checks_exact_blob_and_digest(self, run):
+        raw = b'{"revision":"example","products":{}}\n'
+        trial = {"bindingsRevision": "a" * 40, "declarationsSha256": hashlib.sha256(raw).hexdigest()}
+        run.return_value.returncode = 0
+        run.return_value.stdout = raw
+        self.assertEqual(progress.trial_inventory(trial), {"revision": "example", "products": {}})
+        run.assert_called_once_with(
+            ["git", "cat-file", "blob", "a" * 40 + ":dev/extlibs/xrt-integration/declarations.json"],
+            cwd=progress.ROOT, capture_output=True)
+        run.return_value.stdout = raw.rstrip()
+        with self.assertRaisesRegex(ValueError, "digest mismatch"):
+            progress.trial_inventory(trial)
+        run.return_value.returncode = 1
+        with self.assertRaisesRegex(ValueError, "cannot read trial"):
+            progress.trial_inventory(trial)
+
+    @patch("check_xrt_progress.subprocess.run")
+    def test_trial_inventory_requires_both_pins(self, run):
+        for revision, digest in (("HEAD", "b" * 64), ("a" * 40, None), ("a" * 40, "b" * 63)):
+            with self.subTest(revision=revision, digest=digest), self.assertRaisesRegex(ValueError, "trial needs"):
+                progress.trial_inventory({"bindingsRevision": revision, "declarationsSha256": digest})
+        run.assert_not_called()
+
     def test_source_count_is_independent_of_installed_programs(self):
         doc = "主线范例清单共有 3 个独立程序。\r\n历史记录里共有 3 个独立程序。\r\n"
         updated = progress.refresh_catalog(doc, 5)
