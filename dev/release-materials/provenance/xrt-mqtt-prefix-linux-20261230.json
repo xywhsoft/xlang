@@ -1,0 +1,107 @@
+{
+  "platform": "linux_x64",
+  "archive": "22cf6c9101a4ff3bc5ce71f331d24724af6e894139f7f3debebda5ae804acb92",
+  "installedBase": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1232/trial1",
+  "scope": "Isolated language and header overlay with unchanged providers. Linux under QEMU. Times are not native host timings.",
+  "programs": {
+    "read_publish_prefix.xl": {
+      "source": "93b8f5148255325fa81078775db58f0b3dfa38b173fcdc1a76701939aad759a9",
+      "wire": "first 10 3 1 255\nnext 8 1 42\n",
+      "repeat": 3
+    },
+    "publish_prefix.xl": {
+      "source": "fd41b7e1235cfcfc81062f83a9297601dcb8d5975e85b20b08545124cb184310",
+      "wire": "xmqtt publish prefix bounds and binary payload passed\n",
+      "repeat": 3
+    },
+    "compat_allocations.xl": {
+      "source": "c97deea1c197b3566d726f39a1033e3921fcb82e3a04ff26b44e440f0b972d7c",
+      "wire": "xmqtt legacy allocation recovery passed\n",
+      "repeat": 3
+    }
+  },
+  "jit": 9,
+  "standaloneBuilds": 9,
+  "standaloneRuns": 27,
+  "paired": {
+    "builds": {
+      "dynamic": {
+        "image": "dafecd6f31327459561c60a064a721871a04324d489563ad916f491b8ffb0e58",
+        "inputs": "2b6c88ade8a44f869f973d3a39e8555eb40d3e7a512c1a24859d2aaa90a7807d"
+      },
+      "static": {
+        "image": "cc42f57d040488f8a000bc8941ea30be1f22b9432aae8b4fc099287149673925",
+        "inputs": "1c61476c9ad8c1605ac974f40670ebd8311b423cde827d27908d88aa1f0de68a"
+      }
+    },
+    "iterations": [
+      1,
+      128
+    ],
+    "pairs": 7,
+    "processes": 56,
+    "medianTotalMicroseconds": {
+      "dynamic": {
+        "payload_range": {
+          "c": [
+            142.106,
+            293.65
+          ],
+          "xlang": [
+            614.682,
+            4135.365
+          ]
+        },
+        "payload_into": {
+          "c": [
+            127.068,
+            288.26
+          ],
+          "xlang": [
+            288.21,
+            6636.62
+          ]
+        }
+      },
+      "static": {
+        "payload_range": {
+          "c": [
+            43.281,
+            287.068
+          ],
+          "xlang": [
+            105.718,
+            1936.238
+          ]
+        },
+        "payload_into": {
+          "c": [
+            41.557,
+            296.375
+          ],
+          "xlang": [
+            126.217,
+            2747.975
+          ]
+        }
+      }
+    },
+    "allocations": 0,
+    "reallocations": 0,
+    "scope": "C parses the exact 10-byte slice. xlang uses the first 10 bytes of a 12-byte buffer. Both use preallocated output. TCC application-loop times include assertions for xlang."
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-565/vm.log": "d2549ed26694e4e0c7c71e714b119cf8ea8e99d42147fb5da045d911ec02f820",
+    "pass25e-565/check1.log": "be6dc15eef81f08309b4a7add6d2cde053eabd63f70b3b1fdd98c01e6ec9a40a",
+    "pass25e-565/verified.json": "0f3b6640249f6e07d2f958984b201d5042e86daf9192e72f58fac085d3a63556",
+    "pass25e-565/pairs.json": "0b4037c096f66bb4b610023fa2d92e72c634317e9e4df6dfb56c02b1b02f5de3",
+    "pass25e-565/guest.py": "3934e05c7dbbfa874dedfbe86b1184457ae9c79fd2e40a4d173387998ecab46d",
+    "pass25e-565/host.py": "7a87400a3248b97f9c5af2f09ee52bac52bd23fe651bc84f46bd6ad9acd99768",
+    "pass25e-565/programs.json": "5ce75fc2844f0d7dfb9d22a7d63775f1121266239f9ca2700713a54b41c7c921",
+    "pass25e-565/updates.json": "3eb113470e4bef766bc00ebf19003ed998c005b5302d46ba9065df49741f1250",
+    "pass25e-565/pinned.json": "c7cd46a5d6ad10f10a67cbb60e369e7982c4bd5a65a875da1ba10112ea63b2a9",
+    "pass25e-565/report.json": "458a65bdce434c16bc0b2d21c151effbe406bc1b0532454452c800e366c473d3"
+  },
+  "windows": "xrt-mqtt-prefix-windows-20261230.json"
+}

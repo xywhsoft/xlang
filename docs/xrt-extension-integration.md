@@ -11138,3 +11138,9 @@ python tools/check_xrt_platforms.py --windows "$root/trial1231/audit1" --windows
 使用 933 版 Windows 工具链和原生库，替换声明和内联头。5 个测试与 5 个范例都通过 JIT、静态和动态链接，独立程序运行 60 次。教学修改通过 JIT 和静态链接，另有 177 项工具测试通过。Linux 专项另行记录。
 
 在内存中匹配路由并保留两字节参数，每种链接方式各测 7 对，分别比较首次与连续 128 次操作。复用输出区后，xlang 的每次 XRT 分配从 1 次降至 0 次。动态链接下每次热调用的中位耗时从 4.44 微秒升至 7.79 微秒，手写 C 写入耗时 0.27 微秒。静态链接分别为 4.40、7.42 和 0.28 微秒。C 在原生函数内循环。短参数只需比较时可用 `matches`，需要独立字节串时仍可用 `value`。
+
+## 2026-12-30 Linux 按有效长度读取 MQTT 载荷
+
+在 Linux x64 虚拟机内解压 930 版试用包，核对全部文件后替换 XMQTT 的语言声明与内联头。输入为两次复用的接收缓冲区。[教学程序](../lib/bindings/xmqtt/examples/read_publish_prefix.xl)第一次读取 10 字节报文，载荷含零字节和 255。第二次只让解析器看前 8 字节，输出 42，尾部旧数据不参与解析。
+
+教学程序、有效长度边界和原有分配失败恢复测试都在自动、静态和动态三种链接设置下通过 JIT 和独立编译。9 次构建各运行 3 次，27 次输出符合预期。载荷定位和复制分别按两种链接方式各跑 7 对。每对比较首次和连续 128 次调用，共 56 个进程。与 [Windows](../dev/release-materials/provenance/xrt-mqtt-prefix-windows-20261230.json) 一致，计时区内手写 C 和 xlang 均未新增 XRT 分配或扩容。[Linux 记录](../dev/release-materials/provenance/xrt-mqtt-prefix-linux-20261230.json)保留虚拟机原始耗时，不能用它估算实体机速度。
