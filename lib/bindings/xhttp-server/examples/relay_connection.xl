@@ -1,0 +1,78 @@
+// xl run lib/bindings/xhttp-server/examples/relay_connection.xl
+// 工作线程只发布一次。接收者稍后再给两个观察者各留一份连接引用。
+import "xhttp-server" as http
+
+func capture(NetEngine engine, http.HttpConnectionSlot inbox)
+    auto server = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+        func(http.HttpServerControl control, http.HttpConnection connection, http.HttpRequestView request)
+            assert connection.retainInto(inbox)
+            assert connection.close()
+        end)
+    try
+        auto client = TcpStream(engine, NetAddress.loopback(4, int(server.localPort())))
+        try
+            assert client.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+            assert client.recv(1, 10000).length == 0
+        finally
+            client.close()
+        end
+    finally
+        assert server.drain()
+        auto done = server.waitAsync()
+        try
+            assert done.waitFor(10000) == http.XWAIT_OK
+            done.raiseCause()
+        finally
+            done.close()
+            server.close()
+        end
+    end
+end
+
+func relay(http.HttpConnectionSlot first, http.HttpConnectionSlot second)
+    auto inbox = http.HttpConnectionSlot.open()
+    try
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+        engine.start()
+        try
+            capture(engine, inbox)
+        finally
+            engine.close()
+            assert engine.wait(10000)
+        end
+
+        // 此时请求回调已经结束。每个槽只能成功发布一次。
+        auto held = inbox.retain()
+        try
+            assert held.retainInto(first)
+            assert not held.retainInto(first)
+            assert held.retainInto(second)
+        finally
+            held.close()
+        end
+    finally
+        inbox.close()
+    end
+end
+
+func main(...) as int
+    auto second = http.HttpConnectionSlot.open()
+    try
+        auto first = http.HttpConnectionSlot.open()
+        try
+            relay(first, second)
+            auto status = first.status()
+            assert status.Present and status.State == http.XHTTP_CONN_CLOSED
+            println("first", int(status.Endpoint))
+        finally
+            first.close()
+        end
+        // 关闭一个槽不会撤销另一个槽里的引用。
+        auto status = second.status()
+        assert status.Present and status.State == http.XHTTP_CONN_CLOSED
+        println("second", int(status.Endpoint))
+    finally
+        second.close()
+    end
+    return 0
+end

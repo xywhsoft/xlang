@@ -89,7 +89,30 @@ func exchange(NetEngine engine, int mode, Observed seen, int port, sem ready, se
         auto another = slot.retain()
         auto alias = another
         assert another.requestBodyPaused
-        another.close()
+        auto relay = http.HttpConnectionSlot.open()
+        try
+            assert not relay.status().Present
+            assert another.retainInto(relay) and not another.retainInto(relay)
+            assert not another.retainInto(slot)
+            another.close()
+            assert relay.requestBodyPaused and relay.status().Endpoint == c_size(1)
+            auto next = relay.retain()
+            try
+                assert next.requestBodyPaused and next.localAddress().Port == held.localAddress().Port
+                assert next.remoteAddress().Port == held.remoteAddress().Port
+            finally
+                next.close()
+            end
+        finally
+            relay.close()
+        end
+        bool closedTarget = false
+        try
+            held.retainInto(relay)
+        catch Error
+            closedTarget = true
+        end
+        assert closedTarget and held.requestBodyPaused
         bool expired = false
         try
             auto id = alias.endpoint
@@ -189,7 +212,22 @@ func probe(NetEngine engine, int mode)
     auto held = seen.saved
     if held == null then throw RuntimeError "missing saved connection" end
     auto independent = held.retain()
-    held.close()
+    auto delivered = http.HttpConnectionSlot.open()
+    try
+        assert held.retainInto(delivered)
+        held.close()
+        auto status = delivered.status()
+        assert status.Present and status.State == http.XHTTP_CONN_CLOSED
+        bool closedSource = false
+        try
+            held.retainInto(delivered)
+        catch Error
+            closedSource = true
+        end
+        assert closedSource and delivered.status().Present
+    finally
+        delivered.close()
+    end
     try
         assert independent.state == http.XHTTP_CONN_CLOSED and independent.endpoint == c_size(1)
         assert independent.localAddress().Port != 0 and not independent.requestBodyPaused

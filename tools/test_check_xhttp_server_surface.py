@@ -46,6 +46,16 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HttpConnectionRef.withError"):
             language_functions(self.names, self.sources, self.implementation)
 
+    def test_publish_retained_connection_outside_the_worker(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        members = rows["xrtHttpConnRef"]["members"]
+        self.assertIn("HttpConnection.retainInto", members)
+        self.assertIn("HttpConnectionRef.retainInto", members)
+        name = "src/wire.xl"
+        self.sources[name] = self.sources[name].replace("func retainInto(", "func removed(")
+        with self.assertRaisesRegex(ValueError, "HttpConnectionRef.retainInto"):
+            language_functions(self.names, self.sources, self.implementation)
+
     def test_named_capture_requires_scoped_name_and_value(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         entry = rows["xrtHttpRouteParam"]

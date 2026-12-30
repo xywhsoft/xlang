@@ -1,0 +1,127 @@
+{
+  "platform": "win_x64",
+  "trial": "xrt-trial934-windows-20261230.json",
+  "binding": {
+    "prior": {
+      "xhttp-server": "c1ec8618e0a7ba2d6307b98828aab0ebda10d9f00087c44e804d9af7c07a1bee"
+    },
+    "updated": {
+      "xhttp-server": "968d64e8f752f796fd53c42782cf5098d5b8b9bae96ae3fb373066ed34c49249"
+    },
+    "files": {
+      "lib/bindings/xhttp-server/src/wire.xl": "19252f1d2ded28a15d5d21ec9b45cffa7e29837f04fe5f7a9fe151c0938fdce2",
+      "lib/bindings/xhttp-server/examples/relay_connection.xl": "3183e80051a5fa34d36ce2e0ab34805bcfb04e1db12b71e8eeea90afb38bf9e6",
+      "lib/bindings/xhttp-server/test/connection_control_contract.xl": "761279f5711d4da6dd644527f50b60c4f4a6fbabdfee72c59550e2fbf0e8fe39",
+      "tools/check_xhttp_server.py": "926dd61345463732aab00e336d536003f12995389a36ca22baa61ae4817ae003",
+      "tools/check_xhttp_server_surface.py": "b13ebe43388e4c12f32ef1003038632e435e29ae26e65fc7a3282e89c2fb2473",
+      "lib/bindings/xhttp-server/README.md": "42b740b85ac9f16ee70bdb55140f787a470bf4b57523fd6f33734fbc27a7435d",
+      "tools/test_check_xhttp_server_surface.py": "79e312ece21b2a164ec92d75e8327d4329b362ac2c6a76948399c1b4dcdde818"
+    }
+  },
+  "functions": {
+    "mapped": 115,
+    "limited": 15,
+    "internal": 3,
+    "equivalent": 8
+  },
+  "references": [
+    "HttpConnection.retainInto",
+    "HttpConnection.retain",
+    "HttpConnectionRef.retain",
+    "HttpConnectionRef.retainInto",
+    "HttpConnectionSlot.retain"
+  ],
+  "observed": {
+    "jit": {
+      "connection_control_contract.xl": true,
+      "retain_connection.xl": true,
+      "observe_connection.xl": true,
+      "relay_connection.xl": true,
+      "abort_one_connection.xl": true
+    },
+    "dynamic": {
+      "connection_control_contract.xl": [
+        "56e31aa4d02af64dcd7cb2641077b0c90c0e0abb048e006ba5babb67e3891f3b",
+        "3"
+      ],
+      "retain_connection.xl": [
+        "fc222c0423dff589e67138e5695a1c0245f3e6faef4826604f7894652bb6d0bf",
+        "3"
+      ],
+      "observe_connection.xl": [
+        "5d459f7ba06a4477410acece8c75bd2a78b6cfd38ce7440f800c97a2d95ffe57",
+        "3"
+      ],
+      "relay_connection.xl": [
+        "1fb06cd11c8528790d17155f8dcc9afb951be6fdd116726bf2d6041dab7193d2",
+        "3"
+      ],
+      "abort_one_connection.xl": [
+        "7b075d33b3831a7d4a942dfdf4bb2cb4c9d529998d4f6129ee4d0657a6893463",
+        "3"
+      ]
+    },
+    "static": {
+      "connection_control_contract.xl": [
+        "a104ccbc013fde94b277c28f46a974f95e4c0ecf9551458ef9e17f1ac2baa2c2",
+        "3"
+      ],
+      "retain_connection.xl": [
+        "63eda0ceddb899d2c66bc8bea9ab293af0a8866246fddff9c42a54c2f5cf0ac9",
+        "3"
+      ],
+      "observe_connection.xl": [
+        "685ba53ccd1a220976492a06e2a1403bac5e2a1b1c84cccb738fdcd964b7741c",
+        "3"
+      ],
+      "relay_connection.xl": [
+        "82397f24a76ce1ed2c3ca643ba21c1a2fa6aefc0243697e17affbc121531f3f8",
+        "3"
+      ],
+      "abort_one_connection.xl": [
+        "5918733f1e1988a62e2590bbf9b7c27d3d3d1420010845f661605ba57595fcd3",
+        "3"
+      ]
+    }
+  },
+  "inputs": {
+    "connection_control_contract.xl": {
+      "source": "761279f5711d4da6dd644527f50b60c4f4a6fbabdfee72c59550e2fbf0e8fe39",
+      "wire": "xhttp-server endpoint scopes, off-worker resume, close and abort passed\n",
+      "repeat": 3
+    },
+    "relay_connection.xl": {
+      "source": "3183e80051a5fa34d36ce2e0ab34805bcfb04e1db12b71e8eeea90afb38bf9e6",
+      "wire": "first 0\nsecond 0\n",
+      "repeat": 3
+    },
+    "retain_connection.xl": {
+      "source": "2269dfa5f1e4322aa60645520b65a54a39899e4a3a257a53dff83b11fdb92b80",
+      "wire": "closed endpoint 0\n",
+      "repeat": 3
+    },
+    "abort_one_connection.xl": {
+      "source": "10c08a58dc0555f9dfe03bccf8b276ca1b6b557cb4a40fef5abe12facadfce40",
+      "wire": "aborted ready stopped\n",
+      "repeat": 3
+    },
+    "observe_connection.xl": {
+      "source": "0cb7f302175788ad20196af4e1353fc4307f0ce63ba363d045b345fe5c836474",
+      "wire": "closed endpoint 0 tls false\n",
+      "repeat": 3
+    }
+  },
+  "tests": 203,
+  "scope": "Windows 934 archive with the updated wire.xl declaration, four examples and one contract test. No new native symbol. Six scenarios per contract invocation. Linux queued separately.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "relay1286/run.py": "642ef23b58aff1aea49894ed144c4c8a9139c614febe00465064feb117606c2c",
+    "relay1286/check1.log": "6cafb2302f2bb40a2b677c35b68c3947d51278ee2ab0000a5faecdc5ac9b8984",
+    "relay1286/tests.py": "3ebe04634cd90c8117f169de53969f183b631f4dca7e4b62b61bc39255de9c75",
+    "relay1286/units1.log": "95867c226e219e9f1528b326975532502d16bed7aba041d5b1c8db47ae468e67",
+    "relay1286/installed.json": "2f33f8eb36a844cbb4a2a997c9a03df5727f491b4f785a69e30e2ce84fb4b5b7",
+    "pass25e-580/sources.json": "ee56acabb8e15e62fc64744810fa27f37322b99cd9f04890194ffbbf6acf9a5b",
+    "pass25e-580/programs.json": "ab0dc091a8dc25a5be7e38bb093762398cd2e32cf6b369bd3662a5b6b0cd5a00",
+    "pass25e-580/updates.json": "81dfd82d7a5260d9205c4d16ee4ce9d5a019429d1cdf767ecf794441e97b26ff"
+  }
+}

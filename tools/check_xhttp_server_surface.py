@@ -154,7 +154,7 @@ MAPPED = {
     "ServerRouteEvents": "HttpServerRouter.routeEvents HttpServerRouter.route",
     "ServerLocal": ("HttpServer.localPort HttpServer.withLocal HttpServerControl.withLocal "
                     "HttpServer.localAddress HttpServerControl.localAddress"),
-    "ConnRef": "HttpConnection.retainInto HttpConnection.retain HttpConnectionRef.retain HttpConnectionSlot.retain",
+    "ConnRef": "HttpConnection.retainInto HttpConnection.retain HttpConnectionRef.retain HttpConnectionRef.retainInto HttpConnectionSlot.retain",
     "ConnDestroy": "HttpConnectionSlot.close HttpConnectionRef.close",
     **{"Conn" + name: " ".join(kind + "." + name.lower()
                                for kind in ("HttpConnection", "HttpConnectionInfo", "HttpConnectionRef"))
