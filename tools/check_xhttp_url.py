@@ -91,6 +91,7 @@ MESSAGE_EXAMPLES = {
     "prepare_http1_request.xl": "POST /items HTTP/1.1\nHost: example.test\nContent-Length: 3",
     "prepare_chunked_request.xl": CHUNKED_EXAMPLE_OUTPUT,
     "exchange_over_loopback_tcp.xl": "200 tea",
+    "wait_for_continue.xl": "continue 204 body bytes 3\ntimeout 204 body bytes 3\nrefused 417 body bytes 0",
     "inspect_set_cookie.xl": "theme dark 600",
     "measure_cached_response_age.xl": "age (seconds) 17\nlifetime (milliseconds) 60000",
     "inspect_vary_dimensions.xl": "Accept-Language\nAccept-Encoding",

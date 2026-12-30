@@ -1,0 +1,47 @@
+// xl run lib/bindings/xhttp/examples/wait_for_continue.xl
+// 本例在内存里模拟服务端。观察收到最终答复之前，客户端究竟发了多少正文。
+import xhttp
+
+func upload(string scenario, bytes reply)
+    auto request = xhttp.HttpRequest.open("POST", "http://example.test/upload")
+    assert request.setBytes(b"tea", b"text/plain")
+    assert request.addHeader(b"Expect", b"100-continue")
+    auto exchange = xhttp.Http1Exchange.open(request)
+    request.close()
+
+    // 传输层已送出请求头。此时正文仍留在本地。
+    auto first, header = exchange.output(c_size(4096))
+    assert first == xhttp.XHTTP1_OUTPUT_DATA and header != null
+    exchange.outputConsume(c_size((header ?? b"").length))
+    auto sent = exchange.requestWireBytes
+    auto waiting, empty = exchange.output(c_size(32))
+    assert waiting == xhttp.XHTTP1_OUTPUT_CONTINUE and empty == null
+
+    if reply.length > 0 then
+        auto state, used = exchange.feed(reply)
+        assert state != xhttp.XHTTP1_FEED_ERROR and used == c_size(reply.length)
+    else
+        // 模拟调用方的等待期限已到。只有策略允许时才主动继续。
+        exchange.allowContinue()
+    end
+
+    if not exchange.responseComplete then
+        auto ready, body = exchange.output(c_size(32))
+        assert ready == xhttp.XHTTP1_OUTPUT_DATA and (body ?? b"") == b"tea"
+        exchange.outputConsume(c_size(3))
+        auto done, none = exchange.output(c_size(32))
+        assert done == xhttp.XHTTP1_OUTPUT_DONE and none == null
+        auto status, accepted = exchange.feed(b"HTTP/1.1 204 No Content\r\n\r\n")
+        assert status == xhttp.XHTTP1_FEED_DONE
+    end
+
+    // 收到 417 时交换器已停止输出，不再发送正文。
+    auto response = exchange.takeResponse()
+    println(scenario, int(response.status), "body bytes", int(exchange.requestWireBytes - sent))
+    response.close()
+    exchange.close()
+end
+
+upload("continue", b"HTTP/1.1 100 Continue\r\n\r\n")
+upload("timeout", b"")
+upload("refused", b"HTTP/1.1 417 Expectation Failed\r\nContent-Length: 0\r\n\r\n")

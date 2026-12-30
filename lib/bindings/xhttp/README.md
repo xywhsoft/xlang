@@ -341,6 +341,14 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 调用 `output(maxBytes)` 从交换器取得线路片段，按传输实际接受的字节数调用 `outputConsume(count)`。`XHTTP1_OUTPUT_AGAIN` 表示正文生产者暂时没有数据，可用 `outputWait()` 取得一次可读通知。`XHTTP1_OUTPUT_CONTINUE` 表示需要处理服务端的 100 Continue 或按上层超时策略调用 `allowContinue()`。语言侧的输出片段是独立字节，输出复制失败时可重新取得当前片段。
 
+运行 [等待上传许可](examples/wait_for_continue.xl)，跟踪同一个三字节正文 `tea`。例子用内存里的字节模拟服务器回复和等待超时，无需联网。
+
+- 收到 `100 Continue` 后发送正文，打印 `continue 204 body bytes 3`。
+- 等待期限已到且调用方允许继续时，调用 `allowContinue()`，打印 `timeout 204 body bytes 3`。等待时间由传输层决定。
+- 收到最终答复 `417 Expectation Failed` 后直接取回响应，打印 `refused 417 body bytes 0`。此时输出已经结束，上传没有完成。
+
+可以把第一条回复里的 `100 Continue` 改成 `103 Early Hints`。这时交换器仍会要求等待，例子中断言正文已经就绪的那一行会失败。[交换器测试](test/exchange_contract.xl) 展示了先收到 103、再收到 417 时如何处理。
+
 `feed(input, endOfInput)` 接受任意分片，返回状态和已处理或缓冲的前缀长度。返回 `XHTTP1_FEED_ERROR` 时仍可读取该长度，通过 `raiseCause()` 传播原生诊断。只有可靠传输正常结束时才传入 `endOfInput=true`。完成或升级后，未接受的外部后缀由传输持有。已缓冲的后缀可从 `remainder()` 取得。连接复用还要求调用方检查外部剩余输入。
 
 `takeResponse()` 在完成或升级后移交响应所有权。关闭交换后，响应仍可查询状态、重复头字段、正文和 Trailer。用 `body()` 取得原始字节，用 `bodyText()` 读取原生 C 文本。头字段和 Trailer 也可以复制为独立容器。 [用本地 TCP 交换一条 HTTP/1 消息](examples/exchange_over_loopback_tcp.xl)

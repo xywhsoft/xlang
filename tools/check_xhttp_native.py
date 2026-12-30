@@ -178,6 +178,8 @@ def check(xl, out, timeout, selected=None):
         "exchange-oom": (test / "exchange_allocation_failures.xl", [],
                          "xhttp HTTP/1 exchange allocation failure and ownership publication passed"),
         "exchange-loopback": (examples / "exchange_over_loopback_tcp.xl", [], "200 tea"),
+        "exchange-continue": (examples / "wait_for_continue.xl", [],
+                              "continue 204 body bytes 3\ntimeout 204 body bytes 3\nrefused 417 body bytes 0"),
         "cookie-fields": (test / "cookie_contract.xl", [], "xhttp Cookie fields and owned Set-Cookie parsing passed"),
         "inspect-cookie": (examples / "inspect_set_cookie.xl", [], "theme dark 600"),
         "cache-fields": (test / "cache_fields_contract.xl", [], "xhttp Cache-Control, date units and freshness passed"),

@@ -1,0 +1,51 @@
+{
+  "scope": "Two new or modified sources tested with both 927 R2 CLI archives. Sample uses in-memory wire bytes, Linux under QEMU TCG. Separate function counts with instrumented Windows 926 providers, including internal calls.",
+  "trial": "xrt-trials927-r2-20261230.json",
+  "binding": "baef1371d3fa0f82c1d18aa4f376decffaf882234ffc1f0f77c6f89fbdef1b20",
+  "sourceSha256": {
+    "lib/bindings/xhttp/examples/wait_for_continue.xl": "40c3327b8caca5b35b8b3b3f963edead84828f459fb93c4bf8a2f4057ba6c74f",
+    "lib/bindings/xhttp/test/exchange_contract.xl": "dd56dbe04f04e4f23c4d373efdb3629b46d71aad2665de72e8212b7ba86ab7b3",
+    "lib/bindings/xhttp/README.md": "0a126248bdba49a053d9bb2c56d7959caa995ce5ec3ea57315a774488aa4f861",
+    "tools/check_xhttp_url.py": "c0b071c22f2ce012a33b9da69cfac98eab1b888111f5a60d5de719083ef8a61a",
+    "tools/check_xhttp_native.py": "ebefd3e1ed6e1917813b4229ec81f83c333abf2c95f91bb1458b20b3ddd0c1ea"
+  },
+  "tests": 238,
+  "windows": {
+    "jit": 4,
+    "builds": 6,
+    "executions": 6
+  },
+  "linux": {
+    "jit": 6,
+    "builds": 6,
+    "executions": 18
+  },
+  "exampleCounter": {
+    "declarations": 52,
+    "additional": {
+      "xrtHttp1ExchangeContinue": 1,
+      "xrtHttp1ExchangeResponseComplete": 3,
+      "xrtHttp1ExchangeRequestWireBytes": 6
+    },
+    "sha256": "9ff925a4ea3d03d6e25d09fe2cdc68401a0e5e28a18a9bbc8a6b838a86a7c863"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "identity1229/hits1/checked.json": "7045816e333f0aeb52517de54b7cfc5756971ce9d36ab45202004b409ce63bfd",
+    "identity1229/hits1/counters.zip": "3a1bef2e30149c06533673d6714a060717f1ce5f5fdd60445d75bd84bcd0f702",
+    "identity1229/probe.py": "0f4032ec3d9e34af2833a49e2e380538e386952b6071e5e482845bdeadd67a8b",
+    "calls1228/trial1/providers.json": "dafedf4c865fe3743b72d053cc48791d166073e6a5188a0592495ec04597aa2d",
+    "identity1229/tests1/results.log": "91c21b391a56f58e726fb0af5a534deba2cbd97c6eb56fa907da4e7e4d1c92e6",
+    "identity1229/suite.py": "3eabe73cb79c18b15fc35fedcb693dad2278bd211df4e58dfed5a61115f7e93f",
+    "pass25e-559/programs.json": "196259f80b25b60d45ad0515a701f54a60e0f15a5769d077f0ac4584cfa32caa",
+    "pass25e-559/verified.json": "c69af015e898e2d216a2e4a5496c1adfbbcffe35db4197a830e89111a4f497f2",
+    "pass25e-559/host.py": "0f10cd5e66a8da07b89248e4397f954bd0584f809f876d79a67407deeff25c86",
+    "pass25e-559/guest.py": "20313e1ee2a0c5a977e4923e0f7a7490e6e930c944b1090454e0415a3e07de9a",
+    "pass25e-559/vm.log": "389f48c236ee252eef34e80cd1ac4b0fbdf0f5950c9f9618720e09a22007d2ee",
+    "pass25e-559/report.json": "9c6c0c8e8fcca9201626d36a8f0b190a1818c225a1a3192625fbf86c68399d1a",
+    "continue1227/native.py": "7d0bbfb50e395133652353bfa8a1cc3958a3c37b6e5d6d43dd78c55a5b0cef6c",
+    "continue1227/try1/report.json": "ccabf28895b1987250480729d7e250b16006f811376e6b2e6922d4e14d9b1186",
+    "continue1227/try1.log": "5a88f6e080d1ef293df42c927e792a91e05e35736a1d509258f1715fe7f95f9a",
+    "identity1229/hits1/wait_for_continue.json": "9ff925a4ea3d03d6e25d09fe2cdc68401a0e5e28a18a9bbc8a6b838a86a7c863"
+  }
+}
