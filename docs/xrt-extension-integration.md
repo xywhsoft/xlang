@@ -11663,6 +11663,14 @@ Linux 版已完成清单与预检。排队的任务包括 949 份源码检查、
 
 934 版调用计数复查中，6 组专项通过采集和重放，随后脚本因局部变量遮蔽函数名而中止。修订脚本已通过语法和名称检查。另一批 1,000 个合同程序和 925 个范例使用的计数库摘要不同，保留两批独立记录，未合成总体命中率。
 
+## 2026-12-31 Windows 938 第三版旧包迁移
+
+[迁移记录](../dev/release-materials/provenance/xrt-938-windows-r3-migration-20261231.json) · [升级工具](../tools/stage_xrt_upgrade.py) · [验收工具](../tools/check_xrt_upgrade.py)
+
+以本机运行目录为起点，在独立副本中把 218 个包迁移到 224 个。保留 196 个，新增 17 个，替换 8 个，移除 11 个旧包，同时迁移 3 个依赖包 `volc.core`、`volc.phone`、`volc.sts`。原有 `xge_shape_ex` 要求的 `_xge_native` 版本和 ABI 仍与安装版本不同。此次没有新增依赖冲突。
+
+原宿主与第三版均核对了 69 个运行时符号和 24 套原生 SDK。第三版联合程序通过 JIT 与独立运行，选中 25 个扩展和 24 个静态归档。迁移后选出的 57 个课程全部通过，无跳过。另核对了 4 对 MQTT、Redis 示例及 C 对照的输出，运行了 6 个 HTTP 示例和 4 个 HTTP 配套 C 程序。共验证 76 个不同的独立程序映像。验证结束时原运行目录的包、范例和工具链摘要均未改变，迁移副本已经清理。
+
 ## 2026-12-31 Windows 938 第三版 XACME 常驻组件
 
 [各程序命中的函数](../dev/release-materials/provenance/xrt-acme938-r3-profile-20261231.json) · [本机签发测试](../lib/bindings/xacme/test/flow.xl) · [计数与回放工具](../tools/check_xacme_calls.py)
