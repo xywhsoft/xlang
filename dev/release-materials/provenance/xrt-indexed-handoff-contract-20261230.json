@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "scope": "Compatibility baseline on Windows 935 before indexed reads were optimized. First staging attempt lacked the peer manifest. A fresh staging with both manifests passed.",
+  "binding": {
+    "prior": {
+      "xhttp-server": "8501cc39603ee6b73fd13977ed5507b7834bab83ef61d45d8f0c64625356e4c9"
+    },
+    "updated": {
+      "xhttp-server": "a37adde2dd0cff04cb3c7de73772e3c3580159ea59da81fbe72b3e6819d437f2"
+    },
+    "files": {
+      "lib/bindings/xhttp-server/test/indexed_handoff.xl": "b54a7e387127f5f46d515d9c223b4c43462d4a3a54e39e7933443d8045666bf0",
+      "tools/check_xhttp_server.py": "193fd31e82b1a5984e394e0a3c5ff57ea41c522796f1e9e310c064faed0f3818",
+      "lib/bindings/xhttp-server/README.md": "4162c338c1b48a8750364e877f1b8b0a46992bbbdff7757ae146a5254f03b3dc"
+    }
+  },
+  "tests": 270,
+  "trial": "xrt-trial935-windows-20261230.json",
+  "generated": {
+    "compiler": "7124ccfccd1ce3f4ddeee90ed4cfed816590925dc07435ec516b8b766a955217",
+    "runtime": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "source": "b54a7e387127f5f46d515d9c223b4c43462d4a3a54e39e7933443d8045666bf0",
+    "c": "b8e12c436b4e6738c69d9f0c3ba3916b739805a102441ec33f4d19d9cfc6b51b",
+    "hits": []
+  },
+  "shared": {
+    "compilerSha256": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "testSha256": "b54a7e387127f5f46d515d9c223b4c43462d4a3a54e39e7933443d8045666bf0",
+    "moduleSourceSha256": "d427ad07602693ed31094140f6581aad78e1abd7b3be3b3047a416af2941ea01",
+    "harnessSha256": "f954585861d3ec5945d81cdbfa9541140151ce4271eb7aba37c32fcc86b261e6",
+    "variants": {
+      "static": {
+        "imports": [
+          "msvcrt.dll",
+          "ucrtbase.dll",
+          "kernel32.dll",
+          "ws2_32.dll"
+        ],
+        "imageSha256": "0d29bc758a7960e2fa6a39d8c3c8df25e00be09271e13158a4b9c9cc78c1eb49",
+        "inputsSha256": "02d129e1ede3d1ecf2428626ba553318f367a92f863717584e4da0dcce97e559",
+        "providerSha256": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+        "output": [
+          "xhttp-server indexed handoff and independent slot lifetime passed",
+          "xhttp-server indexed handoff and independent slot lifetime passed",
+          "shared consumer and selected providers physically unloaded"
+        ],
+        "dependencySha256": {
+          "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+        }
+      },
+      "dynamic": {
+        "imports": [
+          "msvcrt.dll",
+          "xhttp_server_native.dll",
+          "xhttp_native.dll",
+          "kernel32.dll",
+          "ws2_32.dll",
+          "ucrtbase.dll"
+        ],
+        "imageSha256": "fe8a16560f84d91652f36b042244569bd4fa898e37fc5ddd9ecba4adfa9f39d6",
+        "inputsSha256": "9f7953337e2f948bfc38bb9923e0b3639ca9537976e37bc2eb9e3ab9a2c7d5de",
+        "providerSha256": "5b1c4c1c2beef1560dd331934250f1208af033b00db610753ad49d9b2fae1142",
+        "output": [
+          "xhttp-server indexed handoff and independent slot lifetime passed",
+          "xhttp-server indexed handoff and independent slot lifetime passed",
+          "shared consumer and selected providers physically unloaded"
+        ],
+        "dependencySha256": {
+          "xhttp": "0e3d1b06e27aed820dc5740ed783257f19c47622e4c7f40336251af0a0e900f7"
+        }
+      }
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "slot1320/paired.py": "b1eeb13aad67bd3e8ac6416fd41ce01308118efcba8f6dfff3f3eaa02213d190",
+    "slot1320/old1.err": "069a33662c8679971dc20bc986a3e625c1be65c057bb4e2c8bb5ea97a3b91f18",
+    "slot1320/old2.log": "efa852809aa7787a52d9aded454db5484d0134948d3710d146ce77bbe42cea9a",
+    "slot1320/old2/code.json": "9f631ddf24e4f1670f61ad74df97435b2f5c45d877177faecd57790bcbb5794a",
+    "slot1320/old2/jit.log": "35136536e99aef559e77d315388f25ecf00dea950dba312de2634f16c3534f8c",
+    "slot1320/old2/shared/report.json": "96c42a8670e040152adba9a191eb83940667e3c225c67906bac00e00c365cd92",
+    "slot1320/tests.py": "4ee961075d78d9803482ba820c739977dc7f06e48f339ca938897ae0895c6cbb",
+    "slot1320/unit1.log": "aab0c034fcb5423cd4f21b36f0600767e86149ca8ec2225499729543729311fb"
+  }
+}

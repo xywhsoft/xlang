@@ -1,0 +1,70 @@
+// A retained slot survives its array. Closing an alias invalidates only that slot.
+import "xhttp-server" as http
+from "../examples/relay_connection.xl" import capture
+
+func publish(http.HttpConnectionSlot inbox, array<http.HttpConnectionSlot> slots)
+    auto held = inbox.retain()
+    try
+        assert held.retainInto(slots[0])
+        assert held.retainInto(slots[-1])
+        assert not held.retainInto(slots[1])
+        assert slots?[2] == null
+        bool rejected = false
+        try
+            held.retainInto(slots[-3])
+        catch Error
+            rejected = true
+        end
+        assert rejected and slots[0].status().Present and slots[-1].status().Present
+    finally
+        held.close()
+    end
+end
+
+func handoff(array<http.HttpConnectionSlot> slots)
+    auto inbox = http.HttpConnectionSlot.open()
+    try
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+        engine.start()
+        try
+            capture(engine, inbox)
+        finally
+            engine.close()
+            assert engine.wait(10000)
+        end
+        publish(inbox, slots)
+    finally
+        inbox.close()
+    end
+end
+
+func main(...) as int
+    array<http.HttpConnectionSlot> slots = []
+    slots.append(http.HttpConnectionSlot.open())
+    slots.append(http.HttpConnectionSlot.open())
+    handoff(slots)
+    auto first = slots[0]
+    auto alias = slots[-2]
+    auto last = slots[-1]
+    slots.clear()
+    try
+        try
+            assert alias.status().Present
+        finally
+            first.close()
+        end
+        bool closed = false
+        try
+            alias.status()
+        catch Error
+            closed = true
+        end
+        assert closed
+        auto status = last.status()
+        assert status.Present and status.Endpoint == 0 and status.State == http.XHTTP_CONN_CLOSED
+    finally
+        last.close()
+    end
+    println("xhttp-server indexed handoff and independent slot lifetime passed")
+    return 0
+end

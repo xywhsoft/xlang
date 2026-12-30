@@ -248,7 +248,15 @@ python tools/check_xhttp_server_bench.py --xl "$sdk/xl.exe" --out "$reports/rela
 | `local-publish` | 先取得空槽，逐次计时 | 每次返回真 |
 | `local-occupied` | 先取得已占用的槽，逐次计时 | 每次返回假，保留原引用 |
 
-Windows x64 实测，逐次计时的两组在调用期间与手写 C 一样没有 XRT 分配。包含数组取值时，xlang 每次操作多一次分配。把取值移到计时区间外不会消除这项成本。逐次计时包括更多次时钟读取，请在同一场景内对照 C 和 xlang。
+旧版 935 预览包在 Windows x64 上的逐次计时与手写 C 一样没有 XRT 分配。把数组取值纳入计时后，旧版每次操作会多分配一次。新版编译器对类型明确的槽数组调用 `xl6ArrayReadForeignViewV1`，需要配套的运行库。逐次计时包括更多次时钟读取，请在同一场景内对照 C 和 xlang。
+
+[下标读取测试](test/indexed_handoff.xl)在工作线程退出后调用 `held.retainInto(slots[-1])`。读取数组元素会保留槽本身。清空数组后，先前取出的槽仍然可用。两个下标指向同一个槽时，关闭其中一个别名会让另一个别名也失效。发布到不同槽中的连接引用可以独立关闭。
+
+使用新版 SDK 时，可在源码仓库根目录运行以下检查。命令会重新编译静态和动态两种程序并清理临时目录。每个场景运行 7 对进程，检查首次调用和随后 128 轮中的每一次分配及重新分配计数。再次检查同一份记录时省略 `--xl`。
+
+```powershell
+python -B tools/check_xhttp_server_relay.py --xl "$sdk/xl.exe" --records "$reports/relay-pairs"
+```
 
 [在其他线程读取连接状态](examples/observe_connection.xl)使用 `slot.status()`，一次取得 `HttpConnectionStatus`。先判断 `Present`。未发布时它为假，其他字段没有含义。发布后，`State` 是读取时的协议阶段，`Endpoint` 是从零开始的端点序号，`Secure` 表示是否使用 TLS。已结束的连接仍有 `Present == true`，且 `State == http.XHTTP_CONN_CLOSED`。状态副本可以在槽关闭后继续使用。需要独立控制连接时再调用 `slot.retain()`。
 

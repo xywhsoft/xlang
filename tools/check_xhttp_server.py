@@ -119,6 +119,7 @@ def check_server_adapters(root, xhttp_build=None):
 CONTRACTS = {
     "address_contract": "xhttp-server IPv4 and IPv6 listener and connection values survive shutdown",
     "connection_control_contract": "xhttp-server endpoint scopes, off-worker resume, close and abort passed",
+    "indexed_handoff": "xhttp-server indexed handoff and independent slot lifetime passed",
     "service_events_contract": "xhttp-server streaming, notices, fallback and callback scope passed",
     "service_events_failures": "xhttp-server event rollback, callback errors, body limits and reuse passed",
     "listener_options_contract": "xhttp-server listener defaults, native validation, retry and probe read passed",
