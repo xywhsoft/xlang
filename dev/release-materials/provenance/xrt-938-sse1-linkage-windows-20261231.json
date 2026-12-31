@@ -1,0 +1,304 @@
+{
+  "platform": "win_x64",
+  "revision": "95e72a2e469ea32fba7f3e3ce340ccab6653c199",
+  "trial": "xrt-938-sse1-abi-windows-20261231.json",
+  "archiveSha256": "44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec",
+  "installedFiles": 2022,
+  "toolchain": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "7e3cf5d3114b521e178e3435ab85368f155c04026871f862d29c513f9c072e2b",
+    "xl.dll": "53590ccdd072cb4e26d3a7b64b59ab5554b2ac581ebdb362e7ff8382d1abf5e8",
+    "include/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "checks": 54,
+  "programs": 25,
+  "dynamicJit": 25,
+  "standalone": 50,
+  "sharedModules": 50,
+  "invocationsPerModule": 2,
+  "uniqueImages": 100,
+  "physicalUnload": true,
+  "matchedProgramOutputs": 25,
+  "starters": {
+    "xacme": {
+      "starter": "registry",
+      "providers": [],
+      "helpers": []
+    },
+    "xcron": {
+      "starter": "wake_scheduler",
+      "providers": [
+        "xcron"
+      ],
+      "helpers": []
+    },
+    "xhttp": {
+      "starter": "apply_byte_range",
+      "providers": [
+        "xhttp"
+      ],
+      "helpers": []
+    },
+    "xhttp-client": {
+      "starter": "get_over_loopback",
+      "providers": [
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy"
+      ],
+      "helpers": []
+    },
+    "xhttp-policy": {
+      "starter": "find_uncached_bytes",
+      "providers": [
+        "xhttp",
+        "xhttp-policy"
+      ],
+      "helpers": []
+    },
+    "xhttp-server": {
+      "starter": "route_pattern",
+      "providers": [
+        "xhttp",
+        "xhttp-server"
+      ],
+      "helpers": []
+    },
+    "ximap": {
+      "starter": "capabilities",
+      "providers": [
+        "ximap",
+        "xmail"
+      ],
+      "helpers": []
+    },
+    "xjwt": {
+      "starter": "require_issuer_and_audience",
+      "providers": [
+        "xjwt"
+      ],
+      "helpers": []
+    },
+    "xllm": {
+      "starter": "client_defaults",
+      "providers": [
+        "xllm"
+      ],
+      "helpers": []
+    },
+    "xllm-session": {
+      "starter": "borrow_messages",
+      "providers": [
+        "xllm",
+        "xllm-session"
+      ],
+      "helpers": []
+    },
+    "xmail": {
+      "starter": "build_message",
+      "providers": [
+        "xmail"
+      ],
+      "helpers": []
+    },
+    "xmqtt": {
+      "starter": "measure_a_split_header",
+      "providers": [
+        "xmqtt"
+      ],
+      "helpers": []
+    },
+    "xoauth2": {
+      "starter": "select_provider",
+      "providers": [
+        "xoauth2"
+      ],
+      "helpers": []
+    },
+    "xpop3": {
+      "starter": "mailbox_size",
+      "providers": [
+        "xmail",
+        "xpop3"
+      ],
+      "helpers": []
+    },
+    "xredis": {
+      "starter": "client_ping",
+      "providers": [
+        "xredis"
+      ],
+      "helpers": []
+    },
+    "xrpc": {
+      "starter": "decode_requests",
+      "providers": [
+        "xrpc"
+      ],
+      "helpers": []
+    },
+    "xrudp": {
+      "starter": "ack_ranges",
+      "providers": [
+        "xrudp"
+      ],
+      "helpers": []
+    },
+    "xsmtp": {
+      "starter": "reply_line",
+      "providers": [
+        "xmail",
+        "xsmtp"
+      ],
+      "helpers": []
+    },
+    "xssh": {
+      "starter": "packet_dimensions",
+      "providers": [
+        "xssh"
+      ],
+      "helpers": []
+    },
+    "xtp": {
+      "starter": "array",
+      "providers": [
+        "xrudp",
+        "xtp",
+        "xws"
+      ],
+      "helpers": []
+    },
+    "xwork": {
+      "starter": "batch_resource",
+      "providers": [
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xllm",
+        "xllm-session",
+        "xwork"
+      ],
+      "helpers": []
+    },
+    "xws": {
+      "starter": "configure_connection",
+      "providers": [
+        "xws"
+      ],
+      "helpers": []
+    },
+    "xws-client": {
+      "starter": "connect_over_loopback",
+      "providers": [
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xws",
+        "xws-client"
+      ],
+      "helpers": [
+        "loopback_peer.xl"
+      ]
+    },
+    "xws-group": {
+      "starter": "group_lifecycle",
+      "providers": [
+        "xws",
+        "xws-group"
+      ],
+      "helpers": []
+    },
+    "xws-server": {
+      "starter": "configure_server",
+      "providers": [
+        "xhttp",
+        "xhttp-server",
+        "xws",
+        "xws-server"
+      ],
+      "helpers": []
+    }
+  },
+  "providers": {
+    "static": {
+      "xcron": "5ed7c15041edbaa4273f1f5fefadfeb95ed1f8b8c1f4aff84bd6a5294cda3224",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xhttp-client": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335",
+      "xhttp-policy": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5",
+      "xhttp-server": "ebe52c29876b8c94a08f0f9099312588501e18fbb4e6edaf6a6d068887479a1e",
+      "ximap": "7bf87cb5b3d5b4b358d98d036b9c7fa073f3a8ae5e9e2ac025328defa4eb3161",
+      "xmail": "3a7cae0a97ffeee7d7e7e6dac79e5fe2a9bab23b0c8e60bd565276c777318d14",
+      "xjwt": "5a753d1658ea783388fdb4bee925b04880a270eb956ac17d62fe549be591ea23",
+      "xllm": "6fbe6d16ba51e72ac7ce886275750d68ff13dd00a4f1f6bafdaaf9c3d7d7ac30",
+      "xllm-session": "ad70b97252c6537de0471eec1f51927eb14afd55f2f26af487d90982569c5e2f",
+      "xmqtt": "23a36aaf5e1c21c1c82f394e8146a590a1e25ac97b3272f917495eb622c08273",
+      "xoauth2": "5f2f7624f73f07478f7381e7395ba382d5b3aa64af729fa3d0dcf88eb9f1f882",
+      "xpop3": "e45c5c3000f7074c07481310da79dd19def795f04fbfd6cfd25e72e7b032554f",
+      "xredis": "4c5d4ffc9f3dcd000df56945a314f59628438c0b161e840137568678f88ce5ee",
+      "xrpc": "e6c1db3cca0e2ef462dd62cc03971f007d7347a941c685dd16b95f6da3429328",
+      "xrudp": "7ed6544b43b5a3c2560b3f86abf3f915f585541d8ecd11232b6150dc0efb0d66",
+      "xsmtp": "18d264766dfbf9142bdbc609b8944c36540a5ef2059721ca1376b07c6178c094",
+      "xssh": "4da5f24637b670d64fe261c5df7cce4e37a0e5d0c999978e20ce3009737b9b72",
+      "xtp": "21f5dc02f61f9ee39277ec8cb230de03dd2f98330caa3f9279fbc24d9802768c",
+      "xws": "acd74869c0f857ecde9e09727a7ad1f630a6e5374bfc84e5e81a76dee47ffa58",
+      "xwork": "79c7b8a05953d2aaf7589e4f2324acab005d46e5b65d0fa6d0c66b52d3b945da",
+      "xws-client": "b9c939bfd3ef2a2b989ee6db2010972f3cf7cf22611a300ae4943a0cd959fcf9",
+      "xws-group": "c9b9573009203f474c424c9c728eb025573604f27049fcdc4b4dbacdc6c17a2b",
+      "xws-server": "60bc0d4c0ad6f6d0991565c13e901dd25f64b9e6f0099a362b15716687fbb2e3"
+    },
+    "dynamic": {
+      "xcron": "bf257afa6468994e599925e8a3d22cacdbba8deb3103bf4a74613b9d8295cfc5",
+      "xhttp": "2163f85739e6d6d1cb8c0488feb236249c04b6b5ece5a48d3dbbc0dd0813374b",
+      "xhttp-client": "fb23ea977fea9c3cc4126957fd4fd2368f9857a05a843a0be7f608990622eb4a",
+      "xhttp-policy": "89c7d29950125b49d28dc64f967eff22667152eed6001a58307346aeb547762c",
+      "xhttp-server": "fd54f8971a6bcaf94330a5922323f2590c126b2c5b9c2d8219fcc3f3be4011f1",
+      "ximap": "103d858c3667287b0e88d78dcbe65f5716ffd9520ebbfeffbb1712dd7bcfc132",
+      "xmail": "7495372a2ad728972672f2bebeeefabfaf473333a8216572a68264804d2b3b1a",
+      "xjwt": "6c026546d2093995ce589b0946408289860d4779c084a2ed29d0ed1cfac5c625",
+      "xllm": "09b6742151f93fbbdc31648ad8c478536dd8aff9d7f1a529b5e08d1086d605f4",
+      "xllm-session": "466d06b44cc061f52d3402d19a259dfd5fc392a1577ac68344f8c255e6237755",
+      "xmqtt": "fcb3bce8f4405c25a1121bb0a4a75a13904abc1f3db05e30e14315c6a2fd7782",
+      "xoauth2": "cfde6edfc7489396ddda01a576c2ae27728e16fb92728b43ce9bbd33df37ec9f",
+      "xpop3": "788f013c25d1ea331dae6fe0d24b4da18eb1824aec7fc8f0ce4608ff18f16197",
+      "xredis": "e453ce7786c4ddc7fe1e04112e555df79253e990625d8ef7eabbd4c000d62249",
+      "xrpc": "5163c8eb6490bee8641fae56b69011c5b6a21605bb564ccbf97201be75178ad5",
+      "xrudp": "de03209db4f7db77e397bbbff8e62d9ae0f04bf74394792f1e731e40b2d61586",
+      "xsmtp": "65e0b39c5a6da7328238bb73ad552cc9cf0bd68084920b267364e633db5d4397",
+      "xssh": "4c41ec114efa90a6cccab0df4d18ce6a61fc11e06d2c4ef546d771b4ba635143",
+      "xtp": "fffde2a32e35a469d37bdf952f0718669af774f7e6002367385b708a7eab4b39",
+      "xws": "ddcf5eeca9c548f377c485fbdc1b7f575e9b0a4ea230afb5aa2603c3ab738e22",
+      "xwork": "68640ed69e5d8430ec06a57926fa4355062fe927e176960f09fa7eed601a57ff",
+      "xws-client": "fa3c228df570affbd0155a39dd93a971aa79773981e27759459c4fddc27a8a83",
+      "xws-group": "a5fdd1483be18879162f198cea9b3291cba98e75f3a2db851928798fa1e7b33d",
+      "xws-server": "9bf6aa484fbffe01e3753a727bd46cfb7ab7c0696f92f96e3f0cfa4e48140b2d"
+    }
+  },
+  "baseline": "xrt-trial938-windows-r3-20261231.json",
+  "changedProviders": {
+    "static": [
+      "xhttp-server"
+    ],
+    "dynamic": [
+      "xhttp-server",
+      "xws-server"
+    ]
+  },
+  "scope": "用 Windows SSE 修订包的 25 个入门范例验证动态 JIT、两种链接方式下的独立程序和共享模块。每个模块重复调用两次，检查实际卸载。本项仅覆盖选定的入门范例。",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "events1363/patch3/inputs.json": "cdd773e4016a0c463dcc1bab82ec0cd4480dd6430059fdf966b51a02366ae5b9",
+    "events1363/patch3/summary.json": "aa48657758d3e569398eb43e43cb4e075110da8e6399338f79c7a2063a903712",
+    "kit1354/kit3/inputs.json": "f0e58f61bff309e82b58f2dd2ab95aa912da7a79df6f7397c0182fe6bf1b81d8",
+    "kit1354/starters3/shared/report.json": "79f313f9e2bf9f466f36028cd394c7271b3a0bf1497624f3d4a27f2cf900fa83",
+    "kit1354/starters3/standalone/report.json": "337535b87d548648c18104313812061d15cc25fd088b3cfd6948fd71aa05bcc8",
+    "kit1354/starters3/summary.json": "7a2c8ba323ab3676ab02a6834e26e0fe1a4125243a7681ce8d3d0bf46eadb73d",
+    "sse1364/kit/kit.json": "7ce4fb3f051e9de0bcbd488c9ee48a12df26046ae1f726b18bfea83fbe92c4ab",
+    "sse1364/native.py": "2b7113f6b3ff9b0b729bb66c765cada6ba483dc2c34a913dc5bb2a2fe2192f0c",
+    "sse1364/stage1/report.json": "78982f5f73a68d5f5d05c7e54d794ee56d2ff5224e49d2cc103b37a95c8392ca",
+    "sse1364/starters1/shared/report.json": "94a54ad15f9b462e2a422a5945e8dd330901cbdf137ea7273ce75b264eb9827a",
+    "sse1364/starters1/standalone/report.json": "886a4aa1990b214764972d1893b3aa3d41233c982a1ab4ea3b2857821011a04d",
+    "sse1364/starters1/summary.json": "d704a5bb1eabc89a066a719e5a71b332a5fee4d776606e5669007013161fe728"
+  }
+}
