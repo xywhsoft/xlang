@@ -2,7 +2,7 @@
 
 ## 2026-12-31 修复 SSE 连续等待时的崩溃
 
-[Windows 938 第三版 SSE 修订包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/events1363/patch3/xlang-xrt25-windows-x64-938-r3-sse1.zip) · [938 版离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html) · [双平台专项记录](../dev/release-materials/provenance/xrt-http-server-watch-20261231.json)
+[Windows 938 第三版 SSE 修订包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/events1363/patch3/xlang-xrt25-windows-x64-938-r3-sse1.zip) · [修订版离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/sse1364/guide2/xrt25-938-windows-sse1.html) · [双平台专项记录](../dev/release-materials/provenance/xrt-http-server-watch-20261231.json)
 
 **使用流式响应时，请解压修订包到新目录。** 原第三版的 `send_server_events.xl` 在 Windows 上可能以 `0xC0000005` 退出。第二版也不含此修复。只替换 XHTTP-Server 会让原有的 XWS-Server 拒绝加载。修订包包含两个配套重建的包和原第三版的其余文件，无需另行覆盖旧目录。
 
@@ -20,7 +20,9 @@
 - Windows 原第三版在四组压力测试中运行 140 次，遇到 12 次访问冲突。每组遇到 3 次冲突即停止，不能用它估计日常故障率。修复后的 XHTTP-Server 在两种链接方式下分别通过 100 次独立运行和 32 次 JIT。修订包包含相同的实现头、指纹头、原生库和清单。
 - 重新解压修订包后核对全部 2,022 个文件，其中 11 个有变化。25 包联合导入通过。SSE 范例、事件响应、延迟任务、流队列和 WebSocket 升级回滚共通过 56 次运行。原生连续等待回归在 select 和 IOCP 下各通过 8 次，另有 5 项原生测试通过。
 - Linux x86-64 使用第三版编译器和修复后的源码。SSE 范例通过 JIT 和连续 24 次独立运行。原生回归在 select 和 epoll 下各通过 3 次。
-- 下方 938 个范例的全量运行记录和 278 组性能结果仍对应原第三版。修订包只做了上述专项复验，现用 `release/` 未改动。
+- Windows 已复核 25 个包的 ABI，覆盖 3,353 个函数名、118 种回调和 5,376 个字段。3,078 项常量分别通过 JIT 和独立程序验证。3,297 个函数名有调用路径，4 个共享实现，9 个使用等效入口，43 个由常驻组件提供。这里核对的是映射关系，各程序是否实际调用另计。
+- 938 个程序与 12 个辅助文件全部通过 `xl check`。修订版离线手册用包内编译器重新导出 16,374 项声明，核对了 938 份下载 ZIP，其中 120 份含多个文件。[ABI、示例和手册验收](../dev/release-materials/provenance/xrt-938-sse1-abi-windows-20261231.json)保存了逐包结果。
+- 下方 938 个范例的全量运行记录和 278 组性能结果仍对应原第三版。修订包的全量运行和性能结果单独记录。现用 `release/` 未改动。
 
 ## 2026-12-31 源码基线更新
 
@@ -80,7 +82,7 @@ Windows 首选 938 第三版 SSE 修订包。要同时核对两个平台的范�
 
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
-| 在 Windows 命令行运行 | [Windows 938 第三版 SSE 修订包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/events1363/patch3/xlang-xrt25-windows-x64-938-r3-sse1.zip) · [938 版离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html) | 25 个包联合导入，56 次专项运行通过。[双平台专项记录](../dev/release-materials/provenance/xrt-http-server-watch-20261231.json) |
+| 在 Windows 命令行运行 | [Windows 938 第三版 SSE 修订包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/events1363/patch3/xlang-xrt25-windows-x64-938-r3-sse1.zip) · [修订版离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/sse1364/guide2/xrt25-938-windows-sse1.html) | 25 个包联合导入，56 次专项运行通过。[双平台专项记录](../dev/release-materials/provenance/xrt-http-server-watch-20261231.json) |
 | 复查原第三版全量运行记录 | [938 第三版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1354/kit3/xlang-xrt25-windows-x64-938-r3.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html) | 25 个包联合导入，950 份源码通过检查，938 个程序全部通过 JIT 和独立运行 |
 | 在 Windows IDE 中编辑范例 | [933 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/lessons) | [42 个 IDE 任务通过](#2026-12-30-windows-933-版-ide-验证)，覆盖 25 个包。可试改邮件正文和 MQTT 载荷 |
 | 在两个平台对照同一份源码 | [Linux 937](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1341/trial1/xlang-xrt25-linux-x64-937.tar.gz) · [Windows 937](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1340/trial1/xlang-xrt25-windows-x64-937.zip) | 949 份范例源码逐字节一致。Linux 版已通过压缩包静态检查，完整运行待验收 |

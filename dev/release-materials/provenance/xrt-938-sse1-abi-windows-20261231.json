@@ -1,0 +1,294 @@
+{
+  "platform": "win_x64",
+  "scope": "复核完整 SSE 修订包的 ABI、调用路径、常量、示例源码及离线手册。源码检查不统计为范例运行，调用路径不等于运行命中。仅验收此归档，不改变发行目录。",
+  "trial": "dev/release-materials/provenance/xrt-http-server-watch-20261231.json",
+  "sourceRevision": "c94011d5db6c3b0c712b20c9b3590023f50e6862",
+  "revision": "95e72a2e469ea32fba7f3e3ce340ccab6653c199",
+  "inventorySha256": "c01d7675fbb16d43838e156f3dffbf43c430cf1ee6b85b1b8d547e63c91f48c6",
+  "compilerRevision": "c8f1289ab5e9358e5e2a4a3fc5eb68b8dc5898d5",
+  "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/events1363/patch3/xlang-xrt25-windows-x64-938-r3-sse1.zip",
+  "sha256": "44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec",
+  "runtimeSha256": "e36ffef29733e89c7d3f100e7ebc992d1703c5345fa627b62b84020dc0ad3270",
+  "extlibsSha256": "b489d252a3455bd2d5318860ec23b88750c0c83574f9079b24fb4a2d17b51ceb",
+  "guide": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/sse1364/guide2/xrt25-938-windows-sse1.html",
+  "guideSha256": "0814cf30344d221a414c3e07137cb492b287a21d8795e1e7effcbf5070009620",
+  "toolchain": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "7e3cf5d3114b521e178e3435ab85368f155c04026871f862d29c513f9c072e2b",
+    "xl.dll": "53590ccdd072cb4e26d3a7b64b59ab5554b2ac581ebdb362e7ff8382d1abf5e8",
+    "include/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "preservedPackages": 23,
+  "preservedOrigin": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "reassembled": [
+    "xhttp-server",
+    "xws-server"
+  ],
+  "abi": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2375,
+      "fields": 5376,
+      "functions": 3353,
+      "inline": 45,
+      "macros": 706,
+      "records": 1190
+    },
+    "excluded": {}
+  },
+  "constants": {
+    "functionMacros": 3,
+    "matched": 3078,
+    "missing": 0,
+    "otherExports": 274
+  },
+  "functionPaths": {
+    "declared": 3353,
+    "equivalent": 9,
+    "paths": 3297,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "checkedFiles": 950,
+  "combinedImports": {
+    "packages": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmail",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xwork",
+      "xws",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "sha256": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+    "passed": true
+  },
+  "guideDownloads": {
+    "multiFile": 120,
+    "programs": 938,
+    "support": 12
+  },
+  "unchangedGuideExceptRevision": true,
+  "declarationsInCatalog": 16374,
+  "packages": {
+    "xacme": {
+      "functions": 43,
+      "callbacks": 3,
+      "fields": 49,
+      "constantChecks": 38,
+      "exampleFiles": 9
+    },
+    "xcron": {
+      "functions": 16,
+      "callbacks": 1,
+      "fields": 14,
+      "constantChecks": 39,
+      "exampleFiles": 13
+    },
+    "xhttp": {
+      "functions": 719,
+      "callbacks": 14,
+      "fields": 516,
+      "constantChecks": 419,
+      "exampleFiles": 105
+    },
+    "xhttp-client": {
+      "functions": 87,
+      "callbacks": 12,
+      "fields": 145,
+      "constantChecks": 128,
+      "exampleFiles": 26
+    },
+    "xhttp-policy": {
+      "functions": 135,
+      "callbacks": 2,
+      "fields": 206,
+      "constantChecks": 255,
+      "exampleFiles": 25
+    },
+    "xhttp-server": {
+      "functions": 141,
+      "callbacks": 6,
+      "fields": 111,
+      "constantChecks": 118,
+      "exampleFiles": 68
+    },
+    "ximap": {
+      "functions": 101,
+      "callbacks": 0,
+      "fields": 117,
+      "constantChecks": 84,
+      "exampleFiles": 29
+    },
+    "xjwt": {
+      "functions": 24,
+      "callbacks": 0,
+      "fields": 12,
+      "constantChecks": 22,
+      "exampleFiles": 10
+    },
+    "xllm": {
+      "functions": 78,
+      "callbacks": 2,
+      "fields": 249,
+      "constantChecks": 124,
+      "exampleFiles": 58
+    },
+    "xllm-session": {
+      "functions": 95,
+      "callbacks": 0,
+      "fields": 137,
+      "constantChecks": 65,
+      "exampleFiles": 72
+    },
+    "xmail": {
+      "functions": 89,
+      "callbacks": 1,
+      "fields": 145,
+      "constantChecks": 74,
+      "exampleFiles": 32
+    },
+    "xmqtt": {
+      "functions": 228,
+      "callbacks": 20,
+      "fields": 632,
+      "constantChecks": 305,
+      "exampleFiles": 51
+    },
+    "xoauth2": {
+      "functions": 27,
+      "callbacks": 1,
+      "fields": 32,
+      "constantChecks": 14,
+      "exampleFiles": 13
+    },
+    "xpop3": {
+      "functions": 47,
+      "callbacks": 0,
+      "fields": 23,
+      "constantChecks": 27,
+      "exampleFiles": 13
+    },
+    "xredis": {
+      "functions": 215,
+      "callbacks": 12,
+      "fields": 568,
+      "constantChecks": 297,
+      "exampleFiles": 41
+    },
+    "xrpc": {
+      "functions": 63,
+      "callbacks": 3,
+      "fields": 170,
+      "constantChecks": 108,
+      "exampleFiles": 21
+    },
+    "xrudp": {
+      "functions": 220,
+      "callbacks": 5,
+      "fields": 504,
+      "constantChecks": 177,
+      "exampleFiles": 37
+    },
+    "xsmtp": {
+      "functions": 43,
+      "callbacks": 0,
+      "fields": 31,
+      "constantChecks": 28,
+      "exampleFiles": 14
+    },
+    "xssh": {
+      "functions": 586,
+      "callbacks": 7,
+      "fields": 669,
+      "constantChecks": 451,
+      "exampleFiles": 146
+    },
+    "xtp": {
+      "functions": 42,
+      "callbacks": 2,
+      "fields": 212,
+      "constantChecks": 72,
+      "exampleFiles": 27
+    },
+    "xwork": {
+      "functions": 217,
+      "callbacks": 20,
+      "fields": 773,
+      "constantChecks": 179,
+      "exampleFiles": 96
+    },
+    "xws": {
+      "functions": 68,
+      "callbacks": 0,
+      "fields": 30,
+      "constantChecks": 29,
+      "exampleFiles": 16
+    },
+    "xws-client": {
+      "functions": 17,
+      "callbacks": 1,
+      "fields": 9,
+      "constantChecks": 2,
+      "exampleFiles": 9
+    },
+    "xws-group": {
+      "functions": 38,
+      "callbacks": 0,
+      "fields": 3,
+      "constantChecks": 11,
+      "exampleFiles": 9
+    },
+    "xws-server": {
+      "functions": 14,
+      "callbacks": 6,
+      "fields": 19,
+      "constantChecks": 12,
+      "exampleFiles": 10
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "base1348/browser1/commands.json.gz": "9e0052dda1823c5f38d2c058f2f4aad369c90aa614ac0a85cc2b1886e79a32a2",
+    "base1348/browser1/xrt25-938-windows.html": "8da9e91cb18cb76fb1c2d6c536a32551ab521f44a83814fb97f46ddf41c383df",
+    "events1363/patch3/inputs.json": "cdd773e4016a0c463dcc1bab82ec0cd4480dd6430059fdf966b51a02366ae5b9",
+    "events1363/patch3/xlang-xrt25-windows-x64-938-r3-sse1.zip": "44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec",
+    "kit1354/stage3/report.json": "3f7cb0825219610119734878cd4214cf48e4c1e98c87ce85c87906be1b74db37",
+    "sse1364/current.py": "ea6e99d0c09b94aaf9737481e36b5aa24a3a5b2604212ca7bdfd5016d53f5670",
+    "sse1364/guide2/commands.json.gz": "16642613d5c4362e365b9b3237e9ec92de23930e4a3dcf9b9eec75705eee9e68",
+    "sse1364/guide2/verified.json": "3fcebe43c6377a319ddd34e02ff6695713974e6ec4ca6d490193968b024d5827",
+    "sse1364/guide2/xrt25-938-windows-sse1.html": "0814cf30344d221a414c3e07137cb492b287a21d8795e1e7effcbf5070009620",
+    "sse1364/guide2-frontend.log": "522d5c4db54c78734444c4091c1f44b1ec3ef44f13cfc2c692e32544b43f3d00",
+    "sse1364/guide2.py": "421428490f4f51c911f0948c78b19d0eb08449fa0272fb333b0e50afcb7df378",
+    "sse1364/kit/kit.json": "7ce4fb3f051e9de0bcbd488c9ee48a12df26046ae1f726b18bfea83fbe92c4ab",
+    "sse1364/kit/source.json": "40cf59d1aa1b06696df0f6477f6861b3185f37dd97ad18bce32361ac51ada838",
+    "sse1364/stage1/report.json": "78982f5f73a68d5f5d05c7e54d794ee56d2ff5224e49d2cc103b37a95c8392ca",
+    "sse1364/trace.py": "f98ac51f44fb5dca99c59e6788df1786b46ed2a8059c76eb4b6e9b14f23d2efc",
+    "sse1364/trace1/abi.json": "4e59de01feb54ab8ff71634eb00ccb6c91073659a87cbd03d4e6a32b6a3a7c0f",
+    "sse1364/trace1/inputs.json": "6f650b46455e839d11c356055c905fcf1491a043cb4ad2a4cac94ee0892a2acb",
+    "sse1364/trace1/paths.json": "d1074189d8dc8c5671159c73b0b32456d6b22344dfea0014796ac3ab7cc3e41b"
+  }
+}
