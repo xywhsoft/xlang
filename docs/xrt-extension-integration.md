@@ -24,6 +24,14 @@
 - 938 个程序与 12 个辅助文件全部通过 `xl check`。修订版离线手册用包内编译器重新导出 16,374 项声明，核对了 938 份下载 ZIP，其中 120 份含多个文件。[ABI、示例和手册验收](../dev/release-materials/provenance/xrt-938-sse1-abi-windows-20261231.json)保存了逐包结果。
 - 下方 938 个范例的全量运行记录和 278 组性能结果仍对应原第三版。修订包的全量运行和性能结果单独记录。现用 `release/` 未改动。
 
+## 2026-12-31 Windows SSE 修订包的旧包迁移
+
+[迁移验收记录](../dev/release-materials/provenance/xrt-938-sse1-migration-windows-20261231.json)列出了旧包、替换包和新增包。用现有 Windows 安装的隔离副本验证升级，包数从 218 变为 224。副本中退役 11 个旧包，替换 8 个同名包，新增 17 个，迁移 `volc.core`、`volc.phone` 和 `volc.sts` 的依赖。另有 196 个包的目录摘要保持一致。
+
+现用工具链与修订包工具链都通过了 69 个运行时符号和 24 个原生包的宿主检查。使用修订包工具链验证迁移后的副本，25 包联合导入通过 JIT 和独立运行，独立程序选用的 24 个静态归档与候选包一致。57 课全部通过，无跳过。MQTT 和 Redis 的 4 个程序分别与手写 C 输出一致。6 个 HTTP 相关程序的 JIT 和独立运行输出一致，4 个 C 程序各运行 5 次。共核对 76 份不同的独立程序映像。
+
+原目录的 `xge_shape_ex` 要求 `_xge_native` 2.0.0、ABI 1，实际为 3.0.0、ABI 2。该冲突在升级前已存在，仍保留在记录中。验证结束后已清理副本，现用 `release/` 保持原样。
+
 ## 2026-12-31 WebSocket 群组控制帧边界
 
 [空组契约测试](../lib/bindings/xws-group/test/group_failures.xl)核对 Ping、Pong 的 125 字节上限和关闭原因的 123 字节上限。每种操作先测试超长一字节的输入，再测试上限值。已完成的操作同时核对 `waitFor(0)` 和 `wait()`。[Windows 和 Linux 验证记录](../dev/release-materials/provenance/xrt-group-control-limits-20261231.json)只覆盖这组边界。需要检查两个对端的实际收发时，运行[回环范例](../lib/bindings/xws-group/examples/control_frames.xl)。

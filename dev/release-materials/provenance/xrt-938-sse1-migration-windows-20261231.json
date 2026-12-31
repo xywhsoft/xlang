@@ -1,0 +1,154 @@
+{
+  "platform": "win_x64",
+  "revision": "95e72a2e469ea32fba7f3e3ce340ccab6653c199",
+  "trial": "xrt-938-sse1-abi-windows-20261231.json",
+  "archiveSha256": "44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec",
+  "compilerSource": "c8f1289ab5e9358e5e2a4a3fc5eb68b8dc5898d5",
+  "toolchain": {
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6",
+    "xl.dll": "53590ccdd072cb4e26d3a7b64b59ab5554b2ac581ebdb362e7ff8382d1abf5e8",
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "7e3cf5d3114b521e178e3435ab85368f155c04026871f862d29c513f9c072e2b"
+  },
+  "priorHost": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "53590ccdd072cb4e26d3a7b64b59ab5554b2ac581ebdb362e7ff8382d1abf5e8",
+    "xlc.dll": "b9153cd3d3043ff2dc8de1c108f667ce00a428e451c30e8c41ac86494858dc2e",
+    "include/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6"
+  },
+  "runtimeSymbols": 69,
+  "nativePackages": 24,
+  "arraySymbols": [
+    "xl6ArrayReadForeignViewV1"
+  ],
+  "callbackSymbols": [
+    "xl6SyncCallbackBeginV1",
+    "xl6SyncCallbackBeginDirectV1"
+  ],
+  "previousTree": {
+    "examples": "5287943d224042f48249df52e96beafbc19f3be5e201d54a1cd7ef909de61d92",
+    "extlibs": "12cdd0a3c112fecf7ae317ee1ab09ba0695acbe8f405aa259b90f1b179fbf859"
+  },
+  "runtimeSha256": "91b1b7c26329848e049570a60b571bde287b864c9778fd98a9563cffea96f825",
+  "original": 218,
+  "total": 224,
+  "preserved": 196,
+  "added": [
+    "xcron",
+    "xhttp-client",
+    "xhttp-policy",
+    "ximap",
+    "xjwt",
+    "xllm",
+    "xllm-session",
+    "xoauth2",
+    "xpop3",
+    "xrpc",
+    "xrudp",
+    "xsmtp",
+    "xtp",
+    "xwork",
+    "xws-client",
+    "xws-group",
+    "xws-server"
+  ],
+  "replaced": [
+    "xacme",
+    "xhttp",
+    "xhttp-server",
+    "xmail",
+    "xmqtt",
+    "xredis",
+    "xssh",
+    "xws"
+  ],
+  "retired": [
+    "crontab",
+    "xhttp.body",
+    "xhttp.body_async",
+    "xhttp.body_codec",
+    "xhttp.body_decode",
+    "xhttp.body_file",
+    "xhttp.body_stream",
+    "xhttp.client",
+    "xhttp.form_data",
+    "xhttp.multipart",
+    "xhttp.protocol"
+  ],
+  "migrated": [
+    "volc.core",
+    "volc.phone",
+    "volc.sts"
+  ],
+  "priorDependencyIssues": [
+    {
+      "actual": {
+        "abiVersion": "2",
+        "version": "3.0.0"
+      },
+      "package": "xge_shape_ex",
+      "required": {
+        "abiVersion": "1",
+        "name": "_xge_native",
+        "version": "2.0.0"
+      }
+    }
+  ],
+  "combinedPackages": 25,
+  "selectedStaticArchives": 24,
+  "lessons": 57,
+  "skipped": [],
+  "protocolPairs": [
+    "mqtt",
+    "mqtt_tcp",
+    "redis",
+    "redis_live"
+  ],
+  "http": [
+    "stdlib_http_client",
+    "stdlib_http_server",
+    "stdlib_http_server_app",
+    "stdlib_query",
+    "stdlib_url",
+    "url_batch_builder"
+  ],
+  "httpC": {
+    "stdlib_url_c": {
+      "assertions": 1,
+      "repeats": 5
+    },
+    "stdlib_query_c": {
+      "assertions": 1,
+      "repeats": 5
+    },
+    "stdlib_http_client_c": {
+      "assertions": 23,
+      "repeats": 5
+    },
+    "stdlib_http_server_c": {
+      "assertions": 20,
+      "repeats": 5
+    }
+  },
+  "uniqueImages": 76,
+  "scope": "SSE 修订包在原 Windows 安装的隔离副本中迁移。退役、替换、新增、依赖迁移与验收仅针对副本。原有 xge_shape_ex 依赖冲突仍保留。未更改现用运行目录。",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "events1363/patch3/inputs.json": "cdd773e4016a0c463dcc1bab82ec0cd4480dd6430059fdf966b51a02366ae5b9",
+    "sse1364/kit/kit.json": "7ce4fb3f051e9de0bcbd488c9ee48a12df26046ae1f726b18bfea83fbe92c4ab",
+    "sse1364/migration1/before.json": "20d2c16cc91229c73c03811019be12a06893b698d8455daf025707790dbc4d6e",
+    "sse1364/migration1/candidate/host.json": "002fb85b822e01d0259ebf3fcacf735578a32d8aa98a84a32193eb167213212d",
+    "sse1364/migration1/combined.json": "8304b294160083a4d745ce71c4a43a2806f641500887dfbb9ad9919418d721fd",
+    "sse1364/migration1/current/host.json": "ff048c164b8e73ab127a24b3488911879194acf5fcd635f3d9336f0066d9f1b1",
+    "sse1364/migration1/host.json": "987084c6a5ab5b6b425bf2d81cccf8653a262280c5a2b501d5bb149fa8928fc5",
+    "sse1364/migration1/http-c.json": "5cb112fb9b8fa9fff96ef1da886eff75aae6e5880d650709b7a00b88661af7af",
+    "sse1364/migration1/http.json": "a6780ee3dd67a86bde5ba1fbfed6b34d71fe2fe094ab25ab89e3f85be7e7a915",
+    "sse1364/migration1/lessons.json": "ffadbdf5a97fa3ed53dbd1b2bfda156c7d91475ee99fe6bc5ef72754b0d97729",
+    "sse1364/migration1/pairs.json": "2596526fa2e189d36f9bd4544667d505ef15546cbc37dc68ddd7a781ea41388c",
+    "sse1364/migration1/upgrade.json": "5cf9b8877fa6163bd21f5cc23649325db1db94c9863da8dea09d67e451571ef8",
+    "sse1364/migration1/verified.json": "4250e0ba6ea51c4e7923accc5eb98f6fb7ff7d1878e2c91b03a0f269cefef174",
+    "sse1364/upgrade.py": "4d62d5fabb23fc4790eda9d79102fb84d476f028555c9d9e89bd84598300b7ad"
+  }
+}
