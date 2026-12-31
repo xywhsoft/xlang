@@ -6,6 +6,38 @@ const c_uint RECEIVE = 7
 const c_uint SEND = 23
 const string URL = "https://api.example.test/account/view"
 
+func checkUrlBuffer()
+    auto jar = policy.CookieJar.open()
+    auto size = policy.CookieWriteSize.allocate()
+    try
+        auto stored, reason = jar.storeUrl(URL, b"theme=dark; Path=/account; Secure")
+        assert stored == policy.XCOOKIE_STORE_STORED and reason == policy.XCOOKIE_REJECT_NONE
+        jar.writeUrlInto(URL, size)
+        assert size.size == c_size(10)
+        auto output = Buffer(10)
+        assert output.resize(9)
+        auto before = output.toBytes()
+        bool raised = false
+        try
+            jar.writeUrlInto(URL, size, output)
+        catch failure
+            raised = true
+        end
+        assert raised and size.size == c_size(10) and output.toBytes() == before
+        assert output.resize(10)
+        jar.writeUrlInto(URL, size, output)
+        assert size.size == c_size(10) and output.toBytes() == b"theme=dark"
+        jar.writeUrlInto("https://api.example.test/accounts", size, output)
+        assert size.size == c_size(0) and output.toBytes() == b"theme=dark"
+        jar.clear()
+        jar.writeUrlInto(URL, size)
+        assert size.size == c_size(0)
+    finally
+        size.close()
+        jar.close()
+    end
+end
+
 func checkSelection()
     auto config = policy.CookieJar.defaults()
     assert config.MaxCookies == c_size(3000) and config.LaxUnsafeAge == int64(120000)
@@ -118,6 +150,7 @@ func checkHttpIntegration()
     end
 end
 
+checkUrlBuffer()
 checkSelection()
 checkPartitionAndExpiry()
 checkHttpIntegration()

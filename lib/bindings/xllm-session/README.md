@@ -59,7 +59,7 @@
 | [freeze_turn.xl](examples/freeze_turn.xl) | 读取冻结的历史 | `1 2` |
 | [retain_snapshot.xl](examples/retain_snapshot.xl) | 保留快照引用 | `guide.txt` |
 | [plan_summary.xl](examples/plan_summary.xl) | 选择待压缩范围 | `2 4 / true false` |
-| [compact_decision.xl](examples/compact_decision.xl) | 根据预算推迟重试 | `4 true / 4` |
+| [compact_decision.xl](examples/compact_decision.xl) | 验证溢出时仍可自动重试 | `4 true / 4` |
 | [compact_cut.xl](examples/compact_cut.xl) | 自定义压缩截止点 | `2 4 / true` |
 | [prefix_history.xl](examples/prefix_history.xl) | 保留原始角色和最近一轮 | `2 3 / old request old reply` |
 | [abort_summary.xl](examples/abort_summary.xl) | 撤销压缩 | `true / true 4` |
@@ -100,6 +100,10 @@
 | [restore_cancel.xl](examples/restore_cancel.xl) | 取消恢复操作 | `true / 0` |
 
 ### 摘要与溢出
+
+当压力为 `XLLM_SESSION_PRESSURE_COMPACT` 时，对活动计划调用 `deferRetry()` 后再撤销计划，同一窗口的自动压缩请求会返回空计划。用 `issue.causeOperation == XLLM_SESSION_COMPACTION_NO_PREFIX` 识别这种结果。没有安全前缀时也可能返回同一结果。
+
+追加普通对话不会改变 `windowGeneration`，因此不能靠多写一轮解除暂缓。截断历史会改变窗口代次。显式传入 `force = true` 或进入 `XLLM_SESSION_PRESSURE_OVERFLOW` 时可以立即再次尝试，能否生成计划仍取决于可压缩的前缀。见[窗口边界测试](test/compact_pressure.xl)。
 
 | 范例 | 观察内容 | 顺序输出 |
 |---|---|---|

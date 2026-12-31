@@ -1,0 +1,111 @@
+{
+  "revision": "95e72a2e469ea32fba7f3e3ce340ccab6653c199",
+  "bindingsBase": "c94011d5db6c3b0c712b20c9b3590023f50e6862",
+  "compilerRevision": "c8f1289ab5e9358e5e2a4a3fc5eb68b8dc5898d5",
+  "windows": {
+    "archiveSha256": "44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec",
+    "jit": 6,
+    "standalone": 18,
+    "dependentCases": {
+      "dynamicJit": 9,
+      "staticStandalone": 9,
+      "importers": [
+        "examples/compact_cut.xl",
+        "examples/compact_local.xl",
+        "examples/compact_prompt.xl",
+        "examples/compact_with_defaults.xl",
+        "examples/overflow_recovery.xl",
+        "examples/prefix_history.xl",
+        "test/strategy_flow.xl",
+        "test/strategy_history.xl",
+        "test/strategy_retry.xl"
+      ]
+    }
+  },
+  "linux": {
+    "platform": "x86_64 QEMU",
+    "toolchainSha256": "10bada63e0d03eaa82aecfab2cb31b2ae9aa1b21044865f1a88d4f2493748309",
+    "jit": 3,
+    "standalone": 9
+  },
+  "programs": {
+    "lib/bindings/xllm-session/examples/compact_decision.xl": {
+      "sourceSha256": "6821f6a0ceb32dd028966b519fdf40da8488e8c8a9bbb723f406d5e072eccf2b",
+      "expected": "4 true\n4",
+      "linux": {
+        "image": "38c4c55f12932ae5d0df9b82aa28537580462e2f2691f28601b368d461a8644b",
+        "inputs": "699c0ac754edec700b715a516a799e4f75e488ad6af238e7803afc757411deda"
+      },
+      "windows": {
+        "dynamic": {
+          "image": "35c7843667b519882a9da0df5ad1db0b4d2a2264806d568dd6850c057f1678fe",
+          "inputs": "54a3af512fe79cf8259e824bf59c5d6f20217bcfb56d59bbde0d3ad175ed93c3"
+        },
+        "static": {
+          "image": "1a95c6f52b233c601ac3fe0dcc10775fc2ca94114d35cb661affc02dbb7e580f",
+          "inputs": "f405b08229dec52eab10392ed5ae5e0960b9943e4b066c8e0b0f0ee49ed5da43"
+        }
+      }
+    },
+    "lib/bindings/xllm-session/test/compact_pressure.xl": {
+      "sourceSha256": "d3abc815401d1c12c9fe372f215f825b16a9c156a936f208a088a5845bb38a31",
+      "expected": "xllm-session overflow, compaction abort and preserved history passed",
+      "linux": {
+        "image": "f336646707a069b74c988333712393699f9170ce919e2c62b98b5c3fe80fa2ec",
+        "inputs": "d70f93800a7d4cae0db7cae3946c6df95c18c53ab186a7b7d44bcc50ce6f4f7e"
+      },
+      "windows": {
+        "dynamic": {
+          "image": "1757b2b41b60a7979fb830f18e0a83d700ccb4a9762800efd2cdee66821e6df5",
+          "inputs": "52d94c2a79422f6609e66d853ec73aa03348762689d4c6c02ee7c16cf9178517"
+        },
+        "static": {
+          "image": "c1c59c7442d5d3b8b81e69914185ffc38b2b55f4dc8a637f263d373669e5ad81",
+          "inputs": "a01bccd751d63a6a628785cbfa5f33491245b38c5da23fde73d822d19674355c"
+        }
+      }
+    },
+    "lib/bindings/xhttp-policy/test/cookie_jar_contract.xl": {
+      "sourceSha256": "0a12391b47dcaca1b22becf8b94a84102e7fb54e386269340a857db3187dc489",
+      "expected": "xhttp-policy CookieJar selection, ownership and HTTP fields passed",
+      "linux": {
+        "image": "9fbe57a2de39585f870d95623fde5bc7438a0c7b04f871f62e44045e17683db2",
+        "inputs": "5d3f1116f0ade9a02508fafb0bd2ce5c9a52c2686edc01553d8250ba4662fd9c"
+      },
+      "windows": {
+        "dynamic": {
+          "image": "623eb2cdaf13d1ec0b2560ac1a3684bd9a80cd64e1fa2b4d404830e19354438f",
+          "inputs": "3d6a5e80c6b80ad2956b7ec57a5b505ffe4305529ad7144c3f631d7e67003ab5"
+        },
+        "static": {
+          "image": "d91003c39c6b60f5d3b5a843d5b03a05850b3f059695b1e688994957c49ff71f",
+          "inputs": "274139560a634c78cfceda5beb33f8a926aaa196ad138f8b8a20e1e063fc7d2d"
+        }
+      }
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "boundary1365/dependents1.py": "4d71c340892bc778056d59a11ce236cdf3de467221fe53aef71134bb1c6f1e0f",
+    "boundary1365/import1/verified.json": "bdc53d369450eed2952d2ae90eb7af3d7656cc7b097ea4cdb58f82c01e977c6f",
+    "boundary1365/win2/compact_decision.xl-dynamic.json": "957459ec49975a46044a631ad2d56c52bd0d2c4cb59157d747275d238e1ea8f1",
+    "boundary1365/win2/compact_decision.xl-static.json": "471137f90646844cd57300766bbafde828d12165f50ddf581eb330b5d5cfd9b7",
+    "boundary1365/win2/compact_pressure.xl-dynamic.json": "a229cde0ea128461611f0431d6502e7392505b3fb23d0081f2bad0a3b0bcea31",
+    "boundary1365/win2/compact_pressure.xl-static.json": "b5f6460b9f554989ea01b3390cf8251cb3bb964cb0a095c642acacf4d2d8823f",
+    "boundary1365/win2/cookie_jar_contract.xl-dynamic.json": "c25814907535ec6392162a7c4504899c1b42bbe45c2b7cf24925f714d20c05fd",
+    "boundary1365/win2/cookie_jar_contract.xl-static.json": "b1794a7a6cc391bf149a8b2fd4f0bc410db606107faa15824a986c01e1c397be",
+    "boundary1365/windows.py": "cc8b73ee19064781cf44af8e1e733457e2e6c0e33591ec0ddf1d97c14027ddd5",
+    "events1363/patch3/inputs.json": "cdd773e4016a0c463dcc1bab82ec0cd4480dd6430059fdf966b51a02366ae5b9",
+    "pass25e-601/cases.json": "dc3aa62347289a05001e4d16c7ceee4396bf770750ff359622d4e6357a5b9917",
+    "pass25e-601/guest.py": "63557d9999338edfa97e7850c65f8010f5c85a19df0d73a640cb878a12bc7e11",
+    "pass25e-601/host.py": "15635105d35fdf63d604f85d32781a5fbe0f1a4d9ef5af8c9d689bf30597f488",
+    "pass25e-601/report.json": "a1aaff7bedf821fed2674924eddba2421b8767606c7bb1f0d94913531aa9d4dc",
+    "pass25e-601/source.zip": "0cd3a97a1224317806a0c47fa6b3db6c1ae46565dac3fd0dd6bc9f807b5fad8c",
+    "pass25e-601/sources.json": "a816766454cbc534e8178a4c99b923b281a2869edb842e2c2a4254f676cfc77d",
+    "pass25e-601/verified.json": "510a9f1211f2ba20141f50ed9b92a75886ac11b4c30882329f486c05c5821b3a",
+    "pass25e-601/vm.log": "49f46514ab318f11f4f3d0a25816c87816a1207bf4b4ff095fd7b059a6ec11b3",
+    "sse1364/current.py": "ea6e99d0c09b94aaf9737481e36b5aa24a3a5b2604212ca7bdfd5016d53f5670"
+  },
+  "scope": "在修订包的 Windows 工具链和 Linux 配套源码上验证工作区新增用例。自动重试用量边界与 URL 缓冲区测试均为离线测试，不访问服务。范例打印输出保持不变，压缩范例的新代码不含在此前的 ZIP 内。",
+  "baseExampleSha256": "a3ef665b458c90621b8fd64b3a8ae8e9b15190851bd2a735bc9fd69b53febe4b"
+}

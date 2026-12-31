@@ -18,7 +18,9 @@
 
 `storeHeaders()` 和 `storeResponse()` 逐条处理 Set-Cookie。`CookieStoreReport` 保留处理失败前已经提交的计数。`apply()` 和 `applyRequest()` 设置当前 Cookie 字段，选不到条目时清除已有字段。给请求或响应对象使用时，字段容器只在调用期间借用。 [从响应接收到下一跳请求](examples/copy_response_cookies_to_a_request.xl)
 
-`writeInto()` 和 `writeUrlInto()` 可以只查询大小，也可写入复用的 Buffer。`CookieWriteSize` 保留原生写入长度，缓冲区不足时仍可读取所需大小。`build()` 和 `buildUrl()` 返回拥有的字节。Jar 按原生规则匹配安全属性、分区和 Path。只有实际写出更新访问时间。
+`writeInto()` 和 `writeUrlInto()` 可以只查询大小，也可写入复用的 Buffer。`CookieWriteSize` 保留原生写入长度，缓冲区不足时仍可读取所需大小。`build()` 和 `buildUrl()` 返回拥有的字节。Jar 按原生规则匹配安全属性、分区和 Path。
+
+用 `writeUrlInto()` 重试时，应先把 Buffer 的可写长度调到 `size.size`。长度不足时原内容保持不变。复用同一缓冲区查询其他路径时，如果这次写入长度为零，旧字节仍可能保留。只消费本次返回的有效长度。见[缓冲区和路径边界测试](test/cookie_jar_contract.xl)。只有实际写出更新访问时间。
 
 `retain()` 取得独立的原生引用。`snapshot(now)` 返回拥有型快照，可以在清空或关闭 Jar 后读取。语言配置可设置限额和时间窗口。需要限制域名范围时，用 `CookieJar.open(config, isPublicSuffix)` 注册公共后缀检查函数。它只在回调期间提供 `CookieDomain`，可用 `text()` 复制规范化后的域名，也可以直接用 `equals(expected)` 按字节比较。传入小写的完整域名，比较时区分大小写。多次匹配同一域名时，可在创建回调前准备好字符串并在闭包中复用。返回 true 会拒绝该域，回调抛出异常时也按公共后缀处理。请在回调内复制需要长期保存的文本。
 

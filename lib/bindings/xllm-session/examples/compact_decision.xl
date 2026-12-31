@@ -33,12 +33,16 @@ func main(...) as int
     auto stats = s.SessionStats.open()
     assert writer.getStats(stats)
     println(stats.entryCount, stats.pressure == s.XLLM_SESSION_PRESSURE_OVERFLOW)
-    // 暂缓这一窗口的自动重试，仍允许用户强制压缩。
+    // 普通压缩压力下可以暂缓自动重试。这里窗口已经溢出，仍能立即重试。
     auto plan = writer.preparePrefixCompaction(true, uint64(2048), issue)
     if plan == null then throw RuntimeError issue.message end
     plan.deferRetry()
     assert plan.abort(issue)
     plan.close()
+    auto retry = writer.preparePrefixCompaction(false, uint64(2048), issue)
+    if retry == null then throw RuntimeError issue.message end
+    assert retry.abort(issue)
+    retry.close()
     println(writer.entryCount)
     stats.close()
     writer.close()

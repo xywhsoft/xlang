@@ -24,6 +24,12 @@
 - 938 个程序与 12 个辅助文件全部通过 `xl check`。修订版离线手册用包内编译器重新导出 16,374 项声明，核对了 938 份下载 ZIP，其中 120 份含多个文件。[ABI、示例和手册验收](../dev/release-materials/provenance/xrt-938-sse1-abi-windows-20261231.json)保存了逐包结果。
 - 下方 938 个范例的全量运行记录和 278 组性能结果仍对应原第三版。修订包的全量运行和性能结果单独记录。现用 `release/` 未改动。
 
+## 2026-12-31 压缩重试和 Cookie 缓冲区边界
+
+[压缩决策范例](../lib/bindings/xllm-session/examples/compact_decision.xl)现在会实际尝试一次非强制重试。达到预算但尚未溢出时，`deferRetry()` 可以在同一窗口内暂缓自动重试。单纯追加对话不会改变窗口代次。强制压缩或窗口已溢出时仍可重试。[CookieJar 测试](../lib/bindings/xhttp-policy/test/cookie_jar_contract.xl)还验证缓冲区少一个字节时保留原内容、扩容后重试，以及路径不匹配时返回零长度。
+
+[双平台记录](../dev/release-materials/provenance/xrt-session-cookie-retry-20261231.json)覆盖上述范例和两组契约测试。Windows 还复验了引用示例共享函数的六个范例和三个测试。源码改动晚于 SSE 修订包，包内旧范例的打印结果相同，但未演示溢出后的非强制重试。复查该包的范例源码时，请使用 `c94011d5d` 的文件。
+
 ## 2026-12-31 源码基线更新
 
 核心仍使用 XRT 6c39a9ab，25 个扩展库已同步到 95e72a2e。这次只有 XHTTP-Server 的实现头发生变化。25 个声明头没有变化，按包去重后共有 3,353 个函数名。核心继续携带 [DER 错误诊断修复](../dev/extlibs/pkcs-oid/xrt-source.patch)，同步时校验补丁指纹。下文的候选包和验收记录仍对应各自标明的历史版本。

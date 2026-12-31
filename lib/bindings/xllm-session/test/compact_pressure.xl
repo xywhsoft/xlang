@@ -1,7 +1,79 @@
 import "xllm" as m
 import "xllm-session" as s
 
+// At the exact input budget, a deferred plan suppresses automatic retries
+// for this window generation. Manual compaction can still proceed.
+func checkDeferredRetry()
+    auto issue = m.ModelError.open()
+    auto config = s.SessionConfig.open()
+    config.contextWindowTokens = uint64(8000)
+    config.maxOutputTokens = c_uint(1000)
+    config.outputReserveTokens = c_uint(1000)
+    config.safetyReserveTokens = c_uint(500)
+    config.recentTurnsToKeep = c_uint(1)
+    config.keepRecentTokens = c_uint(1)
+    auto writer = s.Session.open(issue, config)
+    config.close()
+    if writer == null then throw RuntimeError issue.message end
+    auto stats = s.SessionStats.open()
+    try
+        auto turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "old request")
+        assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
+        turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "recent request")
+        assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "recent reply")
+        auto usage = m.Usage()
+        usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT | m.XLLM_USAGE_TOTAL
+        usage.uInputTokens = uint64(6500)
+        usage.uTotalTokens = uint64(6500)
+        assert writer.recordUsage(usage)
+        assert writer.getStats(stats)
+        assert stats.inputBudgetTokens == uint64(6500) and stats.pressure == s.XLLM_SESSION_PRESSURE_COMPACT
+        auto generation = stats.windowGeneration
+        auto plan = writer.preparePrefixCompaction(false, uint64(2048), issue)
+        if plan == null then throw RuntimeError issue.message end
+        plan.deferRetry()
+        assert plan.abort(issue)
+        plan.close()
+
+        auto skipped = writer.preparePrefixCompaction(false, uint64(2048), issue)
+        assert skipped == null and issue.code == m.XLLM_ERROR_PROTOCOL
+        assert issue.causeOperation == s.XLLM_SESSION_COMPACTION_NO_PREFIX
+        auto manual = writer.preparePrefixCompaction(true, uint64(2048), issue)
+        if manual == null then throw RuntimeError issue.message end
+        assert manual.throughSequence == 2 and manual.abort(issue)
+        manual.close()
+        assert writer.entryCount == 4 and writer.summaryGeneration == 0
+
+        turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "new request")
+        assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "new reply")
+        assert writer.recordUsage(usage) and writer.getStats(stats)
+        assert stats.pressure == s.XLLM_SESSION_PRESSURE_COMPACT
+        // Appending to the tail preserves the prefix and the deferred window.
+        assert stats.windowGeneration == generation
+        auto tail = writer.preparePrefixCompaction(false, uint64(2048), issue)
+        assert tail == null and issue.causeOperation == s.XLLM_SESSION_COMPACTION_NO_PREFIX
+
+        // Truncation replaces the rendered window and releases the deferral.
+        assert writer.truncateAfter(uint64(4), issue)
+        assert writer.recordUsage(usage) and writer.getStats(stats)
+        assert stats.windowGeneration != generation and stats.pressure == s.XLLM_SESSION_PRESSURE_COMPACT
+        auto fresh = writer.preparePrefixCompaction(false, uint64(2048), issue)
+        if fresh == null then throw RuntimeError issue.message end
+        assert fresh.throughSequence == 2 and fresh.abort(issue)
+        fresh.close()
+        assert writer.entryCount == 4 and writer.summaryGeneration == 0
+    finally
+        stats.close()
+        writer.close()
+        issue.close()
+    end
+end
+
 func main(...) as int
+    checkDeferredRetry()
     auto issue = m.ModelError.open()
     auto config = s.SessionConfig.open()
     config.contextWindowTokens = uint64(8000)
@@ -31,9 +103,11 @@ func main(...) as int
     if txn == null then throw RuntimeError issue.message end
     assert txn.throughSequence == 2
     assert txn.retainedTokens == uint64(18446744073709551615)
+    txn.deferRetry()
     assert txn.abort(issue)
     txn.close()
-    auto budgeted = writer.preparePrefixCompaction(true, uint64(6000), issue)
+    // Overflow bypasses deferral even without an explicit force request.
+    auto budgeted = writer.preparePrefixCompaction(false, uint64(6000), issue)
     if budgeted == null then throw RuntimeError issue.message end
     assert budgeted.retainedTokens > uint64(0) and budgeted.retainedTokens < uint64(8000)
     assert budgeted.abort(issue)
