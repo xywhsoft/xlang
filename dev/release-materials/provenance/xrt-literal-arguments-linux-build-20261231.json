@@ -1,0 +1,224 @@
+{
+  "platform": "linux_x64",
+  "scope": "Cross-build and offline ELF comparison. The guest cases are expected values, not execution results. No installation or full 25-package validation.",
+  "revision": "3b7a4e4573b0a24578b9f0696b8dd19335b4181e",
+  "baseline": "90bb23f21fc8a9cb798e9c602c512d3a53d93a4e",
+  "sourceChanges": {
+    "src/cgen/xl6_ir_cgen_local_storage.c": "dd4d9e2a8f24c641159f4183b83b9df1560808e4b186405b168eb51cebf8fad8",
+    "src/cgen/xl6_ir_cgen_text_comparison.c": "4bdbbb394dfa77d0ac106a8495f9f1a7fe3a8f3c7a6b5de8bbf4ff3dcb6b0525"
+  },
+  "windowsRecord": "xrt-mqtt-literal-arguments-20261231.json",
+  "windowsRecordSha256": "3b37a846b864129b7001600386ac1d5244db445517f07bfb24c5ed68917b1715",
+  "objects": 4719,
+  "compiler": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+  "linker": "f6ac5b7aabb1798955fefe126b1604c949c0d8c135741e3a7cbf06e1b37cfb51",
+  "archive": {
+    "sha256": "a31bdaa9b25a9c84fad53f87612ac1027c06fd0d4574ba9e439027bd33b8c51f",
+    "files": {
+      "sequence": "463c1626dd2537459aa457372dce81e5b138a74fc9e05933960781930acbb51c",
+      "libxl.so": "617bb4314a744b1aef8a481024eef853c592840364f8a6dadc165e7031cbe26a",
+      "libxlc.so": "3bb0c70102e68848ea82858a6062e5404a956f03625cbda02b83456c4d71e9c9",
+      "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+    }
+  },
+  "baselineArchive": {
+    "sha256": "d2f379bc02b11d8472a1aefd1296bbfae3d4508e82027f7604e2004db3df81f2",
+    "files": {
+      "sequence": "be490466387d2c9478ede8a6d1e4ba7a071d8bec77d85c20ca914e34222eb5bf",
+      "libxl.so": "45d2a45a445fff1774d9cfcf66b0d15f9327d38e6653c402898324241b6dd4a4",
+      "libxlc.so": "41719b44d3f384534d53341e283b4a3cf978943fc4cf58855842f6a914fdd63f",
+      "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+    }
+  },
+  "elfChecks": "ELF64 little-endian x86-64. Compare sorted DT_NEEDED and dynamic global/weak symbols by name, binding/type and visibility, separately for defined and undefined symbols. No comparison of function signatures or executable behavior.",
+  "elf": {
+    "sequence": {
+      "machine": "x86_64",
+      "elfClass": 64,
+      "elfType": 3,
+      "needed": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libm.so.6"
+      ],
+      "exports": 0,
+      "exportNamesAndBindingsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "imports": 32,
+      "importNamesAndBindingsSha256": "2a0fe85402b72fc07ad60353a05deccec5ccd0c98d31a66ac72bf3b3ae8fb810",
+      "textBytes": 205614
+    },
+    "libxl.so": {
+      "machine": "x86_64",
+      "elfClass": 64,
+      "elfType": 3,
+      "needed": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libm.so.6"
+      ],
+      "exports": 13037,
+      "exportNamesAndBindingsSha256": "cc1b31e99721b1e7851c8664e2ec7dcbd1ebf00488a2a6aaf4d3d8d6cffea490",
+      "imports": 245,
+      "importNamesAndBindingsSha256": "2631ca075eafb9c9541f12e2c14859e841cfb5064f0944237410c1647efb4464",
+      "textBytes": 8524304
+    },
+    "libxlc.so": {
+      "machine": "x86_64",
+      "elfClass": 64,
+      "elfType": 3,
+      "needed": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libm.so.6"
+      ],
+      "exports": 13113,
+      "exportNamesAndBindingsSha256": "b96dfd189d528ea425d0025e111fea8345b59e1f494c884d7347f8972a697480",
+      "imports": 245,
+      "importNamesAndBindingsSha256": "2631ca075eafb9c9541f12e2c14859e841cfb5064f0944237410c1647efb4464",
+      "textBytes": 8618832
+    },
+    "xl": {
+      "machine": "x86_64",
+      "elfClass": 64,
+      "elfType": 3,
+      "needed": [
+        "libc.so.6",
+        "libm.so.6",
+        "libxlc.so"
+      ],
+      "exports": 6,
+      "exportNamesAndBindingsSha256": "077e04ad7a2d0c4e13e5300ce84e7cb2351e4dcadc9eab6b2a05380a27c0c914",
+      "imports": 204,
+      "importNamesAndBindingsSha256": "ef5ce5c9545ef6086138a69d70b315277bbd5e52cc3b291ec4204eb3cf1ce5cc",
+      "textBytes": 120523
+    }
+  },
+  "baselineElf": {
+    "sequence": {
+      "machine": "x86_64",
+      "elfClass": 64,
+      "elfType": 3,
+      "needed": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libm.so.6"
+      ],
+      "exports": 0,
+      "exportNamesAndBindingsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "imports": 32,
+      "importNamesAndBindingsSha256": "2a0fe85402b72fc07ad60353a05deccec5ccd0c98d31a66ac72bf3b3ae8fb810",
+      "textBytes": 205614
+    },
+    "libxl.so": {
+      "machine": "x86_64",
+      "elfClass": 64,
+      "elfType": 3,
+      "needed": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libm.so.6"
+      ],
+      "exports": 13037,
+      "exportNamesAndBindingsSha256": "cc1b31e99721b1e7851c8664e2ec7dcbd1ebf00488a2a6aaf4d3d8d6cffea490",
+      "imports": 245,
+      "importNamesAndBindingsSha256": "2631ca075eafb9c9541f12e2c14859e841cfb5064f0944237410c1647efb4464",
+      "textBytes": 8523680
+    },
+    "libxlc.so": {
+      "machine": "x86_64",
+      "elfClass": 64,
+      "elfType": 3,
+      "needed": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libm.so.6"
+      ],
+      "exports": 13113,
+      "exportNamesAndBindingsSha256": "b96dfd189d528ea425d0025e111fea8345b59e1f494c884d7347f8972a697480",
+      "imports": 245,
+      "importNamesAndBindingsSha256": "2631ca075eafb9c9541f12e2c14859e841cfb5064f0944237410c1647efb4464",
+      "textBytes": 8618208
+    },
+    "xl": {
+      "machine": "x86_64",
+      "elfClass": 64,
+      "elfType": 3,
+      "needed": [
+        "libc.so.6",
+        "libm.so.6",
+        "libxlc.so"
+      ],
+      "exports": 6,
+      "exportNamesAndBindingsSha256": "077e04ad7a2d0c4e13e5300ce84e7cb2351e4dcadc9eab6b2a05380a27c0c914",
+      "imports": 204,
+      "importNamesAndBindingsSha256": "ef5ce5c9545ef6086138a69d70b315277bbd5e52cc3b291ec4204eb3cf1ce5cc",
+      "textBytes": 120523
+    }
+  },
+  "guestInputs": {
+    "sha256": "05319611495496d0464aca658dec6bc1696daaa7524cbc6f2edc51ef2006bd41",
+    "files": {
+      "tools/check_xrt_text_comparison.py": "bd9a5f0565ebfb54f52a4beb272d3a40d6f3f1006272405e8ebe936d7aff093d",
+      "test/xrt/text_comparison.xl": "6f876ecc8fec182b745ff4182f406794809f04a8b9ea315b4477206249b21f8b",
+      "test/xrt/paired_sample.xl": "5ce2f33423dcec05d4263e22e69833ed5ffa9fed6c92400c77cfaffed113f8c1"
+    }
+  },
+  "expectedOnly": {
+    "prior-normal": [
+      "0 0",
+      "0 0",
+      "0 0",
+      "64 0"
+    ],
+    "patch-normal": [
+      "0 0",
+      "0 0",
+      "0 0",
+      "0 0"
+    ],
+    "prior-debug": [
+      "192 0",
+      "256 0",
+      "256 0",
+      "192 0"
+    ],
+    "patch-debug": [
+      "192 0",
+      "256 0",
+      "256 0",
+      "192 0"
+    ]
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "elf1358/run1/kit.json": "508effdfe864d95f69213bd025db83a037d246c2ae2ed60979d328e9f7a91907",
+    "elf1358/run1/link.log": "89ab509adc4a2996d636007b0288688680d9214453cd88628d74c9459d7d5239",
+    "elf1358/run1/linux-toolchain.zip": "d2f379bc02b11d8472a1aefd1296bbfae3d4508e82027f7604e2004db3df81f2",
+    "elf1358/run1/modified.json": "ec36c9a308f12be576f66b951443ffa509ced7dac2479ef6648072b9cc6a9ee9",
+    "elf1358/run1/native.json": "d667d3fe1c2d2bb9c42d6c12580a6c3a1543069332fa877424aa89cc4f8cbb72",
+    "elf1358/run1/proof.json": "52140dbf1061ba54d5f7109d9b0c4cad37af73d6b05dc7242142b8b4fdccb595",
+    "elf1358/run1/scripts.json": "ccbbb9f49f7af0f275e223e9d4cc72aa0dacca9f4151545fd0a8ee2393dbbfee",
+    "elf1358/run1/units.log": "e1b2261cbabc1f584e6d20363031c7567bc89fb4efa096436e16e3fe7ca650e9",
+    "elf1368/compile.py": "b32ec76b7378c9d52eac6ae66b14455fa90ca7b682e22e962be34587d0fc92f3",
+    "elf1368/run1/kit.json": "54d33797a6ab3928f74dde1d5b97fafaff1ca0f0a41937803313558ef732fb84",
+    "elf1368/run1/link.log": "608579036f6760e23152dee984306794edfa791ff22162d37d25ff1601d1383a",
+    "elf1368/run1/linux-toolchain.zip": "a31bdaa9b25a9c84fad53f87612ac1027c06fd0d4574ba9e439027bd33b8c51f",
+    "elf1368/run1/modified.json": "685b4963552c72c0271c32d29647b797330b553d15d1dd13f2b5441393630d0f",
+    "elf1368/run1/native.json": "7693d322bb40b23378158db23ec48474508ff27af0f23acca00f29a131dc1f3d",
+    "elf1368/run1/proof.json": "0082fe32c32e06afe0efbc1cc36e7ecb89986144de5d5efb0c88d060511e2765",
+    "elf1368/run1/scripts.json": "ccbbb9f49f7af0f275e223e9d4cc72aa0dacca9f4151545fd0a8ee2393dbbfee",
+    "elf1368/run1/units.log": "9460a59cdcddd06fba1e5eecc677532ebf1f6249e9e96e66ea335293630745d8",
+    "mqtt1367/compiler-patch/verified.json": "11d9248489d415ad974d39c5ef05e88b433726a78a8714573a4b8b7bff2c538e",
+    "mqtt1367/compiler-patch/xlang-938-r3-sse1-compiler-3b7a4e457.zip": "caedbf034cc322a57a78d011f9ba9322c470ae8ea8b1cd77fcb896fe7a2fecfc",
+    "mqtt1367/linux-objects.json": "6857a8b9d64bf81f11aaeacd7a5e11de37e3b8ddd5d654e90c70aa0aa3187db1",
+    "pass25e-606/boot-local.py": "2ce8db6587fd6b8a41af1729e8839bd3bd81d5b23a2ac563683f4f6cbfb78f00",
+    "pass25e-606/cases.json": "401c8dea1e772cc75b35d4632b9f43c7d31d468ef6e7bff8442f09708d284c65",
+    "pass25e-606/guest.py": "56260bd55d02093283bc94f1e559835802885bab8c4c50777b6648e781b49b00",
+    "pass25e-606/host.py": "dfcec40e0ee76987e6a6b5ca34875df686c30b5978e7e8c31e4edb5d6a95f000",
+    "pass25e-606/image-local.py": "df59a4bb498330b98cba5fba72d5c95745a1f43d6560518634f191b6366f7043",
+    "pass25e-606/report.json": "e1cc0d40e79becd877071d6d637556b00e9b86737e3a89db3f2d1849e596ad6c",
+    "pass25e-606/source.zip": "05319611495496d0464aca658dec6bc1696daaa7524cbc6f2edc51ef2006bd41",
+    "pass25e-606/sources.json": "6baaff9cd9097f3dada9fb9365a6237ee6a9c98599321ac72789ee00a6323679",
+    "pass25e-606/start": "410defdf62c611b04ab6d913afa3d1a6b3f38069c22f893bcc89efb24f636021"
+  }
+}
