@@ -1,0 +1,1579 @@
+{
+  "revision": "3b7a4e4573b0a24578b9f0696b8dd19335b4181e",
+  "compiler": "6c4ad5dea475241ca360836e5ed88d64fa4a71e406c6172be5e390c0fa0adbe5",
+  "toolchain": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "6c4ad5dea475241ca360836e5ed88d64fa4a71e406c6172be5e390c0fa0adbe5",
+    "xl.dll": "53590ccdd072cb4e26d3a7b64b59ab5554b2ac581ebdb362e7ff8382d1abf5e8",
+    "include/xrt.h": "3ea02f8f2b56eec11d76045cbcb64059c8aaec27ed26a9c727519b86cf05d9e6"
+  },
+  "archive": "44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec",
+  "patch": "caedbf034cc322a57a78d011f9ba9322c470ae8ea8b1cd77fcb896fe7a2fecfc",
+  "platform": "win_x64",
+  "bindingsRevision": "c94011d5db6c3b0c712b20c9b3590023f50e6862",
+  "referenceFiles": 461,
+  "extlibsSha256": "b489d252a3455bd2d5318860ec23b88750c0c83574f9079b24fb4a2d17b51ceb",
+  "workloadVersion": 18,
+  "scenarios": 278,
+  "images": 61,
+  "pairs": 7,
+  "warm": 128,
+  "processes": 3892,
+  "allocationMedians": {
+    "all": 278,
+    "same": 201,
+    "extra": 77
+  },
+  "pairsAfter": {
+    "allColdMatch": 201,
+    "allWarmMatch": 201,
+    "allMatch": 201
+  },
+  "perPackage": {
+    "xacme": {
+      "all": 4,
+      "same": 3,
+      "extra": 1
+    },
+    "xcron": {
+      "all": 16,
+      "same": 8,
+      "extra": 8
+    },
+    "xhttp": {
+      "all": 50,
+      "extra": 20,
+      "same": 30
+    },
+    "xhttp-client": {
+      "all": 10,
+      "extra": 4,
+      "same": 6
+    },
+    "xhttp-policy": {
+      "all": 4,
+      "same": 4
+    },
+    "xhttp-server": {
+      "all": 50,
+      "same": 34,
+      "extra": 16
+    },
+    "ximap": {
+      "all": 4,
+      "same": 4
+    },
+    "xjwt": {
+      "all": 4,
+      "same": 4
+    },
+    "xllm": {
+      "all": 8,
+      "same": 6,
+      "extra": 2
+    },
+    "xllm-session": {
+      "all": 8,
+      "extra": 4,
+      "same": 4
+    },
+    "xmail": {
+      "all": 18,
+      "extra": 6,
+      "same": 12
+    },
+    "xmqtt": {
+      "all": 20,
+      "same": 16,
+      "extra": 4
+    },
+    "xoauth2": {
+      "all": 6,
+      "same": 4,
+      "extra": 2
+    },
+    "xpop3": {
+      "all": 4,
+      "same": 4
+    },
+    "xredis": {
+      "all": 4,
+      "same": 4
+    },
+    "xrpc": {
+      "all": 4,
+      "same": 4
+    },
+    "xrudp": {
+      "all": 4,
+      "same": 4
+    },
+    "xsmtp": {
+      "all": 4,
+      "same": 4
+    },
+    "xssh": {
+      "all": 4,
+      "same": 4
+    },
+    "xtp": {
+      "all": 4,
+      "same": 4
+    },
+    "xwork": {
+      "all": 12,
+      "same": 10,
+      "extra": 2
+    },
+    "xws": {
+      "all": 6,
+      "same": 6
+    },
+    "xws-client": {
+      "all": 6,
+      "same": 4,
+      "extra": 2
+    },
+    "xws-group": {
+      "all": 8,
+      "same": 8
+    },
+    "xws-server": {
+      "all": 16,
+      "same": 10,
+      "extra": 6
+    }
+  },
+  "contractCases": [
+    "xhttp-server/test/indexed_handoff",
+    "xllm/test/stream_failure_contract",
+    "xwork/examples/step_recovery",
+    "xws-client/test/handshake_contract",
+    "xws-server/test/accept_contract"
+  ],
+  "jit": 10,
+  "standalone": 10,
+  "baseline": "xrt-bench-938-windows-r3-sse1-20261231.json",
+  "baselineSha256": "177c3d731cee6cd5edb7bcd3f5cfe619abc3f1040f74f094a2ef069d165d6714",
+  "compilerPatchRecord": "xrt-mqtt-literal-arguments-20261231.json",
+  "compilerPatchRecordSha256": "3b37a846b864129b7001600386ac1d5244db445517f07bfb24c5ed68917b1715",
+  "units": "XRT [allocations, reallocations]. Changed medians are [C, xlang] per call for runs of 128. Deltas are previous minus patched totals per pair [cold, warm]. Savings per call require all seven cold and warm pairs to agree. Repeated dispatch series are [cold, warm] allocation totals for one call and 128 calls respectively, with no reallocations.",
+  "scope": "Replayed Windows x64 SSE1 archive with only xlc.dll replaced. Comparison against the original SSE1 compiler includes the nullable string comparison change. Timings are local and concurrent. No full program or Linux acceptance implied.",
+  "previousMedians": {
+    "all": 278,
+    "same": 202,
+    "extra": 76
+  },
+  "previousPairs": {
+    "allColdMatch": 202,
+    "allWarmMatch": 201,
+    "allMatch": 201
+  },
+  "resolved": [],
+  "added": [],
+  "changedMedians": {
+    "xhttp/dynamic/direct": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          10.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          7.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/snapshot": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          107.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          103.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/snapshot_cursor": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          26.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          23.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/dynamic/snapshot_text": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          15.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          12.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/static/direct": {
+      "before": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          10.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          7.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/static/snapshot": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          107.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          103.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/static/snapshot_cursor": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          26.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          23.0,
+          0.0
+        ]
+      ]
+    },
+    "xhttp/static/snapshot_text": {
+      "before": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          15.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          12.0,
+          0.0
+        ]
+      ]
+    },
+    "xmqtt/dynamic/publish": {
+      "before": [
+        [
+          2.0,
+          0.0
+        ],
+        [
+          14.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          2.0,
+          0.0
+        ],
+        [
+          12.0,
+          0.0
+        ]
+      ]
+    },
+    "xmqtt/static/publish": {
+      "before": [
+        [
+          2.0,
+          0.0
+        ],
+        [
+          14.0,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          2.0,
+          0.0
+        ],
+        [
+          12.0,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/dynamic/dispatch": {
+      "before": [
+        [
+          35.03125,
+          0.0
+        ],
+        [
+          35.03125,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          34.882812,
+          0.0
+        ],
+        [
+          34.976562,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/dynamic/dispatch_copy": {
+      "before": [
+        [
+          35.0,
+          0.0
+        ],
+        [
+          36.039062,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          34.890625,
+          0.0
+        ],
+        [
+          36.023438,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/static/dispatch": {
+      "before": [
+        [
+          35.015625,
+          0.0
+        ],
+        [
+          35.023438,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          34.9375,
+          0.0
+        ],
+        [
+          35.007812,
+          0.0
+        ]
+      ]
+    },
+    "xws-server/static/dispatch_copy": {
+      "before": [
+        [
+          35.015625,
+          0.0
+        ],
+        [
+          36.03125,
+          0.0
+        ]
+      ],
+      "after": [
+        [
+          35.023438,
+          0.0
+        ],
+        [
+          35.867188,
+          0.0
+        ]
+      ]
+    }
+  },
+  "savedPerCall": {
+    "xhttp/dynamic/direct": 3,
+    "xhttp/dynamic/snapshot": 4,
+    "xhttp/dynamic/snapshot_cursor": 3,
+    "xhttp/dynamic/snapshot_text": 3,
+    "xhttp/static/direct": 3,
+    "xhttp/static/snapshot": 4,
+    "xhttp/static/snapshot_cursor": 3,
+    "xhttp/static/snapshot_text": 3,
+    "xmqtt/dynamic/publish": 2,
+    "xmqtt/static/publish": 2
+  },
+  "otherPairDeltas": {
+    "xws-server/dynamic/dispatch": {
+      "xlang": [
+        [
+          [
+            11,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            11,
+            0
+          ]
+        ],
+        [
+          [
+            1,
+            0
+          ],
+          [
+            30,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            9,
+            0
+          ]
+        ],
+        [
+          [
+            13,
+            0
+          ],
+          [
+            -9,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            11,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      ],
+      "c": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            22,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            -3,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            11,
+            0
+          ]
+        ],
+        [
+          [
+            13,
+            0
+          ],
+          [
+            12,
+            0
+          ]
+        ],
+        [
+          [
+            13,
+            0
+          ],
+          [
+            212,
+            0
+          ]
+        ],
+        [
+          [
+            13,
+            0
+          ],
+          [
+            19,
+            0
+          ]
+        ],
+        [
+          [
+            -2,
+            0
+          ],
+          [
+            8,
+            0
+          ]
+        ]
+      ]
+    },
+    "xws-server/dynamic/dispatch_copy": {
+      "xlang": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            -7,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            -2,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            2,
+            0
+          ]
+        ],
+        [
+          [
+            13,
+            0
+          ],
+          [
+            12,
+            0
+          ]
+        ],
+        [
+          [
+            11,
+            0
+          ],
+          [
+            136,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            18,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      ],
+      "c": [
+        [
+          [
+            13,
+            0
+          ],
+          [
+            59,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            -5,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            -4,
+            0
+          ]
+        ],
+        [
+          [
+            13,
+            0
+          ],
+          [
+            29,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            25,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            14,
+            0
+          ]
+        ],
+        [
+          [
+            13,
+            0
+          ],
+          [
+            -18,
+            0
+          ]
+        ]
+      ]
+    },
+    "xws-server/static/dispatch": {
+      "xlang": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            -3,
+            0
+          ]
+        ],
+        [
+          [
+            13,
+            0
+          ],
+          [
+            2,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            -3,
+            0
+          ]
+        ],
+        [
+          [
+            13,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            14,
+            0
+          ]
+        ],
+        [
+          [
+            13,
+            0
+          ],
+          [
+            5,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            97,
+            0
+          ]
+        ]
+      ],
+      "c": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            8,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            21,
+            0
+          ]
+        ],
+        [
+          [
+            13,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            11,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            8,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            398,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            11,
+            0
+          ]
+        ]
+      ]
+    },
+    "xws-server/static/dispatch_copy": {
+      "xlang": [
+        [
+          [
+            13,
+            0
+          ],
+          [
+            67,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            8,
+            0
+          ]
+        ],
+        [
+          [
+            13,
+            0
+          ],
+          [
+            49,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            11,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            24,
+            0
+          ]
+        ],
+        [
+          [
+            11,
+            0
+          ],
+          [
+            360,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            19,
+            0
+          ]
+        ]
+      ],
+      "c": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            -2,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            -3,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            13,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            5,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          [
+            -20,
+            0
+          ]
+        ]
+      ]
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "events1363/patch3/xlang-xrt25-windows-x64-938-r3-sse1.zip": "44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec",
+    "join1356/compiler1-suite/report.json": "76a4ca75639e0d49902f426802953b1c7077b7db654003ae5ab708de9e172e59",
+    "mqtt1367/after1/records.zip": "9a3053f7576db406583b5a9e502d4bbaa73737a525bbe066e460be00318fe962",
+    "mqtt1367/all.py": "d5fbff7d973323defa158834980937f2a8b79dc4560c72d3f2aebf98281d3e12",
+    "mqtt1367/all1/measure.html": "2ec1d649b45812a88289403ab324464dc1bad60f49efc13e3cebb8f1fdaab38f",
+    "mqtt1367/all1/measure.json": "c0a59b176e3b4a259609f00b64838584051754f9932d7907c7f3bc57e9e9d7ec",
+    "mqtt1367/all1/pinned.json": "5d2c8c8b9210fa8c9ec910c3264c481706ee776efd6d9bfb56540d4eb63872dc",
+    "mqtt1367/all1/records.zip": "49eb43e4c75c42511fae73afb7ad5c163994069f98f29e73f73262481ade86f4",
+    "mqtt1367/all1/replay.json": "c0a59b176e3b4a259609f00b64838584051754f9932d7907c7f3bc57e9e9d7ec",
+    "mqtt1367/all1/report.json": "9edc1d7634fa4d64c23e561f9b9364aca805f9175fd854ac53a63cbe5154f8ad",
+    "mqtt1367/cases.py": "395a722bd272de13a1a389a82a7fb8d2510498ccbb2b84f1a5a77b827b986ce3",
+    "mqtt1367/compiler-patch/verified.json": "11d9248489d415ad974d39c5ef05e88b433726a78a8714573a4b8b7bff2c538e",
+    "mqtt1367/compiler-patch/xlang-938-r3-sse1-compiler-3b7a4e457.zip": "caedbf034cc322a57a78d011f9ba9322c470ae8ea8b1cd77fcb896fe7a2fecfc",
+    "mqtt1367/compiler2-suite/report.json": "e34836cfe146d013a085d41e65650600644d6f1abff8ac7faa86ec4f81403c53",
+    "sse1364/measure1/measure.html": "0c3659d7e73dab6a79613b3174d4b056fac394bfe1c60d7c245949f65fc41f2c",
+    "sse1364/measure1/measure.json": "b42eba71b56f102b5b0574782cdeda23e70d5cd342c89dd8cf95cb53f2b12a2d",
+    "sse1364/measure1/pinned.json": "c2383a020dee9e2269f7fb42aa3be176309bd9ceecfbd6a5ef9614bde7e0770d",
+    "sse1364/measure1/records.zip": "efbd8f6ef1a1a7591704f4ef587a05aad23434c3a692165710504ea5eea4f326",
+    "sse1364/measure1/replay.json": "b42eba71b56f102b5b0574782cdeda23e70d5cd342c89dd8cf95cb53f2b12a2d",
+    "sse1364/measure1/report.json": "390d86532a699b57c8b1c3f958e72ce6cff1af72477558bd52bebbc71094e759",
+    "mqtt1367/dispatch.json": "76c17cd025d875a00e1daae80e92978a2893151ee20860ab60913857c4e7a678"
+  },
+  "repeatedDispatch": {
+    "source": "c94011d5db6c3b0c712b20c9b3590023f50e6862",
+    "workload": "abb75f7d065387467aa8a2f8a4f4cdf7694916aaea5cd964a3acea6266c153c6",
+    "reference": "1126bf754dd9d88635029176d3ec38f42a28e69ad063df3a62b7e6ee1f25334d",
+    "variants": {
+      "static": {
+        "base": {
+          "cgen": "7bf37117d3fd4fbc798aeca4b353697248c42f6ed3f3a1776b4a4f0e63694ff2",
+          "header": "0fb63c4afc6cc99600c7dba557990b04851c7de8d8cafb39f1bb14f52baad296",
+          "compiler": "7e3cf5d3114b521e178e3435ab85368f155c04026871f862d29c513f9c072e2b",
+          "build": {
+            "imageSha256": "1659373935c5378e51a7192c5e480d235ff0723ed33fa0dd5eb28183e2169b21",
+            "inputsSha256": "1f7961420da9d608c2cf83d31bd036ff4c11cb56cae1a34e752c4a994a9b1a8d",
+            "imports": [
+              "msvcrt.dll",
+              "ucrtbase.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll"
+            ],
+            "compilerSha256": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+            "linkage": "static"
+          },
+          "series": {
+            "dispatch": {
+              "c": [
+                [
+                  41,
+                  4449
+                ],
+                [
+                  41,
+                  4439
+                ],
+                [
+                  41,
+                  4474
+                ],
+                [
+                  41,
+                  4480
+                ],
+                [
+                  41,
+                  4457
+                ]
+              ],
+              "xlang": [
+                [
+                  28,
+                  4464
+                ],
+                [
+                  30,
+                  4476
+                ],
+                [
+                  41,
+                  4472
+                ],
+                [
+                  41,
+                  4465
+                ],
+                [
+                  41,
+                  4474
+                ]
+              ]
+            },
+            "dispatch_copy": {
+              "c": [
+                [
+                  42,
+                  4480
+                ],
+                [
+                  41,
+                  4467
+                ],
+                [
+                  41,
+                  4474
+                ],
+                [
+                  41,
+                  4480
+                ],
+                [
+                  41,
+                  4465
+                ]
+              ],
+              "xlang": [
+                [
+                  42,
+                  4602
+                ],
+                [
+                  42,
+                  4612
+                ],
+                [
+                  42,
+                  4610
+                ],
+                [
+                  42,
+                  4605
+                ],
+                [
+                  42,
+                  4595
+                ]
+              ]
+            }
+          }
+        },
+        "patched": {
+          "cgen": "7bf37117d3fd4fbc798aeca4b353697248c42f6ed3f3a1776b4a4f0e63694ff2",
+          "header": "0fb63c4afc6cc99600c7dba557990b04851c7de8d8cafb39f1bb14f52baad296",
+          "compiler": "6c4ad5dea475241ca360836e5ed88d64fa4a71e406c6172be5e390c0fa0adbe5",
+          "build": {
+            "imageSha256": "1659373935c5378e51a7192c5e480d235ff0723ed33fa0dd5eb28183e2169b21",
+            "inputsSha256": "05ce30c834c8c0eb722455865303ddcaf4b34c25f0b5b219b45e9e1824444540",
+            "imports": [
+              "msvcrt.dll",
+              "ucrtbase.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll"
+            ],
+            "compilerSha256": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+            "linkage": "static"
+          },
+          "series": {
+            "dispatch": {
+              "c": [
+                [
+                  43,
+                  4326
+                ],
+                [
+                  41,
+                  4473
+                ],
+                [
+                  41,
+                  4488
+                ],
+                [
+                  41,
+                  4468
+                ],
+                [
+                  41,
+                  4471
+                ]
+              ],
+              "xlang": [
+                [
+                  41,
+                  4477
+                ],
+                [
+                  28,
+                  4457
+                ],
+                [
+                  30,
+                  4491
+                ],
+                [
+                  28,
+                  4484
+                ],
+                [
+                  43,
+                  4442
+                ]
+              ]
+            },
+            "dispatch_copy": {
+              "c": [
+                [
+                  27,
+                  4481
+                ],
+                [
+                  41,
+                  4477
+                ],
+                [
+                  41,
+                  4490
+                ],
+                [
+                  41,
+                  4483
+                ],
+                [
+                  41,
+                  4492
+                ]
+              ],
+              "xlang": [
+                [
+                  42,
+                  4599
+                ],
+                [
+                  42,
+                  4596
+                ],
+                [
+                  42,
+                  4591
+                ],
+                [
+                  42,
+                  4619
+                ],
+                [
+                  29,
+                  4588
+                ]
+              ]
+            }
+          }
+        }
+      },
+      "dynamic": {
+        "base": {
+          "cgen": "7bf37117d3fd4fbc798aeca4b353697248c42f6ed3f3a1776b4a4f0e63694ff2",
+          "header": "0fb63c4afc6cc99600c7dba557990b04851c7de8d8cafb39f1bb14f52baad296",
+          "compiler": "7e3cf5d3114b521e178e3435ab85368f155c04026871f862d29c513f9c072e2b",
+          "build": {
+            "imageSha256": "9e27b18ed2c9e0bde3d6b4bc53e6477ba6e830b85fda97434ef63e0f635240a6",
+            "inputsSha256": "26cb79c81849225d29c488b437f891f3343de5df6ce8493c331d569d29f08ea9",
+            "imports": [
+              "msvcrt.dll",
+              "xhttp_server_native.dll",
+              "xws_native.dll",
+              "xws_server_native.dll",
+              "xhttp_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+            "linkage": "dynamic"
+          },
+          "series": {
+            "dispatch": {
+              "c": [
+                [
+                  41,
+                  4310
+                ],
+                [
+                  41,
+                  4478
+                ],
+                [
+                  30,
+                  4430
+                ],
+                [
+                  28,
+                  4483
+                ],
+                [
+                  28,
+                  4441
+                ]
+              ],
+              "xlang": [
+                [
+                  41,
+                  4258
+                ],
+                [
+                  43,
+                  4465
+                ],
+                [
+                  41,
+                  4460
+                ],
+                [
+                  41,
+                  4484
+                ],
+                [
+                  41,
+                  4472
+                ]
+              ]
+            },
+            "dispatch_copy": {
+              "c": [
+                [
+                  41,
+                  4287
+                ],
+                [
+                  41,
+                  4472
+                ],
+                [
+                  41,
+                  4425
+                ],
+                [
+                  28,
+                  4477
+                ],
+                [
+                  41,
+                  4441
+                ]
+              ],
+              "xlang": [
+                [
+                  42,
+                  4612
+                ],
+                [
+                  42,
+                  4620
+                ],
+                [
+                  42,
+                  4609
+                ],
+                [
+                  42,
+                  4360
+                ],
+                [
+                  43,
+                  4598
+                ]
+              ]
+            }
+          }
+        },
+        "patched": {
+          "cgen": "7bf37117d3fd4fbc798aeca4b353697248c42f6ed3f3a1776b4a4f0e63694ff2",
+          "header": "0fb63c4afc6cc99600c7dba557990b04851c7de8d8cafb39f1bb14f52baad296",
+          "compiler": "6c4ad5dea475241ca360836e5ed88d64fa4a71e406c6172be5e390c0fa0adbe5",
+          "build": {
+            "imageSha256": "fd2ef3c08ed64ed32f5c96a67c803072e319f4abc122a6e1301642ba2c410f91",
+            "inputsSha256": "8d4bb32af01894789d8d6fb30aeb8017d66bea0ed162db3dc6317c76127de5c7",
+            "imports": [
+              "msvcrt.dll",
+              "xhttp_server_native.dll",
+              "xws_native.dll",
+              "xws_server_native.dll",
+              "xhttp_native.dll",
+              "kernel32.dll",
+              "SHELL32.dll",
+              "ws2_32.dll",
+              "IPHLPAPI.dll",
+              "ucrtbase.dll"
+            ],
+            "compilerSha256": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+            "linkage": "dynamic"
+          },
+          "series": {
+            "dispatch": {
+              "c": [
+                [
+                  30,
+                  4491
+                ],
+                [
+                  41,
+                  4443
+                ],
+                [
+                  41,
+                  4432
+                ],
+                [
+                  28,
+                  4483
+                ],
+                [
+                  41,
+                  4466
+                ]
+              ],
+              "xlang": [
+                [
+                  41,
+                  4475
+                ],
+                [
+                  28,
+                  4458
+                ],
+                [
+                  41,
+                  4457
+                ],
+                [
+                  41,
+                  4472
+                ],
+                [
+                  41,
+                  4473
+                ]
+              ]
+            },
+            "dispatch_copy": {
+              "c": [
+                [
+                  41,
+                  4467
+                ],
+                [
+                  28,
+                  4488
+                ],
+                [
+                  41,
+                  4433
+                ],
+                [
+                  28,
+                  4462
+                ],
+                [
+                  41,
+                  4472
+                ]
+              ],
+              "xlang": [
+                [
+                  42,
+                  4616
+                ],
+                [
+                  42,
+                  4616
+                ],
+                [
+                  42,
+                  4592
+                ],
+                [
+                  42,
+                  4594
+                ],
+                [
+                  29,
+                  4577
+                ]
+              ]
+            }
+          }
+        }
+      }
+    },
+    "processes": 80
+  },
+  "html": "mqtt1367/all1/measure.html"
+}
