@@ -1,0 +1,197 @@
+{
+  "revision": "3b7a4e4573b0a24578b9f0696b8dd19335b4181e",
+  "patch": "xlang-938-r3-sse1-compiler-3b7a4e457.zip",
+  "patchSha256": "caedbf034cc322a57a78d011f9ba9322c470ae8ea8b1cd77fcb896fe7a2fecfc",
+  "platform": "win_x64",
+  "scope": "Compiler-only comparison on an isolated Windows SSE1 kit. Linux host and static code generator objects cross-compiled only. No runtime replacement or full 25-package requalification.",
+  "base": "0a567b216f4c0411e9461cded8ce13148d36f867",
+  "baselineSource": "90bb23f21fc8a9cb798e9c602c512d3a53d93a4e",
+  "compilerSources": {
+    "src/cgen/xl6_ir_cgen_local_storage.c": "dd4d9e2a8f24c641159f4183b83b9df1560808e4b186405b168eb51cebf8fad8",
+    "src/cgen/xl6_ir_cgen_text_comparison.c": "4bdbbb394dfa77d0ac106a8495f9f1a7fe3a8f3c7a6b5de8bbf4ff3dcb6b0525"
+  },
+  "windowsSdk": {
+    "archive": "44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec",
+    "xl": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "runtime": "53590ccdd072cb4e26d3a7b64b59ab5554b2ac581ebdb362e7ff8382d1abf5e8"
+  },
+  "focused": {
+    "archive": "44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec",
+    "inputs": {
+      "test/xrt/text_comparison.xl": "6f876ecc8fec182b745ff4182f406794809f04a8b9ea315b4477206249b21f8b",
+      "tools/check_xrt_text_comparison.py": "bd9a5f0565ebfb54f52a4beb272d3a40d6f3f1006272405e8ebe936d7aff093d",
+      "test/xrt/paired_sample.xl": "5ce2f33423dcec05d4263e22e69833ed5ffa9fed6c92400c77cfaffed113f8c1"
+    },
+    "baselineCompiler": "6585db79e51f8fecd162a24880a98beb330810a9191f5b630bcc718074d33d89",
+    "baseline": {
+      "normal": [
+        0,
+        0,
+        0,
+        64
+      ],
+      "debug": [
+        192,
+        256,
+        256,
+        192
+      ]
+    },
+    "compiler": "6c4ad5dea475241ca360836e5ed88d64fa4a71e406c6172be5e390c0fa0adbe5",
+    "candidate": {
+      "literals": 55,
+      "normal": 0,
+      "normalReads": 0,
+      "normalSelection": 0,
+      "normalArguments": 0,
+      "debug": 192,
+      "debugReads": 256,
+      "debugSelection": 256,
+      "debugArguments": 192
+    }
+  },
+  "xmqtt": {
+    "programs": [
+      "compat_abort",
+      "compat_allocations",
+      "compat_codec",
+      "compat_handshake",
+      "compat_publish",
+      "compat_stream",
+      "compat_subscribe"
+    ],
+    "runs": 21,
+    "modes": [
+      "JIT dynamic",
+      "standalone static",
+      "standalone dynamic"
+    ],
+    "probeCases": [
+      "Buffer empty",
+      "Buffer with capacity",
+      "pingreqFrame",
+      "publishFrame text",
+      "publishFrame bytes",
+      "publishFrame buffer",
+      "payloadBytes",
+      "length",
+      "frameSize",
+      "payloadInto"
+    ],
+    "probe": {
+      "windowsArchive": "44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec",
+      "iterations": 16,
+      "jit": "dynamic",
+      "standalone": "static",
+      "baseline": {
+        "compiler": "6585db79e51f8fecd162a24880a98beb330810a9191f5b630bcc718074d33d89",
+        "allocations": [
+          1,
+          2,
+          12,
+          14,
+          14,
+          13,
+          12,
+          0,
+          0,
+          0
+        ]
+      },
+      "candidate": {
+        "compiler": "6c4ad5dea475241ca360836e5ed88d64fa4a71e406c6172be5e390c0fa0adbe5",
+        "allocations": [
+          1,
+          2,
+          12,
+          12,
+          13,
+          12,
+          12,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "measurement": {
+      "scenarios": 20,
+      "pairs": 7,
+      "warm": 128,
+      "processesPerCompiler": 280,
+      "equalBefore": 16,
+      "equalAfter": 16,
+      "changed": [
+        "dynamic/publish",
+        "static/publish"
+      ],
+      "allocationsPerCall": {
+        "publish": {
+          "c": 2,
+          "prior": 14,
+          "candidate": 12
+        },
+        "payload": {
+          "c": 2,
+          "prior": 12,
+          "candidate": 12
+        }
+      },
+      "otherScenarios": "All 16 match C on all cold and warm allocation and reallocation counts.",
+      "pairedReplay": true
+    }
+  },
+  "linuxObjects": {
+    "host": {
+      "obj": "deceb15feda1940b6293161798b943772ec22a789bde42609aa9894e58695f80",
+      "size": 2276336,
+      "preprocessed": {
+        "checkout": "a67bd831928046b3ab1407505cf053453c929d2ded090c225950e88290847d32",
+        "pinned": "a67bd831928046b3ab1407505cf053453c929d2ded090c225950e88290847d32"
+      }
+    },
+    "static": {
+      "obj": "deceb15feda1940b6293161798b943772ec22a789bde42609aa9894e58695f80",
+      "size": 2276336,
+      "preprocessed": {
+        "checkout": "a67bd831928046b3ab1407505cf053453c929d2ded090c225950e88290847d32",
+        "pinned": "a67bd831928046b3ab1407505cf053453c929d2ded090c225950e88290847d32"
+      }
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "events1363/patch3/inputs.json": "cdd773e4016a0c463dcc1bab82ec0cd4480dd6430059fdf966b51a02366ae5b9",
+    "events1363/patch3/xlang-xrt25-windows-x64-938-r3-sse1.zip": "44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec",
+    "join1356/compiler-patch/verified.json": "ef3db62ecad5770cbd30f8fb4097027a1b7f5a2ea15ab06455b635938396b96b",
+    "join1356/compiler1/compiler.json": "9a9a4baa6a89b35e09b33699231ebb2adb0063c41af52037c4402608793cd5c6",
+    "mqtt1367/after1/measure.html": "e3cff280a98cb6a102560f83581607b4a151c265207f27473cd706b17c3aabff",
+    "mqtt1367/after1/measure.json": "a19dabcadfefd17b546eabebd86da2f233eb1cc1a668f67e6b4dd691c2c71990",
+    "mqtt1367/after1/pinned.json": "06f421c489d8e431c9d924a130a450795535053861de5c42d520500e2d0aab92",
+    "mqtt1367/after1/records.zip": "9a3053f7576db406583b5a9e502d4bbaa73737a525bbe066e460be00318fe962",
+    "mqtt1367/after1/replay.json": "a19dabcadfefd17b546eabebd86da2f233eb1cc1a668f67e6b4dd691c2c71990",
+    "mqtt1367/after1/report.json": "04b24bdce159d307a4feebd94d03483b4905ac569061ab833b868f8773965c58",
+    "mqtt1367/compiler-patch/verified.json": "11d9248489d415ad974d39c5ef05e88b433726a78a8714573a4b8b7bff2c538e",
+    "mqtt1367/compiler-patch/xlang-938-r3-sse1-compiler-3b7a4e457.zip": "caedbf034cc322a57a78d011f9ba9322c470ae8ea8b1cd77fcb896fe7a2fecfc",
+    "mqtt1367/compiler2/build.log": "40880a07c00e809a0d6afbd2674f08b02c05f90024b6c933971742de3e6c8efc",
+    "mqtt1367/compiler2/compiler.json": "def44ec1c5a333958abd3ff1bb097a3b44b3098caf74749b7020d2cf4aac74af",
+    "mqtt1367/compiler2/contracts.log": "f6c9460e0cc2e561810c11ac7a32f33aa72a472cd4a2d098e75e788e0cb0568b",
+    "mqtt1367/compiler2/focused.json": "bc315a19855ea662f2a990519d0556e77cdbc6e905b5b7b210757bbee54b136b",
+    "mqtt1367/compiler2/modified.json": "c1ca4617ed361dc36432c24edfde38899bbb4bd1ade5fb252af80bbe8fa424a9",
+    "mqtt1367/compiler2/probe.json": "1d0830935123271520b712a029c5338dd92e37a9804b64bd819169d264ab9bab",
+    "mqtt1367/compiler2/suite.json": "54d31a92081035772c8107c8e6ef357f591d84f9dfcb96635e9c93159823f572",
+    "mqtt1367/compiler2/version.log": "93655ce567c24f83fa625c85c525c5133f5a31010db1440d28125640ad5253b0",
+    "mqtt1367/compiler2.py": "ca1c33891e25bacb7c9876f845e6818fceecff7bc2910ab003be4aa284319235",
+    "mqtt1367/linux-objects.json": "6857a8b9d64bf81f11aaeacd7a5e11de37e3b8ddd5d654e90c70aa0aa3187db1",
+    "mqtt1367/linux-objects.py": "3620a380d3f29368789525438ad7a933a7276d40bbf593868400a53f80c12070",
+    "mqtt1367/measure.py": "e4c53425e8e8838231d1319d0c069472590e72389aa666f6cb124210df0cc13f",
+    "mqtt1367/parallel.py": "4ff7691c7ecd14375bf850628fd2c892f90eda5dd29493ed0958f304a90e89e0",
+    "mqtt1367/prior1/measure.html": "08e8b391cd4957e101d7450326f9fcc371a3a05800b1cbe0537559f11e02dbc2",
+    "mqtt1367/prior1/measure.json": "fd220f663991a9c1ecaa39c8e390f9b53d2ac2932a21b62d58fe6e8c2e7ad17a",
+    "mqtt1367/prior1/pinned.json": "bcf30dbdc304c13794ead435e92000322d2c826ffc8bd80f2db0bd499e7f6f42",
+    "mqtt1367/prior1/records.zip": "a6724f8576bfa0b755466d1541ddbb286514a6d3ea10ff2603a684d7d8546445",
+    "mqtt1367/prior1/replay.json": "fd220f663991a9c1ecaa39c8e390f9b53d2ac2932a21b62d58fe6e8c2e7ad17a",
+    "mqtt1367/prior1/report.json": "12f36c6348e5dc3b5bc6b18f06e6d23c7ee4c18c411e91387565e92419ae4e02",
+    "mqtt1367/probe.xl": "1f3e6880984b955a79af716035f9d30ec9f466e7a43291169d950d485efa659d"
+  }
+}

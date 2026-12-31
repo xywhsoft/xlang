@@ -60,6 +60,27 @@ foreach ($name in 'xhttp-server', 'xws-server') {
 
 与原第三版相比，分配中位数变化仅见于 XWS-Server 的 `dispatch` 和 `dispatch_copy`，各含静态和动态链接。动态 `dispatch` 的两端热调用中位数相同，但 7 对中有 5 对计数不同。例如第 2 对在 128 次热调用中，xlang 分配 4,488 次，C 分配 4,483 次。复制房间名的 `dispatch_copy` 在两种链接下共 14 对热调用，每对多分配 121 到 141 次。这些计数包含回环网络处理，无法单独归因于桥接。计时期间有其他验证并发运行，耗时只供参考。仍有 77 组未达到逐对一致。
 
+## 2026-12-31 XMQTT 发布和只读字符串参数
+
+[Windows 可选编译器补丁](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/mqtt1367/compiler-patch/xlang-938-r3-sse1-compiler-3b7a4e457.zip) · [专项记录](../dev/release-materials/provenance/xrt-mqtt-literal-arguments-20261231.json) · [原编译器对照](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/mqtt1367/prior1/measure.html) · [新编译器对照](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/mqtt1367/after1/measure.html)
+
+需要单独保留完整报文时，可以像[二进制发布范例](../lib/bindings/xmqtt/examples/compat_publish.xl)一样使用 `publishFrame`。连续发送时，若上一帧已经用完，可以[复用发送缓冲区](../lib/bindings/xmqtt/examples/reuse_publish_frame.xl)。报文长短不一时，请按[有效前缀范例](../lib/bindings/xmqtt/examples/read_publish_prefix.xl)的做法，只读写本次返回的字节数。
+
+下表是同一份 Windows SSE 修订包上单次调用的 XRT 分配次数。两个对照组只更换编译器。静态和动态链接各测 10 个场景，每组交替运行 7 对进程，每个进程先调用一次，再连续调用 128 次。两版共 560 个进程，原始计数回放与报告一致。
+
+| 操作 | 手写 C | 编译器 `90bb23f21` | 编译器 `3b7a4e457` |
+| --- | ---: | ---: | ---: |
+| `publishFrame(1, "t", "a\0b", 7)` | 2 | 14 | 12 |
+| `payloadBytes(frame)` | 2 | 12 | 12 |
+| `publishFrameInto` 写入已有缓冲区 | 0 | 0 | 0 |
+| `payloadInto` 写入已有缓冲区 | 0 | 0 | 0 |
+
+只有两种链接方式下的文本发布发生变化，每次少分配两次。返回新缓冲区的两项仍各比 C 多 10 次分配。每对首次和热调用的分配与扩容均与 C 相同的场景保持在 16/20。这里不推断耗时收益或全部扩展包的开销。
+
+编译器现在能在同步函数只读借用参数时直接引用字符串字面量。可变参数绑定、捕获参数、外部调用和调试模式沿用原路径。[专项测试](../test/xrt/text_comparison.xl)覆盖内嵌零字节、参数改写、返回值和两条异常退出路径。普通模式下 32 次双字符串调用的分配从 64 降至 0，调试模式均为 192。4 个 XMQTT 测试和 3 个范例通过动态 JIT 和两种链接方式的独立运行。
+
+**试用补丁时，请使用上方 SSE 修订包的新解压副本。** 补丁 ZIP 的 SHA-256 为 `caedbf034cc322a57a78d011f9ba9322c470ae8ea8b1cd77fcb896fe7a2fecfc`。将补丁解压到单独目录，按其中的 README 复制 `xlc.dll` 并运行随包测试。复核 2,022 个文件后，仅编译器发生变化。原包的 938 个程序运行记录不涵盖这个补丁。Linux 的两种代码生成器配置通过了交叉编译，原生运行结果另行验收。
+
 ## 2026-12-31 Windows SSE 修订包的链接和卸载
 
 [逐包链接记录](../dev/release-materials/provenance/xrt-938-sse1-linkage-windows-20261231.json)覆盖每个包的一个入门范例。25 个程序分别通过动态 JIT、动态链接和静态链接的独立运行。另构建了 50 个共享模块，每个连续调用两次，输出与预期一致，随后确认模块和选定的动态库已实际卸载。合计核对 100 个不同的独立程序和共享模块映像。54 项验证工具测试通过。
