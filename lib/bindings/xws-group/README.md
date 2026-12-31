@@ -46,6 +46,8 @@ end)
 
 ## 检查成员、发送和关闭
 
+`pingAsync` 和 `pongAsync` 的载荷最多 125 字节。关闭帧还要为状态码保留 2 字节，`closeAsync` 的原因文本编码成 UTF-8 后最多 123 字节。这些长度限制对空组也生效。[控制帧边界测试](test/group_failures.xl)先提交超长载荷，再验证处于上限的载荷可以正常提交。测试只在 `waitFor(0)` 已确认完成后调用 `wait()`。
+
 在 SDK 根目录执行 `./xl run extlibs/xws-group/examples/binary_partial.xl`。下列范例通过同目录的 `loopback_members.xl` 建立两个本机对端。每次只需运行一个范例。
 
 | 范例 | 观察结果 | 预期输出 |

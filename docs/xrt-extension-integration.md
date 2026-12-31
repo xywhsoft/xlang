@@ -24,6 +24,10 @@
 - 938 个程序与 12 个辅助文件全部通过 `xl check`。修订版离线手册用包内编译器重新导出 16,374 项声明，核对了 938 份下载 ZIP，其中 120 份含多个文件。[ABI、示例和手册验收](../dev/release-materials/provenance/xrt-938-sse1-abi-windows-20261231.json)保存了逐包结果。
 - 下方 938 个范例的全量运行记录和 278 组性能结果仍对应原第三版。修订包的全量运行和性能结果单独记录。现用 `release/` 未改动。
 
+## 2026-12-31 WebSocket 群组控制帧边界
+
+[空组契约测试](../lib/bindings/xws-group/test/group_failures.xl)核对 Ping、Pong 的 125 字节上限和关闭原因的 123 字节上限。每种操作先测试超长一字节的输入，再测试上限值。已完成的操作同时核对 `waitFor(0)` 和 `wait()`。[Windows 和 Linux 验证记录](../dev/release-materials/provenance/xrt-group-control-limits-20261231.json)只覆盖这组边界。需要检查两个对端的实际收发时，运行[回环范例](../lib/bindings/xws-group/examples/control_frames.xl)。
+
 ## 2026-12-31 压缩重试和 Cookie 缓冲区边界
 
 [压缩决策范例](../lib/bindings/xllm-session/examples/compact_decision.xl)现在会实际尝试一次非强制重试。达到预算但尚未溢出时，`deferRetry()` 可以在同一窗口内暂缓自动重试。单纯追加对话不会改变窗口代次。强制压缩或窗口已溢出时仍可重试。[CookieJar 测试](../lib/bindings/xhttp-policy/test/cookie_jar_contract.xl)还验证缓冲区少一个字节时保留原内容、扩容后重试，以及路径不匹配时返回零长度。

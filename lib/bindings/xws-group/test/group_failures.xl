@@ -52,11 +52,56 @@ func checkOperations(groups.Group group)
     throw RuntimeError "allocation sweep never reached group operation success"
 end
 
+// Control payload limits apply before member selection, even on an empty group.
+func checkControlBounds(groups.Group group)
+    auto buffer = Buffer(126)
+    assert buffer.resize(126)
+    auto oversized = buffer.toBytes()
+    bool refused = false
+    try
+        group.pingAsync(oversized).close()
+    catch RangeError
+        refused = true
+    end
+    assert refused
+    refused = false
+    try
+        group.pongAsync(oversized).close()
+    catch RangeError
+        refused = true
+    end
+    assert refused
+    refused = false
+    try
+        group.closeAsync(ws.XWS_CLOSE_NORMAL, string.repeat("a", 124)).close()
+    catch Error
+        refused = true
+    end
+    assert refused and not group.sealed and group.count == c_size(0)
+
+    assert buffer.resize(125)
+    auto payload = buffer.toBytes()
+    auto ping = group.pingAsync(payload)
+    auto pong = group.pongAsync(payload)
+    auto closing = group.closeAsync(ws.XWS_CLOSE_NORMAL, string.repeat("a", 123))
+    try
+        assert ping.waitFor(0) == ws.XWAIT_OK and ping.wait() == ws.XWAIT_OK
+        assert pong.waitFor(0) == ws.XWAIT_OK and pong.wait() == ws.XWAIT_OK
+        assert closing.waitFor(0) == ws.XWAIT_OK and closing.wait() == ws.XWAIT_OK
+        assert ping.count == c_size(0) and pong.accepted == c_size(0) and closing.doneCount == c_size(0)
+    finally
+        closing.close()
+        pong.close()
+        ping.close()
+    end
+end
+
 func main(...) as int
     auto group = groups.Group.open()
     try
         checkSnapshot(group)
         checkOperations(group)
+        checkControlBounds(group)
     finally
         group.close()
     end

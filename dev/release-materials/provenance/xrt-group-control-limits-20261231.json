@@ -1,0 +1,53 @@
+{
+  "revision": "95e72a2e469ea32fba7f3e3ce340ccab6653c199",
+  "bindingsBase": "c94011d5db6c3b0c712b20c9b3590023f50e6862",
+  "compilerRevision": "c8f1289ab5e9358e5e2a4a3fc5eb68b8dc5898d5",
+  "windows": {
+    "archiveSha256": "44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec",
+    "jit": 2,
+    "standalone": 6
+  },
+  "linux": {
+    "platform": "x86_64 QEMU",
+    "toolchainSha256": "10bada63e0d03eaa82aecfab2cb31b2ae9aa1b21044865f1a88d4f2493748309",
+    "jit": 1,
+    "standalone": 3
+  },
+  "programs": {
+    "lib/bindings/xws-group/test/group_failures.xl": {
+      "sourceSha256": "10f82618f3f3ce9b48da94a55c909fcf62bcfebe4bc74ec3fe27077a02135bee",
+      "expected": "xws-group allocation rollback and index bounds passed",
+      "linux": {
+        "image": "aacfdc6b0b452a135d801e7d74c16c2eae0d768f50a9d6235289da5ff8f55b0f",
+        "inputs": "890112c6f4d95ebb502ae17624a6c1e6b8b1ac2029f3ee332cd8c41a3765f14d"
+      },
+      "windows": {
+        "dynamic": {
+          "image": "3aeded90125769ceb18edadd2ab75551d52205a12e3d068b677ec1d432b0274d",
+          "inputs": "1949dac5cf887e841fb05f1cf4a3230efb987af3822e96ff1339ca734e875fc1"
+        },
+        "static": {
+          "image": "037b97d0056bea5a9bc23611e52f1a6c1f630403d261ae96fca4667067e62978",
+          "inputs": "5106d53954ee7e3edef05e361409b2dd6dd98677753de99ff75d4cf919128d2e"
+        }
+      }
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "boundary1365/check-groups.py": "e90d9c8074c505e3d875c250fc609c2ed978f414b3e828dab6b5ee5a79018c4a",
+    "boundary1365/controls1/group_failures.xl-dynamic.json": "b48682207bd7e4826d21418a8e8602fd8dad41d3d3ccc62eb4c64bbba81d3c98",
+    "boundary1365/controls1/group_failures.xl-static.json": "3c04c4ccf5d84a884f8b3324b8d203eee1aba62edbb7da65a2b36173624321fd",
+    "events1363/patch3/inputs.json": "cdd773e4016a0c463dcc1bab82ec0cd4480dd6430059fdf966b51a02366ae5b9",
+    "pass25e-602/cases.json": "c3873df3c0dda851223ef17efba26fffb79a31644b450b206e292596e45a0ade",
+    "pass25e-602/guest.py": "347b9f231961992cbcb6fe2ebce7f739f03b6a9491e5f82eeea0240a9d1a05b2",
+    "pass25e-602/host.py": "a79e2c0b7968814b93bc48021c53ce26f18edf92a264eaf7a264a6cbf4360666",
+    "pass25e-602/report.json": "36f5c353b2e2fb1f6b46884c5936175954ce7bf8ae8222075c0e453e9ea61dee",
+    "pass25e-602/source.zip": "b28b683a435ce55207236c6f8c04ab732e021ce483f70228a961fb31c5160d2c",
+    "pass25e-602/sources.json": "12222824acdf1cbafabb33cee673ee3e5b296597fc33b29b89015d948471ce0c",
+    "pass25e-602/verified.json": "12b49b08e953127521edf4092813aeb44e7253fb6cebf627f6604cf9c07eb3da",
+    "pass25e-602/vm.log": "cbe930af1bb2cc9fc8225e448846dcd250487f394cf55f3c9ede70fa0e2c8831",
+    "sse1364/current.py": "ea6e99d0c09b94aaf9737481e36b5aa24a3a5b2604212ca7bdfd5016d53f5670"
+  },
+  "scope": "空组先拒绝 126 字节的 Ping 和 Pong 载荷、124 个 ASCII 字符的关闭原因，再验证 125 字节控制载荷和 123 个 ASCII 字符的关闭原因可提交。操作完成后复核无超时等待。无网络请求，实际收发由既有回环范例单独验证。"
+}
