@@ -1,8 +1,30 @@
 # XRT 扩展接入 xlang
 
+## 2026-12-31 修复 SSE 连续等待时的崩溃
+
+[Windows 938 第三版 SSE 修订包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/events1363/patch3/xlang-xrt25-windows-x64-938-r3-sse1.zip) · [938 版离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html) · [双平台专项记录](../dev/release-materials/provenance/xrt-http-server-watch-20261231.json)
+
+**使用流式响应时，请解压修订包到新目录。** 原第三版的 `send_server_events.xl` 在 Windows 上可能以 `0xC0000005` 退出。第二版也不含此修复。只替换 XHTTP-Server 会让原有的 XWS-Server 拒绝加载。修订包包含两个配套重建的包和原第三版的其余文件，无需另行覆盖旧目录。
+
+在解压出的 `xl.exe` 所在目录执行以下命令，两次都应输出 `update 17 ready`。范例仅使用本机回环。
+
+```powershell
+.\xl.exe run .\extlibs\xhttp-server\examples\send_server_events.xl --native-linkage dynamic
+.\xl.exe run .\extlibs\xhttp-server\examples\send_server_events.xl --native-linkage static
+```
+
+完整 ZIP 的 SHA-256 为 `44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec`。解压前可用 `Get-FileHash -Algorithm SHA256 .\xlang-xrt25-windows-x64-938-r3-sse1.zip` 核对。
+
+异步响应在第一次通知结束前重新使用了等待节点。旧通知收尾时会清掉下一次等待的 Future。XRT 现在将恢复操作排到所属工作线程，等前一次通知退出后才继续写入。已经就绪、没有注册等待节点的响应仍直接继续。
+
+- Windows 原第三版在四组压力测试中运行 140 次，遇到 12 次访问冲突。每组遇到 3 次冲突即停止，不能用它估计日常故障率。修复后的 XHTTP-Server 在两种链接方式下分别通过 100 次独立运行和 32 次 JIT。修订包包含相同的实现头、指纹头、原生库和清单。
+- 重新解压修订包后核对全部 2,022 个文件，其中 11 个有变化。25 包联合导入通过。SSE 范例、事件响应、延迟任务、流队列和 WebSocket 升级回滚共通过 56 次运行。原生连续等待回归在 select 和 IOCP 下各通过 8 次，另有 5 项原生测试通过。
+- Linux x86-64 使用第三版编译器和修复后的源码。SSE 范例通过 JIT 和连续 24 次独立运行。原生回归在 select 和 epoll 下各通过 3 次。
+- 下方 938 个范例的全量运行记录和 278 组性能结果仍对应原第三版。修订包只做了上述专项复验，现用 `release/` 未改动。
+
 ## 2026-12-31 源码基线更新
 
-核心与 25 个扩展库的源码已对齐 XRT 6c39a9ab。核心继续携带 [DER 错误诊断修复](../dev/extlibs/pkcs-oid/xrt-source.patch)，同步时校验补丁指纹。下文的候选包和验收记录仍对应各自标明的历史版本。
+核心仍使用 XRT 6c39a9ab，25 个扩展库已同步到 95e72a2e。这次只有 XHTTP-Server 的实现头发生变化。25 个声明头没有变化，按包去重后共有 3,353 个函数名。核心继续携带 [DER 错误诊断修复](../dev/extlibs/pkcs-oid/xrt-source.patch)，同步时校验补丁指纹。下文的候选包和验收记录仍对应各自标明的历史版本。
 
 - xllm 的诊断结构新增 `openDraft`。模型错误、响应和 xwork 事件可以通过 `diagnosticOpenDraft` 区分未结束的流式草稿。该字段不授予重试权限。
 - xllm-session 的 `Compaction.retainedTokens` 表示加入新摘要前预计保留的令牌数。请使用 `preparePrefixCompaction` 获取估算。普通压缩、自定义计划或缩短保留尾部时可能返回 `UINT64_MAX`，表示没有估计值。
@@ -16,9 +38,9 @@ XWORK 的新范例[按生成步骤限制草稿重试](../lib/bindings/xwork/exam
 
 ## 当前候选进度
 
-[Windows 938 第三版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1354/kit3/xlang-xrt25-windows-x64-938-r3.zip) · [比较测试与逐组结果](#2026-12-31-windows-938-第三版字符串比较复验) · [可选编译器补丁](#2026-12-31-可空字符串比较的编译器补丁)
+[原 Windows 938 第三版试用包，仅供复核](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1354/kit3/xlang-xrt25-windows-x64-938-r3.zip) · [比较测试与逐组结果](#2026-12-31-windows-938-第三版字符串比较复验) · [可选编译器补丁](#2026-12-31-可空字符串比较的编译器补丁)
 
-第三版的 [938 个范例](#2026-12-31-windows-938-第三版全量运行)均已通过 JIT 和独立运行，包含两次字符串比较优化。请解压到新目录，配合下方的离线手册使用。第二版保留作性能对照。
+第三版的 [938 个范例](#2026-12-31-windows-938-第三版全量运行)均已通过 JIT 和独立运行，包含两次字符串比较优化。后续重复运行发现 SSE 偶发崩溃，试用请选上方修订包。第二版保留作性能对照。
 
 [Windows 938 第二版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/kit2/xlang-xrt25-windows-x64-938-r2.zip) · [938 版离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html) · [接口和试运行记录](../dev/release-materials/provenance/xrt-938-windows-r2-20261231.json) · [938 个程序运行记录](../dev/release-materials/provenance/xrt-938-windows-programs-20261231.json) · [首包记录](../dev/release-materials/provenance/xrt-938-windows-kit-20261231.json)
 
@@ -54,11 +76,12 @@ Windows 第二版的 938 个程序都通过了 JIT 和独立程序运行，输�
 
 ### 选择试用版本
 
-Windows 首选 938 第三版。要同时核对两个平台的范例源码，可用 937 版。请解压到新目录，使用包内配套的编译器、运行库、头文件和扩展包。现用 `release/` 保持原样。
+Windows 首选 938 第三版 SSE 修订包。要同时核对两个平台的范例源码，可用 937 版。请解压到新目录，使用包内配套的编译器、运行库、头文件和扩展包。现用 `release/` 保持原样。
 
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
-| 在 Windows 命令行运行 | [938 第三版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1354/kit3/xlang-xrt25-windows-x64-938-r3.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html) | 25 个包联合导入，950 份源码通过检查，938 个程序全部通过 JIT 和独立运行 |
+| 在 Windows 命令行运行 | [Windows 938 第三版 SSE 修订包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/events1363/patch3/xlang-xrt25-windows-x64-938-r3-sse1.zip) · [938 版离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html) | 25 个包联合导入，56 次专项运行通过。[双平台专项记录](../dev/release-materials/provenance/xrt-http-server-watch-20261231.json) |
+| 复查原第三版全量运行记录 | [938 第三版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit1354/kit3/xlang-xrt25-windows-x64-938-r3.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/base1348/browser1/xrt25-938-windows.html) | 25 个包联合导入，950 份源码通过检查，938 个程序全部通过 JIT 和独立运行 |
 | 在 Windows IDE 中编辑范例 | [933 版说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1258/ready1/preview/lessons) | [42 个 IDE 任务通过](#2026-12-30-windows-933-版-ide-验证)，覆盖 25 个包。可试改邮件正文和 MQTT 载荷 |
 | 在两个平台对照同一份源码 | [Linux 937](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1341/trial1/xlang-xrt25-linux-x64-937.tar.gz) · [Windows 937](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1340/trial1/xlang-xrt25-windows-x64-937.zip) | 949 份范例源码逐字节一致。Linux 版已通过压缩包静态检查，完整运行待验收 |
 | 查看 Windows 共享模块记录 | [938 第三版](../dev/release-materials/provenance/xrt-938-borrowed-comparison-windows-20261231.json) · [937 版](#2026-12-31-双平台-937-版候选包) | 每包一个入门程序，50 个共享模块均通过重复调用和物理卸载 |
@@ -589,6 +612,8 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 ## 产品与首轮工作顺序
 
 独立范例按 [Windows 938 第三版装包清单](../dev/release-materials/provenance/xrt-trial938-windows-r3-20261231.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-31-windows-938-第三版字符串比较复验)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。按热调用中位数统计为 201/278，要求每对首次和热调用均一致时为 201/278。每种链接方式单独计数。当前 25 个包的 `src`、`test`、`bench` 目录分别有 183、1,129、213 个 `.xl` 文件，包含辅助代码。表中已计入 XCRON 调度器、[复用已准备回调的对照](#2026-12-29-xcron-准备和重复注册的成本)和 XHTTP-Server 的 50 组测试。
+
+当前扩展库已更新，使用 `python tools/check_xrt_progress.py --trial-inventory` 复核原第三版的总表。默认检查会拒绝混用 95e72a2e 源码与 6c39a9ab 的验收数据。
 
 声明清单与候选包版本一致时，用 `python tools/check_xrt_progress.py` 对照[总表性能记录](../dev/release-materials/provenance/xrt-bench-938-windows-r3-20261231.json)核对安装树、声明清单和性能场景。首页的主线数量按登记了预期输出的程序统计，包含原生 MQTT 范例，排除辅助文件。新增范例后用 `--write` 刷新首页、分配汇总和表格。工具还核对编译器、运行库及每组首次和热调用的分配差异记录。只有切换实测版本时才更新总表性能链接。用 `--benchmark` 可以单独指定报告，历史记录保持原样。
 

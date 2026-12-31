@@ -1,5 +1,5 @@
 {
-  "upstreamRevision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "upstreamRevision": "95e72a2e469ea32fba7f3e3ce340ccab6653c199",
   "functions": {
     "xrtAcmeAccountConfigInit": "AccountConfig()",
     "xrtAcmeCleanupPending": "CleanupPending(timeoutMs): remaining count",

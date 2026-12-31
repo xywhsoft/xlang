@@ -14521,6 +14521,17 @@ static void __xrtHttpConnBodyReadyTask(
 	xhttpconn* pConnection = (xhttpconn*)pData;
 
 	(void)pWorker;
+	/*
+	 * 投递成功时原通知可能尚未退出。驱动输出前先等它归还内嵌
+	 * BodyWatch，否则旧通知的收尾会清掉下一次等待的 Future。
+	 * 关闭路径可能已移除等待并清空 BodyFuture。
+	 */
+	if ( pConnection->BodyFuture != NULL ) {
+		xrtFutureWatchRemove(
+			pConnection->BodyFuture,
+			&pConnection->BodyWatch
+		);
+	}
 	__xrtHttpConnBodyReady(pConnection);
 	xrtHttpConnDestroy(pConnection);
 }
@@ -14532,8 +14543,9 @@ static void __xrtHttpConnBodyNotify(ptr pData)
 {
 	xhttpconn* pConnection = (xhttpconn*)pData;
 
-	if ( xrtNetWorkerIsCurrent(pConnection->Worker) ) {
-		__xrtHttpConnBodyReady(pConnection);
+	/* 同一 Worker 也要离开当前通知后再恢复，不能在通知内等待自身。 */
+	if ( xrtNetWorkerIsCurrent(pConnection->Worker) &&
+		!pConnection->BodyWaiting ) {
 		return;
 	}
 	if ( xrtHttpConnRef(pConnection) == NULL ) {
@@ -14603,7 +14615,8 @@ bool __xrtHttpConnBodyWait(xhttpconn* pConnection)
 	}
 	xrtHttpConnDestroy(pConnection);
 	if ( WatchResult == XFUTURE_WATCH_READY ) {
-		__xrtHttpConnBodyNotify(pConnection);
+		/* READY 没有接管 Watch，当前 Worker 可以直接继续。 */
+		__xrtHttpConnBodyReady(pConnection);
 		return true;
 	}
 	pConnection->BodyFuture = NULL;

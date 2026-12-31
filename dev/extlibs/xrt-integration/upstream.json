@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "xrt",
-  "revision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "revision": "95e72a2e469ea32fba7f3e3ce340ccab6653c199",
   "coreManifest": {
     "path": "config/modules.json",
     "sha256": "b2f780972dceb2b312843a890e9be2c156ef3bf3b82be0077c5d73512fbee42f"
@@ -102,7 +102,7 @@
       "moduleStates": {}
     },
     "xhttp-server": {
-      "tree": "ce477d69b62d005dbb45592292607f585402e3f0",
+      "tree": "3d7eee14fa2312cdf9948a1d8e344d574d4e38bf",
       "manifestProduct": "xhttp_server",
       "manifest": {
         "path": "extlibs/xhttp-server/config/modules.json",
@@ -110,7 +110,7 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xhttp-server.h",
-        "sha256": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568"
+        "sha256": "22abec7cd81eddb81d036e17cd96b30a0583a393393da05d2088d3706a6c7fc0"
       },
       "declarationHeader": {
         "path": "single/extlibs/xhttp-server_decl.h",

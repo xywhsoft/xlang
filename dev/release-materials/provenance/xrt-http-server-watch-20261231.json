@@ -1,0 +1,290 @@
+{
+  "scope": "Windows 938 第三版的 SSE 专项修订包。XHTTP-Server 使用修复后的实现，XWS-Server 随依赖一起重建。Windows 重新解压实测，Linux 使用配套编译器和修复后的绑定源码。未对修订包重跑全部范例或性能场景，未替换现用 release。",
+  "revision": "95e72a2e469ea32fba7f3e3ce340ccab6653c199",
+  "previousRevision": "6c39a9ab95189217a93b12bd11396e7047dbb330",
+  "compilerRevision": "c8f1289ab5e9358e5e2a4a3fc5eb68b8dc5898d5",
+  "originalBindingsRevision": "e392c4252adef8cb91dc8328bbe1db15cbbecbc3",
+  "upstream": {
+    "products": 25,
+    "changedImplementations": [
+      "xhttp-server"
+    ],
+    "unchangedDeclarationHeaders": 25,
+    "functionDeclarations": 3354,
+    "uniqueFunctionsByPackage": 3353,
+    "serverHeaderBefore": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568",
+    "serverHeaderAfter": "22abec7cd81eddb81d036e17cd96b30a0583a393393da05d2088d3706a6c7fc0",
+    "nativeTestGitBlobSha256": "aa9bf5712a8e34a9790385acbb44f5d2dad65ab63c2c8a34accf03f9935d54cb",
+    "upstreamSha256": "40a2769d8b17479ed5d32e3bed9860d24e2ff43942a77b33ba08fec76a1e1c4d",
+    "declarationsSha256": "c01d7675fbb16d43838e156f3dffbf43c430cf1ee6b85b1b8d547e63c91f48c6"
+  },
+  "windows": {
+    "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/events1363/patch3/xlang-xrt25-windows-x64-938-r3-sse1.zip",
+    "sha256": "44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec",
+    "bytes": 36983657,
+    "baseReceipt": "dev/release-materials/provenance/xrt-trial938-windows-r3-20261231.json",
+    "baseSha256": "a2d2a576fb6e810cba5ce16aff4cb1bb14cc9914f0bb92fc7f714f7aaee92891",
+    "guideSha256": "8da9e91cb18cb76fb1c2d6c536a32551ab521f44a83814fb97f46ddf41c383df",
+    "changed": {
+      "extlibs/xhttp-server/upstream.json": "80fe3e4d1778b3ddf3f0f810841acf3a641f399de4873425c68b82982e69fe02",
+      "extlibs/xhttp-server/xlang.package.json": "fe262f2b81562c7b2d75c5392f67b78626fcdf8e45c2d14aab7e806d447a551a",
+      "extlibs/xhttp-server/include/xhttp_service_host_sha.h": "e69f7a9db9e06de7c48992ddd373986a321e323407207f90c57d19dd9abf62d3",
+      "extlibs/xhttp-server/native/xhttp_server_native.dll": "fd54f8971a6bcaf94330a5922323f2590c126b2c5b9c2d8219fcc3f3be4011f1",
+      "extlibs/xhttp-server/vendor/xhttp-server.h": "22abec7cd81eddb81d036e17cd96b30a0583a393393da05d2088d3706a6c7fc0",
+      "extlibs/xhttp-server/native/static/libxhttp_server_native.a": "ebe52c29876b8c94a08f0f9099312588501e18fbb4e6edaf6a6d068887479a1e",
+      "extlibs/xhttp-server/native/static/xlang.package.json": "d604f071296a37c68a281040011bb544c234db61be20012dd6db3cec158b089d",
+      "extlibs/xws-server/upstream.json": "87346b0d16f25e648ed80cad4efaa094fd536a21d3df4f1f9bce32ff30817a75",
+      "extlibs/xws-server/xlang.package.json": "cb27fc93e473505d38b71a223fd416e75b22e77bc21b9e17da160f7330fafa45",
+      "extlibs/xws-server/include/xws_server_host_sha.h": "bba453d291b164dc393eceaa2549cd47c9c77619f69e4d8fcfa7439724587ad2",
+      "extlibs/xws-server/native/xws_server_native.dll": "9bf6aa484fbffe01e3753a727bd46cfb7ab7c0696f92f96e3f0cfa4e48140b2d"
+    },
+    "checks": {
+      "runtimeSha256": "e36ffef29733e89c7d3f100e7ebc992d1703c5345fa627b62b84020dc0ad3270",
+      "platform": "win_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 2008,
+      "archiveFiles": 2022,
+      "inventorySha256": "cdd773e4016a0c463dcc1bab82ec0cd4480dd6430059fdf966b51a02366ae5b9",
+      "checkoutExamples": {
+        "files": 950,
+        "byPackage": {
+          "xacme": 9,
+          "xcron": 13,
+          "xhttp": 105,
+          "xhttp-client": 26,
+          "xhttp-policy": 25,
+          "xhttp-server": 68,
+          "ximap": 29,
+          "xjwt": 10,
+          "xllm": 58,
+          "xllm-session": 72,
+          "xmail": 32,
+          "xmqtt": 51,
+          "xoauth2": 13,
+          "xpop3": 13,
+          "xredis": 41,
+          "xrpc": 21,
+          "xrudp": 37,
+          "xsmtp": 14,
+          "xssh": 146,
+          "xtp": 27,
+          "xwork": 96,
+          "xws": 16,
+          "xws-client": 9,
+          "xws-group": 9,
+          "xws-server": 10
+        },
+        "normalizedSha256": "d5190b682ac14250903a5cf45902e4508deefe47024b821eee58f8acf1660ca0"
+      },
+      "guide": {
+        "programs": 938,
+        "support": 12,
+        "multiFile": 120
+      }
+    },
+    "combinedImports": 25,
+    "output": "update 17 ready",
+    "original": {
+      "stopAfterErrorsPerCase": 3,
+      "runs": 140,
+      "accessViolations": 12,
+      "code": "0xC0000005",
+      "cases": {
+        "dynamic/exe": {
+          "ran": 38,
+          "passed": 35,
+          "accessViolations": 3
+        },
+        "dynamic/jit": {
+          "ran": 25,
+          "passed": 22,
+          "accessViolations": 3
+        },
+        "static/exe": {
+          "ran": 61,
+          "passed": 58,
+          "accessViolations": 3
+        },
+        "static/jit": {
+          "ran": 16,
+          "passed": 13,
+          "accessViolations": 3
+        }
+      }
+    },
+    "correctedServerOnly": {
+      "runs": 264,
+      "confirmedIdenticalInArchive": [
+        "extlibs/xhttp-server/include/xhttp_service_host_sha.h",
+        "extlibs/xhttp-server/native/static/libxhttp_server_native.a",
+        "extlibs/xhttp-server/native/static/xlang.package.json",
+        "extlibs/xhttp-server/native/xhttp_server_native.dll",
+        "extlibs/xhttp-server/vendor/xhttp-server.h",
+        "extlibs/xhttp-server/xlang.package.json"
+      ],
+      "cases": {
+        "dynamic/exe": {
+          "ran": 100,
+          "passed": 100,
+          "accessViolations": 0
+        },
+        "dynamic/jit": {
+          "ran": 32,
+          "passed": 32,
+          "accessViolations": 0
+        },
+        "static/exe": {
+          "ran": 100,
+          "passed": 100,
+          "accessViolations": 0
+        },
+        "static/jit": {
+          "ran": 32,
+          "passed": 32,
+          "accessViolations": 0
+        }
+      }
+    },
+    "mixedProviders": {
+      "failedProgram": "xws-server/test/accept_contract.xl",
+      "standaloneFailures": 2,
+      "checkerCommit": "14bde7255f1937276d45769e705f5f5f2c93a3e6",
+      "checkerError": "xws-server host contract disagrees with xhttp-server implementation"
+    },
+    "archiveRuns": 56,
+    "programs": {
+      "lib/bindings/xhttp-server/examples/send_server_events.xl": {
+        "dynamic": {
+          "exe": 12,
+          "jit": 4
+        },
+        "static": {
+          "exe": 12,
+          "jit": 4
+        }
+      },
+      "lib/bindings/xhttp-server/test/event_reply_contract.xl": {
+        "dynamic": {
+          "exe": 2,
+          "jit": 1
+        },
+        "static": {
+          "exe": 2,
+          "jit": 1
+        }
+      },
+      "lib/bindings/xhttp-server/test/event_reply_job.xl": {
+        "dynamic": {
+          "exe": 2,
+          "jit": 1
+        },
+        "static": {
+          "exe": 2,
+          "jit": 1
+        }
+      },
+      "lib/bindings/xhttp-server/test/sse_contract.xl": {
+        "dynamic": {
+          "exe": 2,
+          "jit": 1
+        },
+        "static": {
+          "exe": 2,
+          "jit": 1
+        }
+      },
+      "lib/bindings/xws-server/test/accept_contract.xl": {
+        "dynamic": {
+          "exe": 2,
+          "jit": 1
+        },
+        "static": {
+          "exe": 2,
+          "jit": 1
+        }
+      }
+    },
+    "nativeRegression": {
+      "baseline-select": {
+        "ran": 2,
+        "passed": 0,
+        "accessViolations": 2
+      },
+      "baseline-iocp": {
+        "ran": 2,
+        "passed": 0,
+        "accessViolations": 2
+      },
+      "fixed-select": {
+        "ran": 8,
+        "passed": 8,
+        "accessViolations": 0
+      },
+      "fixed-iocp": {
+        "ran": 8,
+        "passed": 8,
+        "accessViolations": 0
+      }
+    },
+    "nativeSuite": [
+      "[PASS] HTTP server async body (select)",
+      "[PASS] HTTP server async body (IOCP)",
+      "[PASS] HTTP SSE server",
+      "[PASS] HTTP SSE server OOM create_faults=7",
+      "[PASS] HTTP server Future response bridge (select)"
+    ]
+  },
+  "linux": {
+    "platform": "x86_64 QEMU",
+    "toolchainSha256": "10bada63e0d03eaa82aecfab2cb31b2ae9aa1b21044865f1a88d4f2493748309",
+    "fixture": "loopback",
+    "source": "2993b8a94c1baec3922305bb7fabe95a92edda0aff26717d01e35d55c743b85f",
+    "jit": 1,
+    "standalone": 24,
+    "output": "update 17 ready",
+    "executed": {
+      "bindings/xhttp-server/examples/send_server_events": {
+        "image": "77dc2b3119079cdb0071d3529f56d0cd2c461f5079dc82a14c83e7cbfd4c4b65",
+        "inputs": "a09ef37044cff5af130d7a87d7bbaa27265a0a518e837047d74b4f2d1008822c"
+      }
+    },
+    "nativeRegression": {
+      "select": 3,
+      "epoll": 3
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "events1363/build2.py": "73096e1a74fc49f5a310deb3d7a7b2f5c7121e271de145ed9047a8300ce6c513",
+    "events1363/build3.py": "507da66438247b24adfcf6598c5a6cee3c4461f9649faccc2877376eaad9b499",
+    "events1363/corrected2/summary.json": "a37b907fb4b777860ea8c1050c0dfeed0ad99e7ddd19221c556732e467431079",
+    "events1363/first/trace.log": "d8b6b108bd4d0a37115f2f57077f1fcf3914d4083b2e66c9c5bf7ae0f75b8a48",
+    "events1363/native.py": "f13a5bac18ad1546a5a6b065f1c02ea381239314306d82106dd82efcbf13847c",
+    "events1363/native2/results.json": "65257f245ae979dbd7c9adaf3ef88eb527cfa4b67594f927fafa904e959f1312",
+    "events1363/patch2/accept_contract-dynamic-exe.json": "ff5f3170188f88a083774017fd57d2941ef0fdf9531482d25d66ce55137499be",
+    "events1363/patch3/inputs.json": "cdd773e4016a0c463dcc1bab82ec0cd4480dd6430059fdf966b51a02366ae5b9",
+    "events1363/patch3/pin-check.json": "c8689aba5da061b242f6deb1fc8435a68227ca4b13d4855fefcafa5aa8a5f36c",
+    "events1363/patch3/summary.json": "aa48657758d3e569398eb43e43cb4e075110da8e6399338f79c7a2063a903712",
+    "events1363/patch3/xlang-xrt25-windows-x64-938-r3-sse1.zip": "44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec",
+    "events1363/release/summary.json": "e765e0a89956fd5a0d88c2a71e58dc4fedee47500cab79c30412e285808866da",
+    "events1363/stress.py": "ab5ef71b91c626c818bf2fdd51017df14b6d317e31e2c5d75c6f5eef40cacad5",
+    "events1363/suite.py": "11fc13bfbc6adab8568275dba592c87f19f024420311208cae85f3967bc6b8e2",
+    "events1363/suites1/test_http_server_body_async.log": "7487041c90f0c11200cb3aae87db75269bb4000ed3d61433415ccebfa6d3b679",
+    "events1363/suites1/test_http_server_body_async_iocp.log": "1dc153c2b1f3a25d47a74472016de353db29d34ca74ed3afba505433427d72c0",
+    "events1363/suites1/test_http_server_future.log": "8e3494c21703c1cf180657aec3fa655454f1a070f775a3321f37f2bd3e7d345c",
+    "events1363/suites1/test_http_sse_server.log": "5145e5d205aaf2617807431730810e521f24f1afe6a27d784d2fe6cc08ce9078",
+    "events1363/suites1/test_http_sse_server_oom.log": "4fa38a178b5381caddf5522a6fdb052382b41714237ccb02e6569b30965e6801",
+    "events1363/suites1/verified.json": "85d43a9d4a99a54323a64ff04392e43ca1137a41816f57c8f58b7825769b80f1",
+    "events1363/testfixed.py": "03998d9705ff76b55067c2cad0a9c830246eb8001bfebe22a2b1e4aef9dc094f",
+    "kit1354/kit3/checked.json": "14be210a82b6c67ca9ef159f73aee740e417c5296aa4d718f6fdd50bcba48f3b",
+    "kit1354/kit3/inputs.json": "f0e58f61bff309e82b58f2dd2ab95aa912da7a79df6f7397c0182fe6bf1b81d8",
+    "pass25e-600/guest.py": "f1fcf5e7373b57a34ed172e4e042941b335bf7e4c348a2fde19b6cd6b3119d8a",
+    "pass25e-600/host.py": "1613f041839dceb875379be37bdffe12a348864b880e309cb13bea405e0eab9e",
+    "pass25e-600/report.json": "a75d6e2d511cbf824794be44fab95f868d0602e8d4f987d61a1a0e677cc3c9dd",
+    "pass25e-600/source.zip": "8a00120055133c060c2376753dd25eb0c2dfb2b15d7afd9c9102aa3a45e4f7fc",
+    "pass25e-600/sources.json": "4fdcd44f58fb75c2b893e3f098de8d7f1b7ea1028ee9ce32d9b9cb8d85a44520",
+    "pass25e-600/verified.json": "70960433b7fd645e5b4e794fe8515da9e2aaf15735593f181909db07fbd89377",
+    "pass25e-600/vm.log": "08221a7cc5ab4123f2500185c93528e009445779b672dd1bae7252a7c3e27c65"
+  }
+}
