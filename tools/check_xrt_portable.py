@@ -19,6 +19,51 @@ from eco_packages import XRT_BINDINGS
 SDK_HEADERS = {"include/xrt.h", "include/xl_foreign_net.h", "include/xl_foreign_error.h"}
 
 
+# Each generated host header pins the implementation it loads and, for
+# consumers, the implementations it expects from other native packages.
+NETWORK_HOSTS = {
+    "xhttp": ("xhttp", "XHTTP_HOST", {"XHTTP": "xhttp"}),
+    "xhttp-policy": ("xhttp_policy", "XHTTP_POLICY", {"": "xhttp-policy", "XHTTP": "xhttp"}),
+    "xhttp-client": ("xhttp_client", "XHTTP_CLIENT_HOST",
+                     {"": "xhttp-client", "XHTTP": "xhttp", "POLICY": "xhttp-policy"}),
+    "xhttp-server": ("xhttp_service", "XL6_XHTTP_SERVICE", {"": "xhttp-server", "HTTP": "xhttp"}),
+    "xws": ("xws", "XL6_XWS", {"SOURCE": "xws"}),
+    "xws-client": ("xws_client", "XL6_XWS_CLIENT",
+                   {"SOURCE": "xws-client", "XWS": "xws", "XHTTP_CLIENT": "xhttp-client",
+                    "XHTTP": "xhttp", "XHTTP_POLICY": "xhttp-policy"}),
+    "xws-server": ("xws_server", "XL6_XWS_SERVER",
+                   {"SOURCE": "xws-server", "XWS": "xws", "XHTTP_SERVER": "xhttp-server", "XHTTP": "xhttp"}),
+    "xws-group": ("xws_group", "XL6_XWS_GROUP", {"SOURCE": "xws-group", "XWS": "xws"}),
+}
+
+
+def check_network_hosts(headers, contracts, hashes, sdk):
+    """Runtime-only trees omit the SDK. Their hosts must still agree on its hash."""
+    for path, name in headers.items():
+        if path not in contracts:
+            raise ValueError(f"missing {name} host contract")
+        _, prefix, dependencies = NETWORK_HOSTS[name]
+        pins = {}
+        for line in contracts[path].splitlines():
+            if not line.strip():
+                continue
+            match = re.fullmatch(r'\s*#define\s+(\w+)\s+"([a-f0-9]{64})"\s*', line)
+            if not match or match[1] in pins:
+                raise ValueError(f"invalid or duplicate {name} host pin")
+            pins[match[1]] = match[2]
+        current = pins.pop(prefix + "_XRT_SHA256", None)
+        if not current or (sdk is not None and current != sdk):
+            raise ValueError(f"{name} host contract disagrees with the XRT SDK")
+        sdk = current
+        for field, provider in dependencies.items():
+            source = f"extlibs/{provider}/vendor/{provider}.h"
+            key = prefix + ("_" + field if field else "") + "_SHA256"
+            if source not in hashes or pins.pop(key, None) != hashes[source].hex():
+                raise ValueError(f"{name} host contract disagrees with {provider} implementation")
+        if pins:
+            raise ValueError(f"unexpected {name} host pin: {min(pins)}")
+
+
 def tree_digest(hashes, prefix=""):
     """Match eco_packages.digest for a runtime or its extlibs subtree."""
     tree = hashlib.sha256()
@@ -265,12 +310,16 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
     manifests = {}
     session_header = "extlibs/xllm-session/include/xllm_session_host_sha.h"
     work_header = "extlibs/xwork/include/xwork_host_sha.h"
+    network_headers = {f"extlibs/{name}/include/{stem}_host_sha.h": name
+                       for name, (stem, _, _) in NETWORK_HOSTS.items() if name in XRT_BINDINGS}
     contracts = {}
     sources = {}
     guide_bytes = None
     if guide is not None and (not guide.endswith(".html") or "/" in guide or "\\" in guide):
         raise ValueError("expected a guide filename in the kit root")
     prefix = prefix.rstrip("/") + "/"
+
+    cli_files = {"xl.exe", "xlc.dll", "xl.dll", "xl", "libxlc.so", "libxl.so"}
 
     def record(path, stream, mode):
         nonlocal guide_bytes
@@ -287,8 +336,8 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
                 raise ValueError("duplicate guide in archive")
             guide_bytes = stream.read()
             checksum = hashlib.sha256(guide_bytes).hexdigest()
-        elif stage_report is not None and (key.startswith("include/") or key in {
-                "xl.exe", "xlc.dll", "xl.dll", "xl", "libxlc.so", "libxl.so"}):
+        elif key == "include/xrt.h" or (
+                stage_report is not None and (key.startswith("include/") or key in cli_files)):
             if key in toolchain:
                 raise ValueError(f"duplicate toolchain member: {key}")
             checksum = toolchain[key] = hashlib.file_digest(stream, "sha256").hexdigest()
@@ -313,7 +362,7 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
             content = stream.read()
             sources[key.removeprefix("extlibs/")] = content
             hashes[key] = hashlib.sha256(content).digest()
-        elif key in (session_header, work_header):
+        elif key in (session_header, work_header) or key in network_headers:
             content = stream.read()
             hashes[key] = hashlib.sha256(content).digest()
             contracts[key] = content.decode("utf8")
@@ -360,6 +409,7 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
     static = {f"extlibs/{n}/native/static/xlang.package.json" for n in variants}
     if set(manifests) != main | static:
         raise ValueError("unexpected package or static variant inventory")
+    check_network_hosts(network_headers, contracts, hashes, toolchain.get("include/xrt.h"))
     if "xllm-session" in names:
         from check_xllm_host import verify_session_contract
 

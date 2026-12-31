@@ -64,6 +64,63 @@ class PortableTreeTests(unittest.TestCase):
                     archive.addfile(tarfile.TarInfo(extra), io.BytesIO())
         return path
 
+    def test_http_server_and_websocket_consumer_must_match(self):
+        # Model a partial update with new, internally consistent archive hashes.
+        bindings = ["xhttp-server", "xws-server"]
+        for name in bindings:
+            target = self.runtime / "extlibs" / name
+            (target / "include").mkdir(parents=True)
+            (target / "native/static").mkdir(parents=True)
+            for rel in ["xlang.package.json", "native/static/xlang.package.json",
+                        "native/static/libxa.a", "native/libxa.so"]:
+                data = (self.package / rel).read_bytes()
+                (target / rel).write_bytes(data.replace(b'"name": "xa"', f'"name": "{name}"'.encode()))
+        sdk = "a" * 64
+        sources = {}
+        for name in ("xhttp", "xhttp-server", "xws", "xws-server"):
+            source = self.runtime / f"extlibs/{name}/vendor/{name}.h"
+            source.parent.mkdir(parents=True)
+            source.write_bytes(name.encode())
+            sources[name] = hashlib.sha256(source.read_bytes()).hexdigest()
+        server = self.runtime / "extlibs/xhttp-server/include/xhttp_service_host_sha.h"
+        consumer = self.runtime / "extlibs/xws-server/include/xws_server_host_sha.h"
+        http = (f'#define XL6_XHTTP_SERVICE_XRT_SHA256 "{sdk}"\n'
+                f'#define XL6_XHTTP_SERVICE_HTTP_SHA256 "{sources["xhttp"]}"\n'
+                f'#define XL6_XHTTP_SERVICE_SHA256 "{sources["xhttp-server"]}"\n')
+        ws = (f'#define XL6_XWS_SERVER_XRT_SHA256 "{sdk}"\n'
+              f'#define XL6_XWS_SERVER_SOURCE_SHA256 "{sources["xws-server"]}"\n'
+              f'#define XL6_XWS_SERVER_XWS_SHA256 "{sources["xws"]}"\n'
+              f'#define XL6_XWS_SERVER_XHTTP_SERVER_SHA256 "{sources["xhttp-server"]}"\n'
+              f'#define XL6_XWS_SERVER_XHTTP_SHA256 "{sources["xhttp"]}"\n')
+        server.write_text(http, encoding="ascii")
+
+        def verify(as_zip):
+            portable.check_tree(self.archive(as_zip), "kit", "linux_x64", digest(self.runtime))
+
+        with patch.object(portable, "XRT_BINDINGS", ["xa", "xacme", *bindings]):
+            for as_zip in (True, False):
+                consumer.write_text(ws, encoding="ascii")
+                verify(as_zip)
+                runtime_hash = digest(self.runtime)
+                header = self.runtime / "include/xrt.h"
+                header.parent.mkdir(exist_ok=True)
+                header.write_bytes(b"different SDK")
+                with self.assertRaisesRegex(ValueError, "XRT SDK"):
+                    portable.check_tree(self.archive(as_zip), "kit", "linux_x64", runtime_hash)
+                header.unlink()
+                for stale, message in [
+                    (ws.replace(sources["xhttp-server"], "0" * 64), "xws-server.*xhttp-server"),
+                    (ws.replace(sources["xhttp"], "0" * 64), "xws-server.*xhttp implementation"),
+                    (ws.replace(sdk, "b" * 64), "XRT SDK"),
+                    (ws + ws, "duplicate"),
+                ]:
+                    consumer.write_text(stale, encoding="ascii")
+                    with self.assertRaisesRegex(ValueError, message):
+                        verify(as_zip)
+                consumer.unlink()
+                with self.assertRaisesRegex(ValueError, "missing xws-server"):
+                    verify(as_zip)
+
     def test_checkout_examples_in_both_formats_without_a_guide(self):
         bindings = self.root / "lib/bindings"
         samples = {"xa/examples/start.xl": b"start\n", "xa/examples/helpers/input.xl": b"input\n",

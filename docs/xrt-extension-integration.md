@@ -592,6 +592,8 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 声明清单与候选包版本一致时，用 `python tools/check_xrt_progress.py` 对照[总表性能记录](../dev/release-materials/provenance/xrt-bench-938-windows-r3-20261231.json)核对安装树、声明清单和性能场景。首页的主线数量按登记了预期输出的程序统计，包含原生 MQTT 范例，排除辅助文件。新增范例后用 `--write` 刷新首页、分配汇总和表格。工具还核对编译器、运行库及每组首次和热调用的分配差异记录。只有切换实测版本时才更新总表性能链接。用 `--benchmark` 可以单独指定报告，历史记录保持原样。
 
+核对 ZIP 或 tar 包时，`tools/check_xrt_portable.py` 还会检查 HTTP 和 WebSocket 系列 8 个原生包。检查工具根据各包生成的头文件，逐项核对所用的 XRT 版本以及直接和间接依赖的实现头。只有运行目录、没有 SDK 时，8 个包记录的 SDK 指纹仍须一致。例如，更新 XHTTP-Server 后需要一起重建 XWS-Server，即便两包的接口声明没有变化。归档检查不能代替运行验证。
+
 核对归档与源码时，可在 `python tools/check_xrt_portable.py` 的归档参数后加 `--example-checkout .`。在对应版本的 xlang 仓库根目录运行。检查覆盖 25 个包的范例及辅助文件，包括 XMQTT 的原生范例和标准库教学证书。[核对范围与验证结果](#2026-12-29-归档与仓库范例对照)
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
