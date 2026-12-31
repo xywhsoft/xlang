@@ -11806,6 +11806,20 @@ python -B tools/check_xrt_portable.py --archive $trial.archive --prefix $prefix 
 
 原宿主与第三版均核对了 69 个运行时符号和 24 套原生 SDK。第三版联合程序通过 JIT 与独立运行，选中 25 个扩展和 24 个静态归档。迁移后选出的 57 个课程全部通过，无跳过。另核对了 4 对 MQTT、Redis 示例及 C 对照的输出，运行了 6 个 HTTP 示例和 4 个 HTTP 配套 C 程序。共验证 76 个不同的独立程序映像。验证结束时原运行目录的包、范例和工具链摘要均未改变，迁移副本已经清理。
 
+## 2026-12-31 Windows 938 原第三版调用覆盖回放
+
+[逐包统计和计数归档](../dev/release-materials/provenance/xrt-workloads938-r3-windows-20261231.json)记录的是使用 XRT `6c39a9ab` 的原第三版。它有已知的 SSE 偶发崩溃。以下结果仅用于核对原生调用，不能作为修订包的运行或稳定性证明。
+
+原构建目录清理后，重新用 `gcov` 读取 52 组共 134 份原始计数。929 个范例提供 60 份计数，1,001 个契约程序提供 57 份，6 组专项提供 17 份。逐项复算后与合并报告一致。可在仓库根目录执行以下命令。
+
+```powershell
+python -B tools/check_xrt_profile_archives.py --receipt dev/release-materials/provenance/xrt-workloads938-r3-windows-20261231.json
+```
+
+24 个动态库按包和函数名去重，在 3,353 项声明中记录到 3,299 项调用。范例命中 2,772 项，其中本包 2,657 项，仅其他包 115 项。契约测试另外命中 468 项，专项再增加 59 项。XWORK 的 217 项都在范例阶段执行，XSSH 的 586 项中有 470 项由范例命中，116 项由契约测试补齐。统计包括库内调用，不代表每个语言入口或分支都已单独执行。
+
+余下 54 项分三类。XHTTP-Server 的 8 项和 XMQTT 的 1 项走等效入口，原函数计数仍为零。XLLM-Session 的 2 项令牌估算由 XLLM 提供，在实现所在包记录调用。XACME 的 43 项在[常驻组件专项](#2026-12-31-windows-938-第三版-xacme-常驻组件)单独统计。
+
 ## 2026-12-31 Windows 938 原第三版契约测试
 
 [分包结果与原始计数索引](../dev/release-materials/provenance/xrt-contracts938-r3-windows-20261231.json) · [离线回放工具](../tools/check_xrt_profile_archives.py)
