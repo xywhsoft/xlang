@@ -1295,6 +1295,8 @@
 !/dev/release-materials/provenance/xrt-group-control-limits-20261231.json
 !/dev/release-materials/provenance/xrt-938-sse1-migration-windows-20261231.json
 !/dev/release-materials/provenance/xrt-938-sse1-linkage-windows-20261231.json
+!/dev/release-materials/provenance/xrt-trial938-windows-r3-sse1-20261231.json
+!/dev/release-materials/provenance/xrt-bench-938-windows-r3-sse1-20261231.json
 !/dev/release-materials/provenance/xrt-workloads938-r3-windows-20261231.json
 !/dev/release-materials/provenance/xrt-bench-938-windows-r3-20261231.json
 !/dev/release-materials/provenance/xrt-938-linux-coalesced-comparison-20261231.json
