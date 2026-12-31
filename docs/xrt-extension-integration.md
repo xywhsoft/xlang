@@ -15,6 +15,15 @@
 
 完整 ZIP 的 SHA-256 为 `44a45ac4ee938a02ac89d7a7d6af7b4bb9457dd05be0d1f0949dfab685886aec`。解压前可用 `Get-FileHash -Algorithm SHA256 .\xlang-xrt25-windows-x64-938-r3-sse1.zip` 核对。
 
+**如何确认解压的是修订包**　根目录的 `README.md` 沿用原第三版，其中的 `6c39a9ab` 和第二版运行进度写于修订前。请在解压目录运行下面的命令。XHTTP-Server 和 XWS-Server 两行都应显示 `95e72a2e469ea32fba7f3e3ce340ccab6653c199`。其余 23 个包复用了原第三版文件，保留 `6c39a9ab` 的来源记录。
+
+```powershell
+foreach ($name in 'xhttp-server', 'xws-server') {
+    $source = Get-Content -LiteralPath ".\extlibs\$name\upstream.json" -Raw | ConvertFrom-Json
+    "$name $($source.revision)"
+}
+```
+
 异步响应在第一次通知结束前重新使用了等待节点。旧通知收尾时会清掉下一次等待的 Future。XRT 现在将恢复操作排到所属工作线程，等前一次通知退出后才继续写入。已经就绪、没有注册等待节点的响应仍直接继续。
 
 - Windows 原第三版在四组压力测试中运行 140 次，遇到 12 次访问冲突。每组遇到 3 次冲突即停止，不能用它估计日常故障率。修复后的 XHTTP-Server 在两种链接方式下分别通过 100 次独立运行和 32 次 JIT。修订包包含相同的实现头、指纹头、原生库和清单。
