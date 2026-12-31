@@ -33,6 +33,12 @@ foreach ($name in 'xhttp-server', 'xws-server') {
 - 938 个程序与 12 个辅助文件全部通过 `xl check`。修订版离线手册用包内编译器重新导出 16,374 项声明，核对了 938 份下载 ZIP，其中 120 份含多个文件。[ABI、示例和手册验收](../dev/release-materials/provenance/xrt-938-sse1-abi-windows-20261231.json)保存了逐包结果。
 - 修订包的 [938 个程序](#2026-12-31-windows-sse-修订包全量运行)已全部通过 JIT 和独立运行。另已完成[性能对照](#2026-12-31-windows-sse-修订包的-278-组性能对照)、[模块卸载](#2026-12-31-windows-sse-修订包的链接和卸载)和[旧包迁移](#2026-12-31-windows-sse-修订包的旧包迁移)。现用 `release/` 未改动。
 
+## 2026-12-31 Linux SSE 修订包构建输入
+
+[构建前核对记录](../dev/release-materials/provenance/xrt-938-sse1-linux-inputs-20261231.json)固定了 xlang `c94011d5d` 和 XRT `95e72a2e`。逐一对照 Git 中的 413 个上游文件，覆盖 25 个扩展包。Linux 工具链对应 Windows 修订包的编译器源码版本。按装包规则处理换行后，938 个范例程序、12 个辅助文件和 3 个公共 SDK 头文件均与 Windows 修订包一致。
+
+首次构建在读取 `tools/xrt_hosted/contract.h.in` 时停止。源码模式不会使用原生提供程序的生成模板，离线准备脚本漏掉了全部 5 份 `.in` 文件。补齐后，在启动编译前实际读取全部模板和 XHTTP-Server 接口清单，重新核对 11,317 份输入。这一节只记录构建前检查。Linux 的构建、全量运行和性能结果单独验收。
+
 ## 2026-12-31 Windows SSE 修订包全量运行
 
 [全量运行记录](../dev/release-materials/provenance/xrt-trial938-windows-r3-sse1-20261231.json)对应上方的修订包和离线手册。直接解压 ZIP，核对 2,022 个文件和工具链摘要后，逐个执行 938 个程序。每个程序的 JIT 和独立运行都符合预期，输出与原第三版相同。核对了 938 份不同的独立程序映像。其中 929 个程序使用相应包的静态归档，9 个 XACME 程序使用常驻组件。
