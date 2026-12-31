@@ -1,4 +1,4 @@
-"""Check borrowed string operands, nullable selection, cleanup and debug ownership."""
+"""Check borrowed string comparisons, call arguments, cleanup and debug ownership."""
 
 import argparse
 from collections import Counter
@@ -22,9 +22,13 @@ def check_literals(source):
     for literal, minimum in (("协\0议", 1), ("demo.v2", 3), ("answer", 1), ("", 2)):
         if values[literal.encode() + b"\0"] < minimum:
             raise ValueError(f"missing borrowed comparison literal {literal!r}")
-    # Neither the returned value nor a comparison inside a closure is eligible.
-    if values[b"owned\0"] or values[b"closure\0"]:
-        raise ValueError("borrowed a returned or captured literal")
+    # Each occurs as both a comparison operand and a read-only call argument.
+    for literal in ("test/topic", "数\0据", "first"):
+        if values[literal.encode() + b"\0"] < 2:
+            raise ValueError(f"missing borrowed argument {literal!r}")
+    for literal in ("owned", "closure", "rewritten", "captured"):
+        if values[literal.encode() + b"\0"]:
+            raise ValueError(f"borrowed an ineligible literal {literal!r}")
     return sum(values.values())
 
 
@@ -58,15 +62,17 @@ def check(xl):
             run(xl, "build", case, *flags, "-o", exe)
             standalone = run(exe)
             lines = jit.splitlines()
-            if (lines != standalone.splitlines() or len(lines) != 3
+            if (lines != standalone.splitlines() or len(lines) != 4
                     or not all(re.fullmatch(rb"\d+ 0", line) for line in lines)):
                 raise ValueError(f"{variant} JIT {jit!r}, standalone {standalone!r}")
-            for suffix, line in zip(("", "Reads", "Selection"), lines):
+            for suffix, line in zip(("", "Reads", "Selection", "Arguments"), lines):
                 report[variant + suffix] = int(line.split()[0])
         # Each ordinary comparison borrows both inputs, including either
         # branch of a coalesced input. Debug retains two owning temporaries.
-        if (any(report["normal" + key] for key in ("", "Reads", "Selection"))
-                or [report[k] for k in ("debug", "debugReads", "debugSelection")] != [192, 256, 256]):
+        # Each debug call also keeps two arguments and four comparison inputs.
+        keys = ("", "Reads", "Selection", "Arguments")
+        if (any(report["normal" + key] for key in keys)
+                or [report["debug" + key] for key in keys] != [192, 256, 256, 192]):
             raise ValueError(f"unexpected XRT allocations {report}")
         return report
 

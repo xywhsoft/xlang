@@ -118,10 +118,10 @@ static bool xl6IrCgenPlanCoalescedComparison(const XL6_IrModule* module,const XL
     return true;
 }
 
-/* Work backwards from equality. A copy can borrow its source only if the
- * unique success edge stores and loads the comparison temporary immediately
- * before the already proven suffix. Static literals have no lifetime limit. */
-static bool xl6IrCgenPlanComparisonInput(const XL6_IrModule* module,const XL6_IrFunction* function,
+/* A comparison can borrow a local read immediately before its proven suffix.
+ * Without a suffix, accept only a literal: later arguments can run user code
+ * before the call, but cannot invalidate its static bytes. */
+static bool xl6IrCgenPlanTextInput(const XL6_IrModule* module,const XL6_IrFunction* function,
     XL6_IrCgenValueIndex* table,XL6_IrValueId input,const XL6_IrInstruction** suffix)
 {
     const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,input,NULL);
@@ -143,14 +143,14 @@ static bool xl6IrCgenPlanComparisonInput(const XL6_IrModule* module,const XL6_Ir
     if (!source || source<module->instructions+function->firstInstruction || source+1>=store ||
         source->type!=slot->type ||
         table->sites[source->result].useCount!=2 || table->sites[source->result].reassigned) return false;
-    if (source->kind==XL6_IR_INSTR_LOAD)
+    if (suffix && source->kind==XL6_IR_INSTR_LOAD)
         return xl6IrCgenPlanCoalescedComparison(module,function,table,source,store,load,slot,suffix);
     if (source->kind!=XL6_IR_INSTR_RUNTIME_CALL) return false;
     bool literal=source->runtimeOp==XL6_IR_RUNTIME_STRING_FROM_UTF8;
     if (!literal && source->runtimeOp!=XL6_IR_RUNTIME_STRING_COPY) return false;
     const XL6_IrBlock* success=xl6IrCgenUniqueCheckedSuccess(module,function,source+1,source->result);
     if (!success || &module->instructions[success->firstInstruction]!=store) return false;
-    bool contiguous=success->instructionCount>=3 && store+1==load && load+1==*suffix;
+    bool contiguous=suffix && success->instructionCount>=3 && store+1==load && load+1==*suffix;
     const XL6_IrInstruction* first=source;
     if (!literal) {
         if (!contiguous) return false;
@@ -163,4 +163,38 @@ static bool xl6IrCgenPlanComparisonInput(const XL6_IrModule* module,const XL6_Ir
         literal ? XL6_TEXT_VALUE_LITERAL : XL6_TEXT_VALUE_COMPARE_VIEW};
     if (contiguous) *suffix=first;
     return true;
+}
+
+/* The verified language ABI borrows a read-only parameter for the call.
+ * Never use this rule for a consuming binding, foreign call or worker. */
+static bool xl6IrCgenPlanLiteralArguments(const XL6_IrModule* module,const XL6_IrFunction* function,
+    XL6_IrCgenValueIndex* table,const XL6_IrInstruction* call)
+{
+    const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,call->targetSymbol);
+    if (!target || target->kind!=XL6_IR_CALL_TARGET_INTERNAL || target->parameterCount!=call->operandCount ||
+        !target->parameterTypes || !target->parameterAbis || !target->parameterPhysicalAbis ||
+        !target->parameterLifetimes) return false;
+    bool planned=false;
+    for (size_t p=0;p<target->parameterCount;++p) {
+        if (target->parameterAbis[p]!=XL6_IR_PARAMETER_ABI_BORROW ||
+            target->parameterPhysicalAbis[p]!=XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT ||
+            !target->parameterLifetimes[p].borrowReadOnly) continue;
+        const XL6_IrType* type=xl6IrTypeGet(&module->types,target->parameterTypes[p]);
+        if (!type || type->cAbi!=XL6_IR_C_ABI_MANAGED_STRING) continue;
+        XL6_IrValueId id=module->operands[call->firstOperand+p];
+        const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,id,NULL);
+        if (!load || load->kind!=XL6_IR_INSTR_LOAD || load->type!=target->parameterTypes[p] ||
+            load<=module->instructions+function->firstInstruction || load>=call) continue;
+        /* The success block stores and loads the temporary together. The
+         * intervening error path has variable size, so follow the stored
+         * value back to its producer before running the full use check. */
+        const XL6_IrInstruction* store=load-1;
+        if (store->kind!=XL6_IR_INSTR_STORE || store->targetSymbol!=load->targetSymbol ||
+            store->operandCount!=1) continue;
+        const XL6_IrInstruction* source=xl6IrCgenValueDefinition(module,module->operands[store->firstOperand],NULL);
+        if (!source || source->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
+            source->runtimeOp!=XL6_IR_RUNTIME_STRING_FROM_UTF8) continue;
+        if (xl6IrCgenPlanTextInput(module,function,table,id,NULL)) planned=true;
+    }
+    return planned;
 }

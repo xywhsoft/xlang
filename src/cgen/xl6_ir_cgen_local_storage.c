@@ -744,8 +744,11 @@ static bool xl6IrCgenEnsureTextPlan(const XL6_IrModule* module,XL6_IrCgenValueIn
     return table->textSlots && table->textValues;
 }
 
-static bool xl6IrCgenPlanComparisonInput(const XL6_IrModule* module,const XL6_IrFunction* function,
+static bool xl6IrCgenPlanTextInput(const XL6_IrModule* module,const XL6_IrFunction* function,
     XL6_IrCgenValueIndex* table,XL6_IrValueId input,const XL6_IrInstruction** suffix);
+
+static bool xl6IrCgenPlanLiteralArguments(const XL6_IrModule* module,const XL6_IrFunction* function,
+    XL6_IrCgenValueIndex* table,const XL6_IrInstruction* call);
 
 typedef struct XL6_IrCgenUnboxedTextUse {
     const XL6_IrInstruction* load;
@@ -888,12 +891,14 @@ static bool xl6IrCgenPlanUnboxedText(const XL6_IrModule* module,const XL6_IrFunc
     size_t end=first+function->instructionCount;
     for (size_t i=first;i+1<end;++i) {
         const XL6_IrInstruction* box=&module->instructions[i];
+        if (box->kind==XL6_IR_INSTR_CALL && box->operandCount &&
+            xl6IrCgenPlanLiteralArguments(module,function,table,box)) planned=true;
         if (box->kind!=XL6_IR_INSTR_RUNTIME_CALL) continue;
         if (box->runtimeOp==XL6_IR_RUNTIME_STRING_EQUAL && box->operandCount==2) {
             const XL6_IrInstruction* suffix=box;
             const XL6_IrValueId* inputs=&module->operands[box->firstOperand];
             for (size_t p=2;p>0;--p)
-                if (xl6IrCgenPlanComparisonInput(module,function,table,inputs[p-1],&suffix)) planned=true;
+                if (xl6IrCgenPlanTextInput(module,function,table,inputs[p-1],&suffix)) planned=true;
         }
         if (box->runtimeOp!=XL6_IR_RUNTIME_XVALUE_STRING_COPY) continue;
         const XL6_IrStorage* original=xl6IrCgenStringBoxTemporary(module,function,box,i);

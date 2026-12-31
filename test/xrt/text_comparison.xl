@@ -154,6 +154,75 @@ func measureSelection(string binary, string protocol, string? known, string? mis
     println(after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount)
 end
 
+func matchesPair(string topic, string payload) as bool
+    return topic == "test/topic" and payload == "数\0据"
+end
+
+func returnArgument(string value) as string
+    return value
+end
+
+func rebindArgument(string value) as string
+    value = value + "!"
+    return value
+end
+
+func captureArgument(string value) as string
+    auto read = func() as string => value
+    return read()
+end
+
+func rejectPair(string first, string second)
+    assert first == "first" and second == "answer"
+    throw RuntimeError "callee failed"
+end
+
+func exerciseArguments()
+    string saved = returnArgument("传\0回")
+    assert saved + "!" == "传\0回!"
+    assert rebindArgument("rewritten") == "rewritten!"
+    assert captureArgument("captured") + "!" == "captured!"
+    assert matchesPair("test/topic", returnArgument("数\0据"))
+    assert not matchesPair("", "数\0据")
+    // A later argument can change an earlier variable but not literal bytes.
+    string topic = "test/topic"
+    auto replace = func() as string
+        topic = "changed"
+        return "数\0据"
+    end
+    assert matchesPair(topic, replace())
+    assert topic == "changed"
+    for i in range(8)
+        int caught = 0
+        try
+            rejectPair("first", maybeFail(true))
+        catch error
+            assert error.message == "right operand failed"
+            caught = caught + 1
+        end
+        try
+            rejectPair("first", maybeFail(false))
+        catch error
+            assert error.message == "callee failed"
+            caught = caught + 1
+        end
+        assert caught == 2 and saved == "传\0回"
+    end
+end
+
+func measureArguments()
+    auto before = heap()
+    for i in range(32)
+        assert matchesPair("test/topic", "数\0据")
+    end
+    auto after = heap()
+    assert before.LiveCount == after.LiveCount and before.LiveBytes == after.LiveBytes
+    assert before.DoubleFreeCount == after.DoubleFreeCount
+    assert before.InvalidFreeCount == after.InvalidFreeCount
+    assert before.UseAfterFreeCount == after.UseAfterFreeCount
+    println(after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount)
+end
+
 func main(...) as int
     auto before = heap()
     exercise("协\0议", "demo.v2")
@@ -162,5 +231,12 @@ func main(...) as int
     measure("协\0议", "demo.v2")
     measureReads("协\0议", "demo.v2", "demo.v2")
     measureSelection("协\0议", "demo.v2", "demo.v2", null)
+    auto start = heap()
+    exerciseArguments()
+    auto finish = heap()
+    assert start.LiveCount == finish.LiveCount and start.LiveBytes == finish.LiveBytes
+    assert start.DoubleFreeCount == finish.DoubleFreeCount and start.InvalidFreeCount == finish.InvalidFreeCount
+    assert start.UseAfterFreeCount == finish.UseAfterFreeCount
+    measureArguments()
     return 0
 end
