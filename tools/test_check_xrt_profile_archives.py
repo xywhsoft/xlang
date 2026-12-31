@@ -59,7 +59,8 @@ class ProfileArchives(unittest.TestCase):
                                 "x/counts.json": counts, "x/counters/obj.gcda": b"data",
                                 "x/" + key + "/stdout": b"ok", "x/" + key + "/stderr": b""})
         inputs.update(calls=self.hash("profiles/report.json"))
-        evidence = dict(**target, packages=dict(x=dict(functions={"open": row})), inputsSha256=inputs)
+        evidence = dict(**target, packages=dict(x=dict(functions={"open": row}, observations=dict(ownExamples=1))),
+                        inputsSha256=inputs, summary=dict(ownExamples=1, declared=1, programs=1))
         self.save("profiles/joined.json", evidence)
         suite = dict(inputs=dict(suite="check", args=[], providersSha256=provider_hash),
                      providers={"x": self.counter}, reportSha256=checksum(b"runner"))
@@ -92,9 +93,13 @@ class ProfileArchives(unittest.TestCase):
 
     def pin(self):
         files = [self.base / "stage.json", *self.folder.iterdir()]
-        self.save("receipt.json", dict(evidenceRoot="moved", profiles="profiles", stageReport="stage.json",
+        self.save("receipt.json", dict(schema=2, evidenceRoot="moved", profiles="profiles", stageReport="stage.json",
+                                       sharedProviderHits={}, equivalentTargets={},
                                        evidenceSha256={p.relative_to(self.base).as_posix(): self.hash(p) for p in files},
                                        platform="win_x64", revision="rev", summary=self.expected["summary"],
+                                       inputsSha256=self.merged["inputsSha256"],
+                                       examples=json.loads((self.folder / "joined.json").read_bytes())["summary"],
+                                       programs=dict(examples=1, contracts=1, contractGroups=1, suites=["check"]),
                                        byPackage={"x": self.merged["packages"]["x"]["summary"]},
                                        replay=self.expected))
 
@@ -123,6 +128,74 @@ class ProfileArchives(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "different receipt totals"):
             profiles.verify(self.receipt, self.base)
         self.gcov.assert_not_called()
+
+    def test_wrong_receipt_details_rejected_before_gcov(self):
+        original = self.receipt.read_bytes()
+        for key, field in (("programs", "contractGroups"), ("programs", "suites"),
+                           ("inputsSha256", "inventory"), ("examples", "ownExamples")):
+            with self.subTest(key=key, field=field):
+                data = json.loads(original)
+                data[key][field] = 0
+                self.save("receipt.json", data)
+                with self.assertRaisesRegex(ValueError, "different receipt totals"):
+                    profiles.verify(self.receipt, self.base)
+        self.gcov.assert_not_called()
+
+    def test_original_receipt_and_incomplete_new_receipt(self):
+        data = json.loads(self.receipt.read_bytes())
+        for key in ("programs", "examples", "inputsSha256", "sharedProviderHits", "equivalentTargets"):
+            del data[key]
+        self.save("receipt.json", data)
+        with self.assertRaisesRegex(ValueError, "incomplete profile receipt"):
+            profiles.verify(self.receipt, self.base)
+        del data["schema"]
+        self.save("receipt.json", data)
+        self.assertEqual(profiles.verify(self.receipt, self.base), self.expected)
+
+    def test_same_symbol_in_two_packages_keeps_both_providers(self):
+        data = json.loads(self.receipt.read_bytes())
+        for field, key in (("sharedProviderHits", "sharedProviderHits"), ("equivalentTargets", "equivalentTarget")):
+            with self.subTest(field=field):
+                merged = dict(self.merged)
+                merged["packages"] = {name: dict(functions={"open": {key: value}})
+                                      for name, value in (("x", 1), ("y", 2))}
+                data[field] = {"x/open": 1, "y/open": 2}
+                profiles.check_receipt_details(data, merged, self.folder)
+                del data[field]["x/open"]
+                with self.assertRaisesRegex(ValueError, field):
+                    profiles.check_receipt_details(data, merged, self.folder)
+                data[field] = {}
+
+    def test_recompute_example_categories_after_repin(self):
+        original = (self.folder / "joined.json").read_bytes()
+        for target in ("symbol", "package", "summary"):
+            with self.subTest(target=target):
+                data = json.loads(original)
+                product = data["packages"]["x"]
+                if target == "symbol":
+                    product["functions"]["open"]["observation"] = "otherExamplesOnly"
+                elif target == "package":
+                    product["observations"] = {"otherExamplesOnly": 1}
+                else:
+                    data["summary"]["programs"] += 1
+                self.save("profiles/joined.json", data)
+                self.pin()
+                with self.assertRaisesRegex(ValueError, "different (origins|example)"):
+                    profiles.verify(self.receipt, self.base)
+
+    def test_zero_and_missing_counters_cannot_be_swapped(self):
+        rows = dict(close=dict(observation="noCounter", callsByExamplePackage={}),
+                    open=dict(observation="zero", callsByExamplePackage={}),
+                    read=dict(observation="otherExamplesOnly", callsByExamplePackage={"y": 1}))
+        states = dict(noCounter=1, zero=1, otherExamplesOnly=1)
+        evidence = dict(packages=dict(x=dict(functions=rows, observations=states)),
+                        summary=dict(states, declared=3, programs=1))
+        counts = dict(hits={"read": {"y": 1}}, noCounter=["close"])
+        report = dict(packages={"x": counts}, totals=dict(programs=1))
+        profiles.check_example_observations(evidence, report)
+        counts["noCounter"] = ["open"]
+        with self.assertRaisesRegex(ValueError, "different origins"):
+            profiles.check_example_observations(evidence, report)
 
     def test_missing_or_changed_member(self):
         path = self.folder / "contracts.zip"

@@ -94,6 +94,14 @@ def routes(name, symbols, surface, products):
     return paths
 
 
+def example_observation(package, calls, missing_counter):
+    if missing_counter:
+        return "noCounter"
+    if package in calls:
+        return "ownExamples"
+    return "otherExamplesOnly" if calls else "zero"
+
+
 def product_rows(name, table, abi, surface, counts, packages):
     verified = identities(table)
     require(not abi["excluded"] and verified == abi["checked"], f"{name}: ABI identities differ")
@@ -127,14 +135,7 @@ def product_rows(name, table, abi, surface, counts, packages):
     for key, declarations in symbols.items():
         owner = owners.get(key, name if providers else None)
         calls = counts["hits"].get(key, {})
-        if key in missing:
-            state = "noCounter"
-        elif name in calls:
-            state = "ownExamples"
-        elif calls:
-            state = "otherExamplesOnly"
-        else:
-            state = "zero"
+        state = example_observation(name, calls, key in missing)
         numbers[state] += 1
         functions[key] = dict(declarations=declarations, language=language[key], provider=owner,
                               observation=state, callsByExamplePackage=calls)

@@ -3229,6 +3229,8 @@ python tools/check_xrt_calls.py run --xrt $xrt --stage $counterKit --out $counte
 
 [归档回放工具](../tools/check_xrt_profile_archives.py)读取带有 `profiles`、`stageReport`、`evidenceSha256` 和 `replay` 的回执。机器上需要有与计数文件格式匹配的 `gcov`。保留回执指向的归档和 JSON 文件即可。整组材料移到其他位置后，可用 `--root` 指定新的材料根目录，保留各文件的相对路径。
 
+回放时对每个函数重新区分本包范例命中、仅其他包范例命中、计数为零和没有计数器。即使两个函数交换分类后总数相同，也会报错。第 2 版回执还核对输入摘要、程序数量、专项清单和范例分类汇总。共享实现与等效入口用 `包名/函数名` 标识，以保留不同包的同名声明。旧版简要回执仍可使用。
+
 ```powershell
 python -B tools/check_xrt_profile_archives.py --receipt $receipt
 ```

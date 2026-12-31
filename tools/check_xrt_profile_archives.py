@@ -1,5 +1,6 @@
 """Replay archived XRT native profiles without rebuilding the instrumented SDK."""
 import argparse
+from collections import Counter
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -8,7 +9,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from check_xrt_calls import collect_hits, profile_totals, summarize
-from check_xrt_evidence import require
+from check_xrt_evidence import example_observation, require
 from check_xrt_package_inputs import digest, read
 from check_xrt_workloads import SUITES, observations
 
@@ -134,6 +135,26 @@ def example_sources(stage, providers):
     return sources
 
 
+def check_example_observations(evidence, examples):
+    """Check the origin of each hit, including functions with no counter."""
+    totals = Counter()
+    for name, package in evidence["packages"].items():
+        counts = examples["packages"][name]
+        missing = set(counts["noCounter"])
+        states = Counter()
+        for symbol, row in package["functions"].items():
+            calls = counts["hits"].get(symbol, {})
+            state = example_observation(name, calls, symbol in missing)
+            require(row["callsByExamplePackage"] == calls and row["observation"] == state,
+                    f"{name}/{symbol}: different origins")
+            states[state] += 1
+        require(package["observations"] == dict(states), f"{name}: different example totals")
+        totals.update(states)
+    totals["declared"] = sum(totals.values())
+    totals["programs"] = examples["totals"]["programs"]
+    require(evidence["summary"] == dict(totals), "different example summary")
+
+
 def replay(folder, stage, timeout):
     providers = read(folder / "providers.json")
     pins = read(folder / "inputs.json")
@@ -164,10 +185,7 @@ def replay(folder, stage, timeout):
         programs = replay_programs(folder, "examples", examples, *args, sources)
         tests = replay_programs(folder, "contracts", contracts, *args, pins["suites"])
         extra = replay_suites(folder, packages, root, timeout)
-    for name, rows in declarations.items():
-        hits = examples["packages"][name]["hits"]
-        for symbol, row in rows.items():
-            require(row["callsByExamplePackage"] == hits.get(symbol, {}), f"{name}/{symbol}: different origins")
+    check_example_observations(evidence, examples)
     product = observations(evidence, tests, extra, contracts)
     require(all(combined[key] == value for key, value in product.items())
             and combined["examplePrograms"] == examples["totals"]["programs"]
@@ -176,6 +194,22 @@ def replay(folder, stage, timeout):
     return dict(summary=product["summary"], examples=combined["examplePrograms"], contracts=combined["contractPrograms"],
                 groups=len(programs) + len(tests) + len(extra),
                 profiles=sum(len(row["providers"]) for group in (programs, tests, extra) for row in group.values()))
+
+
+def check_receipt_details(record, merged, folder):
+    # Initial receipts only recorded the totals and the replay result.
+    details = {"inputsSha256", "programs", "examples", "sharedProviderHits", "equivalentTargets"}
+    if record.get("schema", 1) == 1 and details.isdisjoint(record):
+        return
+    require(record.get("schema") == 2 and details <= record.keys(), "incomplete profile receipt")
+    programs = dict(examples=merged["examplePrograms"], contracts=merged["contractPrograms"],
+                    contractGroups=len(read(folder / "inputs.json")["suites"]), suites=merged["suites"])
+    require(record["inputsSha256"] == merged["inputsSha256"] and record["programs"] == programs
+            and record["examples"] == read(folder / "joined.json")["summary"], "different receipt totals or inputs")
+    for field, key in (("sharedProviderHits", "sharedProviderHits"), ("equivalentTargets", "equivalentTarget")):
+        targets = {f"{name}/{symbol}": row[key] for name, package in merged["packages"].items()
+                   for symbol, row in package["functions"].items() if key in row}
+        require(record[field] == targets, f"different receipt {field}")
 
 
 def verify(receipt, root=None, timeout=180):
@@ -192,6 +226,7 @@ def verify(receipt, root=None, timeout=180):
     require(all(record[k] == merged[k] for k in ("platform", "revision", "summary"))
             and record["byPackage"] == {name: row["summary"] for name, row in merged["packages"].items()},
             "different receipt totals or target")
+    check_receipt_details(record, merged, folder)
     result = replay(folder, stage, timeout)
     require(result == record["replay"], "different replay results")
     return result
