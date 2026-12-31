@@ -11784,6 +11784,16 @@ python -B tools/check_xrt_portable.py --archive $trial.archive --prefix $prefix 
 
 原宿主与第三版均核对了 69 个运行时符号和 24 套原生 SDK。第三版联合程序通过 JIT 与独立运行，选中 25 个扩展和 24 个静态归档。迁移后选出的 57 个课程全部通过，无跳过。另核对了 4 对 MQTT、Redis 示例及 C 对照的输出，运行了 6 个 HTTP 示例和 4 个 HTTP 配套 C 程序。共验证 76 个不同的独立程序映像。验证结束时原运行目录的包、范例和工具链摘要均未改变，迁移副本已经清理。
 
+## 2026-12-31 Windows 938 原第三版契约测试
+
+[分包结果与原始计数索引](../dev/release-materials/provenance/xrt-contracts938-r3-windows-20261231.json) · [离线回放工具](../tools/check_xrt_profile_archives.py)
+
+原第三版在 24 个动态库上运行了 22 组、1,001 个 JIT 契约测试。构建目录清理后重新读取 57 份计数，命中结果与原始记录一致。1,034 个输入文件中，1,019 个与 Git 源码逐字节一致，其余 15 个文件使用试用包原有的 CRLF 换行，换行统一后与源码一致。另复核六组专项的 17 份计数，未并入本节统计。
+
+按包内函数名去重，3,353 项中有 3,055 项实际执行，202 项计数为零，96 项没有计数器。后者包括下节单独验证的 43 项 XACME 入口。相比 926 版，新增命中的函数是 `xllmCompactionRetainedTokens`，XLLM-Session 组调用 4 次，XWORK 组调用 1 次。统计包含库内调用，不能据此确认所有语言层行为。
+
+首次范例计数因 `send_server_events` 访问冲突中断。本节只记录已完成的契约测试，不计入这批范例。见[修复和复验](../dev/release-materials/provenance/xrt-http-server-watch-20261231.json)。
+
 ## 2026-12-31 Windows 938 第三版 XACME 常驻组件
 
 [各程序命中的函数](../dev/release-materials/provenance/xrt-acme938-r3-profile-20261231.json) · [本机签发测试](../lib/bindings/xacme/test/flow.xl) · [计数与回放工具](../tools/check_xacme_calls.py)
